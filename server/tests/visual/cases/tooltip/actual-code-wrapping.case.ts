@@ -50,12 +50,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "wraps long fetched source lines and indents continuation lines in the class tooltip",
   prompt: {
     availability: "available",
-    history: [
-      {
-        when: "2026/11/25 00:00",
-        text: "add a visual test: if class's fetched code has lines exceeding the tooltips width, those lines are warpped - lines are cut at nearest previous space (word wrapping) or at character if not possible. wrapped lines are indented on more level then the line they are for (indent level can be determined by indent after opening brace, if existing, defaulting to 3 spaces.",
-      },
-    ],
+    history: [{ when: "2026/11/25 00:00", text: "add a visual test: if class's fetched code has lines exceeding the tooltips width, those lines are warpped - lines are cut at nearest previous space (word wrapping) or at character if not possible. wrapped lines are indented on more level then the line they are for (indent level can be determined by indent after opening brace, if existing, defaulting to 3 spaces." }],
   },
 };
 
@@ -72,7 +67,10 @@ export function registerActualCodeWrappingCase(): void {
       .click();
 
     const mockBridge = await startMockBridgeWithFolders([
-      { name: "mock-get-code-project-one", uri: pathToFileURL(WORKSPACE_ROOT).href, index: 0 },
+      {
+        name: "mock-get-code-project-one",
+        uri: pathToFileURL(WORKSPACE_ROOT).href,
+        index: 0 },
     ], 0, [], [{
       projectName: "mock-project",
       expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, "/")],
@@ -84,9 +82,10 @@ export function registerActualCodeWrappingCase(): void {
     try {
       await page.evaluate(async (connectionUrl: string) => {
         const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
-          (window as Window & { __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
+          (window as Window & {
+            __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
         const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-        if (!connect) throw new Error("The development bridge connection hook is unavailable.");
+        if (!connect) window.logAndThrow(new Error("The development bridge connection hook is unavailable."));
         await connect(connectionUrl);
       }, mockBridge.connectionUrl);
       await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);
@@ -109,8 +108,13 @@ export function registerActualCodeWrappingCase(): void {
         const measuredLines: WrappedLineT[] = sourceElements.map((lineElement: HTMLElement, lineIndex: number): WrappedLineT => {
           const line: string = sourceLines[lineIndex] ?? "";
           const textNode: ChildNode | null = lineElement.firstChild;
-          if (!textNode || textNode.nodeType !== Node.TEXT_NODE) throw new Error("Expected each source line to contain one text node.");
-          const rows: { text: string; startIndex: number; endIndex: number; left: number; top: number }[] = [];
+          if (!textNode || textNode.nodeType !== Node.TEXT_NODE) window.logAndThrow(new Error("Expected each source line to contain one text node."));
+          const rows: {
+            text: string;
+            startIndex: number;
+            endIndex: number;
+            left: number;
+            top: number }[] = [];
           let firstContentLeft: number = Number.NaN;
           let spaceWidth: number = Number.NaN;
           for (let characterIndex: number = 0; characterIndex < line.length; characterIndex += 1) {
@@ -119,12 +123,22 @@ export function registerActualCodeWrappingCase(): void {
             range.setEnd(textNode, characterIndex + 1);
             const rect: DOMRect = range.getBoundingClientRect();
             const character: string = line[characterIndex] ?? "";
-            const row: { text: string; startIndex: number; endIndex: number; left: number; top: number } | undefined = rows.at(-1);
+            const row: {
+              text: string;
+              startIndex: number;
+              endIndex: number;
+              left: number;
+              top: number } | undefined = rows.at(-1);
             if (row && Math.abs(row.top - rect.top) < 1) {
               row.text += character;
               row.endIndex = characterIndex;
             } else {
-              rows.push({ text: character, startIndex: characterIndex, endIndex: characterIndex, left: rect.left, top: rect.top });
+              rows.push({
+                text: character,
+                startIndex: characterIndex,
+                endIndex: characterIndex,
+                left: rect.left,
+                top: rect.top });
             }
             if (!Number.isFinite(firstContentLeft) && character.trim().length > 0) firstContentLeft = rect.left;
             if (!Number.isFinite(spaceWidth) && character === " " && rect.width > 0) spaceWidth = rect.width;
@@ -133,7 +147,11 @@ export function registerActualCodeWrappingCase(): void {
             source: line,
             firstContentLeft,
             spaceWidth,
-            rows: rows.map((row) => ({ text: row.text, startIndex: row.startIndex, endIndex: row.endIndex, left: row.left })),
+            rows: rows.map((row) => ({
+              text: row.text,
+              startIndex: row.startIndex,
+              endIndex: row.endIndex,
+              left: row.left })),
           };
         });
         return {

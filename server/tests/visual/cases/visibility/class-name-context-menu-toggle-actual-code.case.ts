@@ -9,7 +9,9 @@ import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } fr
 
 export const TEST_CASE_METADATA: {
   title: string;
-  prompt: { availability: string; history: { when: string; text: string }[] };
+  prompt: {
+    availability: string;
+    history: { when: string; text: string }[] };
 } = {
   title: 'shares the Show actual code setting across classboxes',
   prompt: {
@@ -21,8 +23,16 @@ export const TEST_CASE_METADATA: {
 };
 
 const CLASSES: readonly ClassDetails[] = [
-  { name: 'CodeAlpha', methods: [{ name: 'alpha', overloads: [[]] }], relations: [], sourceFile: 'src/code-alpha.ts' },
-  { name: 'CodeBeta', methods: [{ name: 'beta', overloads: [[]] }], relations: [], sourceFile: 'src/code-beta.ts' },
+  {
+    name: 'CodeAlpha',
+    methods: [{ name: 'alpha', overloads: [[]] }],
+    relations: [],
+    sourceFile: 'src/code-alpha.ts' },
+  {
+    name: 'CodeBeta',
+    methods: [{ name: 'beta', overloads: [[]] }],
+    relations: [],
+    sourceFile: 'src/code-beta.ts' },
 ];
 const WORKSPACE_ROOT: string = resolve('codAIgram-bridge/tests/mock-get-code-project-one');
 const CODE_ALPHA: string = 'class CodeAlpha { alpha(): void {} }';
@@ -33,17 +43,31 @@ export function registerClassNameContextMenuToggleActualCodeCase(): void {
     await setVisualClasses(CLASSES);
     await page.reload();
     const mock = await startMockBridgeWithFolders([
-      { name: 'mock-get-code-project-one', uri: pathToFileURL(WORKSPACE_ROOT).href, index: 0 },
+      {
+        name: 'mock-get-code-project-one',
+        uri: pathToFileURL(WORKSPACE_ROOT).href,
+        index: 0 },
     ], 0, [], [
-      { projectName: 'mock-project', expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')], filepath: 'src/code-alpha.ts', typeName: 'CodeAlpha', code: CODE_ALPHA },
-      { projectName: 'mock-project', expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')], filepath: 'src/code-beta.ts', typeName: 'CodeBeta', code: CODE_BETA },
+      {
+        projectName: 'mock-project',
+        expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
+        filepath: 'src/code-alpha.ts',
+        typeName: 'CodeAlpha',
+        code: CODE_ALPHA },
+      {
+        projectName: 'mock-project',
+        expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
+        filepath: 'src/code-beta.ts',
+        typeName: 'CodeBeta',
+        code: CODE_BETA },
     ]);
     try {
       await page.evaluate(async (connectionUrl: string) => {
         const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
-          (window as Window & { __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
+          (window as Window & {
+            __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
         const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-        if (!connect) throw new Error('The development bridge connection hook is unavailable.');
+        if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
         await connect(connectionUrl);
       }, mock.connectionUrl);
       await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);

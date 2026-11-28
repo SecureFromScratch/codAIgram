@@ -8,7 +8,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "associates conversations with started and resumed Codex threads",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-19", text: "Create and resume Codex threads with conversation mappings." }]
+    history: [{ when: "2026/11/19 00:00", text: "Create and resume Codex threads with conversation mappings." }]
   }
 };
 

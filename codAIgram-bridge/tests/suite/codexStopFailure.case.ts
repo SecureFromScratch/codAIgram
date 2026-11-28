@@ -8,7 +8,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "reports a rejected termination signal",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-19", text: "Verify Codex process shutdown." }]
+    history: [{ when: "2026/11/19 00:00", text: "Verify Codex process shutdown." }]
   }
 };
 export function registerStopFailureCase(): void {

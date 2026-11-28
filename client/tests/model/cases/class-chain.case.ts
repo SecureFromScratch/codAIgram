@@ -1,0 +1,58 @@
+import { expect, it } from 'vitest';
+import { Model } from '../../../src/workspace-model';
+import type { ClassDetails } from '@codaigram/shared/class-types';
+import type { TestCaseMetadataT } from '../../test-case-metadata';
+
+const MOCK_PROJECT_CLASSES: readonly ClassDetails[] = [
+  {
+    name: 'Task',
+    methods: [],
+    relations: [
+      {
+        kind: 'REF',
+        name: 'contract',
+        target: 'TaskContract',
+        many: false },
+      {
+        kind: 'OWNS',
+        name: 'children',
+        target: 'ChildTask',
+        many: true },
+      {
+        kind: 'REF',
+        name: 'assignees',
+        target: 'AssigneeContract',
+        many: true },
+    ],
+  },
+  {
+    name: 'TaskContract',
+    methods: [],
+    relations: [{ kind: 'REF', name: 'task', target: 'Task', many: false }],
+  },
+  { name: 'ChildTask', methods: [], relations: [] },
+  { name: 'AssigneeContract', methods: [], relations: [] },
+  { name: 'Unrelated', methods: [], relations: [] },
+];
+
+export const TEST_CASE_METADATA: TestCaseMetadataT = {
+  title: 'gets the connected mock-project class chain when starting at an incoming-only class',
+  prompt: {
+    availability: 'available',
+    history: [{ when: '2026/11/26 00:00', text: 'Verify the model class chain from an incoming-only class includes its connected project classes.' }],
+  },
+};
+
+export function registerClassChainCase(): void {
+  it(TEST_CASE_METADATA.title, () => {
+    const model: Model = new Model();
+    model.current.initClasses(MOCK_PROJECT_CLASSES);
+    const chain: readonly ClassDetails[] = model.current.getClassChain('AssigneeContract');
+    expect(chain.map((details: ClassDetails) => details.name)).toEqual([
+      'AssigneeContract',
+      'Task',
+      'TaskContract',
+      'ChildTask',
+    ]);
+  });
+}

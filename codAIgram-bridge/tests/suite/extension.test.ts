@@ -45,6 +45,7 @@ import { registerBridgeClientPromptCase } from "./extension.bridge-client-prompt
 import { registerAskAboutPromptCase } from "./askAboutPrompt.case";
 import { registerSessionReconnectCase } from "./extension.session-reconnect.case";
 import { registerWorkspaceAgentsCase } from "./workspaceAgents.case";
+import { registerWorkspaceProjectsCase } from "./extension.workspace-projects.case";
 
 const scenario: string = process.env.CODAIGRAM_BRIDGE_SCENARIO ?? "auth";
 
@@ -99,6 +100,23 @@ if (scenario === "shutdown") {
             if (typeof portFile === "string") {
                 await fs.writeFile(portFile, String(api.port), "utf8");
             }
+        });
+    });
+} else if (scenario === "workspace-projects") {
+    suite("VS Code workspace project folders", () => {
+        let api: BridgeApi;
+        setup(async () => {
+            const installedExtension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
+            assert.ok(installedExtension, "CodAIgram Bridge must be installed in the Extension Development Host.");
+            api = await installedExtension.activate();
+            assert.ok(api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535);
+        });
+
+        registerWorkspaceProjectsCase(() => api, trustedOrigin);
+
+        teardown(async () => {
+            const portFile: string | undefined = process.env.CODAIGRAM_BRIDGE_PORT_FILE;
+            if (typeof portFile === "string") await fs.writeFile(portFile, String(api.port), "utf8");
         });
     });
 } else {

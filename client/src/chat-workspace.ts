@@ -7,10 +7,11 @@ export function buildChatPromptOptions(
   selectedAgentUris: readonly string[],
   projectName: string,
 ): Required<PromptOptions> {
-  const selectedWorkspaces: readonly WorkspaceFolder[] = workspaces.filter((workspace: WorkspaceFolder) =>
+  const allWorkspaces: readonly WorkspaceFolder[] = flattenWorkspaceFolders(workspaces);
+  const selectedWorkspaces: readonly WorkspaceFolder[] = allWorkspaces.filter((workspace: WorkspaceFolder) =>
     selectedWorkspaceUris.includes(workspace.uri) || selectedAgentUris.includes(workspace.uri),
   );
-  const activeWorkspaces: readonly WorkspaceFolder[] = selectedWorkspaces.length > 0 ? selectedWorkspaces : workspaces;
+  const activeWorkspaces: readonly WorkspaceFolder[] = selectedWorkspaces.length > 0 ? selectedWorkspaces : allWorkspaces;
   const selectedAiSupportingWorkspaces: readonly WorkspaceFolder[] = activeWorkspaces.filter((workspace: WorkspaceFolder) =>
     selectedAgentUris.includes(workspace.uri) && workspace.configuredAgents.includes('codex'),
   );
@@ -21,7 +22,21 @@ export function buildChatPromptOptions(
   const workFolders: readonly string[] = activeWorkspaces
     .map((workspace: WorkspaceFolder) => workspaceUriToPath(workspace.uri))
     .filter((folderPath: string) => folderPath !== cwd);
-  return { cwd, workFolders, projectName, relatedFile: '', relatedClass: '', relatedMember: '' };
+  return {
+    cwd,
+    workFolders,
+    projectName,
+    relatedFile: '',
+    relatedClass: '',
+    relatedMember: '',
+  };
+}
+
+function flattenWorkspaceFolders(workspaces: readonly WorkspaceFolder[]): readonly WorkspaceFolder[] {
+  return workspaces.flatMap((workspace: WorkspaceFolder) => [
+    workspace,
+    ...flattenWorkspaceFolders(workspace.subfolders ?? []),
+  ]);
 }
 
 function workspaceUriToPath(uri: string): string {

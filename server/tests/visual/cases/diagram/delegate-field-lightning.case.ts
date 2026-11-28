@@ -22,10 +22,7 @@ const CLASSES: readonly ClassDetails[] = [
     name: DELEGATE_NAME,
     state: 'delegate',
     methods: [
-      {
-        name: '',
-        overloads: [[{ arg: '+RET', t: 'Socket' }]],
-      },
+      { name: '', overloads: [[{ arg: '+RET', t: 'Socket' }]] },
     ],
     relations: [],
   },
@@ -35,12 +32,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'prefixes delegate-typed member fields with a lightning emoji',
   prompt: {
     availability: 'available',
-    history: [
-      {
-        when: '2026/11/25 00:00',
-        text: 'Add a visual test: a member field whose type is a delegate displays the lightning emoji before the field name in the classbox members panel.',
-      },
-    ],
+    history: [{ when: '2026/11/25 00:00', text: 'Add a visual test: a member field whose type is a delegate displays the lightning emoji before the field name in the classbox members panel.' }],
   },
 };
 

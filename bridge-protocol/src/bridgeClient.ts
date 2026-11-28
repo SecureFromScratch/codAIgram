@@ -1,3 +1,5 @@
+import type { WorkspaceFolderInfo } from './workspaceSync.js';
+
 export interface BridgeSocket {
     readonly readyState: number;
     addEventListener(type: string, listener: (...args: readonly unknown[]) => void, options?: { readonly once?: boolean }): void;
@@ -9,12 +11,7 @@ export type BridgeSocketFactory = (url: string, origin: string) => BridgeSocket;
 
 const browserSocketFactory: BridgeSocketFactory = (url) => new WebSocket(url);
 
-export interface WorkspaceFolder {
-    readonly name: string;
-    readonly uri: string;
-    readonly index: number;
-    readonly configuredAgents: readonly string[];
-}
+export type WorkspaceFolder = WorkspaceFolderInfo;
 
 export interface PromptOptions {
     readonly cwd: string;

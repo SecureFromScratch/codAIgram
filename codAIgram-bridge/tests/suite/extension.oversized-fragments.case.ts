@@ -7,7 +7,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "closes with 1009 when fragmented input exceeds 65536 bytes",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Close oversized fragmented inbound WebSocket messages using status code 1009." }]
+    history: [{ when: "2026/11/18 00:00", text: "Close oversized fragmented inbound WebSocket messages using status code 1009." }]
   }
 };
 

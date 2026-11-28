@@ -8,7 +8,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   prompt: {
     availability: "available",
     history: [
-      { when: "2026-11-19", text: "Carry a workspace sync timestamp through strict request validation." },
+      { when: "2026/11/19 00:00", text: "Carry a workspace sync timestamp through strict request validation." },
       { when: "2026/11/23 09:35", text: "Require chat requests to include cwd and workFolders, and update valid and invalid request cases accordingly." }
     ]
   }

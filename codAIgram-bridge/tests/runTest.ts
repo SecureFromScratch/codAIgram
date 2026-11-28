@@ -29,6 +29,7 @@ type ExtensionTestsEnvT = {
   CODAIGRAM_BRIDGE_SHUTDOWN_CLIENT_CLOSED: string;
   CODAIGRAM_BRIDGE_NODE_EXECUTABLE: string;
   CODAIGRAM_BRIDGE_TEMP_DIRECTORY: string;
+  CODAIGRAM_BRIDGE_WORKSPACE_PROJECT_ROOT?: string;
   TEMP: string;
   TMP: string;
   TMPDIR: string;
@@ -269,6 +270,20 @@ async function runScenario(scenario: string): Promise<void> {
                 await fs.mkdir(workspaceFolder);
                 launchArgs.push(workspaceFolder);
             }
+            if (scenario === "workspace-projects") {
+                const workspaceFolder: string = path.join(temporaryRoot, "workspace");
+                const projectFolders: readonly string[] = [
+                  path.join(workspaceFolder, "packages", "project-one"),
+                  path.join(workspaceFolder, "packages", "project-one", "apps", "nested-project"),
+                  path.join(workspaceFolder, "packages", "project-two"),
+                ];
+                await Promise.all(projectFolders.map(async (folder: string) => {
+                  await fs.mkdir(folder, { recursive: true });
+                  await fs.writeFile(path.join(folder, "tsconfig.json"), JSON.stringify({ compilerOptions: {} }), "utf8");
+                }));
+                extensionTestsEnv.CODAIGRAM_BRIDGE_WORKSPACE_PROJECT_ROOT = workspaceFolder;
+                launchArgs.push(workspaceFolder);
+            }
             await runTests({
               version: "1.146.0",
               extensionDevelopmentPath,
@@ -319,7 +334,7 @@ async function main(): Promise<void> {
     const selectedScenario: string | undefined = process.env.CODAIGRAM_BRIDGE_ONLY_SCENARIO;
     // UNTRUST-ALLOW-NULLISH: Only when the optional scenario filter is explicitly configured do we branch from the default run of all three host scenarios.
     if (selectedScenario !== undefined) {
-        if (selectedScenario !== "auth" && selectedScenario !== "concurrency" && selectedScenario !== "shutdown") {
+        if (selectedScenario !== "auth" && selectedScenario !== "concurrency" && selectedScenario !== "shutdown" && selectedScenario !== "workspace-projects") {
             console.error(`Unknown CODAIGRAM_BRIDGE_ONLY_SCENARIO: ${selectedScenario}`);
             process.exitCode = 1;
             return;

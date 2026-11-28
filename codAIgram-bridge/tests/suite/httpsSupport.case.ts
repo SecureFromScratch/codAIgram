@@ -6,7 +6,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "disables the certificate fixture on Linux while retaining it on Windows",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "On Linux skip tests requiring a certificate and display a prominent warning; preserve Windows behavior." }]
+    history: [{ when: "2026/11/18 00:00", text: "On Linux skip tests requiring a certificate and display a prominent warning; preserve Windows behavior." }]
   }
 };
 

@@ -48,7 +48,9 @@ const CLASSES: readonly ClassDetails[] = [
   },
   {
     name: 'SharedType',
-    methods: [{ name: 'source', overloads: [[{ arg: '+RO', t: 'string' }]] }],
+    methods: [{
+      name: 'source',
+      overloads: [[{ arg: '+RO', t: 'string' }]] }],
     relations: [],
     sourceFile: 'src/shared-type.ts',
     modifiedAt: '2026-11-12T08:15:00.000Z',
@@ -92,7 +94,10 @@ export function registerClassSourceCase(): void {
     assert.equal(await unavailableTooltip.locator('hr').count(), 1);
 
     const mock = await startMockBridgeWithFolders([
-      { name: 'mock-get-code-project-one', uri: pathToFileURL(SHARED_TYPE_ROOT).href, index: 0 },
+      {
+        name: 'mock-get-code-project-one',
+        uri: pathToFileURL(SHARED_TYPE_ROOT).href,
+        index: 0 },
     ], 0, [], [{
       projectName: 'mock-project',
       expectedWorkFolders: [SHARED_TYPE_ROOT.replace(/\\/g, '/')],
@@ -103,9 +108,10 @@ export function registerClassSourceCase(): void {
     try {
       await page.evaluate(async (connectionUrl: string) => {
         const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
-          (window as Window & { __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
+          (window as Window & {
+            __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
         const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-        if (!connect) throw new Error('The development bridge connection hook is unavailable.');
+        if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
         await connect(connectionUrl);
       }, mock.connectionUrl);
       await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);

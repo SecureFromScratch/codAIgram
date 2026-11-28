@@ -5,7 +5,9 @@ import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: {
   title: string;
-  prompt: { availability: string; history: { when: string; text: string }[] };
+  prompt: {
+    availability: string;
+    history: { when: string; text: string }[] };
 } = {
   title: 'closes the class context menu when Escape is pressed',
   prompt: {

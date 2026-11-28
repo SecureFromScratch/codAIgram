@@ -7,7 +7,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "builds a fixed read-only stdio Codex launch specification",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Specify a native Codex app server launch with read-only sandbox and approval on request." }]
+    history: [{ when: "2026/11/18 00:00", text: "Specify a native Codex app server launch with read-only sandbox and approval on request." }]
   }
 };
 

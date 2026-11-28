@@ -25,9 +25,18 @@ import './style.css';
 
 window.logAndThrow = logAndThrow;
 
-type ClassContextMenuT = { status: 'closed' } | { status: 'open'; className: string; x: number; y: number; memberTooltip?: string; showActualCode?: boolean };
+type ClassContextMenuT = { status: 'closed' } | {
+  status: 'open';
+  className: string;
+  x: number;
+  y: number;
+  memberTooltip?: string;
+  showActualCode?: boolean };
 type ChatPanelStateT = 'open' | 'closed';
-type RelatedPromptContextT = { readonly relatedFile: string; readonly relatedClass: string; readonly relatedMember: string };
+type RelatedPromptContextT = {
+  readonly relatedFile: string;
+  readonly relatedClass: string;
+  readonly relatedMember: string };
 const EMPTY_RELATED_PROMPT_CONTEXT: RelatedPromptContextT = { relatedFile: '', relatedClass: '', relatedMember: '' };
 type NewProjectDialogStatusT = 'open' | 'closed';
 type ProjectSettingsDialogStatusT = 'open' | 'closed';
@@ -112,7 +121,9 @@ function actualCodeMarkup(source: string): React.ReactNode {
     const continuationIndent: number = lineIndent + indentUnit;
     return <Fragment key={index}>{index > 0 ? '\n' : ''}<span
       className="actual-code-line"
-      style={{ paddingLeft: `${continuationIndent}ch`, textIndent: `-${continuationIndent}ch` }}
+      style={{
+        paddingLeft: `${continuationIndent}ch`,
+        textIndent: `-${continuationIndent}ch` }}
     >{line}</span></Fragment>;
   });
 }
@@ -123,6 +134,15 @@ function workspaceSelectionMode(workspace: VscodeWorkspaceFolderT, selectedWorks
   if (selectedWorkspaceUris.includes(workspace.uri)) return 'folder';
   if (selectedAgentUris.includes(workspace.uri)) return 'agent';
   return 'none';
+}
+
+function findWorkspaceFolder(workspaces: readonly VscodeWorkspaceFolderT[], uri: string): VscodeWorkspaceFolderT | undefined {
+  for (const workspace of workspaces) {
+    if (workspace.uri === uri) return workspace;
+    const nested: VscodeWorkspaceFolderT | undefined = findWorkspaceFolder(workspace.subfolders ?? [], uri);
+    if (nested) return nested;
+  }
+  return undefined;
 }
 
 function workspaceSelectionIcon(mode: WorkspaceSelectionModeT): string {
@@ -195,7 +215,12 @@ function Editor({ initialText, onChange, onGoToClass, onAskAbout, selection, hid
       }
       if (!className) return;
       event.preventDefault();
-      setMemberMenu({ status: 'open', className, x: event.clientX, y: event.clientY, memberTooltip: line.trim() });
+      setMemberMenu({
+        status: 'open',
+        className,
+        x: event.clientX,
+        y: event.clientY,
+        memberTooltip: line.trim() });
     };
     view.dom.addEventListener('contextmenu', onContextMenu);
     editor.current = view;
@@ -871,7 +896,11 @@ function diagramFromModel(preferredNames: readonly string[], referenceText: stri
   return classDetailsToDiagramSet(details);
 }
 
-type WorkspacePropsT = { initialText: string; initial: Diagram | undefined; onAskAbout: (className: string, memberName: string) => void; onGetActualCode: (className: string, sourceFile: string) => Promise<string>; };
+type WorkspacePropsT = {
+  initialText: string;
+  initial: Diagram | undefined;
+  onAskAbout: (className: string, memberName: string) => void;
+  onGetActualCode: (className: string, sourceFile: string) => Promise<string>; };
 function Workspace({ initialText, initial, onAskAbout, onGetActualCode }: WorkspacePropsT) {
   const [diagram, setDiagram]: [Diagram | undefined, React.Dispatch<React.SetStateAction<Diagram | undefined>>] = useState<Diagram | undefined>(initial);
   const [partialRetention, setPartialRetention]: ['retain' | 'discard', React.Dispatch<React.SetStateAction<'retain' | 'discard'>>] = useState<'retain' | 'discard'>('discard');
@@ -1282,6 +1311,44 @@ function VscodeBridgeSettingsDialog({
   onWorkspaceCycle: (uri: string) => void;
   onConnect: () => void;
 }) {
+  const [expandedUris, setExpandedUris]: [ReadonlySet<string>, React.Dispatch<React.SetStateAction<ReadonlySet<string>>>] = useState<ReadonlySet<string>>(new Set<string>());
+  function toggleExpanded(uri: string): void {
+    setExpandedUris((current: ReadonlySet<string>) => {
+      const updated: Set<string> = new Set<string>(current);
+      if (updated.has(uri)) updated.delete(uri);
+      else updated.add(uri);
+      return updated;
+    });
+  }
+  function renderWorkspaceRows(folders: readonly VscodeWorkspaceFolderT[], depth: number): React.ReactNode {
+    return <ul className={depth === 0 ? 'vscode-workspace-list' : 'vscode-workspace-subfolders'}>{folders.map((workspace: VscodeWorkspaceFolderT) => {
+      const mode: WorkspaceSelectionModeT = workspaceSelectionMode(workspace, selectedWorkspaceUris, selectedAgentUris);
+      const selected: boolean = mode === 'folder';
+      const subfolders: readonly VscodeWorkspaceFolderT[] = workspace.subfolders ?? [];
+      const hasSubfolders: boolean = subfolders.length > 0;
+      const expanded: boolean = expandedUris.has(workspace.uri);
+      return <li key={`${workspace.index}:${workspace.uri}`}>
+        <div className="vscode-workspace-row" style={{ paddingLeft: `${String(depth * 18)}px` }}>
+          {hasSubfolders ? <button
+            type="button"
+            className="vscode-workspace-expander"
+            aria-label={`${expanded ? 'Collapse' : 'Expand'} subfolders for ${workspace.name}`}
+            aria-expanded={expanded}
+            onClick={() => toggleExpanded(workspace.uri)}
+          >{expanded ? '▾' : '▸'}</button> : <span className="vscode-workspace-expander-placeholder" aria-hidden="true" />}
+          <label><i className="workspace-selection-icon" aria-hidden="true">{workspaceSelectionIcon(mode)}</i><input
+            type="checkbox"
+            aria-label={workspace.name}
+            checked={selected}
+            disabled={selected && selectedWorkspaceUris.length === 1}
+            onChange={() => onWorkspaceToggle(workspace.uri)}
+          /><button type="button" className="workspace-selection-cycle" aria-label={`Cycle selection for ${workspace.name}`} onClick={() => onWorkspaceCycle(workspace.uri)}><strong>{workspace.name}</strong></button></label>
+        </div>
+        <span className="vscode-workspace-path">{workspaceFolderDisplayPath(workspace.uri, workspace.name)}</span>
+        {hasSubfolders && expanded ? renderWorkspaceRows(subfolders, depth + 1) : ''}
+      </li>;
+    })}</ul>;
+  }
   return <div className="project-dialog-backdrop">
     <section className="project-dialog vscode-bridge-dialog" role="dialog" aria-modal="true" aria-labelledby="vscode-bridge-title">
       <div className="vscode-bridge-heading">
@@ -1289,19 +1356,7 @@ function VscodeBridgeSettingsDialog({
         <button type="button" aria-label="Close VS Code bridge settings" onClick={onCancel}>×</button>
       </div>
       {connectionStatus === 'connected' ? <section aria-label="Available VS Code workspaces">
-        {workspaces.length > 0 ? <ul className="vscode-workspace-list">{workspaces.map((workspace: VscodeWorkspaceFolderT) => {
-          const mode: WorkspaceSelectionModeT = workspaceSelectionMode(workspace, selectedWorkspaceUris, selectedAgentUris);
-          const selected: boolean = mode === 'folder';
-          return <li key={`${workspace.index}:${workspace.uri}`}>
-            <label><i className="workspace-selection-icon" aria-hidden="true">{workspaceSelectionIcon(mode)}</i><input
-              type="checkbox"
-              aria-label={workspace.name}
-              checked={selected}
-              disabled={selected && selectedWorkspaceUris.length === 1}
-              onChange={() => onWorkspaceToggle(workspace.uri)}
-            /><button type="button" className="workspace-selection-cycle" aria-label={`Cycle selection for ${workspace.name}`} onClick={() => onWorkspaceCycle(workspace.uri)}><strong>{workspace.name}</strong></button></label><span>{workspaceFolderDisplayPath(workspace.uri, workspace.name)}</span>
-          </li>;
-        })}</ul> : <p className="vscode-workspace-empty">No workspace folders are open in VS Code.</p>}
+        {workspaces.length > 0 ? renderWorkspaceRows(workspaces, 0) : <p className="vscode-workspace-empty">No workspace folders are open in VS Code.</p>}
       </section> : <div className="vscode-bridge-connect-form">
         <label htmlFor="vscode-bridge-link">VS Code bridge link</label>
         <input
@@ -1563,7 +1618,7 @@ function App() {
     });
   }
   function cycleWorkspaceSelection(uri: string): void {
-    const workspace: VscodeWorkspaceFolderT | undefined = bridgeWorkspaces.find((candidate: VscodeWorkspaceFolderT) => candidate.uri === uri);
+    const workspace: VscodeWorkspaceFolderT | undefined = findWorkspaceFolder(bridgeWorkspaces, uri);
     if (!workspace) return;
     const mode: WorkspaceSelectionModeT = workspaceSelectionMode(workspace, selectedWorkspaceUris, selectedAgentUris);
     if (mode === 'none') {
@@ -1599,7 +1654,10 @@ function App() {
     return typeof code === 'string' ? code : code.join('\n\n');
   }
   function openAskAbout(className: string, memberName: string): void {
-    setAskAboutContext({ relatedFile: '', relatedClass: className, relatedMember: memberName });
+    setAskAboutContext({
+      relatedFile: '',
+      relatedClass: className,
+      relatedMember: memberName });
     setAskAboutHeader(memberName ? <>Ask about <em>{memberName}</em> in <em>{className}</em></> : <>Ask about <em>{className}</em></>);
     setChatState('open');
   }

@@ -14,7 +14,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   prompt: {
     availability: "available",
     history: [
-      { when: "2026-11-18", text: "Compose active workspace resolution and canonical working-directory validation." },
+      { when: "2026/11/18 00:00", text: "Compose active workspace resolution and canonical working-directory validation." },
       { when: "2026/11/23 09:35", text: "Allow explicit cwd and additional workFolders to resolve within any folder in a multi-root VS Code workspace, while rejecting paths outside all workspace roots." }
     ]
   }

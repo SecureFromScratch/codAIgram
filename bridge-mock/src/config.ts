@@ -16,10 +16,14 @@ export interface CodeResponsePair {
   readonly code: string | readonly string[];
 }
 
+type MockWorkspaceFolderInfoT = WorkspaceFolderInfo & {
+  readonly subfolders?: readonly MockWorkspaceFolderInfoT[];
+};
+
 export interface MockConfig {
   readonly port?: number;
   readonly authtoken: string;
-  readonly workspaceFolders: readonly WorkspaceFolderInfo[];
+  readonly workspaceFolders: readonly MockWorkspaceFolderInfoT[];
   readonly workspaceLastModified: number;
   readonly promptResponses: readonly PromptResponsePair[];
   readonly codeResponses: readonly CodeResponsePair[];
@@ -45,14 +49,7 @@ export function readConfig(configPath: string): MockConfig {
   if (!Array.isArray(raw.workspaceFolders)) throw new Error("Mock config workspaceFolders must be an array.");
   if (typeof raw.workspaceLastModified !== "number" || !Number.isSafeInteger(raw.workspaceLastModified) || raw.workspaceLastModified < 0) throw new Error("Mock config workspaceLastModified must be a non-negative safe integer.");
   if (!Array.isArray(raw.promptResponses)) throw new Error("Mock config promptResponses must be an array.");
-  const workspaceFolders: WorkspaceFolderInfo[] = raw.workspaceFolders.map((item: unknown, index: number) => {
-    if (!item || typeof item !== "object") throw new Error("Each workspace folder must be an object.");
-    const folder: { readonly name?: unknown; readonly uri?: unknown; readonly index?: unknown; readonly configuredAgents?: unknown } = item as { readonly name?: unknown; readonly uri?: unknown; readonly index?: unknown; readonly configuredAgents?: unknown };
-    if (typeof folder.name !== "string" || typeof folder.uri !== "string") throw new Error("Each workspace folder needs name and uri strings.");
-    if (folder.index !== undefined && (typeof folder.index !== "number" || !Number.isSafeInteger(folder.index) || folder.index < 0)) throw new Error("Workspace folder index must be a non-negative safe integer.");
-    if (folder.configuredAgents !== undefined && (!Array.isArray(folder.configuredAgents) || folder.configuredAgents.some((agent: unknown) => typeof agent !== "string"))) throw new Error("Workspace folder configuredAgents must be an array of strings.");
-    return { name: folder.name, uri: folder.uri, index: folder.index === undefined ? index : folder.index, configuredAgents: folder.configuredAgents === undefined ? [] : folder.configuredAgents as string[] };
-  });
+  const workspaceFolders: MockWorkspaceFolderInfoT[] = raw.workspaceFolders.map((item: unknown, index: number) => parseWorkspaceFolder(item, index));
   const promptResponses: PromptResponsePair[] = raw.promptResponses.map((item: unknown) => {
     if (!item || typeof item !== "object") throw new Error("Each prompt response must be an object.");
     const pair: { readonly prompt?: unknown; readonly response?: unknown; readonly expectedCwd?: unknown; readonly expectedWorkFolders?: unknown } = item as { readonly prompt?: unknown; readonly response?: unknown; readonly expectedCwd?: unknown; readonly expectedWorkFolders?: unknown };
@@ -90,5 +87,27 @@ export function readConfig(configPath: string): MockConfig {
     promptResponses,
     codeResponses,
     ...(raw.trustedOrigins === undefined ? {} : { trustedOrigins: raw.trustedOrigins as string[] })
+  };
+}
+
+function parseWorkspaceFolder(item: unknown, fallbackIndex: number): MockWorkspaceFolderInfoT {
+  if (!item || typeof item !== "object") throw new Error("Each workspace folder must be an object.");
+  const folder: { readonly name?: unknown; readonly uri?: unknown; readonly index?: unknown; readonly configuredAgents?: unknown; readonly subfolders?: unknown } = item as {
+    readonly name?: unknown;
+    readonly uri?: unknown;
+    readonly index?: unknown;
+    readonly configuredAgents?: unknown;
+    readonly subfolders?: unknown;
+  };
+  if (typeof folder.name !== "string" || typeof folder.uri !== "string") throw new Error("Each workspace folder needs name and uri strings.");
+  if (folder.index !== undefined && (typeof folder.index !== "number" || !Number.isSafeInteger(folder.index) || folder.index < 0)) throw new Error("Workspace folder index must be a non-negative safe integer.");
+  if (folder.configuredAgents !== undefined && (!Array.isArray(folder.configuredAgents) || folder.configuredAgents.some((agent: unknown) => typeof agent !== "string"))) throw new Error("Workspace folder configuredAgents must be an array of strings.");
+  if (folder.subfolders !== undefined && !Array.isArray(folder.subfolders)) throw new Error("Workspace folder subfolders must be an array.");
+  return {
+    name: folder.name,
+    uri: folder.uri,
+    index: folder.index === undefined ? fallbackIndex : folder.index,
+    configuredAgents: folder.configuredAgents === undefined ? [] : folder.configuredAgents as string[],
+    ...(folder.subfolders === undefined ? {} : { subfolders: folder.subfolders.map((subfolder: unknown, index: number) => parseWorkspaceFolder(subfolder, index)) }),
   };
 }

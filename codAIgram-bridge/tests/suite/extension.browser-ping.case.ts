@@ -14,7 +14,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "responds to browser pings with correlated pongs",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Add a version 1 ping request and correlated pong response with a client-supplied identifier." }]
+    history: [{ when: "2026/11/18 00:00", text: "Add a version 1 ping request and correlated pong response with a client-supplied identifier." }]
   }
 };
 

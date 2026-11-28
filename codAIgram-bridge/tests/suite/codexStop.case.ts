@@ -8,7 +8,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "waits for termination and shares concurrent shutdown",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-19", text: "Verify Codex process shutdown." }]
+    history: [{ when: "2026/11/19 00:00", text: "Verify Codex process shutdown." }]
   }
 };
 export function registerStopCase(): void {

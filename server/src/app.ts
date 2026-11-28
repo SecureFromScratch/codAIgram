@@ -18,25 +18,32 @@ class ProjectName extends ValidatedRegex<PublicDisclosure> {
   protected validityDescription() { return 'Must start with an alphanumeric character, followed by letters, digits, underscores, or dashes.'; }
 }
 
+class FileName extends ValidatedRegex<PublicDisclosure> {
+  public constructor(raw: string) { super(raw, 1, 200, PUBLIC); }
+
+  protected regexp() { return /^[A-Za-z0-9][A-Za-z0-9_.-]*$/; }
+  protected validityDescription() { return 'Must start with an alphanumeric character, followed by letters, digits, underscores, or dashes.'; }
+}
+
 class ShortDescription extends PrintableAscii<PublicDisclosure> {
   public constructor(value: string) { super(value, PUBLIC); }
   public min() : number { return 1; }
   public max() : number { return 1000; }
 }
 const TestDescription = ShortDescription;
-type TestDescription = ShortDescription;
+type TestDescriptionT = ShortDescription;
 
 class TestGroup extends ValidatedRegex<PublicDisclosure> {
   public constructor(value: string) { super(value, 1, 100, PUBLIC); }
   protected regexp() { return /^[A-Za-z][A-Za-z0-9_-]*$/; }
   protected validityDescription() { return 'Must start with a letter and contain only letters, digits, underscores, and dashes.'; }
 }
-const TestName = CodingIdentifier;
-type TestName = CodingIdentifier;
+const TestName = FileName;
+type TestNameT = CodingIdentifier;
 const ClassName = CodingIdentifier;
-type ClassName = CodingIdentifier;
+type ClassNameT = CodingIdentifier;
 const RelationName = CodingIdentifier;
-type RelationName = CodingIdentifier;
+type RelationNameT = CodingIdentifier;
 const vv_RelationName = vv.union([RelationName, vv.enum([''])]);
 class TestPrompt extends ValidatedRegex<PublicDisclosure> {
   public constructor(value: string) { super(value, 0, 10000, PUBLIC); }
@@ -116,10 +123,7 @@ const vv_TestValues = vv.object({
   prompt: TestPrompt
 });
 
-const vv_TestIdentifier = vv.object({
-  group: TestGroup,
-  name: TestName
-});
+const vv_TestIdentifier = vv.object({ group: TestGroup, name: TestName });
 const vv_TestIdentifierList = vv.array(vv_TestIdentifier, { min: 1, max: 100 }, ALLOWDUPS);
 
 const vv_TestPromptChange = vv.object({ when: Timestamp, text: TestPrompt }).strict();
@@ -162,13 +166,15 @@ const vv_FieldArgument = vv.union([
   vv.enum(['+RO', '+RW', '+GET', '+SET', '+PROP', '+RET']),
   CodingIdentifier,
 ]);
-type CompositeTypeValue = TypeExpression | StringLiteral[] | VVJsonMap<CodingIdentifier, CompositeTypeValue>;
-const vv_CompositeType: z.ZodType<CompositeTypeValue> = vv.lazy(() => {
+type CompositeTypeValueT = TypeExpression | StringLiteral[] | VVJsonMap<CodingIdentifier, CompositeTypeValueT>;
+const vv_CompositeType: z.ZodType<CompositeTypeValueT> = vv.lazy(() => {
   const enumValues: z.ZodType<StringLiteral[]> = vv.array(StringLiteral, { min: 0, max: 100 }, ALLOWDUPS);
   const namedTuple = vv.recordMap(CodingIdentifier, vv_CompositeType, { min: 0, max: 100 });
-  return vv.union([TypeExpression, enumValues, namedTuple]) as z.ZodType<CompositeTypeValue>;
+  return vv.union([TypeExpression, enumValues, namedTuple]) as z.ZodType<CompositeTypeValueT>;
 });
-const vv_FieldValueShape = { t: vv_CompositeType, mutability: vv.enum(['m', 'x', 'r']).optional() };
+const vv_FieldValueShape = {
+  t: vv_CompositeType,
+  mutability: vv.enum(['m', 'x', 'r']).optional() };
 
 const vv_RelationKindDefinition = vv.enum(['OWNS', 'REF', 'UNK']);
 
@@ -177,10 +183,7 @@ const vv_ClassOrigin = vv.object({
   name: ActorName,
   version: VersionTag,
 }).strict();
-const vv_FieldType = vv.object({
-  arg: vv_FieldArgument,
-  ...vv_FieldValueShape,
-}).strict();
+const vv_FieldType = vv.object({ arg: vv_FieldArgument, ...vv_FieldValueShape }).strict();
 const vv_CallableFieldType = vv.object({
   arg: vv.union([vv.enum(['+RET']), CodingIdentifier]),
   ...vv_FieldValueShape,
@@ -194,8 +197,14 @@ const vv_CallableOverload = vv.object({
   modifies: vv.val(OverloadSignature).optional(),
 }).strict().refine((value) => value.args.every((field, index) => field.arg !== '+RET' || index === 0));
 const vv_ClassMember = vv.union([
-  vv.object({ name: MemberName, overloads: vv.array(vv_Overload, { min: 0, max: 100 }, ALLOWDUPS), modifies: vv.val(MemberName).optional() }).strict(),
-  vv.object({ name: EmptyMemberName, overloads: vv.array(vv_CallableOverload, { min: 1, max: 100 }, ALLOWDUPS), modifies: vv.val(MemberName).optional() }).strict(),
+  vv.object({
+    name: MemberName,
+    overloads: vv.array(vv_Overload, { min: 0, max: 100 }, ALLOWDUPS),
+    modifies: vv.val(MemberName).optional() }).strict(),
+  vv.object({
+    name: EmptyMemberName,
+    overloads: vv.array(vv_CallableOverload, { min: 1, max: 100 }, ALLOWDUPS),
+    modifies: vv.val(MemberName).optional() }).strict(),
 ]);
 const vv_ClassRelation = vv.object({
   kind: vv_RelationKindDefinition,
@@ -221,7 +230,7 @@ const vv_ClassUpdateBatch = vv.object({
   classes: vv.array(vv_ClassUpdate, { min: 1, max: 100 }, ALLOWDUPS),
 }).strict();
 
-function exposeCompositeType(value: CompositeTypeValue): CompositeTypeT {
+function exposeCompositeType(value: CompositeTypeValueT): CompositeTypeT {
   if (value instanceof TypeExpression) return value.exposeUnchecked();
   if (Array.isArray(value)) return value.map(item => item.exposeUnchecked());
 
@@ -243,7 +252,9 @@ function exposeTestUpdateBatch(value: z.output<typeof vv_TestUpdateBatch>): Test
     name: item.name.exposeUnchecked(),
     description: item.description.exposeUnchecked(),
     prompt: item.prompt?.exposeUnchecked() ?? '',
-    prompts: (item.prompts ?? []).map((entry) => ({ when: entry.when.exposeUnchecked(), text: entry.text.exposeUnchecked() })),
+    prompts: (item.prompts ?? []).map((entry) => ({
+      when: entry.when.exposeUnchecked(),
+      text: entry.text.exposeUnchecked() })),
   }));
 }
 
@@ -418,10 +429,7 @@ export function createApp(repository: ClassRepository & TestInventoryRepository)
       return result;
     }));
   });
-  app.post('/api/:projectName/getRevisionIds', {
-    params: vv_ProjectName,
-    body: vv_RevisionRequest,
-  }, async (request, response) => {
+  app.post('/api/:projectName/getRevisionIds', { params: vv_ProjectName, body: vv_RevisionRequest }, async (request, response) => {
     const projectName: string = request.params.projectName.exposeUnchecked();
     const input: z.output<typeof vv_RevisionRequest> = request.body;
     response.json(await repository.getRevisionIds(projectName, input.howFarBack));

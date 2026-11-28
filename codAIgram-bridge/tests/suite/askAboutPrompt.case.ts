@@ -8,7 +8,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   prompt: {
     availability: "available",
     reason: "Prompt composition is deterministic and tested without invoking Codex.",
-    history: [{ when: "2026-11-25", text: "Add project preamble and optional file, class, and member focus to bridge chat prompts." }]
+    history: [{ when: "2026/11/25 00:00", text: "Add project preamble and optional file, class, and member focus to bridge chat prompts." }]
   }
 };
 

@@ -10,7 +10,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "discovers a usable Codex executable without invoking it",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Discover Codex from PATH with portable executable and launcher handling." }]
+    history: [{ when: "2026/11/18 00:00", text: "Discover Codex from PATH with portable executable and launcher handling." }]
   }
 };
 

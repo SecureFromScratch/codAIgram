@@ -19,7 +19,10 @@ const ACTUAL_SOURCE: string = [
   '}',
 ].join('\n');
 const CLASSES: readonly ClassDetails[] = VISUAL_CLASSES.map((item: ClassDetails) => item.name === CLASS_NAME
-  ? { ...item, sourceFile: SOURCE_FILE, modifiedAt: '2026-11-26T09:35:00.000Z' }
+  ? {
+    ...item,
+    sourceFile: SOURCE_FILE,
+    modifiedAt: '2026/11/26T09:35:00.000Z' }
   : item);
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -39,7 +42,10 @@ export function registerClassSourceAtBottomCase(): void {
       await setVisualClasses(CLASSES);
       await page.reload();
       const mockBridge = await startMockBridgeWithFolders([
-        { name: 'mock-get-code-project-one', uri: pathToFileURL(WORKSPACE_ROOT).href, index: 0 },
+        {
+          name: 'mock-get-code-project-one',
+          uri: pathToFileURL(WORKSPACE_ROOT).href,
+          index: 0 },
       ], 0, [], [{
         projectName: 'mock-project',
         expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
@@ -50,9 +56,10 @@ export function registerClassSourceAtBottomCase(): void {
       try {
         await page.evaluate(async (connectionUrl: string) => {
           const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
-            (window as Window & { __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
+            (window as Window & {
+              __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
           const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-          if (!connect) throw new Error('The development bridge connection hook is unavailable.');
+          if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
           await connect(connectionUrl);
         }, mockBridge.connectionUrl);
         await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);
@@ -69,7 +76,7 @@ export function registerClassSourceAtBottomCase(): void {
 
         await canvas.evaluate((element: HTMLElement) => {
           const classBox: Element | null = element.querySelector('[data-class-name="ClassDiagram"]');
-          if (!classBox) throw new Error('Expected the ClassDiagram classbox.');
+          if (!classBox) window.logAndThrow(new Error('Expected the ClassDiagram classbox.'));
           const boxBounds: DOMRect = classBox.getBoundingClientRect();
           const panelBounds: DOMRect = element.getBoundingClientRect();
           element.scrollTop += boxBounds.bottom - panelBounds.bottom + 2;
@@ -94,7 +101,7 @@ export function registerClassSourceAtBottomCase(): void {
         } = await tooltip.evaluate((element: HTMLElement) => {
           const rectangle: DOMRect = element.getBoundingClientRect();
           const panel: Element | null = element.closest('.graph-pane');
-          if (!panel) throw new Error('Expected the tooltip to be inside the graph panel.');
+          if (!panel) window.logAndThrow(new Error('Expected the tooltip to be inside the graph panel.'));
           const panelBounds: DOMRect = panel.getBoundingClientRect();
           return {
             top: rectangle.top,
@@ -112,7 +119,12 @@ export function registerClassSourceAtBottomCase(): void {
         assert.ok(bounds.bottom <= bounds.panelBottom, 'tooltip ends inside the graph panel');
         assert.ok(bounds.top >= 0 && bounds.bottom <= bounds.viewportHeight, 'tooltip fits inside the screen');
         assert.ok(bounds.scrollHeight <= bounds.clientHeight + 1, 'tooltip content is not clipped');
-        const codeBounds: { readonly top: number; readonly bottom: number; readonly viewportHeight: number; readonly scrollHeight: number; readonly clientHeight: number } =
+        const codeBounds: {
+          readonly top: number;
+          readonly bottom: number;
+          readonly viewportHeight: number;
+          readonly scrollHeight: number;
+          readonly clientHeight: number } =
           await codeBlock.evaluate((element: HTMLElement) => {
             const rectangle: DOMRect = element.getBoundingClientRect();
             return {

@@ -8,6 +8,7 @@ export type MockWorkspaceT = {
   readonly uri: string;
   readonly index: number;
   readonly configuredAgents?: readonly string[];
+  readonly subfolders?: readonly MockWorkspaceT[];
 };
 
 export type MockPromptResponseT = {

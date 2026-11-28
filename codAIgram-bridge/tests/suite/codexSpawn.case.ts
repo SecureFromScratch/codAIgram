@@ -11,7 +11,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "spawns the fixed Codex specification and reports startup failures",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Spawn a fixed Codex app server spec with explicit cwd and piped stdio; report spawn failures." }]
+    history: [{ when: "2026/11/18 00:00", text: "Spawn a fixed Codex app server spec with explicit cwd and piped stdio; report spawn failures." }]
   }
 };
 

@@ -8,7 +8,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "initializes Codex over JSONL and acknowledges it",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-19", text: "Initialize the Codex app server JSONL protocol." }]
+    history: [{ when: "2026/11/19 00:00", text: "Initialize the Codex app server JSONL protocol." }]
   }
 };
 

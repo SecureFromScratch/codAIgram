@@ -9,6 +9,7 @@ import { registerRejectUnknownCase } from './cases/reject-unknown.case';
 import { registerSemanticUpdateCase } from './cases/semantic-update.case';
 import { registerValidMultilineCase } from './cases/valid-multiline.case';
 import { registerDelegateRoundtripCase } from './cases/delegate-roundtrip.case';
+import { registerCallableObjectRoundtripCase } from './cases/callable-object-roundtrip.case';
 
 describe('diagram projection', () => {
   registerMulticlassCase();
@@ -21,4 +22,5 @@ describe('diagram projection', () => {
   registerRejectUnknownCase();
   registerOwnershipCase();
   registerDelegateRoundtripCase();
+  registerCallableObjectRoundtripCase();
 });

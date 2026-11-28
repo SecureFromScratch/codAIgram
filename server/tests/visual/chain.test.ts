@@ -8,7 +8,10 @@ import { registerAskAboutMemberHeaderCase } from './cases/chat/ask-about-member-
 import { registerClassNameContextMenuActualCodeCase } from './cases/visibility/class-name-context-menu-actual-code.case.js';
 import { registerClassNameContextMenuToggleActualCodeCase } from './cases/visibility/class-name-context-menu-toggle-actual-code.case.js';
 import { registerActualCodeNoExtraLinesCase } from './cases/tooltip/actual-code-no-extra-lines.case.js';
-import { registerActualCodeScrollCases } from './cases/tooltip/actual-code-scroll.case.js';
+import { registerActualCodePointerStaysCase } from './cases/tooltip/actual-code-pointer-stays.case.js';
+import { registerActualCodeScrollbarVisibleCase } from './cases/tooltip/actual-code-scrollbar-visible.case.js';
+import { registerActualCodeScrollWheelCase } from './cases/tooltip/actual-code-scroll-wheel.case.js';
+import { registerActualCodeScrollbarDragCase } from './cases/tooltip/actual-code-scrollbar-drag.case.js';
 
 registerVisualLifecycle();
 registerShowChainIncomingOnlyCase();
@@ -20,4 +23,7 @@ registerAskAboutMemberHeaderCase();
 registerClassNameContextMenuActualCodeCase();
 registerClassNameContextMenuToggleActualCodeCase();
 registerActualCodeNoExtraLinesCase();
-registerActualCodeScrollCases();
+registerActualCodePointerStaysCase();
+registerActualCodeScrollbarVisibleCase();
+registerActualCodeScrollWheelCase();
+registerActualCodeScrollbarDragCase();

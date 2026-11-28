@@ -8,7 +8,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "reports unexpected Codex termination once and suppresses intentional shutdown",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-19", text: "Detect Codex process health failures without reporting intentional shutdown." }]
+    history: [{ when: "2026/11/19 00:00", text: "Detect Codex process health failures without reporting intentional shutdown." }]
   }
 };
 

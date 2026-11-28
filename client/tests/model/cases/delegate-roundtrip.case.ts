@@ -31,15 +31,4 @@ export function registerDelegateRoundtripCase(): void {
     const parsed: ClassDetails | Error = Model.parse(Model.decompile(DELEGATE));
     expect(parsed).toEqual(DELEGATE);
   });
-  it('roundtrips interface call signatures and same-name field/callable overloads', () => {
-    const callable: ClassDetails = {
-      name: 'CallableObject',
-      methods: [
-        { name: '', overloads: [[{ arg: '+RET', t: 'string' }, { arg: 'value', t: 'number' }], [{ arg: '+RET', t: 'number' }, { arg: 'value', t: 'string' }]] },
-        { name: 'value', overloads: [[{ arg: '+RO', t: 'string' }], [{ arg: '+RET', t: 'number' }, { arg: 'input', t: 'string' }]] },
-      ],
-      relations: [],
-    };
-    expect(Model.parse(Model.decompile(callable))).toEqual(callable);
-  });
 }

@@ -11,7 +11,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "starts Codex only after protocol initialization",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-19", text: "Compose Codex spawn with JSONL initialization and clean up failed handshakes." }]
+    history: [{ when: "2026/11/19 00:00", text: "Compose Codex spawn with JSONL initialization and clean up failed handshakes." }]
   }
 };
 

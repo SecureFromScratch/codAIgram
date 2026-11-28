@@ -587,8 +587,64 @@ async function uploadTests(projectName: string, cases: readonly TestCaseT[], ser
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: payload }, payload);
-  if (!response.ok) logAndThrow(new Error(`Test upload failed with HTTP ${String(response.status)}.`));
+  if (!response.ok) {
+    let responseBody: string;
+    try {
+      responseBody = await response.text();
+    } catch (error: unknown) {
+      log('WARN', `Could not read test upload error response body: ${String(error)}`);
+      responseBody = `Unable to read response body: ${String(error)}`;
+    }
+    const validationDetails: string = formatTestUploadValidationDetails(responseBody, cases);
+    logAndThrow(new Error(`Test upload failed with HTTP ${String(response.status)}. Server response: ${responseBody || '[empty response body]'}${validationDetails}`));
+  }
   log('INFO', `Test upload completed with HTTP ${String(response.status)}`);
+}
+
+type TestUploadValidationIssueT = { readonly field: string; readonly message: string };
+
+function isTestUploadValidationIssue(value: unknown): value is TestUploadValidationIssueT {
+  return typeof value === 'object'
+    && value !== null
+    && 'field' in value
+    && typeof value.field === 'string'
+    && 'message' in value
+    && typeof value.message === 'string';
+}
+
+function testUploadValue(cases: readonly TestCaseT[], field: string): string {
+  const match: RegExpExecArray | null = /^(\d+)\.(?:(?:prompts\.(\d+)\.(when|text))|(group|name|description|prompt))$/u.exec(field);
+  if (!match) return '[submitted value unavailable]';
+  const testCase: TestCaseT | undefined = cases.at(Number(match[1]));
+  if (!testCase) return '[submitted value unavailable]';
+  if (match[2] !== undefined) {
+    const prompt: PromptHistoryEntryT | undefined = testCase.prompts.at(Number(match[2]));
+    if (!prompt) return '[submitted value unavailable]';
+    return match[3] === 'when' ? prompt.when : prompt.text;
+  }
+  switch (match[4]) {
+    case 'group': return testCase.group;
+    case 'name': return testCase.name;
+    case 'description': return testCase.description;
+    case 'prompt': return testCase.prompt;
+    default: return '[submitted value unavailable]';
+  }
+}
+
+function formatTestUploadValidationDetails(responseBody: string, cases: readonly TestCaseT[]): string {
+  let response: unknown;
+  try {
+    response = JSON.parse(responseBody) as unknown;
+  } catch {
+    return '';
+  }
+  if (typeof response !== 'object' || response === null || !('issues' in response) || !Array.isArray(response.issues)) return '';
+  const issues: readonly TestUploadValidationIssueT[] = response.issues.filter(isTestUploadValidationIssue);
+  if (issues.length === 0) return '';
+  const formattedIssues: string = issues.map((issue: TestUploadValidationIssueT) =>
+    `${issue.field}\n${testUploadValue(cases, issue.field)}\n---\n${issue.message}`
+  ).join('\n');
+  return `\nValidation details:\n${formattedIssues}`;
 }
 
 function sourceFilesFor(rootPaths: readonly string[]): ReadonlySet<string> {
@@ -603,10 +659,7 @@ function sourceFilesFor(rootPaths: readonly string[]): ReadonlySet<string> {
 }
 
 type UploadClassT = Omit<ClassDetailsT, 'declaration'>;
-type UploadMemberT = {
-  name: string;
-  overloads: { args: ArgsListT }[];
-};
+type UploadMemberT = { name: string; overloads: { args: ArgsListT }[] };
 
 async function deletedClassesForRemovedDeclarations(projectName: string, classes: readonly ClassDetailsT[], rootPaths: readonly string[], serverUrl: string): Promise<UploadClassT[]> {
   const response: Response = await loggedFetch(new URL(`/api/${projectName}/getClasses`, serverUrl));
@@ -665,12 +718,7 @@ async function uploadClasses(projectName: string, classes: readonly ClassDetails
   });
   const endpoint: URL = new URL(`/api/${projectName}/updateClasses`, serverUrl);
   const upload = async (batch: readonly UploadClassT[]): Promise<void> => {
-    const payload: string = JSON.stringify({
-    origin: {
-      ...origin,
-    },
-      classes: batch.map(uploadClass),
-    });
+    const payload: string = JSON.stringify({ origin: { ...origin }, classes: batch.map(uploadClass) });
     const response: Response = await loggedFetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

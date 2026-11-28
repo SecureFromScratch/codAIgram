@@ -7,7 +7,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "correlates Codex JSONL requests and forwards notifications",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-19", text: "Forward an initial prompt through the Codex JSONL app-server transport." }]
+    history: [{ when: "2026/11/19 00:00", text: "Forward an initial prompt through the Codex JSONL app-server transport." }]
   }
 };
 

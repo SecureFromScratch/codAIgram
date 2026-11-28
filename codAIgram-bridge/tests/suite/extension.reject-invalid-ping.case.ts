@@ -7,7 +7,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "ignores malformed and invalid ping messages without closing the connection",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Validate the entire inbound ping shape and safely ignore invalid messages." }]
+    history: [{ when: "2026/11/18 00:00", text: "Validate the entire inbound ping shape and safely ignore invalid messages." }]
   }
 };
 

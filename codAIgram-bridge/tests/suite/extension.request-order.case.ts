@@ -8,7 +8,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "processes consecutive requests in arrival order after invalid frames",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Preserve arrival order through asynchronous validation and dispatch." }]
+    history: [{ when: "2026/11/18 00:00", text: "Preserve arrival order through asynchronous validation and dispatch." }]
   }
 };
 

@@ -7,7 +7,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "accepts an exactly 65536-byte UTF-8 request",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Enforce a 64 KiB inbound message limit and verify the exact byte boundary." }]
+    history: [{ when: "2026/11/18 00:00", text: "Enforce a 64 KiB inbound message limit and verify the exact byte boundary." }]
   }
 };
 

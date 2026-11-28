@@ -9,7 +9,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "bounds concurrent editor waits and keeps pings responsive",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Support bounded correlated editor waits, duplicates and concurrent pings." }]
+    history: [{ when: "2026/11/18 00:00", text: "Support bounded correlated editor waits, duplicates and concurrent pings." }]
   }
 };
 

@@ -22,10 +22,7 @@ export function createLocalFirestore(): Firestore {
   return new Firestore({ projectId });
 }
 
-type StoredMemberT = {
-  name: string;
-  overloads: { args: ArgsListT; }[];
-};
+type StoredMemberT = { name: string; overloads: { args: ArgsListT }[] };
 type StoredClassT = Omit<ClassDetails, 'methods'> & {
   methods: StoredMemberT[];
   // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
@@ -33,10 +30,7 @@ type StoredClassT = Omit<ClassDetails, 'methods'> & {
   isPartial?: boolean;
 };
 type LegacyStoredMemberT = StoredMemberT & { rettype?: CompositeTypeT };
-type LegacyStoredClassT = Omit<ClassDetails, 'methods'> & {
-  methods: LegacyStoredMemberT[];
-  isPartial?: boolean;
-};
+type LegacyStoredClassT = Omit<ClassDetails, 'methods'> & { methods: LegacyStoredMemberT[]; isPartial?: boolean };
 
 // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
 function classDetailsForStorage(value: ClassDetails): FirebaseFirestore.DocumentData {

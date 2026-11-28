@@ -37,12 +37,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "shows the class source tooltip when hovering over a partial class name",
   prompt: {
     availability: "available",
-    history: [
-      {
-        when: "2026/11/25 00:00",
-        text: "add a visual test - hovering over a partial class shows the same kind of tooltip as hovering over the name of a classbox.",
-      },
-    ],
+    history: [{ when: "2026/11/25 00:00", text: "add a visual test - hovering over a partial class shows the same kind of tooltip as hovering over the name of a classbox." }],
   },
 };
 

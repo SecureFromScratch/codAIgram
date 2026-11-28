@@ -7,7 +7,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "resolves only a single local workspace folder",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Resolve the working directory for exactly one workspace folder; reject absent and ambiguous workspaces." }]
+    history: [{ when: "2026/11/18 00:00", text: "Resolve the working directory for exactly one workspace folder; reject absent and ambiguous workspaces." }]
   }
 };
 

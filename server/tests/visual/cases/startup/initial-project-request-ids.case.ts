@@ -11,12 +11,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "restores the previously selected project for initial class and test requests after reload",
   prompt: {
     availability: "available",
-    history: [
-      {
-        when: "2026/11/25 00:00",
-        text: "I have a production problem - when i reload the client in the browser it sends an initial getClasses/getTests with the wrong test id in the url. I do not want this fixed yet - I want a test that detectes this in the test suite and fails red.",
-      },
-    ],
+    history: [{ when: "2026/11/25 00:00", text: "I have a production problem - when i reload the client in the browser it sends an initial getClasses/getTests with the wrong test id in the url. I do not want this fixed yet - I want a test that detectes this in the test suite and fails red." }],
   },
 };
 

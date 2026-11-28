@@ -7,6 +7,7 @@ export interface WorkspaceFolderInfo {
   readonly uri: string;
   readonly index: number;
   readonly configuredAgents: readonly string[];
+  readonly subfolders?: readonly WorkspaceFolderInfo[];
 }
 
 export interface WorkspaceSyncRequest extends ValidatedRequest {

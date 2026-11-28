@@ -8,7 +8,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "notifies an authenticated client of active editor presence changes",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Send unsolicited active editor presence notifications and clean up listeners at disconnect." }]
+    history: [{ when: "2026/11/18 00:00", text: "Send unsolicited active editor presence notifications and clean up listeners at disconnect." }]
   }
 };
 

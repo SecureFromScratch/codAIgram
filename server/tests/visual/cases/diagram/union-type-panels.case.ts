@@ -37,12 +37,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'renders union members as separated panels and expands aliased members',
   prompt: {
     availability: 'available',
-    history: [
-      {
-        when: '2026/11/25 00:00',
-        text: 'Add a visual test for union classboxes: show the shuffle emoji before the union name, display each alternative in its own members panel separated by a line, and show an alias member’s real type beneath it in parentheses with the mask emoji. A union has at least two panels.',
-      },
-    ],
+    history: [{ when: '2026/11/25 00:00', text: 'Add a visual test for union classboxes: show the shuffle emoji before the union name, display each alternative in its own members panel separated by a line, and show an alias member’s real type beneath it in parentheses with the mask emoji. A union has at least two panels.' }],
   },
 };
 

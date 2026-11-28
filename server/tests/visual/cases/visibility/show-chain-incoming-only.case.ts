@@ -8,15 +8,31 @@ const MOCK_PROJECT_CLASSES = [
     name: 'Task',
     methods: [],
     relations: [
-      { kind: 'REF' as const, name: 'contract', target: 'TaskContract', many: false },
-      { kind: 'OWNS' as const, name: 'children', target: 'ChildTask', many: true },
-      { kind: 'REF' as const, name: 'assignees', target: 'AssigneeContract', many: true },
+      {
+        kind: 'REF' as const,
+        name: 'contract',
+        target: 'TaskContract',
+        many: false },
+      {
+        kind: 'OWNS' as const,
+        name: 'children',
+        target: 'ChildTask',
+        many: true },
+      {
+        kind: 'REF' as const,
+        name: 'assignees',
+        target: 'AssigneeContract',
+        many: true },
     ],
   },
   {
     name: 'TaskContract',
     methods: [],
-    relations: [{ kind: 'REF' as const, name: 'task', target: 'Task', many: false }],
+    relations: [{
+      kind: 'REF' as const,
+      name: 'task',
+      target: 'Task',
+      many: false }],
   },
   { name: 'ChildTask', methods: [], relations: [] },
   { name: 'AssigneeContract', methods: [], relations: [] },
@@ -25,7 +41,9 @@ const MOCK_PROJECT_CLASSES = [
 
 export const TEST_CASE_METADATA: {
   title: string;
-  prompt: { availability: string; history: { when: string; text: string }[] };
+  prompt: {
+    availability: string;
+    history: { when: string; text: string }[] };
 } = {
   title: 'shows the full connected chain when the selected class has only incoming relations',
   prompt: {
@@ -44,8 +62,11 @@ export function registerShowChainIncomingOnlyCase(): void {
     await selectedClass.waitFor();
 
     const namesFromModel: string[] = await page.evaluate(() => {
-      const app: { getClassChain?: (name: string) => readonly { name: string }[] } | undefined =
-        (window as Window & { __app?: { getClassChain?: (name: string) => readonly { name: string }[] } }).__app;
+      const app: {
+        getClassChain?: (name: string) => readonly { name: string }[] } | undefined =
+        (window as Window & {
+          __app?: {
+            getClassChain?: (name: string) => readonly { name: string }[] } }).__app;
       return app?.getClassChain?.('AssigneeContract').map((details) => details.name) ?? [];
     });
     assert.deepEqual(namesFromModel, ['AssigneeContract', 'Task', 'TaskContract', 'ChildTask']);

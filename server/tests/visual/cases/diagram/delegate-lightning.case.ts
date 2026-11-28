@@ -20,8 +20,12 @@ const CLASSES: readonly ClassDetails[] = [
   {
     name: OWNER_NAME,
     methods: [
-      { name: 'connect', overloads: [[{ arg: 'factory', t: DELEGATE_NAME }]] },
-      { name: 'on', overloads: [[{ arg: 'callback', t: '(value: string) => void' }]] },
+      {
+        name: 'connect',
+        overloads: [[{ arg: 'factory', t: DELEGATE_NAME }]] },
+      {
+        name: 'on',
+        overloads: [[{ arg: 'callback', t: '(value: string) => void' }]] },
     ],
     relations: [],
   },

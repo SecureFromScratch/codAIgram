@@ -34,7 +34,10 @@ export function registerActualCodeNoExtraLinesCase(): void {
     await page.reload();
 
     const mockBridge = await startMockBridgeWithFolders([
-      { name: 'mock-get-code-project-one', uri: pathToFileURL(WORKSPACE_ROOT).href, index: 0 },
+      {
+        name: 'mock-get-code-project-one',
+        uri: pathToFileURL(WORKSPACE_ROOT).href,
+        index: 0 },
     ], 0, [], [{
       projectName: 'mock-project',
       expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
@@ -45,9 +48,10 @@ export function registerActualCodeNoExtraLinesCase(): void {
     try {
       await page.evaluate(async (connectionUrl: string) => {
         const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
-          (window as Window & { __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
+          (window as Window & {
+            __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
         const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-        if (!connect) throw new Error('The development bridge connection hook is unavailable.');
+        if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
         await connect(connectionUrl);
       }, mockBridge.connectionUrl);
       await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);
@@ -66,7 +70,10 @@ export function registerActualCodeNoExtraLinesCase(): void {
       const codeBlock: Locator = page.getByRole('tooltip').locator('pre.actual-code-snippet');
       await codeBlock.waitFor();
       assert.equal(await codeBlock.textContent(), ACTUAL_SOURCE);
-      const layout: { readonly clientHeight: number; readonly lineHeight: number; readonly renderedLineCount: number } =
+      const layout: {
+        readonly clientHeight: number;
+        readonly lineHeight: number;
+        readonly renderedLineCount: number } =
         await codeBlock.evaluate((element: HTMLElement) => ({
           clientHeight: element.clientHeight,
           lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),

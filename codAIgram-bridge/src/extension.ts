@@ -1,5 +1,6 @@
 import type { AddressInfo } from "node:net";
-import { existsSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
+import type { Dirent } from "node:fs";
 import * as net from "node:net";
 import * as http from "node:http";
 import * as path from "node:path";
@@ -41,6 +42,28 @@ const sessionStates: Map<string, SessionStateT> = new Map<string, SessionStateT>
 const sessionIdByClient: Map<WebSocket, string> = new Map<WebSocket, string>();
     const sessionClientById: Map<string, WebSocket> = new Map<string, WebSocket>();
 const workspaceSync: WorkspaceSyncState = new WorkspaceSyncState();
+const IGNORED_PROJECT_DIRECTORIES: ReadonlySet<string> = new Set([
+  ".git",
+  ".next",
+  ".vite",
+  "build",
+  "coverage",
+  "dist",
+  "dist-tests",
+  "dist-types",
+  "node_modules",
+  "out",
+  "target",
+  "test-dist",
+  ".vscode-test",
+]);
+type WorkspaceFolderDraftT = {
+  name: string;
+  uri: string;
+  index: number;
+  configuredAgents: readonly string[];
+  subfolders?: readonly WorkspaceFolderInfo[];
+};
 
 export function configuredAgentsForWorkspaceFolder(folder: Pick<vscode.WorkspaceFolder, "uri">): readonly string[] {
     if (folder.uri.scheme !== "file") return [];
@@ -62,13 +85,51 @@ function currentWorkspaceFolders(): readonly WorkspaceFolderInfo[] {
     const configured: readonly vscode.WorkspaceFolder[] | undefined = vscode.workspace.workspaceFolders;
     const folders: readonly vscode.WorkspaceFolder[] = configured ? configured : [];
     return folders.map((folder, index) => {
-        return {
+        const subfolders: readonly WorkspaceFolderInfo[] = projectSubfolders(folder.uri.fsPath);
+        const workspace: WorkspaceFolderDraftT = {
           name: folder.name,
           uri: folder.uri.toString(),
           index,
-          configuredAgents: configuredAgentsForWorkspaceFolder(folder)
+          configuredAgents: configuredAgentsForWorkspaceFolder(folder),
         };
+        if (subfolders.length > 0) workspace.subfolders = subfolders;
+        return workspace;
     });
+}
+
+function projectSubfolders(workspacePath: string): readonly WorkspaceFolderInfo[] {
+    function scan(directory: string): WorkspaceFolderInfo[] {
+      let entries: readonly Dirent[];
+      try {
+        entries = readdirSync(directory, { withFileTypes: true });
+      } catch (error: unknown) {
+        console.warn(`Could not inspect project folders under ${directory}.`, error);
+        return [];
+      }
+      const children: readonly Dirent[] = entries
+        .filter((entry: Dirent) => entry.isDirectory() && !IGNORED_PROJECT_DIRECTORIES.has(entry.name))
+        .sort((left: Dirent, right: Dirent) => left.name.localeCompare(right.name));
+      const projects: WorkspaceFolderInfo[] = [];
+      children.forEach((entry: Dirent) => {
+        const projectPath: string = path.join(directory, entry.name);
+        const nestedProjects: WorkspaceFolderInfo[] = scan(projectPath);
+        if (!existsSync(path.join(projectPath, "tsconfig.json"))) {
+          projects.push(...nestedProjects);
+          return;
+        }
+        const uri: vscode.Uri = vscode.Uri.file(projectPath);
+        const project: WorkspaceFolderDraftT = {
+          name: entry.name,
+          uri: uri.toString(),
+          index: projects.length,
+          configuredAgents: configuredAgentsForWorkspaceFolder({ uri }),
+        };
+        if (nestedProjects.length > 0) project.subfolders = nestedProjects;
+        projects.push(project);
+      });
+      return projects;
+    }
+    return scan(workspacePath);
 }
 
 export interface CodAIgramBridgeApi {

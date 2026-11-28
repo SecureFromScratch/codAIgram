@@ -7,7 +7,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "returns a correlated error for unsupported requests and continues serving pings",
   prompt: {
     availability: "available",
-    history: [{ when: "2026-11-18", text: "Return a structured correlated error for unsupported requests without reflecting their type." }]
+    history: [{ when: "2026/11/18 00:00", text: "Return a structured correlated error for unsupported requests without reflecting their type." }]
   }
 };
 

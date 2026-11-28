@@ -19,8 +19,14 @@ export interface ScannedClass {
   readonly name: string;
   readonly sourceFile: string;
   readonly modifiedAt: string;
-  readonly methods: readonly { readonly name: string; readonly overloads: readonly unknown[][] }[];
-  readonly relations: readonly { readonly kind: "UNK"; readonly name: string; readonly target: string; readonly many: boolean }[];
+  readonly methods: readonly {
+    readonly name: string;
+    readonly overloads: readonly unknown[][] }[];
+  readonly relations: readonly {
+    readonly kind: "UNK";
+    readonly name: string;
+    readonly target: string;
+    readonly many: boolean }[];
 }
 
 /** Return the source text defining a named class or interface in a requested file. */
@@ -110,10 +116,17 @@ export function scanForTests(workFolders: readonly string[]): TestScanResult {
     const title: string = source.match(/title\s*:\s*["'`]([^"'`]+)["'`]/u)?.[1] ?? path.basename(filePath);
     const prompt: string = source.match(/prompt\s*:\s*["'`]([^"'`]+)["'`]/u)?.[1] ?? "";
     const name: string = path.basename(filePath).replace(/\.case\..+$/u, "");
-    cases.push({ group, name, description: title, prompt, prompts: prompt ? [{ when: "", text: prompt }] : [] });
+    cases.push({
+      group,
+      name,
+      description: title,
+      prompt,
+      prompts: prompt ? [{ when: "", text: prompt }] : [] });
   });
   const groups: readonly string[] = Array.from(new Set<string>(Array.from(groupsByDirectory.values()))).sort();
-  return { groups, cases: cases.sort((left: ScannedTestCase, right: ScannedTestCase) => `${left.group}.${left.name}`.localeCompare(`${right.group}.${right.name}`)) };
+  return {
+    groups,
+    cases: cases.sort((left: ScannedTestCase, right: ScannedTestCase) => `${left.group}.${left.name}`.localeCompare(`${right.group}.${right.name}`)) };
 }
 
 export function scanForClasses(workFolders: readonly string[]): readonly ScannedClass[] {
@@ -134,7 +147,13 @@ export function scanForClasses(workFolders: readonly string[]): readonly Scanned
         if (methodName !== "if" && methodName !== "for" && methodName !== "while") methods.push({ name: methodName, overloads: [[]] });
         methodMatch = methodPattern.exec(body);
       }
-      results.push({ declaration, name, sourceFile: path.relative(path.resolve(workFolders[0] ?? "."), filePath).split(path.sep).join("/"), modifiedAt: fs.statSync(filePath).mtime.toISOString(), methods, relations: [] });
+      results.push({
+        declaration,
+        name,
+        sourceFile: path.relative(path.resolve(workFolders[0] ?? "."), filePath).split(path.sep).join("/"),
+        modifiedAt: fs.statSync(filePath).mtime.toISOString(),
+        methods,
+        relations: [] });
       match = declarationPattern.exec(source);
     }
   });

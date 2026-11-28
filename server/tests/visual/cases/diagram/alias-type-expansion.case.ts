@@ -31,12 +31,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows an alias type and its expanded type below a member field',
   prompt: {
     availability: 'available',
-    history: [
-      {
-        when: '2026/11/25 00:00',
-        text: 'Add a visual test: when a member field uses a type alias, show the real type on the next indented line, wrapped in parentheses and prefixed by the mask emoji.',
-      },
-    ],
+    history: [{ when: '2026/11/25 00:00', text: 'Add a visual test: when a member field uses a type alias, show the real type on the next indented line, wrapped in parentheses and prefixed by the mask emoji.' }],
   },
 };
 
@@ -54,11 +49,8 @@ export function registerAliasTypeExpansionCase(): void {
 
     const linePositions: { text: string; y: number; x: number }[] = await body.locator('tspan').evaluateAll((spans: SVGElement[]) => spans.map((span: SVGElement) => {
       const bounds: DOMRect = span.getBoundingClientRect();
-      return {
-      text: span.textContent ?? '',
-      y: bounds.y,
-      x: bounds.x,
-    }; }));
+      return { text: span.textContent ?? '', y: bounds.y, x: bounds.x };
+    }));
     const aliasLine: { text: string; y: number; x: number } | undefined = linePositions.find((line) => line.text.includes('overrides:') && line.text.includes('ArgsListT'));
     const expandedLine: { text: string; y: number; x: number } | undefined = linePositions.find((line) => line.text.includes('🎭FieldType[]'));
     assert.ok(aliasLine, 'The aliased field should be visible in its classbox.');

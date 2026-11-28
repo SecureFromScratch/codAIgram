@@ -14,12 +14,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "accepts an arrow-function property type returning readonly workspace folders",
   prompt: {
     availability: "available",
-    history: [
-      {
-        when: "2026/11/25 00:00",
-        text: "add a visual test - put this code into the text editor:\n\nBridgeApi\n  port: number\n  token: string\n  getWorkspaceFolders: () => readonly WorkspaceFolderInfo[]\n\nthere should be NO syntax errors",
-      },
-    ],
+    history: [{ when: "2026/11/25 00:00", text: "add a visual test - put this code into the text editor:\n\nBridgeApi\n  port: number\n  token: string\n  getWorkspaceFolders: () => readonly WorkspaceFolderInfo[]\n\nthere should be NO syntax errors" }],
   },
 };
 
