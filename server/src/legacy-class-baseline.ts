@@ -1,4 +1,4 @@
-import type { ClassDetails } from '@codaigram/shared/class-types';
+import type { ArgsListT, ClassDetails } from '@codaigram/shared/class-types';
 import { reviseClass } from './class-revision.js';
 import type { ClassOrigin, ClassUpdate, RevisionResult } from './class-revision.js';
 
@@ -14,9 +14,9 @@ export const LEGACY_ORIGIN: ClassOrigin = {
 export function legacyClassBaseline(details: ClassDetails): RevisionResult {
   const update: ClassUpdate = {
     name: details.name,
-    methods: details.methods.map((member) => ({
+    methods: details.methods.map((member) : { name: string; overloads: { args: ArgsListT; }[]; } => ({
       name: member.name,
-      overloads: member.overloads.map((args) => ({ args })),
+      overloads: member.overloads.map((args) : { args: ArgsListT; } => ({ args })),
     })),
     relations: details.relations,
   };

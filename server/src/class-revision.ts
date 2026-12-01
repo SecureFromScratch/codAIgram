@@ -46,6 +46,14 @@ export interface ClassUpdate {
   relations: RelationUpdate[];
 }
 
+export type ClassChangeStatusT = 'added' | 'modified' | 'deleted';
+
+export function classUpdateStatus(state: ClassUpdate['state'], existed: boolean): ClassChangeStatusT {
+  if (state === 'deleted') return 'deleted';
+  if (existed) return 'modified';
+  return 'added';
+}
+
 export interface CurrentOverload {
   args: ArgsListT;
   origin: ClassOrigin;
@@ -178,53 +186,64 @@ export interface RevisionResult {
 function cloneType(type: CompositeTypeT): CompositeTypeT {
   if (typeof type === 'string') return type;
   if (Array.isArray(type)) return [...type];
-  return new JsonMap<string, CompositeTypeT>(Array.from(type.entries(), ([name, value]) => [name, cloneType(value)]));
+  const entries: [string, CompositeTypeT][] = [];
+  for (const [name, value] of type.entries()) entries.push([name, cloneType(value)]);
+  return new JsonMap<string, CompositeTypeT>(entries);
+}
+
+function cloneCurrentField(field: FieldType): FieldType {
+  const result: FieldType = { arg: field.arg, t: cloneType(field.t) };
+  if (field.mutability) result.mutability = field.mutability;
+  return result;
+}
+
+function cloneCurrentOverload(overload: CurrentOverload): CurrentOverload {
+  return {
+    changedAt: overload.changedAt || 'unknown',
+    origin: {
+      kind: overload.origin.kind,
+      name: overload.origin.name,
+      version: overload.origin.version,
+    },
+    args: overload.args.map(cloneCurrentField),
+  };
+}
+
+function cloneCurrentMember(member: CurrentMember): CurrentMember {
+  return {
+    name: member.name,
+    changedAt: member.changedAt || 'unknown',
+    origin: {
+      kind: member.origin.kind,
+      name: member.origin.name,
+      version: member.origin.version,
+    },
+    overloads: member.overloads.map(cloneCurrentOverload),
+  };
+}
+
+function cloneCurrentRelation(relation: CurrentRelation): CurrentRelation {
+  const result: CurrentRelation = {
+    kind: relation.kind,
+    name: relation.name,
+    target: relation.target,
+    many: relation.many,
+    changedAt: relation.changedAt || 'unknown',
+    origin: {
+      kind: relation.origin.kind,
+      name: relation.origin.name,
+      version: relation.origin.version,
+    },
+  };
+  if (typeof relation.member === 'string') result.member = relation.member;
+  return result;
 }
 
 export function cloneClassSnapshot(value: CurrentClass): CurrentClass {
   const result: CurrentClass = {
     name: value.name,
-    methods: value.methods.map((member: CurrentMember) => {
-      const copy: CurrentMember = {
-        name: member.name,
-        changedAt: member.changedAt || 'unknown',
-        origin: {
-          kind: member.origin.kind,
-          name: member.origin.name,
-          version: member.origin.version
-        },
-        overloads: member.overloads.map((overload: CurrentOverload) => ({
-          changedAt: overload.changedAt || 'unknown',
-          origin: {
-            kind: overload.origin.kind,
-            name: overload.origin.name,
-            version: overload.origin.version
-          },
-          args: overload.args.map((field: FieldType) => {
-            const result: FieldType = { arg: field.arg, t: cloneType(field.t) };
-            if (field.mutability) result.mutability = field.mutability;
-            return result;
-          }),
-        })),
-      };
-      return copy;
-    }),
-    relations: value.relations.map((relation: CurrentRelation) => {
-      const copy: CurrentRelation = {
-        kind: relation.kind,
-        name: relation.name,
-        target: relation.target,
-        many: relation.many,
-        changedAt: relation.changedAt || 'unknown',
-        origin: {
-          kind: relation.origin.kind,
-          name: relation.origin.name,
-          version: relation.origin.version
-        },
-      };
-      if (typeof relation.member === 'string') copy.member = relation.member;
-      return copy;
-    }),
+    methods: value.methods.map(cloneCurrentMember),
+    relations: value.relations.map(cloneCurrentRelation),
   };
   if (value.usage) result.usage = value.usage;
   if (value.state) result.state = value.state;
@@ -236,7 +255,7 @@ export function cloneClassSnapshot(value: CurrentClass): CurrentClass {
 }
 
 export function overloadText(args: ArgsListT): string {
-  return args.map((field) => `${field.arg}: ${typeof field.t === 'string' ? field.t : canonicalJson(field.t)}`).join(', ');
+  return args.map((field) : string => `${field.arg}: ${typeof field.t === 'string' ? field.t : canonicalJson(field.t)}`).join(', ');
 }
 
 function sameValue(left: unknown, right: unknown): boolean {
@@ -251,13 +270,13 @@ function canonicalJson(input: unknown): string {
   if (typeof input !== 'object') return JSON.stringify(String(input));
   const entries: [string, unknown][] = input instanceof Map ? Array.from(input.entries()) : Object.entries(input);
   entries.sort(([left], [right]) => left.localeCompare(right));
-  return `{${entries.map(([name, value]) => `${JSON.stringify(name)}:${canonicalJson(value)}`).join(',')}}`;
+  return `{${entries.map(([name, value]) : string => `${JSON.stringify(name)}:${canonicalJson(value)}`).join(',')}}`;
 }
 
 function memberValue(member: CurrentMember): MemberUpdate {
   return {
     name: member.name,
-    overloads: member.overloads.map((item: CurrentOverload) => ({ args: item.args })),
+    overloads: member.overloads.map((item: CurrentOverload) : { args: ArgsListT; } => ({ args: item.args })),
   };
 }
 
@@ -275,23 +294,25 @@ function relationValue(relation: CurrentRelation | RelationUpdate): RelationUpda
 function currentOverloads(updates: readonly OverloadUpdate[], previous: readonly CurrentOverload[], origin: ClassOrigin, when: string): CurrentOverload[] {
   const used: Set<string> = new Set<string>();
   const names: Set<string> = new Set<string>();
-  return updates.map((update: OverloadUpdate) => {
+  const result: CurrentOverload[] = [];
+  for (const update of updates) {
     const name: string = overloadText(update.args);
     const oldName: string = update.modifies ?? name;
     if (names.has(name) || used.has(oldName)) logAndThrow(new InvalidClassRevisionError('Duplicate overload.'));
     names.add(name);
     used.add(oldName);
-    const requested: CurrentOverload | undefined = previous.find((item: CurrentOverload) => overloadText(item.args) === oldName);
-    const old: CurrentOverload | undefined = requested ?? (typeof update.modifies === 'string' ? previous.find((item: CurrentOverload) => overloadText(item.args) === name) : requested);
+    const requested: CurrentOverload | undefined = previous.find((item: CurrentOverload) : unknown => overloadText(item.args) === oldName);
+    const old: CurrentOverload | undefined = requested ?? (typeof update.modifies === 'string' ? previous.find((item: CurrentOverload) : unknown => overloadText(item.args) === name) : requested);
     if (typeof update.modifies === 'string' && !old) logAndThrow(new InvalidClassRevisionError('Modified overload does not exist.'));
-    if (typeof update.modifies === 'string' && requested && name !== oldName && previous.some((item: CurrentOverload) => overloadText(item.args) === name)) logAndThrow(new InvalidClassRevisionError('Overload signature already exists.'));
+    if (typeof update.modifies === 'string' && requested && name !== oldName && previous.some((item: CurrentOverload) : unknown => overloadText(item.args) === name)) logAndThrow(new InvalidClassRevisionError('Overload signature already exists.'));
     const unchanged: boolean = !!old && sameValue(old.args, update.args);
-    return {
+    result.push({
       args: old && unchanged ? old.args : update.args,
       origin: old && unchanged ? old.origin : origin,
       changedAt: old && unchanged ? old.changedAt || 'unknown' : when,
-    };
-  });
+    });
+  }
+  return result;
 }
 
 export function reviseClass(update: ClassUpdate, previous: CurrentClass | undefined, origin: ClassOrigin, when: string = new Date().toISOString()): RevisionResult {
@@ -307,23 +328,24 @@ export function reviseClass(update: ClassUpdate, previous: CurrentClass | undefi
   const usedRelations: Set<string> = new Set<string>();
   const memberNames: Set<string> = new Set<string>();
   const relationNames: Set<string> = new Set<string>();
-  const methods: CurrentMember[] = update.methods.map((member: MemberUpdate) => {
+  const methods: CurrentMember[] = [];
+  for (const member of update.methods) {
     const oldName: string = member.modifies ?? member.name;
     if (memberNames.has(member.name) || usedMembers.has(oldName)) logAndThrow(new InvalidClassRevisionError('Duplicate class member.'));
     memberNames.add(member.name);
     usedMembers.add(oldName);
-    const requested: CurrentMember | undefined = oldMembers.find((item: CurrentMember) => item.name === oldName);
-    const old: CurrentMember | undefined = requested ?? (member.modifies ? oldMembers.find((item: CurrentMember) => item.name === member.name) : requested);
+    const requested: CurrentMember | undefined = oldMembers.find((item: CurrentMember) : unknown => item.name === oldName);
+    const old: CurrentMember | undefined = requested ?? (member.modifies ? oldMembers.find((item: CurrentMember) : unknown => item.name === member.name) : requested);
     if (member.modifies && !old) logAndThrow(new InvalidClassRevisionError('Modified class member does not exist.'));
-    if (member.modifies && requested && member.name !== oldName && oldMembers.some((item: CurrentMember) => item.name === member.name)) logAndThrow(new InvalidClassRevisionError('Class member name already exists.'));
+    if (member.modifies && requested && member.name !== oldName && oldMembers.some((item: CurrentMember) : unknown => item.name === member.name)) logAndThrow(new InvalidClassRevisionError('Class member name already exists.'));
     const requestedMember: MemberUpdate = {
       name: member.name,
-      overloads: member.overloads.map((item: OverloadUpdate) => ({ args: item.args })),
+      overloads: member.overloads.map((item: OverloadUpdate) : { args: ArgsListT; } => ({ args: item.args })),
     };
     if (member.modifies && !requested && old && !sameValue(memberValue(old), requestedMember)) logAndThrow(new InvalidClassRevisionError('Modified class member does not exist.'));
     if (old) usedMembers.add(old.name);
     const overloads: CurrentOverload[] = currentOverloads(member.overloads, old?.overloads ?? [], origin, when);
-    const changed: boolean = !old || old.name !== member.name || !sameValue(old.overloads.map((item: CurrentOverload) => item.args), overloads.map((item: CurrentOverload) => item.args));
+    const changed: boolean = !old || old.name !== member.name || !sameValue(old.overloads.map((item: CurrentOverload) : ArgsListT => item.args), overloads.map((item: CurrentOverload) : ArgsListT => item.args));
     const current: CurrentMember = {
       name: member.name,
       overloads,
@@ -334,27 +356,28 @@ export function reviseClass(update: ClassUpdate, previous: CurrentClass | undefi
       kind: 'member',
       before: old ? memberValue(old) : 'absent',
       after: memberValue(current),
-      overloadRenames: member.overloads.filter((item: OverloadUpdate) => typeof item.modifies === 'string').map((item: OverloadUpdate) => ({ from: item.modifies!, to: overloadText(item.args) })),
+      overloadRenames: member.overloads.filter((item: OverloadUpdate) : unknown => typeof item.modifies === 'string').map((item: OverloadUpdate) : { from: string; to: string; } => ({ from: item.modifies!, to: overloadText(item.args) })),
     });
-    return current;
-  });
-  oldMembers.forEach((member: CurrentMember) => {
+    methods.push(current);
+  }
+  for (const member of oldMembers) {
     if (!usedMembers.has(member.name)) changes.push({
       kind: 'member',
       before: memberValue(member),
       after: 'absent',
       overloadRenames: []
     });
-  });
-  const relations: CurrentRelation[] = update.relations.map((relation: RelationUpdate) => {
+  }
+  const relations: CurrentRelation[] = [];
+  for (const relation of update.relations) {
     const oldName: string = relation.modifies ?? relation.name;
     if (relationNames.has(relation.name) || usedRelations.has(oldName)) logAndThrow(new InvalidClassRevisionError('Duplicate class relationship.'));
     relationNames.add(relation.name);
     usedRelations.add(oldName);
-    const requested: CurrentRelation | undefined = oldRelations.find((item: CurrentRelation) => item.name === oldName);
-    const old: CurrentRelation | undefined = requested ?? (typeof relation.modifies === 'string' ? oldRelations.find((item: CurrentRelation) => item.name === relation.name) : requested);
+    const requested: CurrentRelation | undefined = oldRelations.find((item: CurrentRelation) : unknown => item.name === oldName);
+    const old: CurrentRelation | undefined = requested ?? (typeof relation.modifies === 'string' ? oldRelations.find((item: CurrentRelation) : unknown => item.name === relation.name) : requested);
     if (typeof relation.modifies === 'string' && !old) logAndThrow(new InvalidClassRevisionError('Modified class relationship does not exist.'));
-    if (typeof relation.modifies === 'string' && requested && relation.name !== oldName && oldRelations.some((item: CurrentRelation) => item.name === relation.name)) logAndThrow(new InvalidClassRevisionError('Class relationship name already exists.'));
+    if (typeof relation.modifies === 'string' && requested && relation.name !== oldName && oldRelations.some((item: CurrentRelation) : unknown => item.name === relation.name)) logAndThrow(new InvalidClassRevisionError('Class relationship name already exists.'));
     if (typeof relation.modifies === 'string' && !requested && old && !sameValue(relationValue(old), relationValue(relation))) logAndThrow(new InvalidClassRevisionError('Modified class relationship does not exist.'));
     if (old) usedRelations.add(old.name);
     const changed: boolean = !old || !sameValue(relationValue(old), relationValue(relation));
@@ -372,15 +395,15 @@ export function reviseClass(update: ClassUpdate, previous: CurrentClass | undefi
       before: old ? relationValue(old) : 'absent',
       after: relationValue(current)
     });
-    return current;
-  });
-  oldRelations.forEach((relation: CurrentRelation) => {
+    relations.push(current);
+  }
+  for (const relation of oldRelations) {
     if (!usedRelations.has(relation.name)) changes.push({
       kind: 'relation',
       before: relationValue(relation),
       after: 'absent'
     });
-  });
+  }
   if (previous && previous.usage !== update.usage) changes.push({
     kind: 'usage',
     before: previous.usage ?? 'none',
@@ -421,9 +444,9 @@ export function rebuildClassHistory(current: CurrentClass, revisions: readonly C
   const methods: Map<string, HistoryMember> = new Map<string, HistoryMember>();
   const relations: Map<string, HistoryRelation> = new Map<string, HistoryRelation>();
   const renames: ClassHistory['renames'] = [];
-  revisions.forEach((revision: ClassRevision) => {
+  for (const revision of revisions) {
     const when: string = revision.when || 'unknown';
-    revision.changes.forEach((change: ClassChangeT) => {
+    for (const change of revision.changes) {
       if (change.kind === 'rename') {
         renames.push({
           from: change.before,
@@ -431,9 +454,9 @@ export function rebuildClassHistory(current: CurrentClass, revisions: readonly C
           origin: revision.origin,
           when,
         });
-        return;
+        continue;
       }
-      if (change.kind === 'class' || change.kind === 'usage' || change.kind === 'source') return;
+      if (change.kind === 'class' || change.kind === 'usage' || change.kind === 'source') continue;
       if (change.kind === 'relation') {
         const before: RelationUpdate | 'absent' = change.before;
         const after: RelationUpdate | 'absent' = change.after;
@@ -461,7 +484,7 @@ export function rebuildClassHistory(current: CurrentClass, revisions: readonly C
           const storedRelation: HistoryRelation | undefined = relations.get(value.name);
           if (storedRelation) storedRelation.member = value.member;
         }
-        return;
+        continue;
       }
       const before: MemberUpdate | 'absent' = change.before;
       const after: MemberUpdate | 'absent' = change.after;
@@ -487,10 +510,10 @@ export function rebuildClassHistory(current: CurrentClass, revisions: readonly C
         value: after === 'absent' ? 'deleted' : after
       });
       const remaining: Set<string> = new Set<string>();
-      if (after !== 'absent') after.overloads.forEach((overload: OverloadUpdate) => {
+      if (after !== 'absent') for (const overload of after.overloads) {
         const name: string = overloadText(overload.args);
-        const rename: OverloadRename | undefined = change.overloadRenames.find((item: OverloadRename) => item.to === name);
-        const oldOverload: HistoryOverload | undefined = member.overloads.find((item: HistoryOverload) => overloadText(item.args) === (rename ? rename.from : name));
+        const rename: OverloadRename | undefined = change.overloadRenames.find((item: OverloadRename) : unknown => item.to === name);
+        const oldOverload: HistoryOverload | undefined = member.overloads.find((item: HistoryOverload) : unknown => overloadText(item.args) === (rename ? rename.from : name));
         if (!oldOverload) {
           member.overloads.push({
             args: overload.args,
@@ -518,18 +541,18 @@ export function rebuildClassHistory(current: CurrentClass, revisions: readonly C
           }
         }
         remaining.add(name);
-      });
-      member.overloads.forEach((overload: HistoryOverload) => {
+      }
+      for (const overload of member.overloads) {
         if (overload.status === 'active' && !remaining.has(overloadText(overload.args))) {
           overload.status = 'deleted';
           overload.origin = revision.origin;
           overload.changedAt = when;
           overload.history.push({ origin: revision.origin, when, value: 'deleted' });
         }
-      });
+      }
       methods.set(value.name, member);
-    });
-  });
+    }
+  }
   const result: ClassHistory = {
     name: current.name,
     methods: Array.from(methods.values()),

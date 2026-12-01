@@ -21,7 +21,6 @@ export interface ClassRepository {
   createProject(projectName: string): Promise<void>;
   getDetails(projectName: string, names: readonly string[]): Promise<ClassDetails[]>;
   getClasses(projectName: string): Promise<ClassDetails[]>;
-  updateClasses(projectName: string, classes: readonly ClassDetails[]): Promise<void>;
   getClassSnapshots(projectName: string): Promise<CurrentClass[]>;
   getClassHistory(projectName: string, names: readonly string[]): Promise<ClassHistory[]>;
   getRevisionIds(projectName: string, howFarBack: number): Promise<string[]>;

@@ -112,7 +112,6 @@ const visualRepository: ClassRepository & TestInventoryRepository = {
   createProject: (projectName) => repository.createProject(projectName),
   getDetails: (projectName, names) => repository.getDetails(projectName, names),
   getClasses: (projectName) => repository.getClasses(projectName),
-  updateClasses: (projectName, classes) => repository.updateClasses(projectName, classes),
   getClassSnapshots: (projectName) => repository.getClassSnapshots(projectName),
   getClassHistory: (projectName, names) => repository.getClassHistory(projectName, names),
   getRevisionIds: (projectName, howFarBack) => repository.getRevisionIds(projectName, howFarBack),

@@ -3,15 +3,15 @@ import type { TestChange, TestDetails, TestHistory, TestRecord } from './memory-
 export function updateTestRecord(test: TestDetails, previous: TestRecord | undefined): TestRecord {
   const when: string = new Date().toISOString();
   const prompts: TestChange[] = previous ? structuredClone(previous.prompts) : [];
-  const known: Set<string> = new Set(prompts.map((item: TestChange) => JSON.stringify([item.when, item.text])));
-  (test.prompts ?? []).forEach((item: TestChange) => {
+  const known: Set<string> = new Set(prompts.map((item: TestChange) : string => JSON.stringify([item.when, item.text])));
+  for (const item of test.prompts ?? []) {
     const key: string = JSON.stringify([item.when, item.text]);
     if (!known.has(key)) {
       known.add(key);
       prompts.push({ when: item.when, text: item.text });
     }
-  });
-  if (test.prompt && (!previous || previous.prompt !== test.prompt) && !(test.prompts ?? []).some((item: TestChange) => item.text === test.prompt)) {
+  }
+  if (test.prompt && (!previous || previous.prompt !== test.prompt) && !(test.prompts ?? []).some((item: TestChange) : unknown => item.text === test.prompt)) {
     prompts.push({ when, text: test.prompt });
   }
   const currentFlowFile: TestDetails['flowFile'] = test.flowFile ?? previous?.flowFile;

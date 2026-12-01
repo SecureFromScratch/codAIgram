@@ -47,16 +47,19 @@ export function registerRevisionStorageValidationCase(): void {
       unexpectedSecret: 'must not leak',
     }, 'logging-validation-test'));
     const lines: string[] = readFileSync(path.resolve('logs/server.log'), 'utf8').trim().split('\n');
-    const entries: { message?: string }[] = lines.map((line: string) => JSON.parse(line) as { message?: string });
+    const entries: { message?: string }[] = [];
+    for (const line of lines) {
+      if (!line.startsWith('{')) continue;
+      entries.push(JSON.parse(line) as { message?: string });
+    }
     const entry: { message?: string } | undefined = entries.reverse().find((item: { message?: string }) => item.message?.includes('logging-validation-test'));
     assert.ok(entry?.message);
     const details: { 
       documentId: string; 
-      issues: { path: (string | number)[]; code: string }[] 
+      issues: { path: (string | number)[]; code: string; keys?: string[] }[]
     } = JSON.parse(entry.message.slice('Storage validation failed: '.length));
     assert.equal(details.documentId, 'logging-validation-test');
-    assert.ok(details.issues.some((issue) => issue.path.includes('isPartial') && issue.code === 'invalid_type'));
-    assert.ok(details.issues.some((issue) => issue.code === 'unrecognized_keys'));
+    assert.ok(details.issues.some((issue) => issue.code === 'unrecognized_keys' && issue.keys?.includes('isPartial')));
     assert.ok(!entry.message.includes('must not leak'));
   });
 }

@@ -1,15 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import express from '@untrust/mandate-express';
-import type { NextFunction, Request, Response } from 'express';
+import type { NextFunction, Request, Response } from '@untrust/mandate-express';
 import { RequestValidationError } from '@untrust/mandate-core';
 import { ALLOWDUPS, UNIQUE, CodingIdentifier, PUBLIC, PublicDisclosure, JsonMap as VVJsonMap, ValidatedRegex, ValidatedString, ZodAdapter, vv, vv_CodingIdentifier } from '@untrust/vv/zod';
 import { z } from 'zod';
 import { PrintableAscii } from '@untrust/vv';
 import { JsonMap } from '@codaigram/shared/json-map';
-import { type ClassDetails, type CompositeTypeT, type FieldType } from '@codaigram/shared/class-types';
+import { type ArgsListT, type ClassDetails, type ClassMember, type CompositeTypeT, type FieldType } from '@codaigram/shared/class-types';
 import type { ClassRepository, TestDetails, TestIdentifier, TestInventoryRepository, TestRecord } from './memory-repository.js';
 import type { DatabaseClassChange } from './memory-repository.js';
-import type { ClassHistory, ClassOrigin, ClassUpdate, CurrentClass } from './class-revision.js';
+import type { ClassHistory, ClassOrigin, ClassUpdate, CurrentClass, MemberUpdate, OverloadUpdate, RelationUpdate } from './class-revision.js';
 import { InvalidClassRevisionError } from './class-revision.js';
 import { logAndThrow, logClientConnectionProblem, logServerRequestFinished, logServerRequestStarted, logUnhandledRequestError, logValueShape } from './server_utils.js';
 import type { ServerRequestLogContext } from './server_utils.js';
@@ -33,7 +33,7 @@ class ShortDescription extends PrintableAscii<PublicDisclosure> {
   public min() : number { return 1; }
   public max() : number { return 1000; }
 }
-const TestDescription = ShortDescription;
+const TestDescription: typeof ShortDescription = ShortDescription;
 type TestDescriptionT = ShortDescription;
 
 class TestGroup extends ValidatedRegex<PublicDisclosure> {
@@ -41,17 +41,34 @@ class TestGroup extends ValidatedRegex<PublicDisclosure> {
   protected regexp() { return /^[A-Za-z][A-Za-z0-9_-]*$/; }
   protected validityDescription() { return 'Must start with a letter and contain only letters, digits, underscores, and dashes.'; }
 }
-const TestName = FileName;
+const TestName: typeof FileName = FileName;
 type TestNameT = CodingIdentifier;
-const ClassName = CodingIdentifier;
+const ClassName: typeof CodingIdentifier = CodingIdentifier;
 type ClassNameT = CodingIdentifier;
-const RelationName = CodingIdentifier;
+const RelationName: typeof CodingIdentifier = CodingIdentifier;
 type RelationNameT = CodingIdentifier;
-const vv_RelationName = vv.union([RelationName, vv.enum([''])]);
+const vv_RelationName: z.ZodUnion<readonly [z.ZodType<CodingIdentifier, string, z.core.$ZodTypeInternals<CodingIdentifier, string>>, z.ZodEnum<{ "": ""; }>]> = vv.union([RelationName, vv.enum([''])]);
 class TestPrompt extends ValidatedRegex<PublicDisclosure> {
   public constructor(value: string) { super(value, 0, 10000, PUBLIC); }
   protected regexp() { return /^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$/u; }
   protected validityDescription() { return 'Must not contain unsupported control characters.'; }
+}
+
+type RequestFailureStatusT = 'logged';
+
+interface RequestLogLocals {
+  requestLogContext?: ServerRequestLogContext;
+  requestStartedAt?: number;
+  requestFailureLogged?: RequestFailureStatusT;
+}
+
+interface ClassHistoryResponse {
+  name: string;
+  methods: ClassHistory['methods'];
+  relations: ClassHistory['relations'];
+  renames: ClassHistory['renames'];
+  state?: ClassHistory['state'];
+  usage?: ClassHistory['usage'];
 }
 class WorkspaceFolderName extends PrintableAscii<PublicDisclosure> {
   public constructor(value: string) { super(value, PUBLIC); }
@@ -68,42 +85,52 @@ class WorkspaceRelativePath extends ValidatedRegex<PublicDisclosure> {
   protected regexp() { return /^(?!\/)(?!.*(?:^|\/)\.\.?\/)(?!.*\/\/)(?!.*[:\\])[\x20-\x7e]+$/u; }
   protected validityDescription() { return 'Must be a printable workspace-relative path without traversal.'; }
 }
-const vv_TestFlowFile = vv.object({
+function buildVv_TestFlowFile() { return vv.object({
   workspaceFolder: WorkspaceFolderName,
   path: TestFlowRelativePath,
-}).strict();
-const vv_TestSourceFile = vv.object({
+}).strict(); }
+type Vv_TestFlowFileSchemaT = ReturnType<typeof buildVv_TestFlowFile>;
+const vv_TestFlowFile: Vv_TestFlowFileSchemaT = buildVv_TestFlowFile();
+function buildVv_TestSourceFile() { return vv.object({
   workspaceFolder: WorkspaceFolderName,
   path: WorkspaceRelativePath,
-}).strict();
+}).strict(); }
+type Vv_TestSourceFileSchemaT = ReturnType<typeof buildVv_TestSourceFile>;
+const vv_TestSourceFile: Vv_TestSourceFileSchemaT = buildVv_TestSourceFile();
 class Timestamp extends ValidatedString<PublicDisclosure> {
   public constructor(value: string) { super(value, 16, 24, PUBLIC); }
   protected normalizeOrUndefine(value: string) {
-    const iso = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{3}))?Z$/.exec(value);
-    const legacy = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})$/.exec(value);
-    const parts = iso ?? legacy;
+    // UNTRUST-ALLOW-NULLISH: RegExp.exec uses null to signal a failed timestamp match; retaining that explicit sentinel lets this validator reject malformed input before parsing any captured fields.
+    const iso: RegExpExecArray | null = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d{3}))?Z$/.exec(value);
+    // UNTRUST-ALLOW-NULLISH: This legacy timestamp expression also returns null when unmatched, which is required to distinguish invalid input from a valid captured date.
+    const legacy: RegExpExecArray | null = /^(\d{4})\/(\d{2})\/(\d{2}) (\d{2}):(\d{2})$/.exec(value);
+    // UNTRUST-ALLOW-NULLISH: Both supported timestamp regular expressions use null for no match; keeping that explicit result allows invalid input to be rejected without confusing it with an empty timestamp.
+    const parts: RegExpExecArray | null = iso ?? legacy;
+    // UNTRUST-ALLOW-NULLISH: VV's normalizeOrUndefine hook requires undefined to signal that neither accepted timestamp format matched, so validation can report the original value as invalid.
     if (!parts) return undefined;
 
-    const [, yearText, monthText, dayText, hourText, minuteText, secondText, millisecondText] = parts;
-    const year = Number(yearText);
-    const month = Number(monthText);
-    const day = Number(dayText);
-    const hour = Number(hourText);
-    const minute = Number(minuteText);
-    const second = Number(secondText ?? 0);
-    const milliseconds = Number(millisecondText ?? 0);
-    const date = new Date(0);
+    // UNTRUST-ALLOW-NULLISH: Optional timestamp capture groups are absent when the accepted legacy form omits seconds or milliseconds; zero is the defined default in that format.
+    const [, yearText, monthText, dayText, hourText, minuteText, secondText, millisecondText]: RegExpExecArray = parts;
+    const year: number = Number(yearText);
+    const month: number = Number(monthText);
+    const day: number = Number(dayText);
+    const hour: number = Number(hourText);
+    const minute: number = Number(minuteText);
+    const second: number = Number(secondText ?? 0);
+    const milliseconds: number = Number(millisecondText ?? 0);
+    const date: Date = new Date(0);
     date.setUTCFullYear(year, month - 1, day);
     date.setUTCHours(hour, minute, second, milliseconds);
-    return date.getUTCFullYear() === year
+    const validTimestamp: boolean = date.getUTCFullYear() === year
       && date.getUTCMonth() === month - 1
       && date.getUTCDate() === day
       && date.getUTCHours() === hour
       && date.getUTCMinutes() === minute
       && date.getUTCSeconds() === second
-      && date.getUTCMilliseconds() === milliseconds
-      ? value
-      : undefined;
+      && date.getUTCMilliseconds() === milliseconds;
+    if (validTimestamp) return value;
+    // UNTRUST-ALLOW-NULLISH: Timestamp normalization returns undefined for impossible or out-of-range dates so VV can reject the supplied value rather than silently accepting JavaScript's date rollover during normalization.
+    return undefined;
   }
   protected validityDescription() { return 'Must match YYYY-MM-DDTHH:mm:ss[.sss]Z or YYYY/MM/DD HH:mm and contain a valid date and time.'; }
 }
@@ -121,46 +148,72 @@ class VersionTag extends PrintableAscii<PublicDisclosure> {
 // Typical values: "", "+RW: string", "options: { name: string }"
 class OverloadSignature extends ValidatedString<PublicDisclosure> {
   public constructor(value: string) { super(value, 0, 256000, PUBLIC); }
-  protected normalizeOrUndefine(value: string) { return /^[\x20-\x7e]*$/.test(value) ? value : undefined; }
+  protected normalizeOrUndefine(value: string) {
+    // UNTRUST-ALLOW-NULLISH: Returning undefined is the VV normalization contract for rejected control characters; an empty string remains a valid signature and must not be conflated with invalid input.
+    return /^[\x20-\x7e]*$/.test(value) ? value : undefined;
+  }
   protected validityDescription() { return 'Must contain printable ASCII characters.'; }
 }
 // Typical values: "read", "display name", "with-dash"
 class MemberName extends ValidatedString<PublicDisclosure> {
   public constructor(value: string) { super(value, 1, 1000, PUBLIC); }
-  protected normalizeOrUndefine(value: string) { return /^[\x20-\x7e]*$/.test(value) ? value : undefined; }
+  protected normalizeOrUndefine(value: string) {
+    // UNTRUST-ALLOW-NULLISH: Undefined signals VV that a member name containing control characters is invalid and must fail boundary validation before the value can reach repository logic.
+    return /^[\x20-\x7e]*$/.test(value) ? value : undefined;
+  }
   protected validityDescription() { return 'Must contain printable ASCII characters.'; }
 }
 // Typical values: ""
 class EmptyMemberName extends ValidatedString<PublicDisclosure> {
   public constructor(value: string) { super(value, 0, 0, PUBLIC); }
-  protected normalizeOrUndefine(value: string) { return value === '' ? value : undefined; }
+  protected normalizeOrUndefine(value: string) {
+    // UNTRUST-ALLOW-NULLISH: VV uses undefined to reject any value other than the one permitted empty member-name sentinel, preserving the distinction between invalid values and this valid special case.
+    return value === '' ? value : undefined;
+  }
   protected validityDescription() { return 'Must be empty.'; }
 }
 class SourceFilePath extends ValidatedString<PublicDisclosure> {
   public constructor(value: string) { super(value, 1, 1024, PUBLIC); }
-  protected normalizeOrUndefine(value: string) { return /^[^\x00-\x1f\x7f]+$/u.test(value) ? value : undefined; }
+  protected normalizeOrUndefine(value: string) {
+    // UNTRUST-ALLOW-NULLISH: Undefined lets VV reject source paths containing control characters before they are stored or exposed through the API, keeping malformed paths out of persistence and responses.
+    return /^[^\x00-\x1f\x7f]+$/u.test(value) ? value : undefined;
+  }
   protected validityDescription() { return 'Must not contain control characters.'; }
 }
-const vv_ProjectName = vv.object({ projectName: ProjectName });
-const vv_TestValues = vv.object({
+function buildVv_ProjectName() { return vv.object({ projectName: ProjectName }); }
+type Vv_ProjectNameSchemaT = ReturnType<typeof buildVv_ProjectName>;
+const vv_ProjectName: Vv_ProjectNameSchemaT = buildVv_ProjectName();
+function buildVv_TestValues() { return vv.object({
   group: TestGroup,
   name: TestName,
   description: TestDescription,
   prompt: TestPrompt
-});
+}); }
+type Vv_TestValuesSchemaT = ReturnType<typeof buildVv_TestValues>;
+const vv_TestValues: Vv_TestValuesSchemaT = buildVv_TestValues();
 
-const vv_TestIdentifier = vv.object({ group: TestGroup, name: TestName });
-const vv_TestIdentifierList = vv.array(vv_TestIdentifier, { min: 1, max: 100 }, ALLOWDUPS);
+function buildVv_TestIdentifier() { return vv.object({ group: TestGroup, name: TestName }); }
+type Vv_TestIdentifierSchemaT = ReturnType<typeof buildVv_TestIdentifier>;
+const vv_TestIdentifier: Vv_TestIdentifierSchemaT = buildVv_TestIdentifier();
+function buildVv_TestIdentifierList() { return vv.array(vv_TestIdentifier, { min: 1, max: 100 }, ALLOWDUPS); }
+type Vv_TestIdentifierListSchemaT = ReturnType<typeof buildVv_TestIdentifierList>;
+const vv_TestIdentifierList: Vv_TestIdentifierListSchemaT = buildVv_TestIdentifierList();
 
-const vv_TestPromptChange = vv.object({ when: Timestamp, text: TestPrompt }).strict();
-const vv_TestDescriptionChange = vv.object({ when: Timestamp, text: TestDescription }).strict();
-const vv_TestHistory = vv.object({
+function buildVv_TestPromptChange() { return vv.object({ when: Timestamp, text: TestPrompt }).strict(); }
+type Vv_TestPromptChangeSchemaT = ReturnType<typeof buildVv_TestPromptChange>;
+const vv_TestPromptChange: Vv_TestPromptChangeSchemaT = buildVv_TestPromptChange();
+function buildVv_TestDescriptionChange() { return vv.object({ when: Timestamp, text: TestDescription }).strict(); }
+type Vv_TestDescriptionChangeSchemaT = ReturnType<typeof buildVv_TestDescriptionChange>;
+const vv_TestDescriptionChange: Vv_TestDescriptionChangeSchemaT = buildVv_TestDescriptionChange();
+function buildVv_TestHistory() { return vv.object({
   group: TestGroup,
   name: TestName,
   prompts: vv.array(vv_TestPromptChange, { min: 0, max: 10000 }, ALLOWDUPS),
   descriptions: vv.array(vv_TestDescriptionChange, { min: 0, max: 10000 }, ALLOWDUPS),
-});
-const vv_TestSummary = vv.object({
+}); }
+type Vv_TestHistorySchemaT = ReturnType<typeof buildVv_TestHistory>;
+const vv_TestHistory: Vv_TestHistorySchemaT = buildVv_TestHistory();
+function buildVv_TestSummary() { return vv.object({
   group: TestGroup,
   name: TestName,
   description: TestDescription,
@@ -168,9 +221,11 @@ const vv_TestSummary = vv.object({
   sourceFile: vv_TestSourceFile.optional(),
   modifiedAt: vv.val(Timestamp).optional(),
   flowFile: vv_TestFlowFile.optional(),
-});
+}); }
+type Vv_TestSummarySchemaT = ReturnType<typeof buildVv_TestSummary>;
+const vv_TestSummary: Vv_TestSummarySchemaT = buildVv_TestSummary();
 
-const vv_TestUpdate = vv.object({
+function buildVv_TestUpdate() { return vv.object({
   group: TestGroup,
   name: TestName,
   description: TestDescription,
@@ -179,8 +234,12 @@ const vv_TestUpdate = vv.object({
   sourceFile: vv_TestSourceFile.optional(),
   modifiedAt: vv.val(Timestamp).optional(),
   flowFile: vv_TestFlowFile.optional(),
-}).strict();
-const vv_TestUpdateBatch = vv.array(vv_TestUpdate, { min: 1, max: 10000 }, ALLOWDUPS);
+}).strict(); }
+type Vv_TestUpdateSchemaT = ReturnType<typeof buildVv_TestUpdate>;
+const vv_TestUpdate: Vv_TestUpdateSchemaT = buildVv_TestUpdate();
+function buildVv_TestUpdateBatch() { return vv.array(vv_TestUpdate, { min: 1, max: 10000 }, ALLOWDUPS); }
+type Vv_TestUpdateBatchSchemaT = ReturnType<typeof buildVv_TestUpdateBatch>;
+const vv_TestUpdateBatch: Vv_TestUpdateBatchSchemaT = buildVv_TestUpdateBatch();
 
 class TypeExpression extends PrintableAscii<PublicDisclosure> {
   public constructor(value: string) { super(value, PUBLIC); }
@@ -194,41 +253,60 @@ class StringLiteral extends PrintableAscii<PublicDisclosure> {
   public max() : number { return 1000; }
 }
 // Typical values: "options", "value", "+GET", "+RET"
-const vv_FieldArgument = vv.union([
+type FieldArgumentSchemaT = z.ZodType<CodingIdentifier | string>;
+const vv_FieldArgument: FieldArgumentSchemaT = vv.union([
   vv.enum(['+RO', '+RW', '+GET', '+SET', '+PROP', '+RET']),
   CodingIdentifier,
 ]);
 type CompositeTypeValueT = TypeExpression | StringLiteral[] | VVJsonMap<CodingIdentifier, CompositeTypeValueT>;
-const vv_CompositeType: z.ZodType<CompositeTypeValueT> = vv.lazy(() => {
+function buildCompositeTypeSchema(): z.ZodType<CompositeTypeValueT, unknown, z.core.$ZodTypeInternals<CompositeTypeValueT, unknown>> {
   const enumValues: z.ZodType<StringLiteral[]> = vv.array(StringLiteral, { min: 0, max: 100 }, ALLOWDUPS);
-  const namedTuple = vv.recordMap(CodingIdentifier, vv_CompositeType, { min: 0, max: 100 });
+  function buildNamedTuple() { return vv.recordMap(CodingIdentifier, vv_CompositeType, { min: 0, max: 100 }); }
+  type NamedTupleSchemaT = ReturnType<typeof buildNamedTuple>;
+  const namedTuple: NamedTupleSchemaT = buildNamedTuple();
   return vv.union([TypeExpression, enumValues, namedTuple]) as z.ZodType<CompositeTypeValueT>;
-});
-const vv_FieldValueShape = {
+}
+const vv_CompositeType: z.ZodType<CompositeTypeValueT> = vv.lazy(buildCompositeTypeSchema);
+type FieldMutabilityT = 'm' | 'x' | 'r';
+interface FieldValueShape {
+  t: z.ZodType<CompositeTypeValueT>;
+  mutability: z.ZodOptional<z.ZodType<FieldMutabilityT>>;
+}
+const vv_FieldValueShape: FieldValueShape = {
   t: vv_CompositeType,
   mutability: vv.enum(['m', 'x', 'r']).optional() };
 
-const vv_RelationKindDefinition = vv.enum(['OWNS', 'REF', 'UNK']);
+const vv_RelationKindDefinition: z.ZodEnum<{ OWNS: "OWNS"; REF: "REF"; UNK: "UNK"; }> = vv.enum(['OWNS', 'REF', 'UNK']);
 
-const vv_ClassOrigin = vv.object({
+function buildVv_ClassOrigin() { return vv.object({
   kind: vv.enum(['scan', 'ai', 'user']),
   name: ActorName,
   version: VersionTag,
-}).strict();
-const vv_FieldType = vv.object({ arg: vv_FieldArgument, ...vv_FieldValueShape }).strict();
-const vv_CallableFieldType = vv.object({
+}).strict(); }
+type Vv_ClassOriginSchemaT = ReturnType<typeof buildVv_ClassOrigin>;
+const vv_ClassOrigin: Vv_ClassOriginSchemaT = buildVv_ClassOrigin();
+function buildVv_FieldType() { return vv.object({ arg: vv_FieldArgument, ...vv_FieldValueShape }).strict(); }
+type Vv_FieldTypeSchemaT = ReturnType<typeof buildVv_FieldType>;
+const vv_FieldType: Vv_FieldTypeSchemaT = buildVv_FieldType();
+function buildVv_CallableFieldType() { return vv.object({
   arg: vv.union([vv.enum(['+RET']), CodingIdentifier]),
   ...vv_FieldValueShape,
-}).strict();
-const vv_Overload = vv.object({
+}).strict(); }
+type Vv_CallableFieldTypeSchemaT = ReturnType<typeof buildVv_CallableFieldType>;
+const vv_CallableFieldType: Vv_CallableFieldTypeSchemaT = buildVv_CallableFieldType();
+function buildVv_Overload() { return vv.object({
   args: vv.array(vv_FieldType, { min: 0, max: 100 }, ALLOWDUPS),
   modifies: vv.val(OverloadSignature).optional(),
-}).strict().refine((value) => value.args.every((field, index) => field.arg !== '+RET' || index === 0));
-const vv_CallableOverload = vv.object({
+}).strict().refine((value) : boolean => value.args.every((field, index) : boolean => field.arg !== '+RET' || index === 0)); }
+type Vv_OverloadSchemaT = ReturnType<typeof buildVv_Overload>;
+const vv_Overload: Vv_OverloadSchemaT = buildVv_Overload();
+function buildVv_CallableOverload() { return vv.object({
   args: vv.array(vv_CallableFieldType, { min: 0, max: 100 }, ALLOWDUPS),
   modifies: vv.val(OverloadSignature).optional(),
-}).strict().refine((value) => value.args.every((field, index) => field.arg !== '+RET' || index === 0));
-const vv_ClassMember = vv.union([
+}).strict().refine((value) : boolean => value.args.every((field, index) : boolean => field.arg !== '+RET' || index === 0)); }
+type Vv_CallableOverloadSchemaT = ReturnType<typeof buildVv_CallableOverload>;
+const vv_CallableOverload: Vv_CallableOverloadSchemaT = buildVv_CallableOverload();
+function buildVv_ClassMember() { return vv.union([
   vv.object({
     name: MemberName,
     overloads: vv.array(vv_Overload, { min: 0, max: 100 }, ALLOWDUPS),
@@ -237,16 +315,20 @@ const vv_ClassMember = vv.union([
     name: EmptyMemberName,
     overloads: vv.array(vv_CallableOverload, { min: 1, max: 100 }, ALLOWDUPS),
     modifies: vv.val(MemberName).optional() }).strict(),
-]);
-const vv_ClassRelation = vv.object({
+]); }
+type Vv_ClassMemberSchemaT = ReturnType<typeof buildVv_ClassMember>;
+const vv_ClassMember: Vv_ClassMemberSchemaT = buildVv_ClassMember();
+function buildVv_ClassRelation() { return vv.object({
   kind: vv_RelationKindDefinition,
   name: vv_RelationName,
   member: vv_CodingIdentifier.optional(),
   target: ClassName,
   many: vv.boolean(),
   modifies: vv_RelationName.optional(),
-}).strict();
-const vv_ClassUpdate = vv.object({
+}).strict(); }
+type Vv_ClassRelationSchemaT = ReturnType<typeof buildVv_ClassRelation>;
+const vv_ClassRelation: Vv_ClassRelationSchemaT = buildVv_ClassRelation();
+function buildVv_ClassUpdate() { return vv.object({
   name: ClassName,
   renameOf: vv.val(ClassName).optional(),
   state: vv.enum(['partial', 'deleted', 'delegate', 'union', 'alias']).optional(),
@@ -256,36 +338,39 @@ const vv_ClassUpdate = vv.object({
   modifiedAt: vv.val(Timestamp).optional(),
   methods: vv.array(vv_ClassMember, { min: 0, max: 100 }, ALLOWDUPS),
   relations: vv.array(vv_ClassRelation, { min: 0, max: 100 }, ALLOWDUPS),
-}).strict().refine((value) => value.state !== 'delegate' || value.methods.length === 1 && value.methods[0]?.name instanceof EmptyMemberName && value.methods[0].overloads.length > 0 && value.relations.length === 0);
-const vv_ClassUpdateBatch = vv.object({
+}).strict().refine((value) : boolean => value.state !== 'delegate' || value.methods.length === 1 && value.methods[0]?.name instanceof EmptyMemberName && value.methods[0].overloads.length > 0 && value.relations.length === 0); }
+type Vv_ClassUpdateSchemaT = ReturnType<typeof buildVv_ClassUpdate>;
+const vv_ClassUpdate: Vv_ClassUpdateSchemaT = buildVv_ClassUpdate();
+function buildVv_ClassUpdateBatch() { return vv.object({
   origin: vv_ClassOrigin,
   classes: vv.array(vv_ClassUpdate, { min: 1, max: 100 }, ALLOWDUPS),
-}).strict();
+}).strict(); }
+type Vv_ClassUpdateBatchSchemaT = ReturnType<typeof buildVv_ClassUpdateBatch>;
+const vv_ClassUpdateBatch: Vv_ClassUpdateBatchSchemaT = buildVv_ClassUpdateBatch();
 
 function exposeCompositeType(value: CompositeTypeValueT): CompositeTypeT {
   if (value instanceof TypeExpression) return value.exposeUnchecked();
-  if (Array.isArray(value)) return value.map(item => item.exposeUnchecked());
+  if (Array.isArray(value)) return value.map((item: StringLiteral): string => item.exposeUnchecked());
 
-  const result = new JsonMap<string, CompositeTypeT>();
+  const result: JsonMap<string, CompositeTypeT> = new JsonMap<string, CompositeTypeT>();
   for (const [key, nested] of value.entries()) result.set(key.exposeUnchecked(), exposeCompositeType(nested));
   return result;
 }
 
 function exposeFieldType(value: z.output<typeof vv_FieldType>): FieldType {
-  const arg = typeof value.arg === 'string' ? value.arg : value.arg.exposeUnchecked();
+  const arg: string = typeof value.arg === 'string' ? value.arg : value.arg.exposeUnchecked();
   const result: FieldType = { arg, t: exposeCompositeType(value.t) };
   if (value.mutability) result.mutability = value.mutability;
   return result;
 }
 
-function exposeTestUpdateBatch(value: z.output<typeof vv_TestUpdateBatch>): TestDetails[] {
-  return value.map((item) => {
+function exposeTestUpdate(item: z.output<typeof vv_TestUpdateBatch>[number]): TestDetails {
     const result: TestDetails = {
       group: item.group.exposeUnchecked(),
       name: item.name.exposeUnchecked(),
       description: item.description.exposeUnchecked(),
       prompt: item.prompt?.exposeUnchecked() ?? '',
-      prompts: (item.prompts ?? []).map((entry) => ({
+      prompts: (item.prompts ?? []).map((entry) : { when: string; text: string; } => ({
         when: entry.when.exposeUnchecked(),
         text: entry.text.exposeUnchecked() })),
     };
@@ -299,35 +384,44 @@ function exposeTestUpdateBatch(value: z.output<typeof vv_TestUpdateBatch>): Test
       path: item.flowFile.path.exposeUnchecked(),
     };
     return result;
-  });
+}
+
+function exposeTestUpdateBatch(value: z.output<typeof vv_TestUpdateBatch>): TestDetails[] {
+  return value.map(exposeTestUpdate);
+}
+
+function exposeOverloadUpdate(overload: z.output<typeof vv_ClassUpdate>['methods'][number]['overloads'][number]): OverloadUpdate {
+  const item: ClassUpdate['methods'][number]['overloads'][number] = { args: overload.args.map(exposeFieldType) };
+  if (overload.modifies !== undefined) item.modifies = overload.modifies.exposeUnchecked();
+  return item;
+}
+
+function exposeClassMemberUpdate(member: z.output<typeof vv_ClassUpdate>['methods'][number]): MemberUpdate {
+  const result: ClassUpdate['methods'][number] = {
+    name: member.name.exposeUnchecked(),
+    overloads: member.overloads.map(exposeOverloadUpdate),
+  };
+  if (member.modifies !== undefined) result.modifies = member.modifies.exposeUnchecked();
+  return result;
+}
+
+function exposeClassRelationUpdate(relation: z.output<typeof vv_ClassUpdate>['relations'][number]): RelationUpdate {
+  const result: ClassUpdate['relations'][number] = {
+    kind: relation.kind,
+    name: typeof relation.name === 'string' ? relation.name : relation.name.exposeUnchecked(),
+    target: relation.target.exposeUnchecked(),
+    many: relation.many,
+  };
+  if (relation.member) result.member = relation.member.exposeUnchecked();
+  if (relation.modifies !== undefined) result.modifies = typeof relation.modifies === 'string' ? relation.modifies : relation.modifies.exposeUnchecked();
+  return result;
 }
 
 function exposeClassUpdate(value: z.output<typeof vv_ClassUpdate>): ClassUpdate {
   const result: ClassUpdate = {
     name: value.name.exposeUnchecked(),
-    methods: value.methods.map((member) => {
-      const result: ClassUpdate['methods'][number] = {
-        name: member.name.exposeUnchecked(),
-        overloads: member.overloads.map((overload) => {
-          const item: ClassUpdate['methods'][number]['overloads'][number] = { args: overload.args.map(exposeFieldType) };
-          if (overload.modifies !== undefined) item.modifies = overload.modifies.exposeUnchecked();
-          return item;
-        }),
-      };
-      if (member.modifies !== undefined) result.modifies = member.modifies.exposeUnchecked();
-      return result;
-    }),
-    relations: value.relations.map((relation) => {
-      const result: ClassUpdate['relations'][number] = {
-        kind: relation.kind,
-        name: typeof relation.name === 'string' ? relation.name : relation.name.exposeUnchecked(),
-        target: relation.target.exposeUnchecked(),
-        many: relation.many,
-      };
-      if (relation.member) result.member = relation.member.exposeUnchecked();
-      if (relation.modifies !== undefined) result.modifies = typeof relation.modifies === 'string' ? relation.modifies : relation.modifies.exposeUnchecked();
-      return result;
-    }),
+    methods: value.methods.map(exposeClassMemberUpdate),
+    relations: value.relations.map(exposeClassRelationUpdate),
   };
   if (value.renameOf !== undefined) result.renameOf = value.renameOf.exposeUnchecked();
   if (value.state) result.state = value.state;
@@ -338,7 +432,16 @@ function exposeClassUpdate(value: z.output<typeof vv_ClassUpdate>): ClassUpdate 
   return result;
 }
 
-const vv_RevisionRequest = vv.object({ howFarBack: z.number().int().min(0).max(999) }).strict();
+function buildVv_RevisionRequest() { return vv.object({ howFarBack: z.number().int().min(0).max(999) }).strict(); }
+type Vv_RevisionRequestSchemaT = ReturnType<typeof buildVv_RevisionRequest>;
+const vv_RevisionRequest: Vv_RevisionRequestSchemaT = buildVv_RevisionRequest();
+function buildVv_ClassHistoryRequest() {
+  return vv.object({
+    classNames: vv.array(vv_CodingIdentifier, { min: 1, max: 100 }, ALLOWDUPS),
+  }).strict();
+}
+type Vv_ClassHistoryRequestSchemaT = ReturnType<typeof buildVv_ClassHistoryRequest>;
+const vv_ClassHistoryRequest: Vv_ClassHistoryRequestSchemaT = buildVv_ClassHistoryRequest();
 
 class DuplicateClassError extends Error {}
 
@@ -348,32 +451,41 @@ type ErrorMiddlewareT = (
   response: Parameters<Parameters<ReturnType<typeof express>['get']>[2]>[1],
   next: (error: unknown) => void) => void;
 
+type ProjectRequestT = Omit<Request, 'params'> & { readonly params: z.output<typeof vv_ProjectName> };
+type ProjectBodyRequestT<BodyT> = Omit<Request, 'params' | 'body'> & {
+  readonly params: z.output<typeof vv_ProjectName>;
+  readonly body: BodyT;
+};
+
 /**
  * The current snapshot retains per-member provenance so `getClassesHistory`
  * can reconstruct the selected class's history.  `getClasses` is deliberately
  * an inventory endpoint: its class entries must remain the public ClassDetails
  * shape, while the one project-wide latest delta is exposed as `lastChange`.
  */
+function classMemberFromCurrent(member: CurrentClass['methods'][number]): ClassMember {
+  return {
+    name: member.name,
+    overloads: member.overloads.map((overload) : ArgsListT => overload.args),
+  };
+}
+
+function classRelationFromCurrent(relation: CurrentClass['relations'][number]): ClassDetails['relations'][number] {
+  const result: ClassDetails['relations'][number] = {
+    kind: relation.kind,
+    name: relation.name,
+    target: relation.target,
+    many: relation.many,
+  };
+  if (typeof relation.member === 'string') result.member = relation.member;
+  return result;
+}
+
 function classDetailsFromCurrent(value: CurrentClass): ClassDetails {
   const result: ClassDetails = {
     name: value.name,
-    methods: value.methods.map((member) => {
-      const result: ClassDetails['methods'][number] = {
-        name: member.name,
-        overloads: member.overloads.map((overload) => overload.args),
-      };
-      return result;
-    }),
-    relations: value.relations.map((relation) => {
-      const result: ClassDetails['relations'][number] = {
-        kind: relation.kind,
-        name: relation.name,
-        target: relation.target,
-        many: relation.many,
-      };
-      if (typeof relation.member === 'string') result.member = relation.member;
-      return result;
-    }),
+    methods: value.methods.map(classMemberFromCurrent),
+    relations: value.relations.map(classRelationFromCurrent),
   };
   if (value.state) result.state = value.state;
   if (value.aliasType !== undefined) result.aliasType = value.aliasType;
@@ -383,24 +495,163 @@ function classDetailsFromCurrent(value: CurrentClass): ClassDetails {
   return result;
 }
 
-const logRequestError: ErrorMiddlewareT = (error, _request, response, next) => {
-  const locals = response.locals as { requestLogContext?: ServerRequestLogContext; requestFailureLogged?: boolean };
-  locals.requestFailureLogged = true;
+async function createProjectHandler(repository: ClassRepository & TestInventoryRepository, request: Request, response: Response): Promise<void> {
+  const projectName: string = request.body.projectName.exposeUnchecked();
+  await repository.createProject(projectName);
+  response.status(201).json({ projectName });
+}
+
+interface ClassDetailsRequest extends ProjectRequestT {
+  readonly body: { readonly classNames: CodingIdentifier[]; };
+}
+
+async function getClassDetailsHandler(repository: ClassRepository & TestInventoryRepository, request: ClassDetailsRequest, response: Response): Promise<void> {
+  const projectName: string = request.params.projectName.exposeUnchecked();
+  const names: string[] = request.body.classNames.map((className: CodingIdentifier) : string => className.exposeUnchecked());
+  const details: ClassDetails[] = await repository.getDetails(projectName, names);
+  response.json(details);
+}
+
+async function getClassesHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectRequestT, response: Response): Promise<void> {
+  const projectName: string = request.params.projectName.exposeUnchecked();
+  const current: CurrentClass[] = await repository.getClassSnapshots(projectName);
+  const names: Set<string> = new Set(current.map((item: CurrentClass) : string => item.name));
+  const unversionedSeeds: ClassDetails[] = (await repository.getClasses(projectName)).filter((item: ClassDetails) : unknown => !names.has(item.name));
+  const exposed: ClassDetails[] = current.map(classDetailsFromCurrent);
+  const result: {
+    classes: ClassDetails[];
+    lastChange?: DatabaseClassChange;
+  } = {
+    classes: [...unversionedSeeds, ...exposed].sort((left, right) => left.name.localeCompare(right.name)),
+  };
+  const lastChange: DatabaseClassChange | undefined = await repository.getLastClassChange(projectName);
+  if (lastChange) result.lastChange = lastChange;
+  response.json(result);
+}
+
+function classHistoryResponse(item: ClassHistory): ClassHistoryResponse {
+  const result: ClassHistoryResponse = {
+    name: item.name,
+    methods: item.methods,
+    relations: item.relations,
+    renames: item.renames,
+  };
+  if (item.state) result.state = item.state;
+  if (item.usage) result.usage = item.usage;
+  return result;
+}
+
+async function getClassesHistoryHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<z.output<typeof vv_ClassHistoryRequest>>, response: Response): Promise<void> {
+  const projectName: string = request.params.projectName.exposeUnchecked();
+  const history: ClassHistory[] = await repository.getClassHistory(projectName, request.body.classNames.map((item) : string => item.exposeUnchecked()));
+  response.json(history.map(classHistoryResponse));
+}
+
+async function getRevisionIdsHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<z.output<typeof vv_RevisionRequest>>, response: Response): Promise<void> {
+  const projectName: string = request.params.projectName.exposeUnchecked();
+  response.json(await repository.getRevisionIds(projectName, request.body.howFarBack));
+}
+
+async function updateClassesHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<z.output<typeof vv_ClassUpdateBatch>>, response: Response): Promise<void> {
+  const projectName: string = request.params.projectName.exposeUnchecked();
+  logValueShape('Validated /api/updateClasses body shape', request.body);
+  const batch: z.output<typeof vv_ClassUpdateBatch> = request.body;
+  if (new Set(batch.classes.map((item) : string => item.name.exposeUnchecked())).size !== batch.classes.length) logAndThrow(new DuplicateClassError());
+  const classes: ClassUpdate[] = batch.classes.map(exposeClassUpdate);
+  const origin: ClassOrigin = batch.origin.kind === 'user'
+    ? {
+      kind: 'user',
+      name: 'yariv',
+      version: batch.origin.version.exposeUnchecked(),
+    }
+    : {
+      kind: batch.origin.kind,
+      name: batch.origin.name.exposeUnchecked(),
+      version: batch.origin.version.exposeUnchecked(),
+    };
+  await repository.updateClassSnapshots(projectName, classes, origin);
+  response.json({ updated: classes.length });
+}
+
+function testSummary(item: TestRecord): z.output<typeof vv_TestSummary> {
+  return vv_TestSummary.parse({
+    group: item.group,
+    name: item.name,
+    description: item.description,
+    lastChangedAt: item.lastChangedAt,
+    ...(item.sourceFile ? { sourceFile: item.sourceFile } : {}),
+    ...(item.modifiedAt ? { modifiedAt: item.modifiedAt } : {}),
+    ...(item.flowFile ? { flowFile: item.flowFile } : {}),
+  });
+}
+
+async function getTestsHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectRequestT, response: Response): Promise<void> {
+  const projectName: string = request.params.projectName.exposeUnchecked();
+  const tests: TestRecord[] = await repository.getTests(projectName);
+  response.json(tests.map(testSummary));
+}
+
+async function getTestHistoryHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<z.output<typeof vv_TestIdentifierList>>, response: Response): Promise<void> {
+  const projectName: string = request.params.projectName.exposeUnchecked();
+  const identifiers: TestIdentifier[] = request.body.map((item) : { group: string; name: string; } => ({
+    group: item.group.exposeUnchecked(),
+    name: item.name.exposeUnchecked(),
+  }));
+  response.json((await repository.getHistory(projectName, identifiers)).map((item) : unknown => vv_TestHistory.parse(item)));
+}
+
+async function updateTestsHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<z.output<typeof vv_TestUpdateBatch>>, response: Response): Promise<void> {
+  const projectName: string = request.params.projectName.exposeUnchecked();
+  const tests: TestDetails[] = exposeTestUpdateBatch(request.body);
+  if (new Set(tests.map((item: TestDetails) : string => `${item.group}.${item.name}`)).size !== tests.length) logAndThrow(new DuplicateClassError());
+  await repository.updateTests(projectName, tests);
+  response.json({ updated: tests.length });
+}
+
+function logRequestMiddleware(request: Request, response: Response, next: NextFunction): void {
+  const context: ServerRequestLogContext = {
+    requestId: randomUUID(),
+    method: request.method,
+    path: request.path,
+    remoteAddress: request.socket.remoteAddress ?? 'unknown',
+    contentLength: request.get('content-length') ?? '',
+  };
+  const locals: RequestLogLocals = response.locals as RequestLogLocals;
+  const startedAt: number = Date.now();
+  locals.requestLogContext = context;
+  locals.requestStartedAt = startedAt;
+  response.setHeader('X-Request-Id', context.requestId);
+  logServerRequestStarted(context);
+  request.once('aborted', () => logClientConnectionProblem('Client aborted the HTTP request.', context));
+  request.once('error', (error: Error) => logClientConnectionProblem('Client request stream failed.', context, error));
+  response.once('error', (error: Error) => logClientConnectionProblem('Server response stream failed.', context, error));
+  response.once('close', () => {
+    if (!response.writableFinished) logClientConnectionProblem('Client connection closed before the server finished the response.', context);
+  });
+  response.once('finish', () => logServerRequestFinished(context, response.statusCode, Date.now() - startedAt, locals.requestFailureLogged === 'logged'));
+  next();
+}
+
+const logRequestError: ErrorMiddlewareT = (error, _request, response, next) : void => {
+  const locals: RequestLogLocals = response.locals as RequestLogLocals;
+  locals.requestFailureLogged = 'logged';
   logUnhandledRequestError(error, locals.requestLogContext);
   next(error);
 };
 
-const respondToRequestError: ErrorMiddlewareT = (error, _request, response, _next) => {
+function requestValidationIssue(issue: unknown): { field: string; message: string; } {
+  if (!isNonNullObject(issue)) return { field: 'body', message: 'Invalid value.' };
+  const details: { readonly path?: unknown; readonly message?: unknown; } = issue as { readonly path?: unknown; readonly message?: unknown };
+  const path: string = Array.isArray(details.path) ? details.path.map((item: unknown) : string => String(item)).join('.') : 'body';
+  const message: string = typeof details.message === 'string' ? details.message : 'Invalid value.';
+  return { field: path || 'body', message };
+}
+
+const respondToRequestError: ErrorMiddlewareT = (error, _request, response, _next) : void => {
   if (error instanceof Error && 'status' in error && error.status === 413) {
     response.status(413).json({ error: 'Request is too large.' });
   } else if (error instanceof RequestValidationError) {
-    const issues = error.issues.map((issue: unknown) => {
-      if (typeof issue !== 'object' || issue === null) return { field: 'body', message: 'Invalid value.' };
-      const details = issue as { readonly path?: unknown; readonly message?: unknown };
-      const path: string = Array.isArray(details.path) ? details.path.map((item: unknown) => String(item)).join('.') : 'body';
-      const message: string = typeof details.message === 'string' ? details.message : 'Invalid value.';
-      return { field: path || 'body', message };
-    });
+    const issues: { field: string; message: string; }[] = error.issues.map(requestValidationIssue);
     response.status(400).json({ error: 'Invalid request.', source: error.source, issues });
   } else if (error instanceof DuplicateClassError || error instanceof InvalidClassRevisionError || (error instanceof SyntaxError && 'status' in error && error.status === 400)) {
     response.status(400).json({ error: 'Invalid request.' });
@@ -409,148 +660,33 @@ const respondToRequestError: ErrorMiddlewareT = (error, _request, response, _nex
   }
 };
 
+function isNonNullObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null;
+}
+
 export function createApp(repository: ClassRepository & TestInventoryRepository): ReturnType<typeof express> {
   const app: ReturnType<typeof express> = express();
-  app.use(express.trustedMiddleware((request: Request, response: Response, next: NextFunction) => {
-    const context: ServerRequestLogContext = {
-      requestId: randomUUID(),
-      method: request.method,
-      path: request.path,
-      remoteAddress: request.socket.remoteAddress ?? 'unknown',
-      contentLength: request.get('content-length') ?? '',
-    };
-    const locals = response.locals as { requestLogContext?: ServerRequestLogContext; requestStartedAt?: number; requestFailureLogged?: boolean };
-    const startedAt: number = Date.now();
-    locals.requestLogContext = context;
-    locals.requestStartedAt = startedAt;
-    response.setHeader('X-Request-Id', context.requestId);
-    logServerRequestStarted(context);
-    request.once('aborted', () => logClientConnectionProblem('Client aborted the HTTP request.', context));
-    request.once('error', (error: Error) => logClientConnectionProblem('Client request stream failed.', context, error));
-    response.once('error', (error: Error) => logClientConnectionProblem('Server response stream failed.', context, error));
-    response.once('close', () => {
-      if (!response.writableFinished) logClientConnectionProblem('Client connection closed before the server finished the response.', context);
-    });
-    response.once('finish', () => logServerRequestFinished(context, response.statusCode, Date.now() - startedAt, Boolean(locals.requestFailureLogged)));
-    next();
-  }));
+  app.use(express.trustedMiddleware(logRequestMiddleware));
   app.use(express.json({ limit: '256kb' }));
   app.get('/health', {}, (_request, response) => { response.json({ status: 'ok' }); });
-  app.get('/api/getProjects', {}, async (_request, response) => {
+  app.get('/api/getProjects', {}, async (_request, response) : Promise<void> => {
     const projectNames: string[] = await repository.getProjects();
     response.json(projectNames);
   });
-  app.post('/api/createProject', { body: vv_ProjectName }, async (request, response) => {
-    const projectName: string = request.body.projectName.exposeUnchecked();
-    await repository.createProject(projectName);
-    response.status(201).json({ projectName });
-  });
+  app.post('/api/createProject', { body: vv_ProjectName }, (request, response) : Promise<void> => createProjectHandler(repository, request, response));
   app.post('/api/:projectName/classesDetails', {
     params: vv_ProjectName,
     body: vv.object({
-      classNames: vv.array(vv_CodingIdentifier, { min: 1, max: 100 }, UNIQUE) }) }, async (request, response) => {
-    const projectName: string = request.params.projectName.exposeUnchecked();
-    const names: string[] = request.body.classNames.map((className) => className.exposeUnchecked());
-    const details: ClassDetails[] = await repository.getDetails(projectName, names);
-    response.json(details);
+      classNames: vv.array(vv_CodingIdentifier, { min: 1, max: 100 }, UNIQUE) }) }, async (request, response) : Promise<void> => {
+    await getClassDetailsHandler(repository, request, response);
   });
-  app.get('/api/:projectName/getClasses', { params: vv_ProjectName }, async (request, response) => {
-    const projectName: string = request.params.projectName.exposeUnchecked();
-    const current: CurrentClass[] = await repository.getClassSnapshots(projectName);
-    const names: Set<string> = new Set(current.map((item: CurrentClass) => item.name));
-    // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
-    const legacy: ClassDetails[] = (await repository.getClasses(projectName)).filter((item: ClassDetails) => !names.has(item.name));
-    const exposed: ClassDetails[] = current.map(classDetailsFromCurrent);
-    const result: {
-      classes: ClassDetails[];
-      lastChange?: DatabaseClassChange;
-    } = {
-      classes: [...legacy, ...exposed].sort((left, right) => left.name.localeCompare(right.name)),
-    };
-    const lastChange: DatabaseClassChange | undefined = await repository.getLastClassChange(projectName);
-    if (lastChange) result.lastChange = lastChange;
-    response.json(result);
-  });
-  app.post('/api/:projectName/getClassesHistory', {
-    params: vv_ProjectName,
-    body: vv.object({
-      classNames: vv.array(vv_CodingIdentifier, { min: 1, max: 100 }, ALLOWDUPS),
-    }),
-  }, async (request, response) => {
-    const projectName: string = request.params.projectName.exposeUnchecked();
-    const history: ClassHistory[] = await repository.getClassHistory(projectName, request.body.classNames.map((item) => item.exposeUnchecked()));
-    response.json(history.map((item: ClassHistory) => {
-      const result: {
-        name: string;
-        methods: ClassHistory['methods'];
-        relations: ClassHistory['relations'];
-        renames: ClassHistory['renames'];
-        state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
-        usage?: 'ex' | 'dto';
-      } = {
-        name: item.name,
-        methods: item.methods,
-        relations: item.relations,
-        renames: item.renames,
-      };
-      if (item.state) result.state = item.state;
-      if (item.usage) result.usage = item.usage;
-      return result;
-    }));
-  });
-  app.post('/api/:projectName/getRevisionIds', { params: vv_ProjectName, body: vv_RevisionRequest }, async (request, response) => {
-    const projectName: string = request.params.projectName.exposeUnchecked();
-    const input: z.output<typeof vv_RevisionRequest> = request.body;
-    response.json(await repository.getRevisionIds(projectName, input.howFarBack));
-  });
-  app.post('/api/:projectName/updateClasses', { params: vv_ProjectName, body: vv_ClassUpdateBatch }, async (request, response) => {
-    const projectName: string = request.params.projectName.exposeUnchecked();
-    logValueShape('Validated /api/updateClasses body shape', request.body);
-    const batch: z.output<typeof vv_ClassUpdateBatch> = request.body;
-    if (new Set(batch.classes.map((item) => item.name.exposeUnchecked())).size !== batch.classes.length) logAndThrow(new DuplicateClassError());
-    const classes: ClassUpdate[] = batch.classes.map(exposeClassUpdate);
-    const origin: ClassOrigin = batch.origin.kind === 'user'
-      ? {
-        kind: 'user',
-        name: 'yariv',
-        version: batch.origin.version.exposeUnchecked(),
-      }
-      : {
-        kind: batch.origin.kind,
-        name: batch.origin.name.exposeUnchecked(),
-        version: batch.origin.version.exposeUnchecked(),
-      };
-    await repository.updateClassSnapshots(projectName, classes, origin);
-    response.json({ updated: classes.length });
-  });
-  app.get('/api/:projectName/getTests', { params: vv_ProjectName }, async (request, response) => {
-    const projectName: string = request.params.projectName.exposeUnchecked();
-    const tests: TestRecord[] = await repository.getTests(projectName);
-    response.json(tests.map((item: TestRecord) => vv_TestSummary.parse({
-      group: item.group,
-      name: item.name,
-      description: item.description,
-      lastChangedAt: item.lastChangedAt,
-      ...(item.sourceFile ? { sourceFile: item.sourceFile } : {}),
-      ...(item.modifiedAt ? { modifiedAt: item.modifiedAt } : {}),
-      ...(item.flowFile ? { flowFile: item.flowFile } : {}),
-    })));
-  });
-  app.post('/api/:projectName/getHistory', { params: vv_ProjectName, body: vv_TestIdentifierList }, async (request, response) => {
-    const projectName: string = request.params.projectName.exposeUnchecked();
-    const identifiers: TestIdentifier[] = request.body.map((item) => ({
-      group: item.group.exposeUnchecked(),
-      name: item.name.exposeUnchecked(),
-    }));
-    response.json((await repository.getHistory(projectName, identifiers)).map((item) => vv_TestHistory.parse(item)));
-  });
-  app.post('/api/:projectName/updateTests', { params: vv_ProjectName, body: vv_TestUpdateBatch }, async (request, response) => {
-    const projectName: string = request.params.projectName.exposeUnchecked();
-    const tests: TestDetails[] = exposeTestUpdateBatch(request.body);
-    if (new Set(tests.map((item: TestDetails) => `${item.group}.${item.name}`)).size !== tests.length) logAndThrow(new DuplicateClassError());
-    await repository.updateTests(projectName, tests);
-    response.json({ updated: tests.length });
-  });
+  app.get('/api/:projectName/getClasses', { params: vv_ProjectName }, (request, response) : Promise<void> => getClassesHandler(repository, request, response));
+  app.post('/api/:projectName/getClassesHistory', { params: vv_ProjectName, body: vv_ClassHistoryRequest }, (request, response) : Promise<void> => getClassesHistoryHandler(repository, request, response));
+  app.post('/api/:projectName/getRevisionIds', { params: vv_ProjectName, body: vv_RevisionRequest }, (request, response) : Promise<void> => getRevisionIdsHandler(repository, request, response));
+  app.post('/api/:projectName/updateClasses', { params: vv_ProjectName, body: vv_ClassUpdateBatch }, (request, response) : Promise<void> => updateClassesHandler(repository, request, response));
+  app.get('/api/:projectName/getTests', { params: vv_ProjectName }, (request, response) : Promise<void> => getTestsHandler(repository, request, response));
+  app.post('/api/:projectName/getHistory', { params: vv_ProjectName, body: vv_TestIdentifierList }, (request, response) : Promise<void> => getTestHistoryHandler(repository, request, response));
+  app.post('/api/:projectName/updateTests', { params: vv_ProjectName, body: vv_TestUpdateBatch }, (request, response) : Promise<void> => updateTestsHandler(repository, request, response));
   app.use(express.trustedMiddleware(logRequestError));
   app.use(express.trustedMiddleware(respondToRequestError));
   return app;

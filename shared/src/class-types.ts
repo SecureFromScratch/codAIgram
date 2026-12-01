@@ -50,6 +50,10 @@ function isCallableOverload(value: ArgsListT): boolean {
   return value.every((field: FieldType, index: number) : unknown => field.arg !== '+RET' || index === 0);
 }
 
+function isNonNullObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null;
+}
+
 export function isClassMember(value: unknown): boolean {
   // UNTRUST-ALLOW-NULLISH: A class-member value arrives from JSON or persistence and may be null, so reject it before inspecting its required name and overload fields.
   return typeof value === 'object' && value !== null && 'name' in value && typeof value.name === 'string' && 'overloads' in value && Array.isArray(value.overloads) && value.overloads.every(isClassOverload);
@@ -62,7 +66,7 @@ function isClassOverload(value: unknown): boolean {
 }
 
 function hasFirstReturnMarker(value: readonly unknown[]): boolean {
-  return value.every((field: unknown, index: number) : unknown => typeof field !== 'object' || field === null || !('arg' in field) || field.arg !== '+RET' || index === 0);
+  return value.every((field: unknown, index: number) : unknown => !isNonNullObject(field) || !('arg' in field) || field.arg !== '+RET' || index === 0);
 }
 
 export function isFieldType(value: unknown): boolean {

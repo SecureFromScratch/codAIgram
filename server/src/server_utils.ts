@@ -3,71 +3,151 @@ import { dirname, resolve } from 'node:path';
 
 const SERVER_LOG_FILE_PATH: string = resolve(import.meta.dirname, '..', '..', 'logs', 'server.log');
 
-export type ServerRequestLogContext = {
+function isNonNullObject(value: unknown): value is object {
+  return typeof value === 'object' && value !== null;
+}
+
+function isDefined<T>(value: T | undefined): value is T {
+  return value !== undefined;
+}
+
+export interface ServerRequestLogContext {
   readonly requestId: string;
   readonly method: string;
   readonly path: string;
   readonly remoteAddress: string;
   readonly contentLength: string;
-};
+}
+
+interface IssueDetails {
+  path?: unknown;
+  message?: unknown;
+  code?: unknown;
+}
+
+interface ValidatedIssueDetails {
+  code?: string;
+  message?: string;
+  path?: string[];
+}
+
+interface ErrorCandidate {
+  name?: unknown;
+  message?: unknown;
+  stack?: unknown;
+  code?: unknown;
+  errno?: unknown;
+  syscall?: unknown;
+  status?: unknown;
+  statusCode?: unknown;
+  type?: unknown;
+  source?: unknown;
+  issues?: unknown;
+  cause?: unknown;
+}
+
+interface ConnectionErrorCandidate {
+  code?: unknown;
+  message?: unknown;
+  cause?: unknown;
+}
+
+interface ErrorDetailsRecord {
+  name: unknown;
+  message: unknown;
+  stack?: unknown;
+  code?: string | number;
+  errno?: string | number;
+  syscall?: string | number;
+  status?: string | number;
+  statusCode?: string | number;
+  type?: string | number;
+  source?: string | number;
+  issues?: unknown;
+  cause?: unknown;
+}
+
+type LogLevelT = 'INFO' | 'WARN' | 'ERROR';
+
+interface RequestFinishedDetails {
+  statusCode: number;
+  durationMs: number;
+  requestId: string;
+  method: string;
+  path: string;
+  remoteAddress: string;
+  contentLength: string;
+}
+
+interface ServerLogRecord {
+  timestamp: string;
+  level: string;
+  message: string;
+  details?: unknown;
+}
+
+interface ClientConnectionDetails extends ServerRequestLogContext {
+  error?: unknown;
+}
+
+interface UnhandledRequestDetails {
+  error: unknown;
+  dependencyConnectionFailure?: true;
+  request?: ServerRequestLogContext;
+}
 
 function describeValueShape(value: unknown, seen: WeakSet<object>): unknown {
   if (typeof value === 'object' && !value) return 'null';
   if (Array.isArray(value)) {
-    const items: unknown[] = value.map((item: unknown) => describeValueShape(item, seen));
+    const items: unknown[] = value.map((item: unknown) : unknown => describeValueShape(item, seen));
     return { array: items };
   }
   if (typeof value !== 'object') return typeof value;
   if (seen.has(value)) return 'circular-object';
   seen.add(value);
-  const properties: [string, unknown][] = Object.entries(value).map(([key, item]: [string, unknown]) => [key, describeValueShape(item, seen)]);
+  const properties: [string, unknown][] = Object.entries(value).map(([key, item]: [string, unknown]) : [string, unknown] => [key, describeValueShape(item, seen)]);
   return { object: properties };
 }
 
 function errorDetails(error: unknown, depth: number = 0): unknown {
   if (depth > 4) return '[cause depth limit]';
-  if (typeof error !== 'object' || error === null) return { valueType: typeof error, value: String(error) };
-  const candidate = error as {
-    name?: unknown;
-    message?: unknown;
-    stack?: unknown;
-    code?: unknown;
-    errno?: unknown;
-    syscall?: unknown;
-    status?: unknown;
-    statusCode?: unknown;
-    type?: unknown;
-    source?: unknown;
-    issues?: unknown;
-    cause?: unknown;
-  };
-  const record: Record<string, unknown> = {
+  if (!isNonNullObject(error)) return { valueType: typeof error, value: String(error) };
+  const candidate: ErrorCandidate = error as ErrorCandidate;
+  const record: ErrorDetailsRecord = {
     name: typeof candidate.name === 'string' ? candidate.name : error.constructor?.name ?? 'UnknownError',
     message: typeof candidate.message === 'string' ? candidate.message : '[no error message]',
   };
   if (typeof candidate.stack === 'string') record.stack = candidate.stack;
-  for (const key of ['code', 'errno', 'syscall', 'status', 'statusCode', 'type', 'source'] as const) {
-    const value: unknown = candidate[key];
-    if (typeof value === 'string' || typeof value === 'number') record[key] = value;
-  }
+  if (typeof candidate.code === 'string' || typeof candidate.code === 'number') record.code = candidate.code;
+  if (typeof candidate.errno === 'string' || typeof candidate.errno === 'number') record.errno = candidate.errno;
+  if (typeof candidate.syscall === 'string' || typeof candidate.syscall === 'number') record.syscall = candidate.syscall;
+  if (typeof candidate.status === 'string' || typeof candidate.status === 'number') record.status = candidate.status;
+  if (typeof candidate.statusCode === 'string' || typeof candidate.statusCode === 'number') record.statusCode = candidate.statusCode;
+  if (typeof candidate.type === 'string' || typeof candidate.type === 'number') record.type = candidate.type;
+  if (typeof candidate.source === 'string' || typeof candidate.source === 'number') record.source = candidate.source;
   if (Array.isArray(candidate.issues)) {
-    record.issues = candidate.issues.map((issue: unknown) => {
-      if (typeof issue !== 'object' || issue === null) return { message: String(issue) };
-      const issueDetails = issue as { path?: unknown; message?: unknown; code?: unknown };
-      return {
-        ...(Array.isArray(issueDetails.path) ? { path: issueDetails.path.map((item: unknown) => String(item)) } : {}),
-        ...(typeof issueDetails.message === 'string' ? { message: issueDetails.message } : {}),
-        ...(typeof issueDetails.code === 'string' ? { code: issueDetails.code } : {}),
-      };
-    });
+    const issues: ValidatedIssueDetails[] = [];
+    for (const issue of candidate.issues) {
+      if (!isNonNullObject(issue)) {
+        issues.push({ message: String(issue) });
+        continue;
+      }
+      const issueDetails: IssueDetails = issue as IssueDetails;
+      const result: ValidatedIssueDetails = {};
+      if (Array.isArray(issueDetails.path)) result.path = issueDetails.path.map((item: unknown) : string => String(item));
+      if (typeof issueDetails.message === 'string') result.message = issueDetails.message;
+      if (typeof issueDetails.code === 'string') result.code = issueDetails.code;
+      issues.push(result);
+    }
+    record.issues = issues;
   }
   if (candidate.cause !== undefined) record.cause = errorDetails(candidate.cause, depth + 1);
   return record;
 }
 
 function hasConnectionFailure(error: unknown, depth: number = 0): boolean {
-  if (depth > 4 || typeof error !== 'object' || error === null) return false;
-  const candidate = error as { code?: unknown; message?: unknown; cause?: unknown };
+  if (depth > 4 || !isNonNullObject(error)) return false;
+  const candidate: ConnectionErrorCandidate = error as ConnectionErrorCandidate;
   const code: unknown = candidate.code;
   if (typeof code === 'string' && /^(?:ECONNRESET|ECONNREFUSED|ETIMEDOUT|EHOSTUNREACH|ENETUNREACH|EPIPE|UNAVAILABLE|DEADLINE_EXCEEDED)$/u.test(code)) return true;
   if (typeof code === 'number' && (code === 4 || code === 14)) return true;
@@ -76,13 +156,8 @@ function hasConnectionFailure(error: unknown, depth: number = 0): boolean {
 }
 
 function writeServerLog(level: 'INFO' | 'WARN' | 'ERROR', message: string, details?: unknown): void {
-  const record: {
-    timestamp: string;
-    level: string;
-    message: string;
-    details?: unknown;
-  } = { timestamp: new Date().toISOString(), level, message };
-  if (details !== undefined) record.details = details instanceof Error ? { error: errorDetails(details) } : details;
+  const record: ServerLogRecord = { timestamp: new Date().toISOString(), level, message };
+  if (isDefined(details)) record.details = details instanceof Error ? { error: errorDetails(details) } : details;
   mkdirSync(dirname(SERVER_LOG_FILE_PATH), { recursive: true });
   appendFileSync(SERVER_LOG_FILE_PATH, `${JSON.stringify(record)}\n`, { encoding: 'utf8' });
 }
@@ -111,12 +186,6 @@ export function logStorageValidationIssues(kind: string, issues: readonly unknow
   writeServerLog('ERROR', `Storage validation failed: ${JSON.stringify({ kind, documentId, issues })}`);
 }
 
-// LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
-export function warnLegacyPartialField(collection: string, documentId: string): void {
-  writeServerLog('WARN', `Legacy isPartial field found in stored class: ${JSON.stringify({ collection, documentId })}`);
-}
-// LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
-
 export function logAndThrow(error: Error): never {
   writeServerLog('WARN', error.message, error);
   // UNTRUST-ALLOW-UNLOGGED-THROW: This function has already logged the error at warning level; throwing the same error preserves the original stack for central error handling.
@@ -128,24 +197,39 @@ export function logServerRequestStarted(context: ServerRequestLogContext): void 
 }
 
 export function logServerRequestFinished(context: ServerRequestLogContext, statusCode: number, durationMs: number, failureAlreadyLogged: boolean): void {
-  const details = { ...context, statusCode, durationMs };
+  const details: RequestFinishedDetails = {
+    statusCode,
+    durationMs,
+    requestId: context.requestId,
+    method: context.method,
+    path: context.path,
+    remoteAddress: context.remoteAddress,
+    contentLength: context.contentLength,
+  };
   if (statusCode >= 500) writeServerLog('ERROR', 'HTTP request completed with a server error.', details);
   else if (statusCode >= 400 && !failureAlreadyLogged) writeServerLog('WARN', 'HTTP request completed with a client error response.', details);
   else writeServerLog('INFO', 'HTTP request completed.', details);
 }
 
 export function logClientConnectionProblem(message: string, context: ServerRequestLogContext, error?: unknown): void {
-  writeServerLog('WARN', message, { ...context, ...(error === undefined ? {} : { error: errorDetails(error) }) });
+  const details: ClientConnectionDetails = {
+    requestId: context.requestId,
+    method: context.method,
+    path: context.path,
+    remoteAddress: context.remoteAddress,
+    contentLength: context.contentLength,
+  };
+  if (isDefined(error)) details.error = errorDetails(error);
+  writeServerLog('WARN', message, details);
 }
 
 export function logUnhandledRequestError(error: unknown, context?: ServerRequestLogContext): void {
-  const statusCode: unknown = typeof error === 'object' && error !== null && 'status' in error ? error.status : undefined;
-  const level: 'WARN' | 'ERROR' = statusCode === 400 || statusCode === 413 || error instanceof SyntaxError ? 'WARN' : 'ERROR';
-  const details = {
-    ...(context ? { request: context } : {}),
-    ...(context && hasConnectionFailure(error) ? { dependencyConnectionFailure: true } : {}),
-    error: errorDetails(error),
-  };
+  let statusCode: unknown;
+  if (isNonNullObject(error) && 'status' in error) statusCode = error.status;
+  const level: LogLevelT = statusCode === 400 || statusCode === 413 || error instanceof SyntaxError ? 'WARN' : 'ERROR';
+  const details: UnhandledRequestDetails = { error: errorDetails(error) };
+  if (context) details.request = context;
+  if (context && hasConnectionFailure(error)) details.dependencyConnectionFailure = true;
   writeServerLog(level, 'HTTP request failed before a successful response.', details);
 }
 

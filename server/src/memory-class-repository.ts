@@ -2,12 +2,30 @@ import type { ClassDetails, ClassRepository, TestDetails, TestHistory, TestIdent
 import type { DatabaseClassChange, DatabaseClassDelta } from './memory-repository.js';
 import { testRecordHistory, updateTestRecord } from './test-history.js';
 import { parseClassDetails } from '@codaigram/shared/class-types';
-import type { ClassMember } from '@codaigram/shared/class-types';
+import type { ArgsListT, ClassMember } from '@codaigram/shared/class-types';
 import { logAndThrow } from './server_utils.js';
-import { cloneClassSnapshot, InvalidClassRevisionError, rebuildClassHistory, reviseClass } from './class-revision.js';
+import { classUpdateStatus, cloneClassSnapshot, InvalidClassRevisionError, rebuildClassHistory, reviseClass } from './class-revision.js';
 import { createNonCryptoGuid } from './non-crypto-guid.js';
 import { legacyClassBaseline, LEGACY_ORIGIN } from './legacy-class-baseline.js';
-import type { ClassHistory, ClassOrigin, ClassRevision, ClassUpdate, CurrentClass, RevisionResult } from './class-revision.js';
+import type { ClassHistory, ClassOrigin, ClassRevision, ClassUpdate, CurrentClass, CurrentMember, CurrentRelation, RevisionResult } from './class-revision.js';
+
+function memberDetailsFromSnapshot(member: CurrentMember): ClassMember {
+  return {
+    name: member.name,
+    overloads: member.overloads.map((overload) : ArgsListT => overload.args),
+  };
+}
+
+function relationDetailsFromSnapshot(relation: CurrentRelation): ClassDetails['relations'][number] {
+  const result: ClassDetails['relations'][number] = {
+    kind: relation.kind,
+    name: relation.name,
+    target: relation.target,
+    many: relation.many,
+  };
+  if (typeof relation.member === 'string') result.member = relation.member;
+  return result;
+}
 
 function cloneClassDetails(value: ClassDetails): ClassDetails {
   return parseClassDetails(JSON.parse(JSON.stringify(value)) as unknown, logAndThrow);
@@ -68,7 +86,7 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
   constructor(initialClasses: readonly ClassDetails[] = INITIAL_CLASSES, repositoryScope: 'root' | 'project' = 'root') {
     this.#initialClasses = initialClasses.map(cloneClassDetails);
     this.#repositoryScope = repositoryScope;
-    this.#classes = new Map(this.#initialClasses.map((item: ClassDetails) => [item.name, cloneClassDetails(item)]));
+    this.#classes = new Map(this.#initialClasses.map((item: ClassDetails) : [string, ClassDetails] => [item.name, cloneClassDetails(item)]));
   }
   private projectRepository(projectName: string, registerProject: boolean = false): MemoryClassRepository {
     if (this.#repositoryScope === 'project') return this;
@@ -104,23 +122,8 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
           sourceFile: snapshot.sourceFile,
           modifiedAt: snapshot.modifiedAt,
           aliasType: snapshot.aliasType,
-          methods: snapshot.methods.map((member) => {
-            const result: ClassMember = {
-              name: member.name,
-              overloads: member.overloads.map((overload) => overload.args),
-            };
-            return result;
-          }),
-          relations: snapshot.relations.map((relation) => {
-            const result: ClassDetails['relations'][number] = {
-              kind: relation.kind,
-              name: relation.name,
-              target: relation.target,
-              many: relation.many,
-            };
-            if (typeof relation.member === 'string') result.member = relation.member;
-            return result;
-          }),
+          methods: snapshot.methods.map(memberDetailsFromSnapshot),
+          relations: snapshot.relations.map(relationDetailsFromSnapshot),
           state: snapshot.state,
         })) as unknown, logAndThrow));
         return;
@@ -134,12 +137,12 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
   async getClasses(projectName: string): Promise<ClassDetails[]> {
     const repository: MemoryClassRepository = this.projectRepository(projectName);
     if (repository !== this) return repository.getClasses('local');
-    return Array.from(this.#classes.values()).filter((item: ClassDetails) => !this.#renamedNames.has(item.name)).map((item: ClassDetails) => cloneClassDetails(item)).sort((left: ClassDetails, right: ClassDetails) => left.name.localeCompare(right.name));
+    return Array.from(this.#classes.values()).filter((item: ClassDetails) : unknown => !this.#renamedNames.has(item.name)).map((item: ClassDetails) : ClassDetails => cloneClassDetails(item)).sort((left: ClassDetails, right: ClassDetails) => left.name.localeCompare(right.name));
   }
   async updateClasses(projectName: string, classes: readonly ClassDetails[]): Promise<void> {
     const repository: MemoryClassRepository = this.projectRepository(projectName, true);
     if (repository !== this) return repository.updateClasses('local', classes);
-    classes.forEach((item: ClassDetails) => { this.#classes.set(item.name, cloneClassDetails(item)); });
+    for (const item of classes) this.#classes.set(item.name, cloneClassDetails(item));
   }
   async updateClassSnapshots(projectName: string, classes: readonly ClassUpdate[], origin: ClassOrigin): Promise<void> {
     const repository: MemoryClassRepository = this.projectRepository(projectName, true);
@@ -150,15 +153,15 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
     const deltas: DatabaseClassDelta[] = [];
     const when: string = new Date().toISOString();
     const involved: Set<string> = new Set<string>();
-    classes.forEach((item: ClassUpdate) => {
+    for (const item of classes) {
       const names: string[] = item.renameOf ? [item.name, item.renameOf] : [item.name];
-      names.forEach((name: string) => {
+      for (const name of names) {
         if (involved.has(name)) logAndThrow(new InvalidClassRevisionError('Overlapping class updates.'));
         involved.add(name);
-      });
-    });
-    const hasNewClass: boolean = classes.some((item: ClassUpdate) => !this.#classSnapshots.has(item.renameOf ?? item.name));
-    classes.forEach((item: ClassUpdate) => {
+      }
+    }
+    const hasNewClass: boolean = classes.some((item: ClassUpdate) : unknown => !this.#classSnapshots.has(item.renameOf ?? item.name));
+    for (const item of classes) {
       if (staged.has(item.name)) logAndThrow(new Error('Duplicate class name.'));
       const sourceName: string = item.renameOf ?? item.name;
       let previous: CurrentClass | undefined = this.#classSnapshots.get(sourceName);
@@ -189,13 +192,14 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
       if (!previous || result.changes.length > 0) {
         const delta: DatabaseClassDelta = {
           name: item.name,
-          status: item.state === 'deleted' ? 'deleted' : previous ? 'modified' : 'added',
+          // UNTRUST-ALLOW-NULLISH: The comparison distinguishes a class with a stored prior snapshot from a newly inserted class when producing the database change record.
+          status: classUpdateStatus(item.state, previous !== undefined),
           changes: result.changes,
         };
         if (item.renameOf) delta.renameOf = item.renameOf;
         deltas.push(delta);
       }
-    });
+    }
     staged.forEach((result: RevisionResult, name: string) => {
       const oldName: string | undefined = oldNames.get(name);
       if (oldName) {
@@ -229,7 +233,7 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
         this.#classRevisions.set(name, revisions);
       }
     });
-    if (hasNewClass || Array.from(staged.values()).some((result: RevisionResult) => result.changes.length > 0)) {
+    if (hasNewClass || Array.from(staged.values()).some((result: RevisionResult) : unknown => result.changes.length > 0)) {
       this.#revisionIds.unshift(origin.version);
       this.#lastClassChange = {
         origin: {
@@ -256,7 +260,7 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
   async getClassSnapshots(projectName: string): Promise<CurrentClass[]> {
     const repository: MemoryClassRepository = this.projectRepository(projectName);
     if (repository !== this) return repository.getClassSnapshots('local');
-    return Array.from(this.#classSnapshots.values(), (item: CurrentClass) => cloneClassSnapshot(item)).sort((left: CurrentClass, right: CurrentClass) => left.name.localeCompare(right.name));
+    return Array.from(this.#classSnapshots.values(), (item: CurrentClass) : CurrentClass => cloneClassSnapshot(item)).sort((left: CurrentClass, right: CurrentClass) => left.name.localeCompare(right.name));
   }
   async getClassHistory(projectName: string, names: readonly string[]): Promise<ClassHistory[]> {
     const repository: MemoryClassRepository = this.projectRepository(projectName);
@@ -272,7 +276,7 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
   async getTests(projectName: string): Promise<TestRecord[]> {
     const repository: MemoryClassRepository = this.projectRepository(projectName);
     if (repository !== this) return repository.getTests('local');
-    return Array.from(this.#tests.values(), (item: TestRecord) => structuredClone(item));
+    return Array.from(this.#tests.values(), (item: TestRecord) : TestRecord => structuredClone(item));
   }
   async getHistory(projectName: string, identifiers: readonly TestIdentifier[]): Promise<TestHistory[]> {
     const repository: MemoryClassRepository = this.projectRepository(projectName);
