@@ -59,6 +59,7 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
                       version: 1,
                       type: "workspace_folders",
                       id: request.id,
+                      projectName: "mock-project",
                       syncTimestamp: 1,
                       folders: []
                     }));
@@ -86,12 +87,14 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
                   version: 1,
                   type: "scan_tests_response",
                   id: request.id,
+                  projectName: "mock-project",
                   result: { groups: ["model"], cases: [] }
                 }));
                 if (request.type === "scan/classes") socket.send(JSON.stringify({
                   version: 1,
                   type: "scan_classes_response",
                   id: request.id,
+                  projectName: "mock-project",
                   result: []
                 }));
                 if (request.type === "code/get") {
@@ -159,9 +162,9 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
               relatedMember: ""
             });
             assert.strictEqual(configuredResponse, "Lincoln");
-            const testsScan: ScanTestsResult = await client.scanForTests(["C:\\workspace-main"]);
+            const testsScan: ScanTestsResult = await client.scanForTests("mock-project", ["C:\\workspace-main"]);
             assert.deepStrictEqual(testsScan.groups, ["model"]);
-            const classesScan: readonly ScanClassResult[] = await client.scanForClasses(["C:\\workspace-main"]);
+            const classesScan: readonly ScanClassResult[] = await client.scanForClasses("mock-project", ["C:\\workspace-main"]);
             assert.deepStrictEqual(classesScan, []);
             const classCode: GetCodeResult = await client.getCode("mock-project", [path.resolve(__dirname, "../../../../scanner/mock-testproject")], "src/class-details.ts", "ClassDetails");
             assert.equal(typeof classCode, "string");

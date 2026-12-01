@@ -13,10 +13,16 @@
     "./client": {
       "types": "./dist/bridgeClient.d.ts",
       "default": "./dist/bridgeClient.js"
+    },
+    "./test-flow": {
+      "types": "./dist/testFlow.d.ts",
+      "default": "./dist/testFlow.js"
     }
   },
   "scripts": {
-    "compile": "tsc -p tsconfig.json"
+    "compile": "tsc -p tsconfig.json",
+    "test:flow": "npm run compile && node --preserve-symlinks --test tests/test-flow-request.test.ts",
+    "test:project-scope": "npm run compile && node --test tests/project-scope.test.ts"
   },
   "dependencies": {
     "@untrust/mandate-core": "file:../../mandate/packages/core",

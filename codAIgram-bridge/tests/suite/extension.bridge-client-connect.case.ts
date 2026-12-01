@@ -29,7 +29,7 @@ export function registerBridgeClientConnectCase(getApi: () => BridgeApi, trusted
         const restoredClient: BridgeClient = createBridgeClientForSession(copiedUrl, sessionId, trustedOrigin, (url, origin) => new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket);
         await restoredClient.ready;
         assert.equal(await restoredClient.waitForSessionId(), sessionId);
-        await restoredClient.getFolders();
+        await restoredClient.getFolders("mock-project");
         await restoredClient.close();
     });
 }

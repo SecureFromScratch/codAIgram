@@ -17,6 +17,12 @@ import type { Result } from "neverthrow";
 const host: string = "127.0.0.1";
 const port: number = 11100;
 const projectRoot: string = path.resolve(__dirname, "../..");
+// UNTRUST-ALLOW-NULLISH: A synthetic free-function call has no source module, so its flow metadata correctly stores the unavailable module field as null.
+const unknownFlowModule: null = null;
+// UNTRUST-ALLOW-NULLISH: A synthetic free-function call has no declaring type, so its flow metadata correctly stores the unavailable class field as null.
+const unknownFlowClass: null = null;
+// UNTRUST-ALLOW-NULLISH: A synthetic free-function call has no receiver object, so its flow metadata correctly stores the unavailable object field as null.
+const unknownFlowObject: null = null;
 
 type ExtensionTestsEnvT = {
   CODAIGRAM_BRIDGE_PORT_FILE: string;
@@ -284,6 +290,83 @@ async function runScenario(scenario: string): Promise<void> {
                 extensionTestsEnv.CODAIGRAM_BRIDGE_WORKSPACE_PROJECT_ROOT = workspaceFolder;
                 launchArgs.push(workspaceFolder);
             }
+            if (scenario === "test-flow-path") {
+                const workspaceFolder: string = path.join(temporaryRoot, "mock-project");
+                const outsideFolder: string = path.join(temporaryRoot, "outside-workspace");
+                const linkedFolder: string = path.join(workspaceFolder, "cases", "external");
+                const duplicateRoot: string = path.join(workspaceFolder, "packages", "mock-project");
+                await Promise.all([
+                  fs.mkdir(path.dirname(linkedFolder), { recursive: true }),
+                  fs.mkdir(outsideFolder, { recursive: true }),
+                  fs.mkdir(duplicateRoot, { recursive: true }),
+                ]);
+                await fs.writeFile(path.join(duplicateRoot, "tsconfig.json"), JSON.stringify({ compilerOptions: {} }), "utf8");
+                await fs.writeFile(path.join(workspaceFolder, "model.test.ts"), "export {};\n", "utf8");
+                await fs.writeFile(path.join(workspaceFolder, "cases", "sample.case.ts"), [
+                  "declare function it(name: string, callback: () => void): void;",
+                  "export const TEST_CASE_METADATA = { title: 'scanner-generated-flow', prompt: { availability: 'available', history: [] } };",
+                  "function parseDiagram(): void { readClassDetails(); }",
+                  "function readClassDetails(): void {}",
+                  "export function registerCase(): void { it(TEST_CASE_METADATA.title, () => { parseDiagram(); }); }",
+                ].join("\n"), "utf8");
+                await fs.writeFile(path.join(outsideFolder, "linked.case.flow.json"), JSON.stringify({
+                  testname: "linked-case",
+                  calls: [{
+                    module: unknownFlowModule,
+                    classOrInterface: unknownFlowClass,
+                    object: unknownFlowObject,
+                    singleton: false,
+                    calltype: "function",
+                    call: "mustNotBeRead",
+                    parameters: [],
+                    "return-type": "void",
+                  }],
+                }), "utf8");
+                await fs.writeFile(path.join(workspaceFolder, "cases", "invalid.case.flow.json"), JSON.stringify({
+                  testname: "invalid-case",
+                  calls: [
+                    {
+                      module: unknownFlowModule,
+                      classOrInterface: unknownFlowClass,
+                      object: unknownFlowObject,
+                      singleton: false,
+                      calltype: "function",
+                      call: "root",
+                      parameters: [],
+                      "return-type": "void",
+                      subcalls: [
+                        {
+                          module: unknownFlowModule,
+                          classOrInterface: unknownFlowClass,
+                          object: unknownFlowObject,
+                          singleton: false,
+                          calltype: "function",
+                          call: "leaf",
+                          parameters: [],
+                          "return-type": "void",
+                          recursiveCall: ["missing"],
+                        },
+                      ],
+                    },
+                  ],
+                }), "utf8");
+                await fs.writeFile(path.join(workspaceFolder, "cases", "malformed.case.flow.json"), "{ not valid JSON", "utf8");
+                await fs.symlink(outsideFolder, linkedFolder, process.platform === "win32" ? "junction" : "dir");
+                const scannerRoot: string = path.resolve(projectRoot, "../scanner");
+                const scannerCompiler: string = path.resolve(projectRoot, "node_modules/typescript/bin/tsc");
+                execFileSync(process.execPath, [scannerCompiler, "-p", path.join(scannerRoot, "tsconfig.json")], { cwd: scannerRoot, stdio: "pipe" });
+                execFileSync(process.execPath, [
+                  path.join(scannerRoot, "dist", "index.js"),
+                  "mock-project",
+                  workspaceFolder,
+                  "--types",
+                  "test",
+                  "--logfile",
+                  path.join(temporaryRoot, "flow-scanner.log"),
+                ], { cwd: scannerRoot, stdio: "pipe" });
+                extensionTestsEnv.CODAIGRAM_BRIDGE_WORKSPACE_PROJECT_ROOT = workspaceFolder;
+                launchArgs.push(workspaceFolder);
+            }
             await runTests({
               version: "1.146.0",
               extensionDevelopmentPath,
@@ -334,7 +417,7 @@ async function main(): Promise<void> {
     const selectedScenario: string | undefined = process.env.CODAIGRAM_BRIDGE_ONLY_SCENARIO;
     // UNTRUST-ALLOW-NULLISH: Only when the optional scenario filter is explicitly configured do we branch from the default run of all three host scenarios.
     if (selectedScenario !== undefined) {
-        if (selectedScenario !== "auth" && selectedScenario !== "concurrency" && selectedScenario !== "shutdown" && selectedScenario !== "workspace-projects") {
+        if (selectedScenario !== "auth" && selectedScenario !== "concurrency" && selectedScenario !== "shutdown" && selectedScenario !== "workspace-projects" && selectedScenario !== "test-flow-path") {
             console.error(`Unknown CODAIGRAM_BRIDGE_ONLY_SCENARIO: ${selectedScenario}`);
             process.exitCode = 1;
             return;

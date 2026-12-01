@@ -2,13 +2,13 @@ import assert from "node:assert/strict";
 import type { Server } from "node:net";
 import { after, before, beforeEach } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
-import { createServer, type ViteDevServer } from "vite";
+import { build, preview, type PreviewServer } from "vite";
 import { createApp } from "../../dist/app.js";
 import { MemoryClassRepository } from "../../dist/memory-class-repository.js";
 import type { ClassDetails, ClassRepository, DatabaseClassChange, TestInventoryRepository } from "../../dist/memory-repository.js";
 import { initializeVisualLog, logVisualEvent } from "./logging.js";
 let browser: Browser | undefined;
-let server: ViteDevServer | undefined;
+let server: PreviewServer | undefined;
 let api: ReturnType<ReturnType<typeof createApp>["listen"]> | undefined;
 let repository: MemoryClassRepository = new MemoryClassRepository();
 export let page: Page;
@@ -96,6 +96,17 @@ export async function setVisualClasses(classes: readonly ClassDetails[], lastCha
   await repository.updateClasses("another", otherProjectClasses);
 }
 
+export async function setVisualTests(tests: Parameters<MemoryClassRepository['updateTests']>[1], projectName: string = 'mock-project'): Promise<void> {
+  await repository.updateTests(projectName, tests);
+}
+
+export function visualApiBaseUrl(): string {
+  assert.ok(api, 'the visual API server has started');
+  const address: ReturnType<NonNullable<typeof api>['address']> = api.address();
+  assert.ok(address && typeof address !== 'string');
+  return `http://127.0.0.1:${String(address.port)}`;
+}
+
 const visualRepository: ClassRepository & TestInventoryRepository = {
   getProjects: () => repository.getProjects(),
   createProject: (projectName) => repository.createProject(projectName),
@@ -133,10 +144,16 @@ export function registerVisualLifecycle(): void {
     const apiAddress: ReturnType<NonNullable<typeof api>["address"]> =
       api.address();
     assert.ok(apiAddress && typeof apiAddress !== "string");
-    server = await createServer({
+    await build({
       configFile: "client/vite.config.ts",
       configLoader: "runner",
-      server: {
+      mode: "test",
+      define: { "import.meta.env.DEV": "true" },
+    });
+    server = await preview({
+      configFile: "client/vite.config.ts",
+      configLoader: "runner",
+      preview: {
         host: "127.0.0.1",
         port: 41731,
         strictPort: true,
@@ -145,8 +162,7 @@ export function registerVisualLifecycle(): void {
         },
       },
     });
-    await server.listen();
-    const httpServer: ViteDevServer["httpServer"] = server.httpServer;
+    const httpServer: PreviewServer["httpServer"] = server.httpServer;
     assert.ok(httpServer);
     const address: ReturnType<Server["address"]> = httpServer.address();
     assert.ok(address && typeof address !== "string");

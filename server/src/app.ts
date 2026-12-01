@@ -1,4 +1,6 @@
+import { randomUUID } from 'node:crypto';
 import express from '@untrust/mandate-express';
+import type { NextFunction, Request, Response } from 'express';
 import { RequestValidationError } from '@untrust/mandate-core';
 import { ALLOWDUPS, UNIQUE, CodingIdentifier, PUBLIC, PublicDisclosure, JsonMap as VVJsonMap, ValidatedRegex, ValidatedString, ZodAdapter, vv, vv_CodingIdentifier } from '@untrust/vv/zod';
 import { z } from 'zod';
@@ -9,7 +11,8 @@ import type { ClassRepository, TestDetails, TestIdentifier, TestInventoryReposit
 import type { DatabaseClassChange } from './memory-repository.js';
 import type { ClassHistory, ClassOrigin, ClassUpdate, CurrentClass } from './class-revision.js';
 import { InvalidClassRevisionError } from './class-revision.js';
-import { logAndThrow, logUnhandledRequestError, logValueShape } from './server_utils.js';
+import { logAndThrow, logClientConnectionProblem, logServerRequestFinished, logServerRequestStarted, logUnhandledRequestError, logValueShape } from './server_utils.js';
+import type { ServerRequestLogContext } from './server_utils.js';
 
 class ProjectName extends ValidatedRegex<PublicDisclosure> {
   public constructor(raw: string) { super(raw, 1, 200, PUBLIC); }
@@ -50,6 +53,29 @@ class TestPrompt extends ValidatedRegex<PublicDisclosure> {
   protected regexp() { return /^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$/u; }
   protected validityDescription() { return 'Must not contain unsupported control characters.'; }
 }
+class WorkspaceFolderName extends PrintableAscii<PublicDisclosure> {
+  public constructor(value: string) { super(value, PUBLIC); }
+  public min(): number { return 1; }
+  public max(): number { return 200; }
+}
+class TestFlowRelativePath extends ValidatedRegex<PublicDisclosure> {
+  public constructor(value: string) { super(value, 1, 1024, PUBLIC); }
+  protected regexp() { return /^(?!\/)(?!.*(?:^|\/)\.\.?\/)(?!.*\/\/)(?!.*[:\\])[\x20-\x7e]+\.flow\.json$/u; }
+  protected validityDescription() { return 'Must be a workspace-relative .flow.json path without traversal segments.'; }
+}
+class WorkspaceRelativePath extends ValidatedRegex<PublicDisclosure> {
+  public constructor(value: string) { super(value, 1, 1024, PUBLIC); }
+  protected regexp() { return /^(?!\/)(?!.*(?:^|\/)\.\.?\/)(?!.*\/\/)(?!.*[:\\])[\x20-\x7e]+$/u; }
+  protected validityDescription() { return 'Must be a printable workspace-relative path without traversal.'; }
+}
+const vv_TestFlowFile = vv.object({
+  workspaceFolder: WorkspaceFolderName,
+  path: TestFlowRelativePath,
+}).strict();
+const vv_TestSourceFile = vv.object({
+  workspaceFolder: WorkspaceFolderName,
+  path: WorkspaceRelativePath,
+}).strict();
 class Timestamp extends ValidatedString<PublicDisclosure> {
   public constructor(value: string) { super(value, 16, 24, PUBLIC); }
   protected normalizeOrUndefine(value: string) {
@@ -139,6 +165,9 @@ const vv_TestSummary = vv.object({
   name: TestName,
   description: TestDescription,
   lastChangedAt: Timestamp,
+  sourceFile: vv_TestSourceFile.optional(),
+  modifiedAt: vv.val(Timestamp).optional(),
+  flowFile: vv_TestFlowFile.optional(),
 });
 
 const vv_TestUpdate = vv.object({
@@ -147,6 +176,9 @@ const vv_TestUpdate = vv.object({
   description: TestDescription,
   prompt: vv.val(TestPrompt).optional(),
   prompts: vv.array(vv_TestPromptChange, { min: 0, max: 100 }, ALLOWDUPS).optional(),
+  sourceFile: vv_TestSourceFile.optional(),
+  modifiedAt: vv.val(Timestamp).optional(),
+  flowFile: vv_TestFlowFile.optional(),
 }).strict();
 const vv_TestUpdateBatch = vv.array(vv_TestUpdate, { min: 1, max: 10000 }, ALLOWDUPS);
 
@@ -247,15 +279,27 @@ function exposeFieldType(value: z.output<typeof vv_FieldType>): FieldType {
 }
 
 function exposeTestUpdateBatch(value: z.output<typeof vv_TestUpdateBatch>): TestDetails[] {
-  return value.map((item) => ({
-    group: item.group.exposeUnchecked(),
-    name: item.name.exposeUnchecked(),
-    description: item.description.exposeUnchecked(),
-    prompt: item.prompt?.exposeUnchecked() ?? '',
-    prompts: (item.prompts ?? []).map((entry) => ({
-      when: entry.when.exposeUnchecked(),
-      text: entry.text.exposeUnchecked() })),
-  }));
+  return value.map((item) => {
+    const result: TestDetails = {
+      group: item.group.exposeUnchecked(),
+      name: item.name.exposeUnchecked(),
+      description: item.description.exposeUnchecked(),
+      prompt: item.prompt?.exposeUnchecked() ?? '',
+      prompts: (item.prompts ?? []).map((entry) => ({
+        when: entry.when.exposeUnchecked(),
+        text: entry.text.exposeUnchecked() })),
+    };
+    if (item.sourceFile) result.sourceFile = {
+      workspaceFolder: item.sourceFile.workspaceFolder.exposeUnchecked(),
+      path: item.sourceFile.path.exposeUnchecked(),
+    };
+    if (item.modifiedAt) result.modifiedAt = item.modifiedAt.exposeUnchecked();
+    if (item.flowFile) result.flowFile = {
+      workspaceFolder: item.flowFile.workspaceFolder.exposeUnchecked(),
+      path: item.flowFile.path.exposeUnchecked(),
+    };
+    return result;
+  });
 }
 
 function exposeClassUpdate(value: z.output<typeof vv_ClassUpdate>): ClassUpdate {
@@ -339,8 +383,10 @@ function classDetailsFromCurrent(value: CurrentClass): ClassDetails {
   return result;
 }
 
-const logRequestError: ErrorMiddlewareT = (error, _request, _response, next) => {
-  logUnhandledRequestError(error);
+const logRequestError: ErrorMiddlewareT = (error, _request, response, next) => {
+  const locals = response.locals as { requestLogContext?: ServerRequestLogContext; requestFailureLogged?: boolean };
+  locals.requestFailureLogged = true;
+  logUnhandledRequestError(error, locals.requestLogContext);
   next(error);
 };
 
@@ -365,6 +411,29 @@ const respondToRequestError: ErrorMiddlewareT = (error, _request, response, _nex
 
 export function createApp(repository: ClassRepository & TestInventoryRepository): ReturnType<typeof express> {
   const app: ReturnType<typeof express> = express();
+  app.use(express.trustedMiddleware((request: Request, response: Response, next: NextFunction) => {
+    const context: ServerRequestLogContext = {
+      requestId: randomUUID(),
+      method: request.method,
+      path: request.path,
+      remoteAddress: request.socket.remoteAddress ?? 'unknown',
+      contentLength: request.get('content-length') ?? '',
+    };
+    const locals = response.locals as { requestLogContext?: ServerRequestLogContext; requestStartedAt?: number; requestFailureLogged?: boolean };
+    const startedAt: number = Date.now();
+    locals.requestLogContext = context;
+    locals.requestStartedAt = startedAt;
+    response.setHeader('X-Request-Id', context.requestId);
+    logServerRequestStarted(context);
+    request.once('aborted', () => logClientConnectionProblem('Client aborted the HTTP request.', context));
+    request.once('error', (error: Error) => logClientConnectionProblem('Client request stream failed.', context, error));
+    response.once('error', (error: Error) => logClientConnectionProblem('Server response stream failed.', context, error));
+    response.once('close', () => {
+      if (!response.writableFinished) logClientConnectionProblem('Client connection closed before the server finished the response.', context);
+    });
+    response.once('finish', () => logServerRequestFinished(context, response.statusCode, Date.now() - startedAt, Boolean(locals.requestFailureLogged)));
+    next();
+  }));
   app.use(express.json({ limit: '256kb' }));
   app.get('/health', {}, (_request, response) => { response.json({ status: 'ok' }); });
   app.get('/api/getProjects', {}, async (_request, response) => {
@@ -462,6 +531,9 @@ export function createApp(repository: ClassRepository & TestInventoryRepository)
       name: item.name,
       description: item.description,
       lastChangedAt: item.lastChangedAt,
+      ...(item.sourceFile ? { sourceFile: item.sourceFile } : {}),
+      ...(item.modifiedAt ? { modifiedAt: item.modifiedAt } : {}),
+      ...(item.flowFile ? { flowFile: item.flowFile } : {}),
     })));
   });
   app.post('/api/:projectName/getHistory', { params: vv_ProjectName, body: vv_TestIdentifierList }, async (request, response) => {

@@ -1,4 +1,6 @@
 import type { WorkspaceFolderInfo } from './workspaceSync.js';
+import { isTestFlow } from './testFlow.js';
+import type { TestFlow } from './testFlow.js';
 
 export interface BridgeSocket {
     readonly readyState: number;
@@ -50,6 +52,16 @@ export interface ScanClassResult {
 
 export type GetCodeResult = string | readonly string[];
 
+function testFlowFailureMessage(errorCode: unknown): string {
+    if (errorCode === "test_flow_not_found") return "Generated flow file was not found in the selected workspace.";
+    if (errorCode === "test_flow_workspace_not_selected") return "Select the VS Code workspace containing this generated flow.";
+    if (errorCode === "ambiguous_test_flow_workspace") return "The generated flow path matches more than one selected workspace.";
+    if (errorCode === "invalid_test_flow_path") return "The generated flow path is invalid.";
+    if (errorCode === "invalid_test_flow") return "The generated flow file does not contain a valid call flow.";
+    if (errorCode === "test_flow_read_failed") return "The generated flow file could not be read from the selected workspace.";
+    return "Could not retrieve the generated test flow from the VS Code bridge.";
+}
+
 interface BridgeMessage {
     readonly [field: string]: unknown;
     readonly version?: unknown;
@@ -66,7 +78,7 @@ interface BridgeMessage {
 }
 
 interface PendingBridgeClientRequest {
-    readonly operation: "workspace_folders" | "chat/ask" | "scan" | "code/get";
+    readonly operation: "workspace_folders" | "chat/ask" | "scan" | "code/get" | "test-flow/get";
     readonly startedAt: number;
     readonly resolve: (message: BridgeMessage) => void;
     readonly reject: (error: Error) => void;
@@ -116,10 +128,11 @@ export class BridgeClient {
         };
     }
 
-    public async getFolders(): Promise<readonly WorkspaceFolder[]> {
+    public async getFolders(projectName: string): Promise<readonly WorkspaceFolder[]> {
+        if (!projectName) throw new Error("projectName must not be empty.");
         await this.ready;
-        const response: BridgeMessage = await this.requestWorkspaceFolders();
-        if (response.type !== "workspace_folders" || !Array.isArray(response.folders) || typeof response.syncTimestamp !== "number") {
+        const response: BridgeMessage = await this.requestWorkspaceFolders(projectName);
+        if (response.type !== "workspace_folders" || response.projectName !== projectName || !Array.isArray(response.folders) || typeof response.syncTimestamp !== "number") {
             // UNTRUST-ALLOW-UNLOGGED-THROW: The malformed response is reported without exposing its payload contents; the caller receives only a stable validation error.
             throw new Error("The bridge returned an invalid workspace folder response.");
         }
@@ -146,7 +159,7 @@ export class BridgeClient {
         }
         await this.ready;
         // UNTRUST-ALLOW-NULLISH: An absent timestamp means no workspace snapshot has been fetched for this connection, so the client must synchronize before sending a chat request.
-        if (this.syncTimestamp === undefined) await this.getFolders();
+        if (this.syncTimestamp === undefined) await this.getFolders(options.projectName);
         const syncTimestamp: number = this.currentSyncTimestamp();
         try {
             const response: BridgeMessage = await this.requestChat(prompt, syncTimestamp, options);
@@ -158,7 +171,7 @@ export class BridgeClient {
             return response.response;
         } catch (error: unknown) {
             if (error instanceof Error && error.message === "workspace_sync_required") {
-                await this.getFolders();
+                await this.getFolders(options.projectName);
                 try {
                     const retry: BridgeMessage = await this.requestChat(prompt, this.currentSyncTimestamp(), options);
                     if (retry.type === "chat_response" && typeof retry.response === "string") return retry.response;
@@ -171,17 +184,19 @@ export class BridgeClient {
         }
     }
 
-    public async scanForTests(workFolders: readonly string[]): Promise<ScanTestsResult> {
+    public async scanForTests(projectName: string, workFolders: readonly string[]): Promise<ScanTestsResult> {
+        if (!projectName) throw new Error("projectName must not be empty.");
         await this.ready;
-        const response: BridgeMessage = await this.requestScan("scan/tests", workFolders);
-        if (response.type !== "scan_tests_response" || !isScanTestsResult(response.result)) throw new Error("The bridge returned an invalid test scan response.");
+        const response: BridgeMessage = await this.requestScan("scan/tests", projectName, workFolders);
+        if (response.type !== "scan_tests_response" || response.projectName !== projectName || !isScanTestsResult(response.result)) throw new Error("The bridge returned an invalid test scan response.");
         return response.result;
     }
 
-    public async scanForClasses(workFolders: readonly string[]): Promise<readonly ScanClassResult[]> {
+    public async scanForClasses(projectName: string, workFolders: readonly string[]): Promise<readonly ScanClassResult[]> {
+        if (!projectName) throw new Error("projectName must not be empty.");
         await this.ready;
-        const response: BridgeMessage = await this.requestScan("scan/classes", workFolders);
-        if (response.type !== "scan_classes_response" || !Array.isArray(response.result)) throw new Error("The bridge returned an invalid class scan response.");
+        const response: BridgeMessage = await this.requestScan("scan/classes", projectName, workFolders);
+        if (response.type !== "scan_classes_response" || response.projectName !== projectName || !Array.isArray(response.result)) throw new Error("The bridge returned an invalid class scan response.");
         return response.result as readonly ScanClassResult[];
     }
 
@@ -195,6 +210,17 @@ export class BridgeClient {
         const response: BridgeMessage = await this.requestCode(projectName, workFolders, filepath, typeName);
         if (response.type !== "code_response" || (typeof response.code !== "string" && !(Array.isArray(response.code) && response.code.every((item: unknown) => typeof item === "string")))) throw new Error("The bridge returned an invalid code response.");
         return response.code as GetCodeResult;
+    }
+
+    public async getTestFlow(projectName: string, workFolders: readonly string[], workspaceFolder: string, filepath: string, group: string, testName: string): Promise<TestFlow> {
+        if (!projectName || workFolders.length === 0 || workFolders.some((folder: string) => folder.length === 0)) throw new Error("A project and non-empty workspace folder paths are required.");
+        if (!workspaceFolder || !group || !testName) throw new Error("The workspace folder, test group, and test name are required.");
+        if (!filepath || filepath.split(/[\\/]/u).includes("..") || !filepath.endsWith(".flow.json")) throw new Error("filepath must be a safe .flow.json path.");
+        await this.ready;
+        const response: BridgeMessage = await this.requestTestFlow(projectName, workFolders, workspaceFolder, filepath, group, testName);
+        if (response.type === "error") throw new Error(testFlowFailureMessage(response.code));
+        if (response.type !== "test_flow_response" || !isTestFlow(response.flow)) throw new Error("The bridge returned an invalid test flow response.");
+        return response.flow;
     }
 
     public async close(): Promise<void> {
@@ -292,15 +318,15 @@ export class BridgeClient {
         return this.sendRequest(id, "chat/ask", request, this.chatTimeoutMs);
     }
 
-    private requestWorkspaceFolders(): Promise<BridgeMessage> {
+    private requestWorkspaceFolders(projectName: string): Promise<BridgeMessage> {
         const id: string = `client-${this.nextId++}`;
-        const request: string = JSON.stringify({ version: 1, type: "workspace_folders", id });
+        const request: string = JSON.stringify({ version: 1, type: "workspace_folders", id, projectName });
         return this.sendRequest(id, "workspace_folders", request);
     }
 
-    private requestScan(type: "scan/tests" | "scan/classes", workFolders: readonly string[]): Promise<BridgeMessage> {
+    private requestScan(type: "scan/tests" | "scan/classes", projectName: string, workFolders: readonly string[]): Promise<BridgeMessage> {
         const id: string = `client-${this.nextId++}`;
-        const request: string = JSON.stringify({ version: 1, type, id, workFolders });
+        const request: string = JSON.stringify({ version: 1, type, id, projectName, workFolders });
         return this.sendRequest(id, "scan", request);
     }
 
@@ -310,7 +336,13 @@ export class BridgeClient {
         return this.sendRequest(id, "code/get", request);
     }
 
-    private sendRequest(id: string, operation: "workspace_folders" | "chat/ask" | "scan" | "code/get", text: string, timeoutMs: number = this.timeoutMs): Promise<BridgeMessage> {
+    private requestTestFlow(projectName: string, workFolders: readonly string[], workspaceFolder: string, filepath: string, group: string, testName: string): Promise<BridgeMessage> {
+        const id: string = `client-${this.nextId++}`;
+        const request: string = JSON.stringify({ version: 1, type: "test-flow/get", id, projectName, workFolders, workspaceFolder, filepath, group, testName });
+        return this.sendRequest(id, "test-flow/get", request);
+    }
+
+    private sendRequest(id: string, operation: "workspace_folders" | "chat/ask" | "scan" | "code/get" | "test-flow/get", text: string, timeoutMs: number = this.timeoutMs): Promise<BridgeMessage> {
         return new Promise<BridgeMessage>((resolve, reject) => {
             const startedAt: number = Date.now();
             const timeout: ReturnType<typeof setTimeout> = setTimeout(() => {
@@ -377,7 +409,7 @@ export class BridgeClient {
             const errorCode: string = typeof message.code === "string" ? message.code : "bridge_request_failed";
             const errorCause: string = typeof message.cause === "string" ? message.cause : "not provided";
             this.logRequestFailure(pending.operation, message.id, `${errorCode}; cause=${errorCause}`, Date.now() - pending.startedAt, message);
-            pending.reject(new Error(errorCause === "not provided" ? errorCode : `${errorCode} (${errorCause})`));
+            pending.reject(new Error(pending.operation === "test-flow/get" ? testFlowFailureMessage(errorCode) : errorCause === "not provided" ? errorCode : `${errorCode} (${errorCause})`));
         } else {
             console.info(`[${new Date().toISOString()}] VS Code bridge response received.`, {
                 operation: pending.operation,
@@ -405,7 +437,7 @@ export class BridgeClient {
         this.pending.clear();
     }
 
-    private logRequestFailure(operation: "workspace_folders" | "chat/ask" | "scan" | "code/get", requestId: string, errorCode: string, durationMs: number, response?: BridgeMessage): void {
+    private logRequestFailure(operation: "workspace_folders" | "chat/ask" | "scan" | "code/get" | "test-flow/get", requestId: string, errorCode: string, durationMs: number, response?: BridgeMessage): void {
         console.error(`[${new Date().toISOString()}] VS Code bridge request failed.`, {
             operation,
             requestId,

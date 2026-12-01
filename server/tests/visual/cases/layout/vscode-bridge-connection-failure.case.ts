@@ -1,0 +1,41 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
+import { page } from '../../test-support.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+
+export const TEST_CASE_METADATA: TestCaseMetadata = {
+  title: 'shows an explanation when the VS Code bridge connection fails',
+  prompt: {
+    availability: 'available',
+    history: [
+      { when: '2026/11/29 00:00', text: 'Add a visual test that rejects a VS Code bridge WebSocket handshake and verifies that the settings popup shows a visible, actionable connection error.' },
+    ],
+  },
+};
+
+export function registerVscodeBridgeConnectionFailureCase(): void {
+  test(TEST_CASE_METADATA.title, async () => {
+    const mockBridge = await startMockBridgeWithFolders([]);
+    try {
+      await page.getByRole('combobox', { name: 'Current project' }).hover();
+      await page.getByRole('button', { name: 'Project settings' }).click();
+      const settings: ReturnType<typeof page.getByRole> = page.getByRole('dialog', { name: 'VS Code workspaces' });
+      const invalidTokenLink: string = mockBridge.connectionUrl.replace('visual-test-token', 'invalid-test-token');
+      await settings.getByRole('textbox', { name: 'VS Code bridge link' }).fill(invalidTokenLink);
+      await settings.getByRole('button', { name: 'Connect' }).click();
+
+      const connectionError: ReturnType<typeof settings.getByRole> = settings.getByRole('alert');
+      await connectionError.waitFor({ state: 'visible' });
+      const errorText: string = (await connectionError.innerText()).trim();
+      assert.match(errorText, /could not complete the WebSocket handshake/u);
+      assert.match(errorText, /current bridge link/u);
+      assert.match(errorText, /CodAIgram Bridge.*Output panel/u);
+      assert.equal(await settings.isVisible(), true);
+      assert.equal(await settings.getByRole('button', { name: 'Connect' }).isEnabled(), true);
+    } finally {
+      await stopMockBridge(mockBridge.process);
+      await removeMockBridgeConfig(mockBridge.configPath);
+    }
+  });
+}

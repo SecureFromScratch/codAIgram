@@ -82,13 +82,24 @@ export async function startMock(config: MockConfig): Promise<http.Server> {
         } else if (request.type === "ping") {
           client.send(JSON.stringify({ version: 1, type: "pong", id: request.id }));
         } else if (request.type === "workspace_folders") {
-          client.send(JSON.stringify({ version: 1, type: "workspace_folders", id: request.id, syncTimestamp: config.workspaceLastModified, folders: config.workspaceFolders }));
+          client.send(JSON.stringify({ version: 1, type: "workspace_folders", id: request.id, projectName: request.projectName, syncTimestamp: config.workspaceLastModified, folders: config.workspaceFolders }));
         } else if (request.type === "code/get" && typeof request.projectName === 'string' && Array.isArray(request.workFolders) && typeof request.filepath === 'string' && typeof request.typeName === 'string') {
           const match = config.codeResponses.find((item) => item.projectName === request.projectName && item.filepath === request.filepath && item.typeName === request.typeName);
           if (!match || JSON.stringify(match.expectedWorkFolders) !== JSON.stringify(request.workFolders)) {
             client.send(JSON.stringify({ version: 1, type: "error", id: request.id, code: "code_not_found" }));
           } else {
             client.send(JSON.stringify({ version: 1, type: "code_response", id: request.id, projectName: request.projectName, code: match.code }));
+          }
+        } else if (request.type === "test-flow/get" && typeof request.projectName === 'string' && Array.isArray(request.workFolders) && typeof request.workspaceFolder === 'string' && typeof request.filepath === 'string' && typeof request.group === 'string' && typeof request.testName === 'string') {
+          const match = config.testFlowResponses.find((item) => item.projectName === request.projectName && item.workspaceFolder === request.workspaceFolder && item.filepath === request.filepath && item.group === request.group && item.testName === request.testName);
+          if (!match || JSON.stringify(match.expectedWorkFolders) !== JSON.stringify(request.workFolders)) {
+            client.send(JSON.stringify({ version: 1, type: "error", id: request.id, code: "test_flow_not_found" }));
+          } else {
+            const response: () => void = () => {
+              if (client.readyState === WebSocket.OPEN) client.send(JSON.stringify({ version: 1, type: "test_flow_response", id: request.id, projectName: request.projectName, group: request.group, testName: request.testName, flow: match.flow }));
+            };
+            if (match.delayMs) setTimeout(response, match.delayMs);
+            else response();
           }
         } else if (isChatPromptRequest(request) && request.syncTimestamp !== config.workspaceLastModified) {
           client.send(JSON.stringify({ version: 1, type: "error", id: request.id, code: "workspace_sync_required", syncTimestamp: config.workspaceLastModified, required: ["workspace_folders"] }));

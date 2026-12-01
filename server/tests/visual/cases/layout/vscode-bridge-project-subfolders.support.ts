@@ -31,7 +31,7 @@ export const PROMPT_RESPONSE: MockPromptResponseT = {
   prompt: 'Use selected projects',
   response: 'Selected project paths received.',
   expectedCwd: '/workspace/codaigram/project-one',
-  expectedWorkFolders: ['/workspace/codaigram/project-two'],
+  expectedWorkFolders: ['/workspace/codaigram/project-one/nested-project', '/workspace/codaigram/project-two'],
 };
 
 export async function connectProjectWorkspace(): Promise<{

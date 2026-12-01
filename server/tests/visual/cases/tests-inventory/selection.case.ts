@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
+import { page } from '../../test-support.js';
+
+export const TEST_CASE_METADATA: TestCaseMetadata = {
+  title: 'selects a test and identifies its flow in the diagram pane',
+  prompt: {
+    availability: 'available',
+    history: [
+      { when: '2026/11/28 00:00', text: 'In the Tests panel, clicking a test selects it and identifies that test in the flow diagram pane.' },
+    ],
+  },
+};
+
+export function registerTestFlowSelectionCase(): void {
+  test(TEST_CASE_METADATA.title, async () => {
+    await page.getByRole('tab', { name: 'Tests' }).click();
+
+    const selectedTest: ReturnType<typeof page.getByRole> = page.getByRole('button', { name: /renders-class/u });
+    await selectedTest.click();
+
+    assert.equal(await selectedTest.getAttribute('aria-pressed'), 'true');
+    assert.equal(await page.getByRole('heading', { name: 'diagram.renders-class', level: 2 }).count(), 1);
+  });
+}

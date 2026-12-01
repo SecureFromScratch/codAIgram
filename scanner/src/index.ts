@@ -5,7 +5,7 @@ import ts from 'typescript';
 import type { ArgsListT, ClassDetails, ClassMember as ClassMemberT, CompositeTypeT, FieldType as FieldTypeT } from '@codaigram/shared/class-types';
 import { JsonMap } from '@codaigram/shared/json-map';
 import type { ScannedClassT as ClassDetailsT, ScannedUnknownRelationT as RelationT, StoredScannedClassT as StoredClassT } from '@codaigram/shared/model/class';
-import type { PromptHistoryEntryT, ScannedTestCaseT as TestCaseT, TestScanResultT as ScanResultT } from '@codaigram/shared/model/test';
+import type { PromptHistoryEntryT, ScannedTestCaseT as TestCaseT, TestFlowFileT, WorkspaceRelativeFileT, TestScanResultT as ScanResultT } from '@codaigram/shared/model/test';
 import { findSourceFiles } from '@codaigram/scan-shared';
 import { formatFailure, initializeLog, log, logAndThrow, loggedFetch } from './scanner_utils.js';
 
@@ -131,7 +131,15 @@ function readCaseMetadata(casePath: string): TestCaseT {
 }
 
 type TestFlowCallT = {
+  readonly module: string | null;
+  readonly classOrInterface: string | null;
+  // UNTRUST-ALLOW-NULLISH: Calls without a receiver have no object expression to name, so null is required by the flow contract to represent that absence explicitly.
+  readonly object: string | null;
+  readonly singleton: boolean;
+  readonly calltype: 'static' | 'this' | 'object' | 'module' | 'indirect' | 'function';
   readonly call: string;
+  readonly parameters: readonly { readonly name: string; readonly type: string }[];
+  readonly 'return-type': string;
   readonly subcalls?: readonly TestFlowCallT[];
   readonly recursiveCall?: readonly string[];
 };
@@ -167,12 +175,96 @@ function testTitle(sourceFile: ts.SourceFile, fallback: string): string {
 
 function callName(expression: ts.Expression): string {
   if (ts.isIdentifier(expression)) return expression.text;
-  if (ts.isPropertyAccessExpression(expression)) {
-    if (ts.isIdentifier(expression.expression)) return `${expression.expression.text}.${expression.name.text}`;
-    return expression.name.text;
-  }
-  if (ts.isElementAccessExpression(expression)) return expression.getText();
+  if (ts.isPropertyAccessExpression(expression)) return expression.name.text;
+  if (ts.isElementAccessExpression(expression)) return expression.argumentExpression?.getText() ?? expression.getText();
   return expression.getText();
+}
+
+function rootIdentifier(expression: ts.Expression): ts.Identifier | undefined {
+  let current: ts.Expression = expression;
+  while (ts.isPropertyAccessExpression(current) || ts.isElementAccessExpression(current)) current = current.expression;
+  return ts.isIdentifier(current) ? current : undefined;
+}
+
+function importDeclarationFor(symbol: ts.Symbol | undefined, checker: ts.TypeChecker): ts.ImportDeclaration | undefined {
+  if (!symbol) return undefined;
+  const candidates: ts.Symbol[] = [symbol];
+  if ((symbol.flags & ts.SymbolFlags.Alias) !== 0) candidates.push(checker.getAliasedSymbol(symbol));
+  for (const candidate of candidates) {
+    for (const declaration of candidate.declarations ?? []) {
+      let current: ts.Node | undefined = declaration;
+      while (current && !ts.isImportDeclaration(current)) current = current.parent;
+      if (current && ts.isImportDeclaration(current)) return current;
+    }
+  }
+  return undefined;
+}
+
+function moduleNameForDeclaration(declaration: ts.Declaration | undefined): string | undefined {
+  if (!declaration) return undefined;
+  const normalizedPath: string = declaration.getSourceFile().fileName.replaceAll('\\', '/');
+  const packageMarker: string = '/node_modules/';
+  const packageStart: number = normalizedPath.lastIndexOf(packageMarker);
+  if (packageStart < 0) return undefined;
+  const packagePath: string = normalizedPath.slice(packageStart + packageMarker.length);
+  const segments: string[] = packagePath.split('/');
+  return segments[0]?.startsWith('@') ? `${segments[0]}/${segments[1] ?? ''}` : segments[0];
+}
+
+function callMetadata(callExpression: ts.CallExpression, checker: ts.TypeChecker): Omit<TestFlowCallT, 'subcalls' | 'recursiveCall'> {
+  const signature: ts.Signature | undefined = checker.getResolvedSignature(callExpression);
+  const signatureDeclaration: ts.SignatureDeclaration | undefined = signature?.getDeclaration();
+  const expression: ts.Expression = callExpression.expression;
+  const propertyAccess: ts.PropertyAccessExpression | undefined = ts.isPropertyAccessExpression(expression) ? expression : undefined;
+  const receiver: ts.Expression | undefined = propertyAccess?.expression;
+  // UNTRUST-ALLOW-NULLISH: Direct calls have no receiver expression; receiver-based calls retain their exact source expression as object metadata for display and analysis.
+  const object: string | null = receiver ? receiver.getText() : null;
+  const receiverSymbol: ts.Symbol | undefined = receiver ? checker.getSymbolAtLocation(receiver) : undefined;
+  const receiverImport: ts.ImportDeclaration | undefined = importDeclarationFor(receiverSymbol, checker);
+  const callSymbol: ts.Symbol | undefined = propertyAccess ? checker.getSymbolAtLocation(propertyAccess.name) : checker.getSymbolAtLocation(expression);
+  const callImport: ts.ImportDeclaration | undefined = importDeclarationFor(callSymbol, checker);
+  const module: string | null = (receiverImport?.moduleSpecifier ?? callImport?.moduleSpecifier) && ts.isStringLiteral((receiverImport ?? callImport)!.moduleSpecifier)
+    ? ((receiverImport ?? callImport)!.moduleSpecifier as ts.StringLiteral).text
+    : moduleNameForDeclaration(signatureDeclaration) ?? null;
+  const moduleReceiver: boolean = Boolean(receiverImport && receiver && rootIdentifier(receiver) === receiver);
+  const staticCall: boolean = Boolean(signatureDeclaration && ts.canHaveModifiers(signatureDeclaration) && ts.getModifiers(signatureDeclaration)?.some((modifier: ts.Modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword));
+  const receiverIsThis: boolean = receiver?.kind === ts.SyntaxKind.ThisKeyword;
+  const indirectNames: ReadonlySet<string> = new Set(['assign', 'deepEqual', 'deepStrictEqual', 'defineProperties', 'defineProperty', 'entries', 'equal', 'freeze', 'getPrototypeOf', 'keys', 'notDeepEqual', 'notDeepStrictEqual', 'notEqual', 'notStrictEqual', 'preventExtensions', 'seal', 'setPrototypeOf', 'strictEqual', 'values']);
+  const call: string = callName(expression);
+  const calltype: TestFlowCallT['calltype'] = indirectNames.has(call) && callExpression.arguments.length > 0 && checker.getTypeAtLocation(callExpression.arguments[0]!).flags & (ts.TypeFlags.Object | ts.TypeFlags.NonPrimitive)
+    ? 'indirect'
+    : receiverIsThis ? 'this'
+      : staticCall ? 'static'
+        : moduleReceiver || (!receiver && callImport) ? 'module'
+          : receiver ? 'object' : 'function';
+  let classOrInterface: string | null = null;
+  const declarationParent: ts.Node | undefined = signatureDeclaration?.parent;
+  if (declarationParent && (ts.isClassDeclaration(declarationParent) || ts.isInterfaceDeclaration(declarationParent))) classOrInterface = declarationParent.name?.text ?? null;
+  if (!classOrInterface && receiver && !moduleReceiver) {
+    const receiverType: ts.Type = checker.getTypeAtLocation(receiver);
+    const typeSymbol: ts.Symbol | undefined = receiverType.aliasSymbol ?? receiverType.getSymbol();
+    const declarations: readonly ts.Declaration[] = typeSymbol?.declarations ?? [];
+    const classDeclaration: ts.Declaration | undefined = declarations.find((declaration: ts.Declaration) => ts.isClassDeclaration(declaration) || ts.isInterfaceDeclaration(declaration));
+    if (classDeclaration && (ts.isClassDeclaration(classDeclaration) || ts.isInterfaceDeclaration(classDeclaration))) classOrInterface = classDeclaration.name?.text ?? null;
+  }
+  const importClause: ts.ImportClause | undefined = receiverImport?.importClause ?? callImport?.importClause;
+  const singleton: boolean = moduleReceiver || Boolean(importClause?.name) || Boolean(importClause?.namedBindings && ts.isNamespaceImport(importClause.namedBindings));
+  const parameters: { name: string; type: string }[] = signature?.getParameters().map((parameter: ts.Symbol) => {
+    const declaration: ts.Declaration | undefined = parameter.valueDeclaration ?? parameter.declarations?.[0];
+    const parameterType: ts.Type = checker.getTypeOfSymbolAtLocation(parameter, declaration ?? callExpression);
+    return { name: parameter.getName(), type: checker.typeToString(parameterType, declaration ?? callExpression) };
+  }) ?? [];
+  const returnType: string = signature ? checker.typeToString(checker.getReturnTypeOfSignature(signature), callExpression) : 'unknown';
+  return {
+    module,
+    classOrInterface,
+    object,
+    singleton,
+    calltype,
+    call,
+    parameters,
+    'return-type': returnType,
+  };
 }
 
 function testFunctionTarget(call: ts.CallExpression, checker: ts.TypeChecker): TestFunctionT | undefined {
@@ -211,10 +303,11 @@ function testFlowCalls(node: ts.Node, checker: ts.TypeChecker, activeFunctions: 
 
 function buildTestFlowCall(callExpression: ts.CallExpression, checker: ts.TypeChecker, activeFunctions: readonly ActiveTestFunctionT[], parentRoute: readonly string[]): TestFlowCallT {
   const name: string = callName(callExpression.expression);
+  const metadata: Omit<TestFlowCallT, 'subcalls' | 'recursiveCall'> = callMetadata(callExpression, checker);
   const callRoute: readonly string[] = [...parentRoute, name];
   const target: TestFunctionT | undefined = testFunctionTarget(callExpression, checker);
   const activeTarget: ActiveTestFunctionT | undefined = target ? activeFunctions.find((item: ActiveTestFunctionT) => item.key === target.key) : undefined;
-  if (activeTarget) return { call: name, recursiveCall: activeTarget.route };
+  if (activeTarget) return { ...metadata, recursiveCall: activeTarget.route };
 
   const nextActive: readonly ActiveTestFunctionT[] = target
     ? [...activeFunctions, { key: target.key, route: callRoute }]
@@ -230,8 +323,8 @@ function buildTestFlowCall(callExpression: ts.CallExpression, checker: ts.TypeCh
     else nestedCalls.push(...testFlowCalls(argument, checker, activeFunctions, callRoute));
   });
   if (target && target.declaration.body) nestedCalls.push(...testFlowCalls(target.declaration.body, checker, nextActive, callRoute));
-  if (nestedCalls.length === 0) return { call: name };
-  return { call: name, subcalls: nestedCalls };
+  if (nestedCalls.length === 0) return metadata;
+  return { ...metadata, subcalls: nestedCalls };
 }
 
 function testFlowForCase(casePath: string, title: string, program: ts.Program): TestFlowT {
@@ -295,12 +388,26 @@ function scanTests(rootPath: string): ScanResultT {
     const flowSourceFile: ts.SourceFile | undefined = program.getSourceFile(caseFile);
     if (!flowSourceFile) logAndThrow(new Error(`Unable to load scanner test source ${caseFile}.`));
     writeTestFlow(caseFile, testFlowForCase(caseFile, testTitle(flowSourceFile, caseName), program));
-    cases.push({
-      group: groupName,
-      name: caseName,
-      description: metadata.description,
-      prompt: metadata.prompt,
-      prompts: metadata.prompts });
+      const flowFilePath: string = path.relative(rootPath, caseFile.replace(SOURCE_FILE_PATTERN, '.flow.json')).split(path.sep).join('/');
+      const flowFile: TestFlowFileT = {
+        workspaceFolder: path.basename(rootPath),
+        path: flowFilePath,
+      };
+      const sourceFile: WorkspaceRelativeFileT = {
+        workspaceFolder: path.basename(rootPath),
+        path: path.relative(rootPath, caseFile).split(path.sep).join('/'),
+      };
+      const modifiedAt: string = fs.statSync(caseFile).mtime.toISOString();
+      cases.push({
+        group: groupName,
+        name: caseName,
+        description: metadata.description,
+        prompt: metadata.prompt,
+        prompts: metadata.prompts,
+        sourceFile,
+        modifiedAt,
+        flowFile,
+      });
     log('INFO', `TEST CASE ${groupName}.${caseName} ${JSON.stringify({
       description: metadata.description,
       prompts: metadata.prompts })}`);

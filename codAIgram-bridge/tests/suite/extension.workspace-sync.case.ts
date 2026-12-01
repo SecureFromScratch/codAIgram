@@ -21,6 +21,7 @@ interface WorkspaceFoldersResponse {
   readonly version: number;
   readonly type: string;
   readonly id: string;
+  readonly projectName: string;
   readonly syncTimestamp: number;
   readonly folders: readonly unknown[];
 }
@@ -31,11 +32,17 @@ export function registerWorkspaceSyncIntegrationCase(getApi: () => BridgeApi): v
     const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
     try {
       assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
-      connection.socket.send(JSON.stringify({ version: 1, type: "workspace_folders", id: "folders" }));
+      connection.socket.send(JSON.stringify({
+        version: 1,
+        type: "workspace_folders",
+        id: "folders",
+        projectName: "mock-project"
+      }));
       const folders: WorkspaceFoldersResponse = JSON.parse(await nextMessage(connection)) as WorkspaceFoldersResponse;
       assert.strictEqual(folders.version, 1);
       assert.strictEqual(folders.type, "workspace_folders");
       assert.strictEqual(folders.id, "folders");
+      assert.strictEqual(folders.projectName, "mock-project");
       assert.ok(Number.isSafeInteger(folders.syncTimestamp));
       assert.ok(Array.isArray(folders.folders));
       connection.socket.send(JSON.stringify({

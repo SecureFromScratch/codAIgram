@@ -27,7 +27,7 @@ export function registerWorkspaceAgentsCase(getApi: () => BridgeApi): void {
                 fs.writeFile(path.join(temporaryFolder, "AGENT.md"), "grok", "utf8")
             ]);
             assert.deepStrictEqual(configuredAgentsForWorkspaceFolder({ uri: vscode.Uri.file(temporaryFolder) }), ["codex", "claude", "grok"]);
-            getApi().getWorkspaceFolders().forEach((folder) => assert.ok(Array.isArray(folder.configuredAgents)));
+            getApi().getWorkspaceFolders("mock-project").forEach((folder) => assert.ok(Array.isArray(folder.configuredAgents)));
         } finally {
             await fs.rm(temporaryFolder, { recursive: true, force: true });
         }

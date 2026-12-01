@@ -1,0 +1,83 @@
+import assert from "node:assert/strict";
+import type { Server } from "node:net";
+import { test } from "node:test";
+import { createApp } from "../../../dist/app.js";
+import { MemoryClassRepository } from "../../../dist/memory-class-repository.js";
+import { loggedFetch } from "../../../dist/server_utils.js";
+
+export const TEST_CASE_METADATA: {
+  title: string;
+  prompt: { availability: string; history: { when: string; text: string }[] };
+} = {
+  title: "returns a test source file and its last scanner-recorded modification time",
+  prompt: {
+    availability: "available",
+    history: [
+      {
+        when: "2026/11/29 00:00",
+        text: "Add an API test proving getTests returns the test definition file and the file modification time recorded by the latest scanner metadata update.",
+      },
+    ],
+  },
+};
+
+export function registerTestSourceMetadataCase(): void {
+  test(TEST_CASE_METADATA.title, async () => {
+    const server: ReturnType<ReturnType<typeof createApp>["listen"]> =
+      createApp(new MemoryClassRepository()).listen(0, "127.0.0.1");
+    try {
+      await new Promise<void>((resolve) => server.once("listening", resolve));
+      const address: ReturnType<Server["address"]> = server.address();
+      assert.ok(address && typeof address !== "string");
+      const baseUrl: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
+      const scannerMetadata: {
+        group: string;
+        name: string;
+        description: string;
+        prompt: string;
+        sourceFile: { workspaceFolder: string; path: string };
+        modifiedAt: string;
+      } = {
+        group: "model",
+        name: "parse",
+        description: "parses a model",
+        prompt: "Verify source metadata.",
+        sourceFile: {
+          workspaceFolder: "mock-project",
+          path: "tests/model/parse.case.ts",
+        },
+        modifiedAt: "2026-11-28T18:42:17.000Z",
+      };
+
+      const update: Response = await loggedFetch(`${baseUrl}/updateTests`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify([scannerMetadata]),
+      });
+      assert.equal(update.status, 200);
+
+      const read: Response = await loggedFetch(`${baseUrl}/getTests`);
+      assert.equal(read.status, 200);
+      const entries: {
+        group: string;
+        name: string;
+        sourceFile?: { workspaceFolder: string; path: string };
+        modifiedAt?: string;
+      }[] = await read.json() as {
+        group: string;
+        name: string;
+        sourceFile?: { workspaceFolder: string; path: string };
+        modifiedAt?: string;
+      }[];
+      const entry = entries.find((item) => item.group === scannerMetadata.group && item.name === scannerMetadata.name);
+
+      assert.ok(entry, "getTests should include the scanned test");
+      assert.deepEqual(entry.sourceFile, scannerMetadata.sourceFile);
+      assert.equal(entry.modifiedAt, scannerMetadata.modifiedAt);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((error?: Error) => error ? reject(error) : resolve()),
+      );
+    }
+  });
+}

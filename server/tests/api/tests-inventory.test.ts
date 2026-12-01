@@ -16,6 +16,8 @@ import { registerClassLegacyBaselineCase } from "./cases/class-legacy-baseline.c
 import { registerClassRenameConflictsCase } from "./cases/class-rename-conflicts.case.js";
 import { registerClassStateValidationCase } from "./cases/class-state-validation.case.js";
 import { registerFileTimestampCase } from "./cases/file-timestamp.case.js";
+import { registerTestSourceMetadataCase } from "./cases/test-source-metadata.case.js";
+import { registerTestFileTimestampHistoryCase } from "./cases/test-file-timestamp-history.case.js";
 describe("tests inventory API", () => {
   registerInitialTestsInventoryCase();
   registerUpdateTestsInventoryCase();
@@ -34,4 +36,6 @@ describe("tests inventory API", () => {
   registerClassRenameConflictsCase();
   registerClassStateValidationCase();
   registerFileTimestampCase();
+  registerTestSourceMetadataCase();
+  registerTestFileTimestampHistoryCase();
 });

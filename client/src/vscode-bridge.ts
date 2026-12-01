@@ -109,7 +109,14 @@ export function workspaceFolderDisplayPath(uri: string, folderName: string): str
   return decodedPath;
 }
 
-export async function connectToVscodeBridge(connectionLink: string, sessionId?: string): Promise<VscodeBridgeConnectionT> {
+export function workspaceFolderDisplayName(folderName: string): string {
+  const normalizedName: string = folderName.replace(/\\/g, '/').replace(/\/+$/, '');
+  const nameFromPath: string = normalizedName.slice(normalizedName.lastIndexOf('/') + 1);
+  return nameFromPath.length > 0 ? nameFromPath : folderName;
+}
+
+export async function connectToVscodeBridge(connectionLink: string, projectName: string, sessionId?: string): Promise<VscodeBridgeConnectionT> {
+  if (!projectName) throw new Error('A current project is required to connect to the VS Code bridge.');
   let connectionUrl: URL;
   try {
     connectionUrl = new URL(connectionLink);
@@ -140,7 +147,7 @@ export async function connectToVscodeBridge(connectionLink: string, sessionId?: 
     ? createBridgeClient(connectionUrl.toString(), window.location.origin)
     : createBridgeClientForSession(endpoint, sessionId, window.location.origin);
   try {
-    const workspaces: readonly VscodeWorkspaceFolderT[] = await client.getFolders();
+    const workspaces: readonly VscodeWorkspaceFolderT[] = await client.getFolders(projectName);
     const connectedSessionId: string = await client.waitForSessionId();
     return {
       client,

@@ -87,11 +87,9 @@ export function registerClassSourceCase(): void {
     const sharedTypeName: Locator = page.locator('[data-class-name="SharedType"] text[joint-selector="headerText"]');
     await sharedTypeName.click({ button: 'right' });
     const classMenu: Locator = page.getByRole('menu', { name: 'Class actions' });
-    await classMenu.getByRole('menuitemcheckbox', { name: 'Show actual code' }).click();
-    await sharedTypeName.hover();
-    const unavailableTooltip: Locator = page.getByRole('tooltip');
-    await unavailableTooltip.getByText('Code unavailable', { exact: true }).waitFor();
-    assert.equal(await unavailableTooltip.locator('hr').count(), 1);
+    await classMenu.waitFor();
+    assert.equal(await classMenu.getByRole('menuitemcheckbox', { name: 'Show actual code' }).count(), 0);
+    await classMenu.getByRole('menuitem', { name: 'Show class' }).waitFor();
 
     const mock = await startMockBridgeWithFolders([
       {
@@ -115,6 +113,9 @@ export function registerClassSourceCase(): void {
         await connect(connectionUrl);
       }, mock.connectionUrl);
       await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);
+      await sharedTypeName.click({ button: 'right' });
+      await page.getByRole('menu', { name: 'Class actions' })
+        .getByRole('menuitemcheckbox', { name: 'Show actual code' }).click();
       await page.mouse.move(0, 0);
       await sharedTypeName.hover();
       const tooltip: Locator = page.getByRole('tooltip');

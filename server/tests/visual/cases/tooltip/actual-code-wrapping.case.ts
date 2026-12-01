@@ -61,10 +61,6 @@ export function registerActualCodeWrappingCase(): void {
 
     const className: Locator = page.locator(`[data-class-name="${CLASS_NAME}"] text[joint-selector="headerText"]`);
     await className.waitFor();
-    await className.click({ button: "right" });
-    await page.getByRole("menu", { name: "Class actions" })
-      .getByRole("menuitemcheckbox", { name: "Show actual code" })
-      .click();
 
     const mockBridge = await startMockBridgeWithFolders([
       {
@@ -89,6 +85,10 @@ export function registerActualCodeWrappingCase(): void {
         await connect(connectionUrl);
       }, mockBridge.connectionUrl);
       await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);
+      await className.click({ button: "right" });
+      await page.getByRole("menu", { name: "Class actions" })
+        .getByRole("menuitemcheckbox", { name: "Show actual code" })
+        .click();
       await page.mouse.move(0, 0);
       await className.hover();
 

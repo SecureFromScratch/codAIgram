@@ -14,8 +14,20 @@ export function updateTestRecord(test: TestDetails, previous: TestRecord | undef
   if (test.prompt && (!previous || previous.prompt !== test.prompt) && !(test.prompts ?? []).some((item: TestChange) => item.text === test.prompt)) {
     prompts.push({ when, text: test.prompt });
   }
-  if (previous && previous.description === test.description && previous.prompt === test.prompt && prompts.length === previous.prompts.length) return structuredClone(previous);
-  return {
+  const currentFlowFile: TestDetails['flowFile'] = test.flowFile ?? previous?.flowFile;
+  const currentSourceFile: TestDetails['sourceFile'] = test.sourceFile ?? previous?.sourceFile;
+  const currentModifiedAt: string | undefined = test.modifiedAt ?? previous?.modifiedAt;
+  const contentUnchanged: boolean = Boolean(previous && previous.description === test.description && previous.prompt === test.prompt && prompts.length === previous.prompts.length);
+  const metadataUnchanged: boolean = Boolean(previous && JSON.stringify(previous.flowFile) === JSON.stringify(currentFlowFile) && JSON.stringify(previous.sourceFile) === JSON.stringify(currentSourceFile) && previous.modifiedAt === currentModifiedAt);
+  if (previous && contentUnchanged) {
+    if (metadataUnchanged) return structuredClone(previous);
+    const record: TestRecord = structuredClone(previous);
+    if (currentFlowFile) record.flowFile = structuredClone(currentFlowFile);
+    if (currentSourceFile) record.sourceFile = structuredClone(currentSourceFile);
+    if (currentModifiedAt) record.modifiedAt = currentModifiedAt;
+    return record;
+  }
+  const result: TestRecord = {
     group: test.group,
     name: test.name,
     description: test.description,
@@ -24,6 +36,10 @@ export function updateTestRecord(test: TestDetails, previous: TestRecord | undef
     prompts,
     descriptions: previous && previous.description === test.description ? previous.descriptions : [...(previous?.descriptions ?? []), { when, text: test.description }],
   };
+  if (currentFlowFile) result.flowFile = structuredClone(currentFlowFile);
+  if (currentSourceFile) result.sourceFile = structuredClone(currentSourceFile);
+  if (currentModifiedAt) result.modifiedAt = currentModifiedAt;
+  return result;
 }
 
 export function testRecordHistory(record: TestRecord): TestHistory {

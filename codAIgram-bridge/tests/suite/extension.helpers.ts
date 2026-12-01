@@ -26,7 +26,7 @@ export interface ConnectedWebSocket {
 export interface BridgeApi {
     readonly port: number;
     readonly token: string;
-    readonly getWorkspaceFolders: () => readonly WorkspaceFolderInfo[];
+    readonly getWorkspaceFolders: (projectName: string) => readonly WorkspaceFolderInfo[];
 }
 
 export function request(port: number, method: string): Promise<HttpResult> {

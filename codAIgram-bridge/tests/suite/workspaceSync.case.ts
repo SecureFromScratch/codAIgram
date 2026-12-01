@@ -162,11 +162,13 @@ export function registerWorkspaceSyncCase(): void {
       version: 1,
       type: "scan/tests",
       id: "scan",
+      projectName: "bridge-project",
       workFolders: ["C:\\workspace"]
     };
     const scanExpected: object = {
       type: "scan/tests",
       id: "scan",
+      projectName: "bridge-project",
       workFolders: ["C:\\workspace"],
       scanType: "tests"
     };
@@ -189,5 +191,18 @@ export function registerWorkspaceSyncCase(): void {
       typeName: "Widget"
     };
     assert.deepStrictEqual((await validateWorkspaceRequest(JSON.stringify(codeRequest)))._unsafeUnwrap(), codeExpected);
+    const missingProjectFoldersRequest: object = {
+      version: 1,
+      type: "workspace_folders",
+      id: "missing-project"
+    };
+    assert.strictEqual((await validateWorkspaceRequest(JSON.stringify(missingProjectFoldersRequest)))._unsafeUnwrapErr(), "Invalid project name");
+    const missingProjectScanRequest: object = {
+      version: 1,
+      type: "scan/classes",
+      id: "missing-project-scan",
+      workFolders: ["C:\\workspace"]
+    };
+    assert.strictEqual((await validateWorkspaceRequest(JSON.stringify(missingProjectScanRequest)))._unsafeUnwrapErr(), "Invalid project name");
   });
 }

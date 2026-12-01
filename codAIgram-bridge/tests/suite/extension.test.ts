@@ -46,6 +46,15 @@ import { registerAskAboutPromptCase } from "./askAboutPrompt.case";
 import { registerSessionReconnectCase } from "./extension.session-reconnect.case";
 import { registerWorkspaceAgentsCase } from "./workspaceAgents.case";
 import { registerWorkspaceProjectsCase } from "./extension.workspace-projects.case";
+import { registerMissingProjectWorkFolderCase } from "./extension.project-folder-missing.case";
+import { registerOtherProjectWorkFolderCase } from "./extension.project-folder-other-project.case";
+import { registerTestFlowSymlinkCase } from "./extension.test-flow-symlink.case";
+import { registerMissingTestFlowCase } from "./extension.test-flow-missing.case";
+import { registerMalformedTestFlowCase } from "./extension.test-flow-malformed.case";
+import { registerInvalidRecursiveTestFlowCase } from "./extension.test-flow-recursive.case";
+import { registerUnselectedTestFlowWorkspaceCase } from "./extension.test-flow-unselected.case";
+import { registerDuplicateTestFlowRootsCase } from "./extension.test-flow-duplicate-roots.case";
+import { registerTestFlowResponseCase } from "./extension.test-flow-response.case";
 
 const scenario: string = process.env.CODAIGRAM_BRIDGE_SCENARIO ?? "auth";
 
@@ -102,6 +111,29 @@ if (scenario === "shutdown") {
             }
         });
     });
+} else if (scenario === "test-flow-path") {
+    suite("generated test-flow workspace containment", () => {
+        let api: BridgeApi;
+        setup(async () => {
+            const installedExtension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
+            assert.ok(installedExtension, "CodAIgram Bridge must be installed in the Extension Development Host.");
+            api = await installedExtension.activate();
+            assert.ok(api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535);
+        });
+
+        registerTestFlowSymlinkCase(() => api);
+        registerMissingTestFlowCase(() => api);
+        registerMalformedTestFlowCase(() => api);
+        registerInvalidRecursiveTestFlowCase(() => api);
+        registerUnselectedTestFlowWorkspaceCase(() => api);
+        registerDuplicateTestFlowRootsCase(() => api);
+        registerTestFlowResponseCase(() => api);
+
+        teardown(async () => {
+            const portFile: string | undefined = process.env.CODAIGRAM_BRIDGE_PORT_FILE;
+            if (typeof portFile === "string") await fs.writeFile(portFile, String(api.port), "utf8");
+        });
+    });
 } else if (scenario === "workspace-projects") {
     suite("VS Code workspace project folders", () => {
         let api: BridgeApi;
@@ -113,6 +145,8 @@ if (scenario === "shutdown") {
         });
 
         registerWorkspaceProjectsCase(() => api, trustedOrigin);
+        registerMissingProjectWorkFolderCase(trustedOrigin);
+        registerOtherProjectWorkFolderCase(trustedOrigin);
 
         teardown(async () => {
             const portFile: string | undefined = process.env.CODAIGRAM_BRIDGE_PORT_FILE;

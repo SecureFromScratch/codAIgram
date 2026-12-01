@@ -1,0 +1,86 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
+import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
+import { page, setVisualTests } from '../../test-support.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponseT, type TestFlowT } from '../../support/mock-bridge.js';
+
+export const TEST_CASE_METADATA: TestCaseMetadata = {
+  title: 'labels flow participants with their class or module and calls with object.method',
+  prompt: {
+    availability: 'available',
+    history: [{ when: '2026/11/30 00:00', text: 'Render the structured flow object, declaring class and module fields in the sequence diagram.' }],
+  },
+};
+
+const WORKSPACE_NAME: string = 'mock-project';
+const WORKSPACE_PATH: string = 'C:/mock-project';
+const FLOW_FILE: string = 'tests/object-labels.case.flow.json';
+const FLOW: TestFlowT = {
+  testname: 'object labels',
+  calls: [
+    {
+      module: 'node:path',
+      classOrInterface: 'PlatformPath',
+      object: 'path',
+      singleton: true,
+      calltype: 'module',
+      call: 'join',
+      parameters: [{ name: 'paths', type: 'string[]' }],
+      'return-type': 'string',
+    },
+    {
+      module: 'node:fs/promises',
+      classOrInterface: null,
+      object: 'fs',
+      singleton: true,
+      calltype: 'module',
+      call: 'readFile',
+      parameters: [{ name: 'path', type: 'string' }],
+      'return-type': 'Promise<string>',
+    },
+  ],
+};
+
+export function registerFlowObjectLabelsCase(): void {
+  test(TEST_CASE_METADATA.title, async () => {
+    const response: MockTestFlowResponseT = {
+      projectName: WORKSPACE_NAME,
+      expectedWorkFolders: [WORKSPACE_PATH],
+      workspaceFolder: WORKSPACE_NAME,
+      filepath: FLOW_FILE,
+      group: 'diagram',
+      testName: 'object-labels',
+      flow: FLOW,
+    };
+    const mockBridge = await startMockBridgeWithFolders([{
+      name: WORKSPACE_NAME,
+      uri: 'file:///C:/mock-project',
+      index: 0,
+    }], 0, [], [], [response]);
+    try {
+      await setVisualTests([{
+        group: 'diagram',
+        name: 'object-labels',
+        description: 'shows object and module call labels',
+        prompt: 'Render object and module calls.',
+        sourceFile: { workspaceFolder: WORKSPACE_NAME, path: 'tests/object-labels.case.ts' },
+        modifiedAt: '2026-11-30T00:00:00.000Z',
+        flowFile: { workspaceFolder: WORKSPACE_NAME, path: FLOW_FILE },
+      }]);
+      await page.reload();
+      await page.locator('.canvas').first().waitFor({ state: 'visible' });
+      await connectToBridgeViaTestHook(mockBridge.connectionUrl);
+      await page.getByRole('tab', { name: 'Tests' }).click();
+      await page.getByRole('button', { name: /object-labels/u }).click();
+
+      const diagram: ReturnType<typeof page.getByRole> = page.getByRole('figure', { name: 'Sequence diagram for diagram.object-labels' });
+      await diagram.waitFor({ state: 'visible' });
+      assert.deepEqual(await diagram.locator('.test-sequence-participant strong').allTextContents(), ['Test', 'PlatformPath', 'node:fs/promises']);
+      assert.deepEqual(await diagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents(), ['path.join', 'fs.readFile']);
+    } finally {
+      await stopMockBridge(mockBridge.process);
+      await removeMockBridgeConfig(mockBridge.configPath);
+    }
+  });
+}

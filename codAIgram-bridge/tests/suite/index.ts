@@ -3,7 +3,7 @@ import Mocha from "mocha";
 
 export function run(): Promise<void> {
     const mocha: Mocha = new Mocha({ color: true, ui: "tdd", timeout: 10_000 });
-    if (process.env.CODAIGRAM_BRIDGE_SCENARIO === "workspace-projects") {
+    if (process.env.CODAIGRAM_BRIDGE_SCENARIO === "workspace-projects" || process.env.CODAIGRAM_BRIDGE_SCENARIO === "test-flow-path") {
         mocha.addFile(path.resolve(__dirname, "extension.test.js"));
     } else {
         mocha.addFile(path.resolve(__dirname, "extension.test.js"));

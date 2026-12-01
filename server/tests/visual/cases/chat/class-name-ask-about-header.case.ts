@@ -3,7 +3,9 @@ import type { Locator } from 'playwright';
 import { test } from 'node:test';
 import type { ClassDetails } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
+import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualClasses } from '../../test-support.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 
 const CLASS_NAME: string = 'AskAboutClassName';
 const CLASSES: readonly ClassDetails[] = [{
@@ -26,6 +28,9 @@ export function registerClassNameAskAboutHeaderCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await setVisualClasses(CLASSES);
     await page.reload();
+    const mockBridge = await startMockBridgeWithFolders([{ name: 'mock-project', uri: 'file:///C:/mock-project', index: 0 }]);
+    try {
+      await connectToBridgeViaTestHook(mockBridge.connectionUrl);
 
     const classBox: Locator = page.locator(`[data-class-name="${CLASS_NAME}"]`);
     const header: Locator = classBox.locator('rect[joint-selector="header"]');
@@ -54,5 +59,9 @@ export function registerClassNameAskAboutHeaderCase(): void {
     await heading.waitFor();
     assert.equal(await heading.innerText(), `Ask about ${CLASS_NAME}`);
     assert.equal(await heading.locator('em').innerText(), CLASS_NAME);
+    } finally {
+      await stopMockBridge(mockBridge.process);
+      await removeMockBridgeConfig(mockBridge.configPath);
+    }
   });
 }

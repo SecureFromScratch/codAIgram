@@ -26,6 +26,16 @@ the scanner also writes or refreshes a pretty-printed `<testfile>.flow.json`
 beside it. The flow follows statically resolvable function calls from the test
 callback. When a call reaches a function already on the current path, the flow
 stores a `recursiveCall` path to that node instead of expanding it again.
+Each call node records the imported module (when known), its class or interface
+(when known), whether the receiver is a singleton, its call style, the method
+name, the formal parameter names and types, and its return type. Call styles
+include `module`, `static`, `this`, `object`, `indirect`, and `function`. An
+`indirect` call operates on an object passed as its first argument, as with
+`assert.deepStrictEqual(actual, expected)`. A namespace API such as
+`fs.mkdtemp` is represented as module `node:fs/promises`, singleton `true`,
+and call `mkdtemp`; an instance method such as `_unsafeUnwrap` is represented
+with its declaring package and class, singleton `false`, and call style
+`object`.
 Output is sorted and uses these records:
 
 ```text

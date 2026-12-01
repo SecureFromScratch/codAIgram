@@ -14,6 +14,15 @@ export const SAMPLE_PROJECT_FOLDER: ProjectFolderT = {
   index: 0,
 };
 
+export const PATH_DISPLAY_PROJECT_FOLDERS: readonly ProjectFolderT[] = [
+  SAMPLE_PROJECT_FOLDER,
+  {
+    name: 'Second Project',
+    uri: 'file:///c%3A/Users/yariv/Source/Effective/second-project/second-project',
+    index: 1,
+  },
+];
+
 export const MANY_PROJECT_FOLDERS: readonly ProjectFolderT[] = Array.from({ length: 15 }, (_unused: undefined, index: number) => {
   const name: string = `Workspace ${String(index + 1).padStart(2, '0')}`;
   const encodedName: string = encodeURIComponent(name);
@@ -87,6 +96,31 @@ export async function connectAndOpenProjectFolders(folders: readonly MockWorkspa
     return { mock, dialog };
   } catch (error: unknown) {
     console.error('Could not prepare the mock VS Code workspace popup for a visual test.', error);
+    await stopMockBridge(mock.process);
+    await removeMockBridgeConfig(mock.configPath);
+    // UNTRUST-ALLOW-UNLOGGED-THROW: The caught setup failure was logged above; rethrow it unchanged after releasing the mock process and its temporary configuration.
+    throw error;
+  }
+}
+
+export async function connectSingleProjectFolder(folder: MockWorkspaceT): Promise<{ readonly mock: RunningMockBridgeT; readonly uri: string }> {
+  const mock: RunningMockBridgeT = await startMockBridgeWithFolders([folder]);
+  try {
+    await page.evaluate(() => {
+      window.localStorage.removeItem('codaigram.vscodeBridgeWorkspaceUris');
+      window.localStorage.removeItem('codaigram.vscodeBridgeSession');
+    });
+    await page.reload();
+    await page.getByRole('combobox', { name: 'Current project' }).hover();
+    await page.getByRole('button', { name: 'Project settings' }).click();
+    const dialog: Locator = page.getByRole('dialog', { name: 'VS Code workspaces' });
+    await dialog.getByRole('textbox', { name: 'VS Code bridge link' }).fill(mock.connectionUrl);
+    await dialog.getByRole('button', { name: 'Connect' }).click();
+    await dialog.waitFor({ state: 'hidden' });
+    await page.waitForFunction((uri: string) => window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') === JSON.stringify([uri]), folder.uri);
+    return { mock, uri: folder.uri };
+  } catch (error: unknown) {
+    console.error('Could not verify automatic selection for a single mock workspace folder.', error);
     await stopMockBridge(mock.process);
     await removeMockBridgeConfig(mock.configPath);
     // UNTRUST-ALLOW-UNLOGGED-THROW: The caught setup failure was logged above; rethrow it unchanged after releasing the mock process and its temporary configuration.

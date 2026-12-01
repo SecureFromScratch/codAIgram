@@ -1,20 +1,21 @@
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
+import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 
 export const TEST_CASE_METADATA: {
   title: string;
   prompt: {
     availability: string;
-    history: { when: string; text: string }[] };
+    history: { when: string; text: string }[];
+  };
 } = {
-  title: 'shows the Show actual code checkbox when the class name is right-clicked',
+  title: 'shows the Show actual code checkbox when the class name is right-clicked while connected',
   prompt: {
     availability: 'available',
-    history: [
-      { when: '2026/11/25 00:00', text: 'Add a visual test: right-clicking the class name opens a context menu with Show actual code and a leading unchecked or checked checkbox indicator.' },
-    ],
+    history: [{ when: '2026/11/30 00:00', text: 'Right-clicking the class name while connected to the bridge shows the actual-code action.' }],
   },
 };
 
@@ -22,15 +23,22 @@ export function registerClassNameContextMenuActualCodeCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await setVisualClasses(VISUAL_CLASSES);
     await page.reload();
-    const className: Locator = page.locator('[data-class-name="ClassDiagram"] text[joint-selector="headerText"]');
-    await className.waitFor();
-    await className.click({ button: 'right' });
+    const mockBridge = await startMockBridgeWithFolders([{ name: 'mock-project', uri: 'file:///C:/mock-project', index: 0 }]);
+    try {
+      await connectToBridgeViaTestHook(mockBridge.connectionUrl);
+      const className: Locator = page.locator('[data-class-name="ClassDiagram"] text[joint-selector="headerText"]');
+      await className.waitFor();
+      await className.click({ button: 'right' });
 
-    const menu: Locator = page.getByRole('menu', { name: 'Class actions' });
-    await menu.waitFor();
-    const actualCodeOption: Locator = menu.getByRole('menuitemcheckbox', { name: 'Show actual code' });
-    await actualCodeOption.waitFor();
-    assert.equal(await actualCodeOption.getAttribute('aria-checked'), 'false');
-    assert.match(await actualCodeOption.innerText(), /^☐\s*Show actual code$/);
+      const menu: Locator = page.getByRole('menu', { name: 'Class actions' });
+      await menu.waitFor();
+      const actualCodeOption: Locator = menu.getByRole('menuitemcheckbox', { name: 'Show actual code' });
+      await actualCodeOption.waitFor();
+      assert.equal(await actualCodeOption.getAttribute('aria-checked'), 'false');
+      assert.match(await actualCodeOption.innerText(), /^\u2610\s*Show actual code$/u);
+    } finally {
+      await stopMockBridge(mockBridge.process);
+      await removeMockBridgeConfig(mockBridge.configPath);
+    }
   });
 }

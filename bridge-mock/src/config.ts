@@ -1,5 +1,6 @@
 import * as fs from "node:fs";
-import type { WorkspaceFolderInfo } from "@codaigram/bridge-protocol";
+import { isSafeTestFlowPath, isTestFlow } from "@codaigram/bridge-protocol";
+import type { TestFlow, WorkspaceFolderInfo } from "@codaigram/bridge-protocol";
 
 export interface PromptResponsePair {
   readonly prompt: string;
@@ -16,6 +17,17 @@ export interface CodeResponsePair {
   readonly code: string | readonly string[];
 }
 
+export interface TestFlowResponsePair {
+  readonly projectName: string;
+  readonly expectedWorkFolders: readonly string[];
+  readonly workspaceFolder: string;
+  readonly filepath: string;
+  readonly group: string;
+  readonly testName: string;
+  readonly flow: TestFlow;
+  readonly delayMs?: number;
+}
+
 type MockWorkspaceFolderInfoT = WorkspaceFolderInfo & {
   readonly subfolders?: readonly MockWorkspaceFolderInfoT[];
 };
@@ -27,6 +39,7 @@ export interface MockConfig {
   readonly workspaceLastModified: number;
   readonly promptResponses: readonly PromptResponsePair[];
   readonly codeResponses: readonly CodeResponsePair[];
+  readonly testFlowResponses: readonly TestFlowResponsePair[];
   readonly trustedOrigins?: readonly string[];
 }
 
@@ -37,6 +50,7 @@ interface RawConfig {
   readonly workspaceLastModified?: unknown;
   readonly promptResponses?: unknown;
   readonly codeResponses?: unknown;
+  readonly testFlowResponses?: unknown;
   readonly trustedOrigins?: unknown;
 }
 
@@ -78,6 +92,24 @@ export function readConfig(configPath: string): MockConfig {
       code: pair.code as string | readonly string[],
     };
   });
+  if (raw.testFlowResponses !== undefined && !Array.isArray(raw.testFlowResponses)) throw new Error('Mock config testFlowResponses must be an array.');
+  const testFlowResponses: TestFlowResponsePair[] = (raw.testFlowResponses ?? []).map((item: unknown) => {
+    if (!item || typeof item !== 'object') throw new Error('Each test flow response must be an object.');
+    const pair: { readonly projectName?: unknown; readonly expectedWorkFolders?: unknown; readonly workspaceFolder?: unknown; readonly filepath?: unknown; readonly group?: unknown; readonly testName?: unknown; readonly flow?: unknown; readonly delayMs?: unknown } = item as { readonly projectName?: unknown; readonly expectedWorkFolders?: unknown; readonly workspaceFolder?: unknown; readonly filepath?: unknown; readonly group?: unknown; readonly testName?: unknown; readonly flow?: unknown; readonly delayMs?: unknown };
+    if (typeof pair.projectName !== 'string' || pair.projectName.length === 0 || typeof pair.workspaceFolder !== 'string' || pair.workspaceFolder.length === 0 || !isSafeTestFlowPath(pair.filepath) || typeof pair.group !== 'string' || pair.group.length === 0 || typeof pair.testName !== 'string' || pair.testName.length === 0 || !isTestFlow(pair.flow)) throw new Error('Each test flow response needs its project, workspace folder, relative path, test identity, and a valid flow.');
+    if (!Array.isArray(pair.expectedWorkFolders) || pair.expectedWorkFolders.some((folder: unknown) => typeof folder !== 'string' || folder.length === 0)) throw new Error('Each test flow response needs expected workspace folders as non-empty paths.');
+    if (pair.delayMs !== undefined && (typeof pair.delayMs !== 'number' || !Number.isSafeInteger(pair.delayMs) || pair.delayMs < 0 || pair.delayMs > 30_000)) throw new Error('Test flow response delayMs must be an integer between 0 and 30000.');
+    return {
+      projectName: pair.projectName,
+      expectedWorkFolders: pair.expectedWorkFolders as string[],
+      workspaceFolder: pair.workspaceFolder,
+      filepath: pair.filepath,
+      group: pair.group,
+      testName: pair.testName,
+      flow: pair.flow,
+      ...(pair.delayMs === undefined ? {} : { delayMs: pair.delayMs as number }),
+    };
+  });
   if (raw.trustedOrigins !== undefined && (!Array.isArray(raw.trustedOrigins) || raw.trustedOrigins.some((origin: unknown) => typeof origin !== "string"))) throw new Error("trustedOrigins must be an array of strings.");
   return {
     ...(raw.port === undefined ? {} : { port: raw.port as number }),
@@ -86,6 +118,7 @@ export function readConfig(configPath: string): MockConfig {
     workspaceLastModified: raw.workspaceLastModified,
     promptResponses,
     codeResponses,
+    testFlowResponses,
     ...(raw.trustedOrigins === undefined ? {} : { trustedOrigins: raw.trustedOrigins as string[] })
   };
 }

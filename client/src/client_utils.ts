@@ -15,6 +15,7 @@ declare global {
       workspacesLastFetchTimestamp?: () => number;
       connectToVscodeBridge?: (connectionLink: string) => Promise<void>;
       getVscodeWorkspaces?: () => readonly VscodeWorkspaceFolderT[];
+      setVscodeWorkspaceSelection?: (workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => void;
     };
   }
 }

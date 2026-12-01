@@ -18,9 +18,11 @@ import type { AppStorageKeyT, AppStorageReadT } from './app-storage';
 import { loadTestsInventory, type TestCaseDetails } from './tests-inventory';
 import { createProject as createProjectRequest, DEFAULT_PROJECT_NAME, loadProjectNames, NEW_PROJECT_OPTION } from './projects';
 import { ClassWorkspaceModel, Model } from './workspace-model';
-import { bridgeConnectionFailureMessage, clearPersistedVscodeBridgeSession, connectToVscodeBridge, loadPersistedVscodeBridgeSession, savePersistedVscodeBridgeSession, workspaceFolderDisplayPath, type PersistedVscodeBridgeSessionT, type VscodeBridgeConnectionT, type VscodeWorkspaceFolderT } from './vscode-bridge';
+import { bridgeConnectionFailureMessage, clearPersistedVscodeBridgeSession, connectToVscodeBridge, loadPersistedVscodeBridgeSession, savePersistedVscodeBridgeSession, workspaceFolderDisplayName, workspaceFolderDisplayPath, type PersistedVscodeBridgeSessionT, type VscodeBridgeConnectionT, type VscodeWorkspaceFolderT } from './vscode-bridge';
 import { buildChatPromptOptions } from './chat-workspace';
 import type { GetCodeResult } from '@codaigram/bridge-protocol/client';
+import type { TestFlow } from '@codaigram/bridge-protocol/test-flow';
+import { buildSequenceDiagram, type TestSequenceDiagramT } from './test-sequence';
 import './style.css';
 
 window.logAndThrow = logAndThrow;
@@ -46,6 +48,27 @@ type ChatMessageT = {
   readonly role: 'user' | 'assistant';
   readonly text: string;
 };
+type TestFlowLoadStateT =
+  | { readonly status: 'idle' }
+  | {
+      readonly status: 'loading';
+      readonly identity: string;
+    }
+  | {
+      readonly status: 'ready';
+      readonly identity: string;
+      readonly flow: TestFlow;
+    }
+  | {
+      readonly status: 'unavailable';
+      readonly identity: string;
+      readonly reason: string;
+    }
+  | {
+      readonly status: 'error';
+      readonly identity: string;
+      readonly reason: string;
+    };
 
 function loadEditorPercent(): number {
   try {
@@ -143,6 +166,13 @@ function findWorkspaceFolder(workspaces: readonly VscodeWorkspaceFolderT[], uri:
     if (nested) return nested;
   }
   return undefined;
+}
+
+function workspaceFolderUris(workspaces: readonly VscodeWorkspaceFolderT[]): readonly string[] {
+  return workspaces.flatMap((workspace: VscodeWorkspaceFolderT) => [
+    workspace.uri,
+    ...workspaceFolderUris(workspace.subfolders ?? []),
+  ]);
 }
 
 function workspaceSelectionIcon(mode: WorkspaceSelectionModeT): string {
@@ -342,11 +372,13 @@ function MethodTooltip({ member, left, top, anchorTop }: {
   </div>;
 }
 
-function Canvas({ diagram, partialRetention, visible, focusRequest, onSelect, onEditChain, onAskAbout, onGetActualCode }: {
+function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnected, onConnect, onSelect, onEditChain, onAskAbout, onGetActualCode }: {
   diagram: Diagram;
   partialRetention: 'retain' | 'discard';
   visible: readonly string[];
   focusRequest: { className: string; revision: number };
+  bridgeConnected: boolean;
+  onConnect: () => void;
   onSelect: (name: string, exclusive: boolean) => void;
   onEditChain: (name: string) => void;
   onAskAbout: (className: string, memberName: string) => void;
@@ -357,10 +389,39 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, onSelect, on
   const [showActualCode, setShowActualCode]: [boolean, React.Dispatch<React.SetStateAction<boolean>>] = useState<boolean>(false);
   const [actualCodeCache, setActualCodeCache]: [ReadonlyMap<string, string>, React.Dispatch<React.SetStateAction<ReadonlyMap<string, string>>>] = useState<ReadonlyMap<string, string>>(new Map<string, string>());
   const actualCodeRequests: React.RefObject<Set<string>> = useRef<Set<string>>(new Set<string>());
+  const actualCodeScrollbarDrag: React.RefObject<{ element: HTMLElement; startY: number; startScrollTop: number; scrollRange: number; thumbRange: number } | null> = useRef<{ element: HTMLElement; startY: number; startScrollTop: number; scrollRange: number; thumbRange: number } | null>(null);
   // UNTRUST-ALLOW-NULLISH: React initializes DOM refs as null before mounting and clears them on unmount; this boundary is checked before any DOM access.
   const host: React.RefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
   const graphScroll: React.RefObject<{ left: number; top: number }> = useRef({ left: 0, top: 0 });
   const lastFocusedRevision: React.RefObject<number> = useRef<number>(0);
+  useEffect(() => {
+    const handleMove: (event: MouseEvent) => void = (event: MouseEvent): void => {
+      const drag = actualCodeScrollbarDrag.current;
+      if (!drag) return;
+      drag.element.scrollTop = drag.startScrollTop + ((event.clientY - drag.startY) / drag.thumbRange) * drag.scrollRange;
+      event.preventDefault();
+    };
+    const stopDragging: () => void = (): void => { actualCodeScrollbarDrag.current = null; };
+    window.addEventListener('mousemove', handleMove);
+    window.addEventListener('mouseup', stopDragging);
+    return () => {
+      window.removeEventListener('mousemove', handleMove);
+      window.removeEventListener('mouseup', stopDragging);
+    };
+  }, []);
+  useEffect(() => {
+    const handleCodeWheel: (event: WheelEvent) => void = (event: WheelEvent): void => {
+      const eventTarget: Element | null = event.target instanceof Element ? event.target : null;
+      const codeBlock: Element | null = eventTarget?.closest('.actual-code-snippet') ?? document.querySelector('.actual-code-snippet');
+      if (!(codeBlock instanceof HTMLElement)) return;
+      const bounds: DOMRect = codeBlock.getBoundingClientRect();
+      if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
+      event.preventDefault();
+      codeBlock.scrollTop += event.deltaY;
+    };
+    window.addEventListener('wheel', handleCodeWheel, { capture: true, passive: false });
+    return () => window.removeEventListener('wheel', handleCodeWheel, true);
+  }, []);
   useLayoutEffect(() => {
     if (!host.current) return;
     const canvasHost: HTMLDivElement = host.current;
@@ -667,6 +728,8 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, onSelect, on
       const parent: DOMRect = container.getBoundingClientRect();
       const showCode: boolean = showActualCode;
       const cachedCode: string | undefined = actualCodeCache.get(name);
+      const maxTooltipHeight: number = Math.min(Math.max(0, container.clientHeight - 16), window.innerHeight * 0.6);
+      const maxTooltipTop: number = Math.max(8, container.clientHeight - maxTooltipHeight - 8);
       setClassTooltip({
         visible: true,
         name,
@@ -675,7 +738,7 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, onSelect, on
         sourceCodeState: showCode ? cachedCode ? 'loaded' : sourceFile ? 'loading' : 'unavailable' : 'not-requested',
         sourceCode: cachedCode ?? '',
         left: Math.max(8, Math.min(bounds.left - parent.left, parent.width - 288)),
-        top: Math.max(8, bounds.bottom - parent.top + 6),
+        top: Math.min(maxTooltipTop, Math.max(8, bounds.bottom - parent.top + 6)),
       });
       if (showCode && sourceFile && !cachedCode && !actualCodeRequests.current.has(name)) {
         actualCodeRequests.current.add(name);
@@ -723,6 +786,22 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, onSelect, on
       left: Math.max(8, Math.min(bounds.right - parent.left + 14, parent.width - 288)),
       top: Math.max(8, bounds.bottom - parent.top + 6),
       anchorTop: bounds.top - parent.top });
+  }
+  function startActualCodeScrollbarDrag(event: React.MouseEvent<HTMLElement>): void {
+    const element: HTMLElement = event.currentTarget;
+    const bounds: DOMRect = element.getBoundingClientRect();
+    if (event.clientX < bounds.right - 16 || element.scrollHeight <= element.clientHeight) return;
+    const thumbHeight: number = element.clientHeight * element.clientHeight / element.scrollHeight;
+    const thumbRange: number = element.clientHeight - thumbHeight;
+    if (thumbRange <= 0) return;
+    actualCodeScrollbarDrag.current = {
+      element,
+      startY: event.clientY,
+      startScrollTop: element.scrollTop,
+      scrollRange: element.scrollHeight - element.clientHeight,
+      thumbRange,
+    };
+    event.preventDefault();
   }
   const allMembers: string[] = [...diagram.members, ...(diagram.classes ?? []).flatMap((item: Diagram) => item.members)];
   const delegateTypes: string[] = Model.current.getClassNames().filter((className: string) => {
@@ -822,14 +901,15 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, onSelect, on
     const name: string = selectedClass(event.target);
     if (name) onSelect(name, true);
   }
-  return <div className="canvas-shell" onClickCapture={handleCanvasClickCapture} onClick={handleCanvasClick} onContextMenu={handleCanvasContextMenu} onDoubleClick={handleCanvasDoubleClick} onMouseOver={event => showTooltip(event.target, event.currentTarget)} onMouseOut={() => { setTooltip({ visible: false }); setClassTooltip({ visible: false }); }} onFocus={event => showTooltip(event.target, event.currentTarget)} onBlur={() => { setTooltip({ visible: false }); setClassTooltip({ visible: false }); }}>
+  return <div className="canvas-shell" onClickCapture={handleCanvasClickCapture} onClick={handleCanvasClick} onContextMenu={handleCanvasContextMenu} onDoubleClick={handleCanvasDoubleClick} onMouseOver={event => showTooltip(event.target, event.currentTarget)} onMouseOut={event => { if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return; const tooltip: Element | null = event.currentTarget.querySelector('[role="tooltip"]'); if (tooltip) { const bounds: DOMRect = tooltip.getBoundingClientRect(); if (event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom) return; } setTooltip({ visible: false }); setClassTooltip({ visible: false }); }} onFocus={event => showTooltip(event.target, event.currentTarget)} onBlur={event => { if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return; setTooltip({ visible: false }); setClassTooltip({ visible: false }); }}>
     <div className="canvas" role="img" aria-label={`Diagram of ${diagram.title} with ${diagram.targets.map((relation: Relation) => relation.target).join(', ')}`} ref={host} />
     {tooltip.visible && member ? <MethodTooltip member={member} left={tooltip.left} top={tooltip.top} anchorTop={tooltip.anchorTop} /> : ''}
-    {classTooltip.visible ? <div role="tooltip" className="method-tooltip" style={{ left: classTooltip.left, top: classTooltip.top }}><strong>{classTooltip.name}</strong>{classTooltip.sourceFile ? <div>File: {classTooltip.sourceFile}</div> : ''}{classTooltip.modifiedAt ? <div>Modified: <time dateTime={classTooltip.modifiedAt}>{classTooltip.modifiedAt}</time></div> : ''}{classTooltip.sourceCodeState !== 'not-requested' ? <><hr />{classTooltip.sourceCodeState === 'loaded' ? <pre className="actual-code-snippet">{actualCodeMarkup(classTooltip.sourceCode)}</pre> : classTooltip.sourceCodeState === 'unavailable' ? <div>Code unavailable</div> : <div>Loading code…</div>}</> : ''}</div> : ''}
+    {classTooltip.visible ? <div role="tooltip" className="method-tooltip" style={{ left: classTooltip.left, top: classTooltip.top }}><strong>{classTooltip.name}</strong>{classTooltip.sourceFile ? <div>File: {classTooltip.sourceFile}</div> : ''}{classTooltip.modifiedAt ? <div>Modified: <time dateTime={classTooltip.modifiedAt}>{classTooltip.modifiedAt}</time></div> : ''}{classTooltip.sourceCodeState !== 'not-requested' ? <><hr />{classTooltip.sourceCodeState === 'loaded' ? <pre className="actual-code-snippet" onMouseDown={startActualCodeScrollbarDrag}>{actualCodeMarkup(classTooltip.sourceCode)}</pre> : classTooltip.sourceCodeState === 'unavailable' ? <div>Code unavailable</div> : <div>Loading code…</div>}</> : ''}</div> : ''}
     {contextMenu.status === 'open' ? <div ref={contextMenuElement} className="class-context-menu" role="menu" aria-label="Class actions" style={{ left: contextMenu.x, top: contextMenu.y }} onClick={(event: React.MouseEvent<HTMLDivElement>) => event.stopPropagation()}>
-      {contextMenu.showActualCode ? <button type="button" role="menuitemcheckbox" aria-checked={showActualCode} onClick={() => setShowActualCode((current: boolean) => !current)}><span aria-hidden="true">{showActualCode ? '☑' : '☐'}</span> Show actual code</button> : ''}
-      {contextMenu.memberTooltip ? <button type="button" role="menuitem" onClick={() => { contextMenuIsOpen.current = false; onAskAbout(contextMenu.className, contextMenu.memberTooltip?.split(/[(:]/)[0]?.trim() ?? ''); setContextMenu({ status: 'closed' }); }}>Ask about...</button> : ''}
-      {contextMenu.showActualCode ? <button type="button" role="menuitem" onClick={() => { contextMenuIsOpen.current = false; onAskAbout(contextMenu.className, ''); setContextMenu({ status: 'closed' }); }}>Ask about...</button> : ''}
+      {bridgeConnected && contextMenu.showActualCode ? <button type="button" role="menuitemcheckbox" aria-checked={showActualCode} onClick={() => setShowActualCode((current: boolean) => !current)}><span aria-hidden="true">{showActualCode ? '☑' : '☐'}</span> Show actual code</button> : ''}
+      {bridgeConnected && contextMenu.memberTooltip ? <button type="button" role="menuitem" onClick={() => { contextMenuIsOpen.current = false; onAskAbout(contextMenu.className, contextMenu.memberTooltip?.split(/[(:]/)[0]?.trim() ?? ''); setContextMenu({ status: 'closed' }); }}>Ask about...</button> : ''}
+      {bridgeConnected && contextMenu.showActualCode ? <button type="button" role="menuitem" onClick={() => { contextMenuIsOpen.current = false; onAskAbout(contextMenu.className, ''); setContextMenu({ status: 'closed' }); }}>Ask about...</button> : ''}
+      {!bridgeConnected ? <button type="button" role="menuitem" onClick={() => { contextMenuIsOpen.current = false; onConnect(); setContextMenu({ status: 'closed' }); }}>Connect to VSCode</button> : ''}
       <button type="button" role="menuitem" onClick={() => { contextMenuIsOpen.current = false; onSelect(contextMenu.className, false); setContextMenu({ status: 'closed' }); }}>Show class</button>
       <button type="button" role="menuitem" onClick={() => { contextMenuIsOpen.current = false; onEditChain(contextMenu.className); setContextMenu({ status: 'closed' }); }}>Edit chain</button>
     </div> : ''}
@@ -899,9 +979,11 @@ function diagramFromModel(preferredNames: readonly string[], referenceText: stri
 type WorkspacePropsT = {
   initialText: string;
   initial: Diagram | undefined;
+  bridgeConnected: boolean;
+  onConnect: () => void;
   onAskAbout: (className: string, memberName: string) => void;
   onGetActualCode: (className: string, sourceFile: string) => Promise<string>; };
-function Workspace({ initialText, initial, onAskAbout, onGetActualCode }: WorkspacePropsT) {
+function Workspace({ initialText, initial, bridgeConnected, onConnect, onAskAbout, onGetActualCode }: WorkspacePropsT) {
   const [diagram, setDiagram]: [Diagram | undefined, React.Dispatch<React.SetStateAction<Diagram | undefined>>] = useState<Diagram | undefined>(initial);
   const [partialRetention, setPartialRetention]: ['retain' | 'discard', React.Dispatch<React.SetStateAction<'retain' | 'discard'>>] = useState<'retain' | 'discard'>('discard');
   const [message, setMessage]: [string, React.Dispatch<React.SetStateAction<string>>] = useState('Diagram is up to date');
@@ -1129,6 +1211,8 @@ function Workspace({ initialText, initial, onAskAbout, onGetActualCode }: Worksp
           partialRetention={partialRetention}
           visible={visible}
           focusRequest={graphFocus}
+          bridgeConnected={bridgeConnected}
+          onConnect={onConnect}
           onSelect={select}
           onEditChain={editChain}
           onAskAbout={onAskAbout}
@@ -1150,6 +1234,7 @@ type ModeT = 'classes' | 'tests' | 'semantics';
 
 type TopbarPropsT = {
   mode: ModeT;
+  showProjectSettings: boolean;
   onModeChange: (mode: ModeT) => void;
   chatState: ChatPanelStateT;
   onChatToggle: () => void;
@@ -1160,7 +1245,7 @@ type TopbarPropsT = {
   onProjectSettings: () => void;
 };
 
-function Topbar({ mode, onModeChange, chatState, onChatToggle, projectName, projects, onProjectChange, onNewProject, onProjectSettings }: TopbarPropsT) {
+function Topbar({ mode, showProjectSettings, onModeChange, chatState, onChatToggle, projectName, projects, onProjectChange, onNewProject, onProjectSettings }: TopbarPropsT) {
   return <header className="topbar">
     <div className="brand"><span className="mark">◇</span><strong>cod<span>AI</span>gram</strong></div>
     <div className="subtitle">Think in text. See the structure.</div>
@@ -1185,7 +1270,7 @@ function Topbar({ mode, onModeChange, chatState, onChatToggle, projectName, proj
           <option value={NEW_PROJECT_OPTION}>New project</option>
         </select>
         {projects.length === 0 ? <span className="project-no-project-label">NO PROJECT</span> : ''}
-        <button type="button" className="project-settings-button" aria-label="Project settings" title="Project settings" onClick={onProjectSettings}>⚙️</button>
+        {showProjectSettings ? <button type="button" className="project-settings-button" aria-label="Project settings" title="Project settings" onClick={onProjectSettings}>⚙️</button> : ''}
       </div>
       {projectName.length > 40 ? <span className="project-name-tooltip" role="tooltip">{projectName}</span> : ''}
     </div>
@@ -1312,6 +1397,23 @@ function VscodeBridgeSettingsDialog({
   onConnect: () => void;
 }) {
   const [expandedUris, setExpandedUris]: [ReadonlySet<string>, React.Dispatch<React.SetStateAction<ReadonlySet<string>>>] = useState<ReadonlySet<string>>(new Set<string>());
+  const [selectionError, setSelectionError]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
+  function closeSettings(): void {
+    if (connectionStatus === 'connected' && workspaceFolderUris(workspaces).length > 0 && selectedWorkspaceUris.length === 0) {
+      setSelectionError('Select at least one workspace folder before closing.');
+      return;
+    }
+    onCancel();
+  }
+  useEffect(() => {
+    const closeOnEscape: (event: KeyboardEvent) => void = (event: KeyboardEvent): void => {
+      if (event.key !== 'Escape') return;
+      event.preventDefault();
+      closeSettings();
+    };
+    window.addEventListener('keydown', closeOnEscape);
+    return () => window.removeEventListener('keydown', closeOnEscape);
+  }, [closeSettings]);
   function toggleExpanded(uri: string): void {
     setExpandedUris((current: ReadonlySet<string>) => {
       const updated: Set<string> = new Set<string>(current);
@@ -1323,8 +1425,14 @@ function VscodeBridgeSettingsDialog({
   function renderWorkspaceRows(folders: readonly VscodeWorkspaceFolderT[], depth: number): React.ReactNode {
     return <ul className={depth === 0 ? 'vscode-workspace-list' : 'vscode-workspace-subfolders'}>{folders.map((workspace: VscodeWorkspaceFolderT) => {
       const mode: WorkspaceSelectionModeT = workspaceSelectionMode(workspace, selectedWorkspaceUris, selectedAgentUris);
+      const displayName: string = workspaceFolderDisplayName(workspace.name);
       const selected: boolean = mode === 'folder';
       const subfolders: readonly VscodeWorkspaceFolderT[] = workspace.subfolders ?? [];
+      const workspaceSubtreeUris: ReadonlySet<string> = new Set<string>(workspaceFolderUris([workspace]));
+      const descendantUris: readonly string[] = workspaceFolderUris(subfolders);
+      const selectedUriSet: ReadonlySet<string> = new Set<string>([...selectedWorkspaceUris, ...selectedAgentUris]);
+      const selectedDescendantCount: number = descendantUris.filter((uri: string) => selectedUriSet.has(uri)).length;
+      const hasPartiallySelectedDescendants: boolean = selectedDescendantCount > 0 && selectedDescendantCount < descendantUris.length;
       const hasSubfolders: boolean = subfolders.length > 0;
       const expanded: boolean = expandedUris.has(workspace.uri);
       return <li key={`${workspace.index}:${workspace.uri}`}>
@@ -1332,32 +1440,36 @@ function VscodeBridgeSettingsDialog({
           {hasSubfolders ? <button
             type="button"
             className="vscode-workspace-expander"
-            aria-label={`${expanded ? 'Collapse' : 'Expand'} subfolders for ${workspace.name}`}
+            aria-label={`${expanded ? 'Collapse' : 'Expand'} subfolders for ${displayName}`}
             aria-expanded={expanded}
             onClick={() => toggleExpanded(workspace.uri)}
           >{expanded ? '▾' : '▸'}</button> : <span className="vscode-workspace-expander-placeholder" aria-hidden="true" />}
           <label><i className="workspace-selection-icon" aria-hidden="true">{workspaceSelectionIcon(mode)}</i><input
             type="checkbox"
-            aria-label={workspace.name}
+            aria-label={displayName}
             checked={selected}
-            disabled={selected && selectedWorkspaceUris.length === 1}
-            onChange={() => onWorkspaceToggle(workspace.uri)}
-          /><button type="button" className="workspace-selection-cycle" aria-label={`Cycle selection for ${workspace.name}`} onClick={() => onWorkspaceCycle(workspace.uri)}><strong>{workspace.name}</strong></button></label>
+            onChange={() => { setSelectionError(''); onWorkspaceToggle(workspace.uri); }}
+          /><button type="button" className="workspace-selection-cycle" aria-label={`Cycle selection for ${displayName}`} onClick={() => { setSelectionError(''); onWorkspaceCycle(workspace.uri); }}><strong>{displayName}</strong></button>{hasPartiallySelectedDescendants ? <span className="workspace-selection-partial" role="img" aria-label="Some subfolders selected">{'\u{1F4C1}'}</span> : ''}</label>
         </div>
         <span className="vscode-workspace-path">{workspaceFolderDisplayPath(workspace.uri, workspace.name)}</span>
         {hasSubfolders && expanded ? renderWorkspaceRows(subfolders, depth + 1) : ''}
       </li>;
     })}</ul>;
   }
+  function submitBridgeLink(event: React.FormEvent<HTMLFormElement>): void {
+    event.preventDefault();
+    if (requestStatus !== 'connecting' && connectionUrl.trim().length > 0) onConnect();
+  }
   return <div className="project-dialog-backdrop">
     <section className="project-dialog vscode-bridge-dialog" role="dialog" aria-modal="true" aria-labelledby="vscode-bridge-title">
       <div className="vscode-bridge-heading">
         <h2 id="vscode-bridge-title">VS Code workspaces</h2>
-        <button type="button" aria-label="Close VS Code bridge settings" onClick={onCancel}>×</button>
+      <button type="button" aria-label="Close VS Code bridge settings" onClick={closeSettings}>×</button>
       </div>
       {connectionStatus === 'connected' ? <section aria-label="Available VS Code workspaces">
+        {selectionError ? <p role="alert" className="vscode-workspace-error">{selectionError}</p> : ''}
         {workspaces.length > 0 ? renderWorkspaceRows(workspaces, 0) : <p className="vscode-workspace-empty">No workspace folders are open in VS Code.</p>}
-      </section> : <div className="vscode-bridge-connect-form">
+      </section> : <form className="vscode-bridge-connect-form" onSubmit={submitBridgeLink}>
         <label htmlFor="vscode-bridge-link">VS Code bridge link</label>
         <input
           id="vscode-bridge-link"
@@ -1369,24 +1481,145 @@ function VscodeBridgeSettingsDialog({
         />
         {errorMessage ? <p role="alert">{errorMessage}</p> : ''}
         <div className="project-dialog-actions">
-          <button type="button" className="project-dialog-create" disabled={requestStatus === 'connecting' || connectionUrl.trim().length === 0} onClick={onConnect}>{requestStatus === 'connecting' ? 'Connecting…' : 'Connect'}</button>
+          <button type="submit" className="project-dialog-create" disabled={requestStatus === 'connecting' || connectionUrl.trim().length === 0}>{requestStatus === 'connecting' ? 'Connecting…' : 'Connect'}</button>
           <button type="button" className="project-dialog-cancel" onClick={onCancel}>Close</button>
         </div>
-      </div>}
+      </form>}
     </section>
   </div>;
 }
 
-function TestsWorkspace({ tests }: { tests: readonly TestCaseDetails[] }) {
+type SelectedTestStateT = { status: 'unselected' } | { status: 'selected'; test: TestCaseDetails };
+
+function TestsWorkspace({ tests, flowState, onSelectTest, onConnect }: {
+  tests: readonly TestCaseDetails[];
+  flowState: TestFlowLoadStateT;
+  onSelectTest: (test: TestCaseDetails) => void;
+  onConnect: () => void;
+}) {
+  const [selectedTest, setSelectedTest]: [SelectedTestStateT, React.Dispatch<React.SetStateAction<SelectedTestStateT>>] = useState<SelectedTestStateT>({ status: 'unselected' });
   const byGroup: Map<string, TestCaseDetails[]> = new Map<string, TestCaseDetails[]>();
   tests.forEach((test: TestCaseDetails) => {
     const group: TestCaseDetails[] = byGroup.get(test.group) ?? [];
     group.push(test);
     byGroup.set(test.group, group);
   });
-  return <section className="workspace"><section className="pane tests-pane"><div className="pane-heading"><div><span className="eyebrow">INVENTORY</span><h1>Tests</h1></div><span className="file-badge">{tests.length} CASES</span></div><p className="hint">Tests discovered from the project server source.</p><nav className="tests-tree" aria-label="Tests inventory"><ul className="tests-tree-root">{Array.from(byGroup.entries(), ([groupName, groupTests]: [string, TestCaseDetails[]]) => <li key={groupName} className="test-group"><span className="tree-group-label">{groupName}</span><ul>{groupTests.map((test: TestCaseDetails) => <li key={`${test.group}.${test.name}`} className="test-case"><span>{test.name}</span><small>{test.description}</small></li>)}</ul></li>)}</ul></nav></section><section className="pane graph-pane tests-preview"><div className="pane-heading"><h2>Test flow</h2><span className="file-badge">COMING LATER</span></div><div className="tests-placeholder">A sequence-diagram view will appear here.</div></section></section>;
+  const selectedIdentity: string = selectedTest.status === 'selected'
+    ? `${selectedTest.test.group}.${selectedTest.test.name}`
+    : '';
+  const flowStateIdentity: string = flowState.status === 'idle' ? '' : flowState.identity;
+  return <section className="workspace">
+    <section className="pane tests-pane">
+      <div className="pane-heading">
+        <div><span className="eyebrow">INVENTORY</span><h1>Tests</h1></div>
+        <span className="file-badge">{tests.length} CASES</span>
+      </div>
+      <p className="hint">Tests discovered from the project server source.</p>
+      <nav className="tests-tree" aria-label="Tests inventory">
+        <ul className="tests-tree-root">
+          {Array.from(byGroup.entries(), ([groupName, groupTests]: [string, TestCaseDetails[]]) =>
+            <li key={groupName} className="test-group">
+              <span className="tree-group-label">{groupName}</span>
+              <ul>
+                {groupTests.map((test: TestCaseDetails) => {
+                  const identity: string = `${test.group}.${test.name}`;
+                  const isSelected: boolean = selectedIdentity === identity;
+                  return <li key={identity} className="test-case">
+                    <button type="button" aria-pressed={isSelected} onClick={() => { setSelectedTest({ status: 'selected', test }); onSelectTest(test); }}>
+                      <span>{test.name}</span>
+                      <small>{test.description}</small>
+                    </button>
+                  </li>;
+                })}
+              </ul>
+            </li>,
+          )}
+        </ul>
+      </nav>
+    </section>
+    <section className="pane graph-pane tests-preview">
+      <div className="pane-heading"><h2>{selectedIdentity || 'Test flow'}</h2></div>
+      {flowState.status === 'ready' && flowState.identity === selectedIdentity
+        ? <SequenceDiagram flow={flowState.flow} identity={selectedIdentity} />
+        : <div className="tests-placeholder" role={flowState.status === 'error' && flowState.identity === selectedIdentity ? 'alert' : 'status'}>
+          {selectedTest.status === 'unselected' ? 'Select a test to view its sequence diagram.'
+            : flowStateIdentity !== selectedIdentity ? 'Loading generated test flow…'
+          : flowState.status === 'unavailable' ? <>
+            <span>{flowState.reason}</span>
+            {flowState.reason === 'Connect to the VS Code bridge and select the workspace containing this test flow.'
+              ? <button type="button" onClick={onConnect}>Enter VS Code bridge link</button>
+              : ''}
+          </>
+                : flowState.status === 'error' ? flowState.reason
+                  : 'Loading generated test flow…'}
+        </div>}
+    </section>
+  </section>;
 }
 
+type SequenceMessageDirectionT = 'left' | 'right';
+
+function SequenceDiagram({ flow, identity }: { flow: TestFlow; identity: string }) {
+  const diagram: TestSequenceDiagramT = buildSequenceDiagram(flow);
+  if (diagram.messages.length === 0) return <div className="tests-placeholder" role="status">No calls were recorded for this test.</div>;
+  const participantIndexes: Map<string, number> = new Map<string, number>(diagram.participants.map((participant: string, index: number) => [participant, index]));
+  const gridStyle: React.CSSProperties = {
+    gridTemplateColumns: `repeat(${diagram.participants.length}, minmax(160px, 1fr))`,
+    gridTemplateRows: `auto repeat(${diagram.messages.length}, 84px)`,
+  };
+  return <figure className="test-sequence-diagram" aria-label={`Sequence diagram for ${identity}`}>
+    <div className="test-sequence-grid" style={gridStyle} aria-hidden="true">
+      {diagram.participants.map((participant: string, index: number) => <div className="test-sequence-participant" role="listitem" data-participant={participant} key={participant} style={{ gridColumn: index + 1, gridRow: 1 }}>
+        <strong>{participant}</strong>
+      </div>)}
+      {diagram.participants.map((participant: string, index: number) => <span
+        aria-hidden="true"
+        className="test-sequence-lifeline"
+        data-participant={participant}
+        key={`lifeline:${participant}`}
+        style={{
+          gridColumn: index + 1,
+          gridRow: `2 / ${diagram.messages.length + 2}`,
+        }}
+      />)}
+      {diagram.messages.map((message, index: number) => {
+        const fromIndex: number = participantIndexes.get(message.from) ?? 0;
+        const toIndex: number = participantIndexes.get(message.to) ?? 0;
+        const isSelfCall: boolean = fromIndex === toIndex;
+        const direction: SequenceMessageDirectionT = fromIndex <= toIndex ? 'right' : 'left';
+        const startColumn: number = Math.min(fromIndex, toIndex) + 1;
+        const endColumn: number = Math.max(fromIndex, toIndex) + 2;
+        const span: number = Math.abs(toIndex - fromIndex) + 1;
+        const messageStyle: React.CSSProperties & { readonly '--sequence-column-inset': string } = {
+          gridColumn: `${startColumn} / ${endColumn}`,
+          gridRow: index + 2,
+          '--sequence-column-inset': `${String(50 / span)}%`,
+        };
+        return <div
+          className={`sequence-message${isSelfCall ? ' self-call' : ''}`}
+          data-from={message.from}
+          data-to={message.to}
+          data-kind={message.kind}
+          key={`${index}:${message.from}:${message.to}`}
+          style={messageStyle}
+        >
+          <span aria-hidden="true" className={`sequence-message-arrow ${direction}${message.kind === 'recursive' ? ' recursive' : ''}${message.kind === 'return' ? ' return' : ''}`} />
+          <strong className="sequence-message-label">{message.label}</strong>
+        </div>;
+      })}
+    </div>
+    <div className="visually-hidden">
+      <ul aria-label="Participants">
+        {diagram.participants.map((participant: string) => <li key={`accessible:${participant}`}>{participant}</li>)}
+      </ul>
+      <ol aria-label="Call sequence">
+        {diagram.messages.map((message, index: number) => <li key={`accessible:${index}:${message.from}:${message.to}`}>
+          {message.kind === 'return' ? `${message.from} returns to ${message.to}: ${message.label}` : `${message.from} calls ${message.to}: ${message.label}${message.kind === 'recursive' ? ' (recursive call)' : ''}`}
+        </li>)}
+      </ol>
+    </div>
+  </figure>;
+}
 function SemanticsWorkspace() {
   return <section className="semantics-page" aria-labelledby="semantics-page-title">
     <h1 id="semantics-page-title" className="semantics-page-heading">Semantics</h1>
@@ -1410,6 +1643,7 @@ function SemanticsWorkspace() {
 function App() {
   const [state, setState]: [LoadStateT, React.Dispatch<React.SetStateAction<LoadStateT>>] = useState<LoadStateT>({ status: 'loading' });
   const [testsState, setTestsState]: [TestsLoadStateT, React.Dispatch<React.SetStateAction<TestsLoadStateT>>] = useState<TestsLoadStateT>({ status: 'loading' });
+  const [testFlowState, setTestFlowState]: [TestFlowLoadStateT, React.Dispatch<React.SetStateAction<TestFlowLoadStateT>>] = useState<TestFlowLoadStateT>({ status: 'idle' });
   const [mode, setMode]: [ModeT, React.Dispatch<React.SetStateAction<ModeT>>] = useState<ModeT>('classes');
   const [chatState, setChatState]: [ChatPanelStateT, React.Dispatch<React.SetStateAction<ChatPanelStateT>>] = useState<ChatPanelStateT>('closed');
   const [askAboutHeader, setAskAboutHeader]: [React.ReactNode | undefined, React.Dispatch<React.SetStateAction<React.ReactNode | undefined>>] = useState<React.ReactNode | undefined>(undefined);
@@ -1433,6 +1667,8 @@ function App() {
   const bridgeClient: React.RefObject<VscodeBridgeConnectionT['client'] | null> = useRef<VscodeBridgeConnectionT['client'] | null>(null);
   // UNTRUST-ALLOW-NULLISH: The disconnect subscription starts absent before connection and is cleared when the bridge client closes or the app unmounts, so null is its deliberate initial state.
   const bridgeDisconnectSubscription: React.RefObject<(() => void) | null> = useRef<(() => void) | null>(null);
+  const pendingTestFlow: React.RefObject<TestCaseDetails | null> = useRef<TestCaseDetails | null>(null);
+  const testFlowRequestSequence: React.RefObject<number> = useRef<number>(0);
   useEffect(() => {
     if (!bridgeSession) return;
     void connectBridge(bridgeSession.endpoint, bridgeSession.sessionId);
@@ -1498,12 +1734,25 @@ function App() {
     const lastFetchHook: () => number = () => workspaceTimestamp;
     const connectHook: (connectionLink: string) => Promise<void> = async (connectionLink: string) => connectBridge(connectionLink);
     const workspacesHook: () => readonly VscodeWorkspaceFolderT[] = () => bridgeWorkspaces;
+    const setWorkspaceSelectionHook: (workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => void = (workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => {
+      const availableUris: Set<string> = new Set<string>();
+      const collectUris: (folders: readonly VscodeWorkspaceFolderT[]) => void = (folders: readonly VscodeWorkspaceFolderT[]): void => {
+        folders.forEach((folder: VscodeWorkspaceFolderT) => {
+          availableUris.add(folder.uri);
+          collectUris(folder.subfolders ?? []);
+        });
+      };
+      collectUris(bridgeWorkspaces);
+      setSelectedWorkspaceUris(workspaceUris.filter((uri: string) => availableUris.has(uri)));
+      setSelectedAgentUris(aiSupportingUris.filter((uri: string) => availableUris.has(uri)));
+    };
     if (window.__app) {
       window.__app.isVscodeBridgeConnected = isConnectedHook;
       window.__app.isVscodeBridgeConfigured = isConfiguredHook;
       window.__app.workspacesLastFetchTimestamp = lastFetchHook;
       window.__app.connectToVscodeBridge = connectHook;
       window.__app.getVscodeWorkspaces = workspacesHook;
+      window.__app.setVscodeWorkspaceSelection = setWorkspaceSelectionHook;
     } else {
       window.__app = {
         isVscodeBridgeConnected: isConnectedHook,
@@ -1511,6 +1760,7 @@ function App() {
         workspacesLastFetchTimestamp: lastFetchHook,
         connectToVscodeBridge: connectHook,
         getVscodeWorkspaces: workspacesHook,
+        setVscodeWorkspaceSelection: setWorkspaceSelectionHook,
       };
     }
     return () => {
@@ -1520,6 +1770,7 @@ function App() {
       delete window.__app.workspacesLastFetchTimestamp;
       delete window.__app.connectToVscodeBridge;
       delete window.__app.getVscodeWorkspaces;
+      delete window.__app.setVscodeWorkspaceSelection;
       if (Object.keys(window.__app).length === 0) delete window.__app;
     };
   });
@@ -1531,15 +1782,82 @@ function App() {
     }).catch((error: unknown) => { console.error('Tests inventory request failed', error); if (!controller.signal.aborted) setTestsState({ status: 'error' }); });
     return () => controller.abort();
   }, [projectName, projectsReady]);
+  useEffect(() => {
+    if (testFlowState.status !== 'loading' && testFlowState.status !== 'ready' && testFlowState.status !== 'error') return;
+    testFlowRequestSequence.current += 1;
+    setTestFlowState({
+      status: 'unavailable',
+      identity: testFlowState.identity,
+      reason: 'Workspace selection changed. Select the test again to load its flow.',
+    });
+  }, [selectedAgentUris, selectedWorkspaceUris]);
   useEffect(() => saveVscodeWorkspaceSelection(selectedWorkspaceUris), [selectedWorkspaceUris]);
   useEffect(() => {
     if (projectsReady && projectName) saveSelectedProjectName(projectName);
   }, [projectName, projectsReady]);
   function changeProject(nextProjectName: string): void {
+    testFlowRequestSequence.current += 1;
+    setTestFlowState({ status: 'idle' });
     setState({ status: 'loading' });
     setTestsState({ status: 'loading' });
     setProjectName(nextProjectName);
   }
+  async function loadSelectedTestFlow(test: TestCaseDetails): Promise<void> {
+    const identity: string = `${test.group}.${test.name}`;
+    console.info('Selected test flow request path entered.', {
+      identity,
+      projectName,
+      hasFlowFile: test.flowFile !== undefined,
+      bridgeConnected: bridgeConnectionStatus === 'connected',
+      selectedWorkspaceCount: selectedWorkspaceUris.length,
+      selectedAiWorkspaceCount: selectedAgentUris.length,
+    });
+    const requestSequence: number = testFlowRequestSequence.current + 1;
+    testFlowRequestSequence.current = requestSequence;
+    if (!test.flowFile) {
+      console.warn('No VS Code bridge request sent for selected test.', { identity, reason: 'missing-flow-file-metadata' });
+      setTestFlowState({ status: 'unavailable', identity, reason: 'No generated flow file is listed for this test.' });
+      return;
+    }
+    const client: VscodeBridgeConnectionT['client'] | null = bridgeClient.current;
+    if (!client || bridgeConnectionStatus !== 'connected') {
+      console.warn('No VS Code bridge request sent for selected test.', { identity, reason: 'bridge-not-connected' });
+      pendingTestFlow.current = test;
+      setTestFlowState({ status: 'unavailable', identity, reason: 'Connect to the VS Code bridge and select the workspace containing this test flow.' });
+      openProjectSettings();
+      return;
+    }
+    setTestFlowState({ status: 'loading', identity });
+    try {
+      const options: ReturnType<typeof buildChatPromptOptions> = buildChatPromptOptions(bridgeWorkspaces, selectedWorkspaceUris, selectedAgentUris, projectName);
+      console.info('Requesting generated test flow from VS Code bridge.', {
+        identity,
+        projectName,
+        workspaceFolder: test.flowFile.workspaceFolder,
+        filepath: test.flowFile.path,
+        cwd: options.cwd,
+        workFolders: options.workFolders,
+      });
+      const flow: TestFlow = await client.getTestFlow(projectName, [options.cwd, ...options.workFolders], test.flowFile.workspaceFolder, test.flowFile.path, test.group, test.name);
+      if (testFlowRequestSequence.current === requestSequence) {
+        console.info('Generated test flow received from VS Code bridge.', { identity, callCount: flow.calls.length });
+        setTestFlowState({ status: 'ready', identity, flow });
+      }
+    } catch (error: unknown) {
+      console.error('Generated test flow request failed.', { identity, error });
+      if (testFlowRequestSequence.current === requestSequence) setTestFlowState({
+        status: 'error',
+        identity,
+        reason: error instanceof Error ? error.message : 'Could not retrieve the generated test flow.',
+      });
+    }
+  }
+  useEffect(() => {
+    if (bridgeConnectionStatus !== 'connected' || !pendingTestFlow.current) return;
+    const test: TestCaseDetails = pendingTestFlow.current;
+    pendingTestFlow.current = null;
+    void loadSelectedTestFlow(test);
+  }, [bridgeConnectionStatus, bridgeWorkspaces]);
   function promptForProjectName(): void {
     setNewProjectDialog('open');
   }
@@ -1556,7 +1874,7 @@ function App() {
     if (!bridgeConfigured) setBridgeConnectionStatus('disconnected');
     setBridgeError('');
     try {
-      const connection: VscodeBridgeConnectionT = await connectToVscodeBridge(connectionLink.trim(), sessionId);
+      const connection: VscodeBridgeConnectionT = await connectToVscodeBridge(connectionLink.trim(), projectName, sessionId);
       if (bridgeDisconnectSubscription.current) bridgeDisconnectSubscription.current();
       // UNTRUST-ALLOW-NULLISH: Replace the prior optional subscription before attaching the new client's disconnect callback, preventing stale cleanup from being invoked later.
       bridgeDisconnectSubscription.current = null;
@@ -1578,11 +1896,15 @@ function App() {
       setBridgeConfigured(true);
       setBridgeConnectionStatus('connected');
       setBridgeWorkspaces(connection.workspaces);
+      const availableWorkspaceUrisList: readonly string[] = workspaceFolderUris(connection.workspaces);
+      const availableWorkspaceUris: ReadonlySet<string> = new Set<string>(availableWorkspaceUrisList);
       setSelectedWorkspaceUris((current: readonly string[]) => {
-        const stillAvailable: string[] = current.filter((uri: string) => connection.workspaces.some((workspace: VscodeWorkspaceFolderT) => workspace.uri === uri));
+        if (availableWorkspaceUrisList.length === 1 && availableWorkspaceUrisList[0]) return [availableWorkspaceUrisList[0]];
+        const stillAvailable: string[] = current.filter((uri: string) => availableWorkspaceUris.has(uri));
         return stillAvailable;
       });
-      setSelectedAgentUris((current: readonly string[]) => current.filter((uri: string) => connection.workspaces.some((workspace: VscodeWorkspaceFolderT) => workspace.uri === uri)));
+      if (availableWorkspaceUrisList.length === 1) setProjectSettingsDialog('closed');
+      setSelectedAgentUris((current: readonly string[]) => current.filter((uri: string) => availableWorkspaceUris.has(uri)));
       setWorkspaceTimestamp(Date.now());
     } catch (error: unknown) {
       console.warn('VS Code bridge connection failed.', error);
@@ -1611,11 +1933,19 @@ function App() {
     changeProject(name);
   }
   function toggleWorkspaceSelection(uri: string): void {
+    const selected: boolean = selectedWorkspaceUris.includes(uri);
+    setWorkspaceSubtreeSelected(uri, !selected);
+  }
+  function setWorkspaceSubtreeSelected(uri: string, selected: boolean): void {
+    const workspace: VscodeWorkspaceFolderT | undefined = findWorkspaceFolder(bridgeWorkspaces, uri);
+    if (!workspace) return;
+    const subtreeUris: ReadonlySet<string> = new Set<string>(workspaceFolderUris([workspace]));
     setSelectedWorkspaceUris((current: readonly string[]) => {
-      const isSelected: boolean = current.includes(uri);
-      if (isSelected) return current.length > 1 ? current.filter((selectedUri: string) => selectedUri !== uri) : current;
-      return [...current, uri];
+      if (selected) return [...new Set<string>([...current, ...subtreeUris])];
+      const remaining: string[] = current.filter((selectedUri: string) => !subtreeUris.has(selectedUri));
+      return remaining;
     });
+    if (selected) setSelectedAgentUris((current: readonly string[]) => current.filter((selectedUri: string) => !subtreeUris.has(selectedUri)));
   }
   function cycleWorkspaceSelection(uri: string): void {
     const workspace: VscodeWorkspaceFolderT | undefined = findWorkspaceFolder(bridgeWorkspaces, uri);
@@ -1625,16 +1955,15 @@ function App() {
       if (workspace.configuredAgents.length > 0) {
         setSelectedAgentUris((current: readonly string[]) => current.includes(uri) ? current : [...current, uri]);
       } else {
-        setSelectedWorkspaceUris((current: readonly string[]) => current.includes(uri) ? current : [...current, uri]);
+        setWorkspaceSubtreeSelected(uri, true);
       }
       return;
     }
     if (mode === 'agent') {
-      setSelectedAgentUris((current: readonly string[]) => current.filter((selectedUri: string) => selectedUri !== uri));
-      setSelectedWorkspaceUris((current: readonly string[]) => current.includes(uri) ? current : [...current, uri]);
+      setWorkspaceSubtreeSelected(uri, true);
       return;
     }
-    setSelectedWorkspaceUris((current: readonly string[]) => current.filter((selectedUri: string) => selectedUri !== uri));
+    setWorkspaceSubtreeSelected(uri, false);
   }
   async function sendChatPrompt(prompt: string): Promise<string> {
     // UNTRUST-ALLOW-NULLISH: The bridge client is intentionally absent while disconnected; the following guard converts that transient UI state into a stable user-facing error.
@@ -1677,6 +2006,7 @@ function App() {
     <Topbar
       mode={mode}
       onModeChange={setMode}
+      showProjectSettings={bridgeConnectionStatus !== 'connected' || workspaceFolderUris(bridgeWorkspaces).length !== 1}
       chatState={chatState}
       onChatToggle={toggleChatPanel}
       projectName={projectName}
@@ -1685,7 +2015,7 @@ function App() {
       onNewProject={promptForProjectName}
       onProjectSettings={openProjectSettings}
     />
-    {mode === 'classes' ? state.status === 'loading' ? <section className="mode-message" role="status">Loading class details…</section> : state.status === 'error' ? <section className="mode-message" role="alert">Could not load class details. Check that the server is running and reload.</section> : <Workspace key={projectName} initialText={state.text} initial={state.diagram} onAskAbout={openAskAbout} onGetActualCode={getActualCodeForClass} /> : mode === 'tests' ? testsState.status === 'loading' ? <section className="mode-message" role="status">Loading tests inventory…</section> : testsState.status === 'error' ? <section className="mode-message" role="alert">Could not load tests inventory. Check that the server is running and reload.</section> : <TestsWorkspace tests={testsState.tests} /> : <SemanticsWorkspace />}
+    {mode === 'classes' ? state.status === 'loading' ? <section className="mode-message" role="status">Loading class details…</section> : state.status === 'error' ? <section className="mode-message" role="alert">Could not load class details. Check that the server is running and reload.</section> : <Workspace key={projectName} initialText={state.text} initial={state.diagram} bridgeConnected={bridgeConnectionStatus === 'connected'} onConnect={openProjectSettings} onAskAbout={openAskAbout} onGetActualCode={getActualCodeForClass} /> : mode === 'tests' ? testsState.status === 'loading' ? <section className="mode-message" role="status">Loading tests inventory…</section> : testsState.status === 'error' ? <section className="mode-message" role="alert">Could not load tests inventory. Check that the server is running and reload.</section> : <TestsWorkspace key={projectName} tests={testsState.tests} flowState={testFlowState} onSelectTest={(test: TestCaseDetails) => { void loadSelectedTestFlow(test); }} onConnect={openProjectSettings} /> : <SemanticsWorkspace />}
     {chatState === 'open' ? <ChatPanel onClose={closeChatPanel} bridgeConnectionStatus={bridgeConnectionStatus} onConnect={openProjectSettings} onSend={sendChatPrompt} askAboutHeader={askAboutHeader} /> : ""}
     {newProjectDialog === 'open' ? <NewProjectDialog onCancel={() => setNewProjectDialog('closed')} onCreate={createNewProject} /> : ''}
     {projectSettingsDialog === 'open' ? <VscodeBridgeSettingsDialog

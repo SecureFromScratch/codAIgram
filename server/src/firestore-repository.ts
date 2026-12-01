@@ -1,6 +1,6 @@
 import { FieldValue, Firestore, Timestamp, type DocumentReference, type DocumentSnapshot } from '@google-cloud/firestore';
 import { isClassDetails, parseClassDetails } from '@codaigram/shared/class-types';
-import { logAndThrow, warnLegacyPartialField } from './server_utils.js';
+import { logAndThrow, logFirestoreOperationFailure, warnLegacyPartialField } from './server_utils.js';
 import { StorageError } from './storage-error.js';
 import { ERROR_CODES } from './error-codes.js';
 import type { ArgsListT, ClassDetails, ClassMember, CompositeTypeT } from '@codaigram/shared/class-types';
@@ -84,7 +84,9 @@ function classDetailsFromStorage(value: unknown, documentId: string): ClassDetai
 
 function isTestDetails(value: unknown): value is TestDetails {
   // UNTRUST-ALLOW-NULLISH: Firestore documents are untrusted persisted data; exclude null before inspecting any properties and returning a domain DTO.
-  return typeof value === 'object' && value !== null && 'group' in value && typeof value.group === 'string' && 'name' in value && typeof value.name === 'string' && 'description' in value && typeof value.description === 'string' && 'prompt' in value && typeof value.prompt === 'string';
+    if (!(typeof value === 'object' && value !== null && 'group' in value && typeof value.group === 'string' && 'name' in value && typeof value.name === 'string' && 'description' in value && typeof value.description === 'string' && 'prompt' in value && typeof value.prompt === 'string')) return false;
+    const validLocation = (location: unknown): boolean => typeof location === 'object' && location !== null && 'workspaceFolder' in location && typeof location.workspaceFolder === 'string' && 'path' in location && typeof location.path === 'string';
+    return (!('flowFile' in value) || validLocation(value.flowFile)) && (!('sourceFile' in value) || validLocation(value.sourceFile)) && (!('modifiedAt' in value) || typeof value.modifiedAt === 'string');
 }
 
 function storedTestRecord(value: unknown): TestRecord {
@@ -92,6 +94,14 @@ function storedTestRecord(value: unknown): TestRecord {
   if ('lastChangedAt' in value && typeof value.lastChangedAt === 'string' && 'prompts' in value && Array.isArray(value.prompts) && 'descriptions' in value && Array.isArray(value.descriptions)) return value as TestRecord;
   // UNTRUST-ALLOW-NULLISH: Existing Firestore documents predate history storage and have no prior record; this explicitly creates their initial history at the persistence boundary.
   return updateTestRecord(value, undefined);
+}
+
+function observeFirestoreOperation<T>(operation: string, pending: Promise<T>): Promise<T> {
+  return pending.catch((error: unknown) => {
+    logFirestoreOperationFailure(operation, error);
+    // UNTRUST-ALLOW-UNLOGGED-THROW: The Firestore failure has been recorded with its operation and nested transport cause; rethrowing preserves the existing API error handling and stack.
+    throw error;
+  });
 }
 
 export class FirestoreClassRepository implements ClassRepository, TestInventoryRepository {
@@ -106,18 +116,18 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
     return this.#projectReference(projectName).collection(name);
   }
   async getProjects(): Promise<string[]> {
-    const projectDocuments: DocumentReference[] = await this.#database.collection('projects').listDocuments();
+    const projectDocuments: DocumentReference[] = await observeFirestoreOperation('projects/list', this.#database.collection('projects').listDocuments());
     return projectDocuments
       .map((document: DocumentReference) => document.id)
       .filter((projectName: string) => /^[A-Za-z0-9_-]{1,100}$/.test(projectName))
       .sort((left: string, right: string) => left.localeCompare(right));
   }
   async createProject(projectName: string): Promise<void> {
-    await this.#projectReference(projectName).set({ name: projectName }, { merge: true });
+    await observeFirestoreOperation('projects/create', this.#projectReference(projectName).set({ name: projectName }, { merge: true }));
   }
   async getDetails(projectName: string, names: readonly string[]): Promise<ClassDetails[]> {
-    const snapshots: DocumentSnapshot[] = await Promise.all(names.map((name: string) => this.#collectionForProject(projectName, this.#collection).doc(name).get()));
-    const currentSnapshots: DocumentSnapshot[] = await Promise.all(names.map((name: string) => this.#collectionForProject(projectName, `${this.#collection}_snapshots`).doc(name).get()));
+    const snapshots: DocumentSnapshot[] = await observeFirestoreOperation('classes/details', Promise.all(names.map((name: string) => this.#collectionForProject(projectName, this.#collection).doc(name).get())));
+    const currentSnapshots: DocumentSnapshot[] = await observeFirestoreOperation('class-snapshots/details', Promise.all(names.map((name: string) => this.#collectionForProject(projectName, `${this.#collection}_snapshots`).doc(name).get())));
     const result: ClassDetails[] = [];
     snapshots.forEach((snapshot, index: number) => {
       const current: DocumentSnapshot = currentSnapshots[index]!;
@@ -162,8 +172,8 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
   }
   // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
   async getClasses(projectName: string): Promise<ClassDetails[]> {
-    const snapshots: FirebaseFirestore.QueryDocumentSnapshot[] = (await this.#collectionForProject(projectName, this.#collection).orderBy('name').get()).docs;
-    const aliases: FirebaseFirestore.QuerySnapshot = await this.#collectionForProject(projectName, `${this.#collection}_snapshots`).where('renamedTo', '!=', '').get();
+    const snapshots: FirebaseFirestore.QueryDocumentSnapshot[] = (await observeFirestoreOperation('classes/list-legacy', this.#collectionForProject(projectName, this.#collection).orderBy('name').get())).docs;
+    const aliases: FirebaseFirestore.QuerySnapshot = await observeFirestoreOperation('classes/list-renamed', this.#collectionForProject(projectName, `${this.#collection}_snapshots`).where('renamedTo', '!=', '').get());
     const renamedNames: Set<string> = new Set(aliases.docs.map((document: FirebaseFirestore.QueryDocumentSnapshot) => document.id));
     return snapshots.filter((snapshot: FirebaseFirestore.QueryDocumentSnapshot) => !renamedNames.has(snapshot.id)).map((snapshot: FirebaseFirestore.QueryDocumentSnapshot) => {
       const data: unknown = snapshot.data();
@@ -174,7 +184,7 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
     const batch: ReturnType<Firestore['batch']> = this.#database.batch();
     batch.set(this.#projectReference(projectName), { name: projectName }, { merge: true });
     classes.forEach((item: ClassDetails) => { batch.set(this.#collectionForProject(projectName, this.#collection).doc(item.name), classDetailsForStorage(item)); });
-    await batch.commit();
+    await observeFirestoreOperation('classes/update-legacy', batch.commit());
   }
   // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
   async updateClassSnapshots(projectName: string, classes: readonly ClassUpdate[], origin: ClassOrigin): Promise<void> {
@@ -191,7 +201,7 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
         involved.add(name);
       });
     });
-    await this.#database.runTransaction(async (transaction) => {
+    await observeFirestoreOperation('classes/update-snapshots', this.#database.runTransaction(async (transaction) => {
       const when: string = new Date().toISOString();
       const lastChangeReference: DocumentReference = this.#collectionForProject(projectName, `${this.#collection}_metadata`).doc('last_class_change');
       await transaction.get(lastChangeReference);
@@ -314,10 +324,10 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
         transaction.set(this.#collectionForProject(projectName, `${this.#collection}_snapshots`).doc(historyName).collection('revisions').doc(String(ordinal + 1).padStart(12, '0')), { ordinal: ordinal + 1, value: cleanRevision });
       });
       transaction.set(this.#projectReference(projectName), { name: projectName }, { merge: true });
-    });
+    }));
   }
   async getLastClassChange(projectName: string): Promise<DatabaseClassChange | undefined> {
-    const snapshot: DocumentSnapshot = await this.#collectionForProject(projectName, `${this.#collection}_metadata`).doc('last_class_change').get();
+    const snapshot: DocumentSnapshot = await observeFirestoreOperation('classes/get-last-change', this.#collectionForProject(projectName, `${this.#collection}_metadata`).doc('last_class_change').get());
     // UNTRUST-ALLOW-NULLISH: A new or preexisting database may have no global change record; the optional return lets the API omit metadata until a tracked class update occurs.
     if (!snapshot.exists) return undefined;
     const data: FirebaseFirestore.DocumentData | undefined = snapshot.data();
@@ -351,7 +361,7 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
     return result;
   }
   async getRevisionIds(projectName: string, howFarBack: number): Promise<string[]> {
-    const snapshot: FirebaseFirestore.QuerySnapshot = await this.#collectionForProject(projectName, `${this.#collection}_revision_ids`).orderBy('when', 'desc').limit(howFarBack + 1).get();
+    const snapshot: FirebaseFirestore.QuerySnapshot = await observeFirestoreOperation('classes/get-revision-ids', this.#collectionForProject(projectName, `${this.#collection}_revision_ids`).orderBy('when', 'desc').limit(howFarBack + 1).get());
     return snapshot.docs.map((document: FirebaseFirestore.QueryDocumentSnapshot) => {
       const data: FirebaseFirestore.DocumentData = document.data();
       if (typeof data.version !== 'string') return logAndThrow(new Error('Stored revision identifier is invalid.'));
@@ -359,7 +369,7 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
     });
   }
   async getClassSnapshots(projectName: string): Promise<CurrentClass[]> {
-    const snapshot: FirebaseFirestore.QuerySnapshot = await this.#collectionForProject(projectName, `${this.#collection}_snapshots`).get();
+    const snapshot: FirebaseFirestore.QuerySnapshot = await observeFirestoreOperation('classes/get-snapshots', this.#collectionForProject(projectName, `${this.#collection}_snapshots`).get());
     return snapshot.docs.filter((document: FirebaseFirestore.QueryDocumentSnapshot) => typeof document.data().renamedTo !== 'string').map((document: FirebaseFirestore.QueryDocumentSnapshot) => {
       const value: CurrentClass = parseStoredClassSnapshot(document.data().value, document.id);
       if (value.name !== document.id) logAndThrow(new Error('Stored class snapshot is invalid.'));
@@ -371,7 +381,7 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
     for (let index: number = 0; index < names.length; index += 1) {
       const name: string = names[index]!;
       const reference: DocumentReference = this.#collectionForProject(projectName, `${this.#collection}_snapshots`).doc(name);
-      const read: { found: false } | { found: true; value: ClassHistory } = await this.#database.runTransaction(async (transaction) => {
+      const read: { found: false } | { found: true; value: ClassHistory } = await observeFirestoreOperation('classes/get-history', this.#database.runTransaction(async (transaction) => {
         const current: DocumentSnapshot = await transaction.get(reference);
         if (!current.exists) return { found: false as const };
         const data: FirebaseFirestore.DocumentData | undefined = current.data();
@@ -393,26 +403,26 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
           found: true as const,
           value: rebuildClassHistory(value, history),
         };
-      });
+      }));
       if (read.found) result.push(read.value);
     }
     return result;
   }
   async getTests(projectName: string): Promise<TestRecord[]> {
-    const snapshots: FirebaseFirestore.QueryDocumentSnapshot[] = (await this.#collectionForProject(projectName, 'tests').orderBy('createdAt').get()).docs;
+    const snapshots: FirebaseFirestore.QueryDocumentSnapshot[] = (await observeFirestoreOperation('tests/list', this.#collectionForProject(projectName, 'tests').orderBy('createdAt').get())).docs;
     return snapshots.map((snapshot: FirebaseFirestore.QueryDocumentSnapshot) => {
       const data: unknown = snapshot.data();
       return storedTestRecord(data);
     });
   }
   async getHistory(projectName: string, identifiers: readonly TestIdentifier[]): Promise<TestHistory[]> {
-    const snapshots: DocumentSnapshot[] = await Promise.all(identifiers.map((item: TestIdentifier) => this.#collectionForProject(projectName, 'tests').doc(`${item.group}.${item.name}`).get()));
+    const snapshots: DocumentSnapshot[] = await observeFirestoreOperation('tests/get-history', Promise.all(identifiers.map((item: TestIdentifier) => this.#collectionForProject(projectName, 'tests').doc(`${item.group}.${item.name}`).get())));
     const result: TestHistory[] = [];
     snapshots.forEach((snapshot: DocumentSnapshot) => { if (snapshot.exists) result.push(testRecordHistory(storedTestRecord(snapshot.data()))); });
     return result;
   }
   async updateTests(projectName: string, tests: readonly TestDetails[]): Promise<void> {
-    await this.#database.runTransaction(async (transaction) => {
+    await observeFirestoreOperation('tests/update', this.#database.runTransaction(async (transaction) => {
       const documents: DocumentReference[] = tests.map((item: TestDetails) => this.#collectionForProject(projectName, 'tests').doc(`${item.group}.${item.name}`));
       const snapshots: DocumentSnapshot[] = await transaction.getAll(...documents);
       tests.forEach((item: TestDetails, index: number) => {
@@ -420,7 +430,7 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
         // UNTRUST-ALLOW-NULLISH: A missing document is an expected first insertion; the absence is checked before reading prior history or writing its replacement.
         const previous: TestRecord | undefined = snapshot.exists ? storedTestRecord(snapshot.data()) : undefined;
         const record: TestRecord = updateTestRecord(item, previous);
-        if (!previous || previous.description !== item.description || previous.prompt !== item.prompt || previous.prompts.length !== record.prompts.length) {
+        if (!previous || previous.description !== item.description || previous.prompt !== item.prompt || previous.prompts.length !== record.prompts.length || JSON.stringify(previous.flowFile) !== JSON.stringify(record.flowFile) || JSON.stringify(previous.sourceFile) !== JSON.stringify(record.sourceFile) || previous.modifiedAt !== record.modifiedAt) {
           const data: FirebaseFirestore.DocumentData = {
             group: record.group,
             name: record.name,
@@ -430,11 +440,14 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
             prompts: record.prompts,
             descriptions: record.descriptions,
           };
+          if (record.flowFile) data.flowFile = record.flowFile;
+          if (record.sourceFile) data.sourceFile = record.sourceFile;
+          if (record.modifiedAt) data.modifiedAt = record.modifiedAt;
           if (!snapshot.exists) data.createdAt = FieldValue.serverTimestamp();
           transaction.set(documents[index]!, data, { merge: true });
         }
       });
       transaction.set(this.#projectReference(projectName), { name: projectName }, { merge: true });
-    });
+    }));
   }
 }

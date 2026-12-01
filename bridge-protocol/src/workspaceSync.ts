@@ -1,6 +1,7 @@
 import { err, ok, Result } from "neverthrow";
 import { validateChatPromptRequest, validateRequest } from "./pingValidation.js";
 import type { ValidatedRequest } from "./pingValidation.js";
+import { isSafeTestFlowPath } from "./testFlow.js";
 
 export interface WorkspaceFolderInfo {
   readonly name: string;
@@ -21,9 +22,13 @@ export interface WorkspaceSyncRequest extends ValidatedRequest {
   readonly scanType?: "tests" | "classes";
   readonly filepath?: string;
   readonly typeName?: string;
+  readonly workspaceFolder?: string;
+  readonly group?: string;
+  readonly testName?: string;
 }
 
 export interface ScanRequest extends WorkspaceSyncRequest {
+  readonly projectName: string;
   readonly scanType: "tests" | "classes";
   readonly workFolders: readonly string[];
 }
@@ -34,6 +39,16 @@ export interface GetCodeRequest extends WorkspaceSyncRequest {
   readonly workFolders: readonly string[];
   readonly filepath: string;
   readonly typeName: string;
+}
+
+export interface GetTestFlowRequest extends WorkspaceSyncRequest {
+  readonly type: "test-flow/get";
+  readonly projectName: string;
+  readonly workFolders: readonly string[];
+  readonly filepath: string;
+  readonly workspaceFolder: string;
+  readonly group: string;
+  readonly testName: string;
 }
 
 export interface ChatPromptRequest extends WorkspaceSyncRequest {
@@ -75,6 +90,9 @@ interface RawSyncRequest {
   readonly scanType?: unknown;
   readonly filepath?: unknown;
   readonly typeName?: unknown;
+  readonly workspaceFolder?: unknown;
+  readonly group?: unknown;
+  readonly testName?: unknown;
 }
 
 export class WorkspaceSyncState {
@@ -105,7 +123,9 @@ export async function validateWorkspaceRequest(text: string): Promise<Result<Wor
   const isChat: boolean = raw.type === "chat" || raw.type === "chat/ask";
   const isScan: boolean = raw.type === "scan/tests" || raw.type === "scan/classes";
   const isCodeGet: boolean = raw.type === "code/get";
-  const allowed: readonly string[] = raw.type === "cancel" ? ["version", "type", "id", "targetId", "syncTimestamp"] : isChat ? ["version", "type", "id", "syncTimestamp", "prompt", "cwd", "workFolders", "projectName", "relatedFile", "relatedClass", "relatedMember"] : isScan ? ["version", "type", "id", "workFolders"] : isCodeGet ? ["version", "type", "id", "projectName", "workFolders", "filepath", "typeName"] : ["version", "type", "id", "syncTimestamp"];
+  const isTestFlowGet: boolean = raw.type === "test-flow/get";
+  const allowed: readonly string[] = raw.type === "cancel" ? ["version", "type", "id", "targetId", "syncTimestamp"] : isChat ? ["version", "type", "id", "syncTimestamp", "prompt", "cwd", "workFolders", "projectName", "relatedFile", "relatedClass", "relatedMember"] : isScan ? ["version", "type", "id", "projectName", "workFolders"] : raw.type === "workspace_folders" ? ["version", "type", "id", "projectName"] : isCodeGet ? ["version", "type", "id", "projectName", "workFolders", "filepath", "typeName"] : isTestFlowGet ? ["version", "type", "id", "projectName", "workFolders", "workspaceFolder", "filepath", "group", "testName"] : ["version", "type", "id", "syncTimestamp"];
+  if ((raw.type === "workspace_folders" || isScan) && (typeof raw.projectName !== "string" || raw.projectName.length === 0)) return err("Invalid project name");
   if (keys.some((key) => !allowed.includes(key))) return err("Invalid request");
   if (isChat && (typeof raw.prompt !== "string" || raw.prompt.length === 0 || raw.prompt.length > 65_536)) return err("Invalid prompt");
   if (!isChat && "prompt" in raw && (typeof raw.prompt !== "string" || raw.prompt.length === 0 || raw.prompt.length > 65_536)) return err("Invalid prompt");
@@ -117,6 +137,7 @@ export async function validateWorkspaceRequest(text: string): Promise<Result<Wor
   if (isChat && (typeof raw.relatedFile !== "string" || typeof raw.relatedClass !== "string" || typeof raw.relatedMember !== "string")) return err("Invalid related context");
   if (isScan && (!Array.isArray(raw.workFolders) || raw.workFolders.length === 0)) return err("Invalid work folders");
   if (isCodeGet && (typeof raw.projectName !== "string" || raw.projectName.length === 0 || !Array.isArray(raw.workFolders) || raw.workFolders.length === 0 || raw.workFolders.some((folder: unknown) => typeof folder !== "string" || folder.length === 0) || typeof raw.filepath !== "string" || raw.filepath.length === 0 || typeof raw.typeName !== "string" || raw.typeName.length === 0)) return err("Invalid code request");
+  if (isTestFlowGet && (typeof raw.projectName !== "string" || raw.projectName.length === 0 || !Array.isArray(raw.workFolders) || raw.workFolders.length === 0 || raw.workFolders.some((folder: unknown) => typeof folder !== "string" || folder.length === 0) || typeof raw.workspaceFolder !== "string" || raw.workspaceFolder.length === 0 || !isSafeTestFlowPath(raw.filepath) || typeof raw.group !== "string" || raw.group.length === 0 || typeof raw.testName !== "string" || raw.testName.length === 0)) return err("Invalid test flow request");
   if ("syncTimestamp" in raw && (typeof raw.syncTimestamp !== "number" || !Number.isSafeInteger(raw.syncTimestamp) || raw.syncTimestamp < 0)) return err("Invalid sync timestamp");
   if (isChat) {
     const chatValidation: Result<void, string> = await validateChatPromptRequest(raw);
@@ -150,6 +171,7 @@ export async function validateWorkspaceRequest(text: string): Promise<Result<Wor
     ...(relatedMember === undefined ? {} : { relatedMember }),
     ...(scanType === undefined ? {} : { scanType })
     ,...(isCodeGet ? { projectName: raw.projectName as string, workFolders: raw.workFolders as readonly string[], filepath: raw.filepath as string, typeName: raw.typeName as string } : {})
+    ,...(isTestFlowGet ? { projectName: raw.projectName as string, workFolders: raw.workFolders as readonly string[], filepath: raw.filepath as string, workspaceFolder: raw.workspaceFolder as string, group: raw.group as string, testName: raw.testName as string } : {})
   };
   if (!Number.isSafeInteger(raw.syncTimestamp)) {
     return Object.keys(context).length === 0 ? ok(validated.value) : ok({ type: validated.value.type, id: validated.value.id, ...context });

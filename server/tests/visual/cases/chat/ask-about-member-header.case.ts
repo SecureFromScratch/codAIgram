@@ -1,21 +1,18 @@
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
+import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualClasses } from '../../test-support.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 
 export const TEST_CASE_METADATA: {
   title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string }[] };
+  prompt: { availability: string; history: { when: string; text: string }[] };
 } = {
   title: 'opens chat with the selected member and class in its heading',
   prompt: {
     availability: 'available',
-    history: [
-      { when: '2026/11/25 00:00', text: 'Add a visual test: choosing Ask about... from a class member context menu opens chat and displays “Ask about <member> in <class>” in the chat heading.' },
-      { when: '2026/11/25 00:00', text: 'Update the Ask about member visual test: verify both the member name and class name in the chat heading are italicized.' },
-    ],
+    history: [{ when: '2026/11/30 00:00', text: 'Verify Ask about from a class-box member is available after connecting and carries the selected class and member into chat.' }],
   },
 };
 
@@ -27,22 +24,29 @@ export function registerAskAboutMemberHeaderCase(): void {
       relations: [],
     }]);
     await page.reload();
-    const method: Locator = page.locator('[data-class-name="AskHeaderClass"] [data-method-index="0"]');
-    await method.waitFor();
-    await method.click({ button: 'right' });
+    const mockBridge = await startMockBridgeWithFolders([{ name: 'mock-project', uri: 'file:///C:/mock-project', index: 0 }]);
+    try {
+      await connectToBridgeViaTestHook(mockBridge.connectionUrl);
+      const method: Locator = page.locator('[data-class-name="AskHeaderClass"] [data-method-index="0"]');
+      await method.waitFor();
+      await method.click({ button: 'right' });
 
-    const menu: Locator = page.getByRole('menu', { name: 'Class actions' });
-    await menu.waitFor();
-    await menu.getByRole('menuitem', { name: 'Ask about...' }).click();
+      const menu: Locator = page.getByRole('menu', { name: 'Class actions' });
+      await menu.waitFor();
+      await menu.getByRole('menuitem', { name: 'Ask about...' }).click();
 
-    const chat: Locator = page.getByRole('complementary', { name: 'Chat panel' });
-    await chat.waitFor();
-    const heading: Locator = chat.getByRole('heading', { name: 'Ask about execute in AskHeaderClass' });
-    await heading.waitFor();
-    assert.equal(await heading.innerText(), 'Ask about execute in AskHeaderClass');
-    const italicizedNames: Locator = heading.locator('em');
-    assert.equal(await italicizedNames.count(), 2);
-    assert.equal(await italicizedNames.nth(0).innerText(), 'execute');
-    assert.equal(await italicizedNames.nth(1).innerText(), 'AskHeaderClass');
+      const chat: Locator = page.getByRole('complementary', { name: 'Chat panel' });
+      await chat.waitFor();
+      const heading: Locator = chat.getByRole('heading', { name: 'Ask about execute in AskHeaderClass' });
+      await heading.waitFor();
+      assert.equal(await heading.innerText(), 'Ask about execute in AskHeaderClass');
+      const italicizedNames: Locator = heading.locator('em');
+      assert.equal(await italicizedNames.count(), 2);
+      assert.equal(await italicizedNames.nth(0).innerText(), 'execute');
+      assert.equal(await italicizedNames.nth(1).innerText(), 'AskHeaderClass');
+    } finally {
+      await stopMockBridge(mockBridge.process);
+      await removeMockBridgeConfig(mockBridge.configPath);
+    }
   });
 }

@@ -5,10 +5,11 @@ export interface ClassDetails {
     relations: {
         kind: 'OWNS' | 'REF' | 'UNK';
         name: string;
+        member?: string;
         target: string;
         many: boolean;
     }[];
-    state?: 'partial' | 'deleted';
+    state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
 }
 export interface ClassMember {
     name: string;

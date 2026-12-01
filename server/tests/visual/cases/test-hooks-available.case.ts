@@ -1,0 +1,34 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import type { TestCaseMetadata } from '../../test-case-metadata.js';
+import { page } from '../test-support.js';
+
+type VisualTestWindowT = Window & {
+  readonly __app?: {
+    readonly getClassChain?: unknown;
+    readonly tryGetModel?: unknown;
+    readonly connectToVscodeBridge?: unknown;
+  };
+};
+
+export const TEST_CASE_METADATA: TestCaseMetadata = {
+  title: 'exposes client test hooks in the visual test build',
+  prompt: {
+    availability: 'available',
+    history: [
+      { when: '2026/11/29 00:00', text: 'Build the visual-test client with its dev-only browser hooks enabled so browser cases can inspect and control model state.' },
+    ],
+  },
+};
+
+export function registerTestHooksAvailableCase(): void {
+  test(TEST_CASE_METADATA.title, async () => {
+    const hooksAvailable: boolean = await page.evaluate(() => {
+      const appWindow: VisualTestWindowT = window as VisualTestWindowT;
+      return typeof appWindow.__app?.getClassChain === 'function' &&
+        typeof appWindow.__app.tryGetModel === 'function' &&
+        typeof appWindow.__app.connectToVscodeBridge === 'function';
+    });
+    assert.equal(hooksAvailable, true, 'visual test hooks should be installed in the test build');
+  });
+}

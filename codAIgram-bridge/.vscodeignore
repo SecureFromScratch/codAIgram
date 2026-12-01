@@ -1,5 +1,7 @@
 .vscode/**
 .vscode-test/**
+.npm-cache/**
+.npmrc
 .vscode-launch-check/**
 .test-ca/**
 codaigram-bridge-vscode-*/**

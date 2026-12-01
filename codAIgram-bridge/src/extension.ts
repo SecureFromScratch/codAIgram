@@ -1,5 +1,5 @@
 import type { AddressInfo } from "node:net";
-import { existsSync, readdirSync } from "node:fs";
+import { existsSync, readFileSync, readdirSync, realpathSync, statSync } from "node:fs";
 import type { Dirent } from "node:fs";
 import * as net from "node:net";
 import * as http from "node:http";
@@ -19,6 +19,8 @@ import type { CodexPromptOptions, CodexRuntimeErrorT } from "./codexRuntime";
 import type { CodexNotification } from "./codexRpc";
 import { getTypeCodes, scanForClasses, scanForTests } from "@codaigram/scan-shared";
 import type { ScannedClass, TestScanResult } from "@codaigram/scan-shared";
+import { isSafeTestFlowPath, isTestFlow } from "@codaigram/bridge-protocol";
+import type { TestFlow } from "@codaigram/bridge-protocol";
 
 type HttpIncomingMessageT = typeof http.IncomingMessage;
 type HttpServerResponseT = typeof http.ServerResponse;
@@ -97,6 +99,131 @@ function currentWorkspaceFolders(): readonly WorkspaceFolderInfo[] {
     });
 }
 
+function workspaceFoldersForProject(projectName: string): readonly WorkspaceFolderInfo[] {
+    const matches: WorkspaceFolderInfo[] = [];
+    const visit: (folders: readonly WorkspaceFolderInfo[]) => void = (folders) => {
+        folders.forEach((folder: WorkspaceFolderInfo) => {
+            if (folder.name.toLocaleLowerCase() === projectName.toLocaleLowerCase()) {
+                matches.push(folder);
+                return;
+            }
+            visit(folder.subfolders ?? []);
+        });
+    };
+    visit(currentWorkspaceFolders());
+    return matches;
+}
+
+function validateProjectWorkFolders(projectName: string, workFolders: readonly string[]): string {
+    const projectRoots: string[] = [];
+    workspaceFoldersForProject(projectName).forEach((folder: WorkspaceFolderInfo) => {
+        const uri: vscode.Uri = vscode.Uri.parse(folder.uri);
+        if (uri.scheme !== "file") return;
+        try {
+            projectRoots.push(realpathSync(uri.fsPath));
+        } catch (error: unknown) {
+            console.error("Could not resolve the current project folder.", { projectName, uri: folder.uri, error });
+        }
+    });
+    if (projectRoots.length === 0) return "unknown_project";
+    let validationError: string = "";
+    workFolders.forEach((folder: string) => {
+        if (validationError.length > 0) return;
+        if (!existsSync(folder)) {
+            validationError = "workspace_folder_not_found";
+            return;
+        }
+        let isDirectory: boolean = false;
+        let canonicalFolder: string = "";
+        try {
+            isDirectory = statSync(folder).isDirectory();
+            canonicalFolder = realpathSync(folder);
+        } catch (error: unknown) {
+            console.error("Could not validate workspace folder for project.", { projectName, folder, error });
+            validationError = "workspace_folder_not_found";
+        }
+        if (!isDirectory) {
+            validationError = "workspace_folder_not_found";
+            return;
+        }
+        const belongsToProject: boolean = projectRoots.some((root: string) => {
+            const relative: string = path.relative(root, canonicalFolder);
+            return relative.length === 0 || (!relative.startsWith(`..${path.sep}`) && relative !== ".." && !path.isAbsolute(relative));
+        });
+        if (!belongsToProject) validationError = "work_folder_not_in_project";
+    });
+    return validationError;
+}
+
+function scanTestsForProject(projectName: string, workFolders: readonly string[]): TestScanResult {
+    const validationError: string = validateProjectWorkFolders(projectName, workFolders);
+    if (validationError.length > 0) {
+        logFailure("activation-api.scan/tests", validationError, { projectName, workFolders });
+        // UNTRUST-ALLOW-UNLOGGED-THROW: The project scan rejection and all supplied work-folder arguments were logged immediately above, so the activation API preserves the precise failure code for its caller.
+        throw new Error(validationError);
+    }
+    return scanForTests(workFolders);
+}
+
+function scanClassesForProject(projectName: string, workFolders: readonly string[]): readonly ScannedClass[] {
+    const validationError: string = validateProjectWorkFolders(projectName, workFolders);
+    if (validationError.length > 0) {
+        logFailure("activation-api.scan/classes", validationError, { projectName, workFolders });
+        // UNTRUST-ALLOW-UNLOGGED-THROW: The project scan rejection and all supplied work-folder arguments were logged immediately above, so the activation API preserves the precise failure code for its caller.
+        throw new Error(validationError);
+    }
+    return scanForClasses(workFolders);
+}
+
+function readGeneratedTestFlow(workFolders: readonly string[], workspaceFolder: string, filepath: string): { readonly flow?: TestFlow; readonly errorCode?: string } {
+  if (!isSafeTestFlowPath(filepath)) return { errorCode: "invalid_test_flow_path" };
+  const configuredRoots: Set<string> = new Set<string>();
+  function addConfiguredRoots(folders: readonly WorkspaceFolderInfo[]): void {
+    folders.forEach((folder: WorkspaceFolderInfo) => {
+      const uri: vscode.Uri = vscode.Uri.parse(folder.uri);
+      if (uri.scheme === "file") configuredRoots.add(path.resolve(uri.fsPath).toLocaleLowerCase());
+      addConfiguredRoots(folder.subfolders ?? []);
+    });
+  }
+  addConfiguredRoots(currentWorkspaceFolders());
+  const matchingRoots: readonly string[] = workFolders.filter((folder: string) => {
+    const resolved: string = path.resolve(folder);
+    return configuredRoots.has(resolved.toLocaleLowerCase()) && path.basename(resolved).toLocaleLowerCase() === workspaceFolder.toLocaleLowerCase();
+  });
+  if (matchingRoots.length === 0) return { errorCode: "test_flow_workspace_not_selected" };
+  if (matchingRoots.length > 1) return { errorCode: "ambiguous_test_flow_workspace" };
+  const root: string = path.resolve(matchingRoots[0]!);
+  const candidate: string = path.resolve(root, filepath);
+  const relative: string = path.relative(root, candidate);
+  if (relative.length === 0 || relative === ".." || relative.startsWith(`..${path.sep}`) || path.isAbsolute(relative)) return { errorCode: "invalid_test_flow_path" };
+  if (!existsSync(candidate)) return { errorCode: "test_flow_not_found" };
+  let canonicalRoot: string;
+  let canonicalCandidate: string;
+  try {
+    canonicalRoot = realpathSync(root);
+    canonicalCandidate = realpathSync(candidate);
+  } catch (error: unknown) {
+    console.error("Could not resolve generated test flow path.", {
+      filepath,
+      error: error instanceof Error ? error.message : "unknown failure",
+    });
+    return { errorCode: "test_flow_read_failed" };
+  }
+  const canonicalRelative: string = path.relative(canonicalRoot, canonicalCandidate);
+  if (canonicalRelative.length === 0 || canonicalRelative === ".." || canonicalRelative.startsWith(`..${path.sep}`) || path.isAbsolute(canonicalRelative)) return { errorCode: "invalid_test_flow_path" };
+  try {
+    const value: unknown = JSON.parse(readFileSync(canonicalCandidate, "utf8")) as unknown;
+    if (!isTestFlow(value)) return { errorCode: "invalid_test_flow" };
+    return { flow: value };
+  } catch (error: unknown) {
+    console.error("Could not read generated test flow.", {
+      filepath,
+      error: error instanceof Error ? error.message : "unknown failure",
+    });
+    return { errorCode: "test_flow_read_failed" };
+  }
+}
+
 function projectSubfolders(workspacePath: string): readonly WorkspaceFolderInfo[] {
     function scan(directory: string): WorkspaceFolderInfo[] {
       let entries: readonly Dirent[];
@@ -135,13 +262,13 @@ function projectSubfolders(workspacePath: string): readonly WorkspaceFolderInfo[
 export interface CodAIgramBridgeApi {
     readonly port: number;
     readonly token: string;
-    readonly getWorkspaceFolders: () => readonly WorkspaceFolderInfo[];
+    readonly getWorkspaceFolders: (projectName: string) => readonly WorkspaceFolderInfo[];
     readonly getWorkspaceSyncTimestamp: () => number;
     readonly startCodex: () => Promise<Result<void, CodexRuntimeErrorT>>;
     readonly stopCodex: () => Promise<boolean>;
     readonly restartCodex: () => Promise<Result<void, CodexRuntimeErrorT>>;
-  readonly scanForTests: (workFolders: readonly string[]) => TestScanResult;
-  readonly scanForClasses: (workFolders: readonly string[]) => readonly ScannedClass[];
+  readonly scanForTests: (projectName: string, workFolders: readonly string[]) => TestScanResult;
+  readonly scanForClasses: (projectName: string, workFolders: readonly string[]) => readonly ScannedClass[];
 }
 
 let codexRuntime: CodexRuntime | undefined;
@@ -322,28 +449,83 @@ export async function activate(context: vscode.ExtensionContext): Promise<CodAIg
                 if (result.isOk() && client.readyState === WebSocket.OPEN) {
                     const request: WorkspaceSyncRequest = result.value;
                     logInfo("websocket.api.enter", { type: request.type, id: request.id, arguments: request });
+                    const projectName: string | undefined = request.projectName;
+                    let folderValidation: string = "";
+                    if (isChatPromptRequest(request) && request.syncTimestamp === workspaceSync.currentTimestamp()) {
+                        folderValidation = validateProjectWorkFolders(request.projectName, [request.cwd, ...request.workFolders]);
+                    } else if ((request.type === "scan/tests" || request.type === "scan/classes" || request.type === "code/get" || request.type === "test-flow/get") && typeof request.projectName === "string" && Array.isArray(request.workFolders)) {
+                        folderValidation = validateProjectWorkFolders(request.projectName, request.workFolders);
+                    }
                     if (pendingEditorWaits.has(request.id)) {
                         logFailure("websocket.api", "duplicate-pending-request-id", { arguments: request });
                         pendingEditorWaits.clear();
                         client.close(1008);
+                    } else if (folderValidation.length > 0) {
+                        logFailure("websocket.api", folderValidation, { arguments: request });
+                        client.send(JSON.stringify({
+                          version: 1,
+                          type: "error",
+                          id: request.id,
+                          code: folderValidation
+                        }));
                     } else if (request.type === "ping") {
                         client.send(JSON.stringify({ version: 1, type: "pong", id: request.id }));
                     } else if (request.type === "workspace_folders") {
+                        const folders: readonly WorkspaceFolderInfo[] = typeof request.projectName === "string" ? workspaceFoldersForProject(request.projectName) : [];
                         client.send(JSON.stringify({
                           version: 1,
                           type: "workspace_folders",
                           id: request.id,
                           syncTimestamp: workspaceSync.currentTimestamp(),
-                          folders: currentWorkspaceFolders()
+                          projectName,
+                          folders
                         }));
                     } else if ((request.type === "scan/tests" || request.type === "scan/classes") && Array.isArray(request.workFolders)) {
-                        const scanResult: TestScanResult | readonly ScannedClass[] = request.type === "scan/tests" ? scanForTests(request.workFolders) : scanForClasses(request.workFolders);
+                        const scanResult: TestScanResult | readonly ScannedClass[] = request.type === "scan/tests" ? scanTestsForProject(request.projectName ?? "", request.workFolders) : scanClassesForProject(request.projectName ?? "", request.workFolders);
                         client.send(JSON.stringify({
                           version: 1,
                           type: request.type === "scan/tests" ? "scan_tests_response" : "scan_classes_response",
                           id: request.id,
+                          projectName: request.projectName,
                           result: scanResult
                         }));
+                    } else if (request.type === "test-flow/get" && typeof request.projectName === "string" && Array.isArray(request.workFolders) && typeof request.workspaceFolder === "string" && typeof request.filepath === "string") {
+                        const flowResult: ReturnType<typeof readGeneratedTestFlow> = readGeneratedTestFlow(request.workFolders, request.workspaceFolder, request.filepath);
+                        if (flowResult.flow) {
+                            logInfo("test-flow.response.sent", {
+                              id: request.id,
+                              projectName: request.projectName,
+                              workspaceFolder: request.workspaceFolder,
+                              filepath: request.filepath,
+                              group: request.group,
+                              testName: request.testName,
+                              callCount: flowResult.flow.calls.length,
+                            });
+                            client.send(JSON.stringify({
+                              version: 1,
+                              type: "test_flow_response",
+                              id: request.id,
+                              projectName: request.projectName,
+                              group: request.group,
+                              testName: request.testName,
+                              flow: flowResult.flow,
+                            }));
+                        } else {
+                            const errorCode: string = flowResult.errorCode ?? "test_flow_read_failed";
+                            logFailure("websocket.api", errorCode, {
+                              projectName: request.projectName,
+                              workspaceFolder: request.workspaceFolder,
+                              filepath: request.filepath,
+                              group: request.group,
+                              testName: request.testName,
+                            });
+                            client.send(JSON.stringify({
+                              version: 1,
+                              type: "error",
+                              id: request.id,
+                              code: errorCode,
+                            }));
+                        }
                     } else if (request.type === "code/get" && typeof request.projectName === "string" && Array.isArray(request.workFolders) && typeof request.filepath === "string" && typeof request.typeName === "string") {
                         const matchingCode: readonly string[] = getTypeCodes(request.workFolders, request.filepath, request.typeName, request.projectName);
                         if (matchingCode.length === 0) {
@@ -627,7 +809,7 @@ export async function activate(context: vscode.ExtensionContext): Promise<CodAIg
       get token() {
             return token;
         },
-      getWorkspaceFolders: () => currentWorkspaceFolders(),
+      getWorkspaceFolders: workspaceFoldersForProject,
       getWorkspaceSyncTimestamp: () => workspaceSync.currentTimestamp(),
       startCodex: () => activeCodexRuntime.start({
         name: "codaigram_bridge",
@@ -640,8 +822,8 @@ export async function activate(context: vscode.ExtensionContext): Promise<CodAIg
         title: "CodAIgram Bridge",
         version: "0.0.1"
       }),
-      scanForTests,
-      scanForClasses
+      scanForTests: scanTestsForProject,
+      scanForClasses: scanClassesForProject
     };
 }
 

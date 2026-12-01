@@ -27,6 +27,10 @@ export const TEST_WORKSPACES: readonly MockWorkspaceT[] = [
     index: 2 
   },
 ];
+const PROJECT_SCOPED_WORKSPACES: readonly MockWorkspaceT[] = [
+  { name: 'mock-project', uri: 'file:///workspace/mock-project', index: 0 },
+  { name: 'another', uri: 'file:///workspace/another', index: 1 },
+];
 
 type LivePromptOutcomeT = 'response' | 'error';
 
@@ -72,6 +76,34 @@ export async function runMockChatResponseScenario(): Promise<void> {
         'chat-ai-secondary-project'
       ],
       workFolderNames: ['chat-reference-project'],
+    });
+    const chat: Locator = await openChatPanel();
+    await chat.getByRole('textbox', { name: 'Message' }).fill(CHAT_PROMPT);
+    await chat.getByRole('button', { name: 'Send' }).click();
+    await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).waitFor({ state: 'visible' });
+    assert.equal(await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).textContent(), EXPECTED_CHAT_RESPONSE);
+  } finally {
+    await page.reload();
+    await stopMockBridge(mock.process);
+    removeMockBridgeConfig(mock.configPath);
+  }
+}
+
+export async function runProjectScopedMockChatScenario(): Promise<void> {
+  const mock: RunningMockBridgeT = await startMockBridgeWithFolders(PROJECT_SCOPED_WORKSPACES, 0, [
+    {
+      prompt: CHAT_PROMPT,
+      response: EXPECTED_CHAT_RESPONSE,
+      expectedCwd: '/workspace/mock-project',
+      expectedWorkFolders: [],
+    },
+  ]);
+  try {
+    const project: string = await page.getByRole('combobox', { name: 'Current project' }).inputValue();
+    assert.equal(project, 'mock-project');
+    await connectToBridgeFromSettings(mock.connectionUrl, {
+      aiSupportingFolderNames: [],
+      workFolderNames: ['mock-project'],
     });
     const chat: Locator = await openChatPanel();
     await chat.getByRole('textbox', { name: 'Message' }).fill(CHAT_PROMPT);
