@@ -4,7 +4,7 @@ export type ScannedClassT = ClassDetails & {
   readonly declaration: 'CLASS' | 'INTERFACE' | 'TYPE_ALIAS';
 };
 
-export type ScannedUnknownRelationT = {
+export interface ScannedUnknownRelation {
   readonly kind: 'UNK';
   readonly name: string;
   readonly member?: string;
@@ -12,9 +12,11 @@ export type ScannedUnknownRelationT = {
   // UNTRUST-ALLOW-BOOLEAN: This preserves the existing public class-details wire contract; callers expect boolean multiplicity, so changing it would break compatibility across scanned and stored class data.
   readonly many: boolean;
 }
+export type ScannedUnknownRelationT = ScannedUnknownRelation;
 
-export type StoredScannedClassT = {
+export interface StoredScannedClass {
   name: string;
   sourceFile?: string;
   state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
 }
+export type StoredScannedClassT = StoredScannedClass;

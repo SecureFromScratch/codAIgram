@@ -44,11 +44,11 @@ export function registerCopyButtonCase(getApi: () => BridgeApi): void {
                 inputBox = fakeInputBox;
                 return inputBox;
             };
-            const interceptExecuteCommand: ExecuteCommandT = async <T = unknown>(command: string, ..._rest: readonly unknown[]) => {
+            async function interceptExecuteCommand<T = unknown>(command: string, ..._rest: readonly unknown[]): Promise<T> {
                 if (command === "codaigram-bridge.copyConnectionUrl") copyCommandInvoked = true;
                 // UNTRUST-ALLOW-NULLISH: The test interception intentionally returns a null command result because only command invocation is under test and no value is consumed.
                 return null as T;
-            };
+            }
             try {
                 await vscode.commands.executeCommand("codaigram-bridge.showConnectionUrl");
             } finally {
@@ -56,7 +56,7 @@ export function registerCopyButtonCase(getApi: () => BridgeApi): void {
             }
 
             assert.ok(inputBox, "The pairing URL input should be created.");
-            assert.ok(inputBox.buttons.some((button) => button.tooltip === "Copy Connection URL"), "The input should provide a Copy button.");
+            assert.ok(inputBox.buttons.some((button: vscode.QuickInputButton): boolean => button.tooltip === "Copy Connection URL"), "The input should provide a Copy button.");
             vscode.commands.executeCommand = interceptExecuteCommand;
             buttonEvents.fire(inputBox.buttons[0]);
             assert.strictEqual(copyCommandInvoked, true);

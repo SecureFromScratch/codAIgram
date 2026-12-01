@@ -36,25 +36,29 @@ export function registerHttpsLocalhostWebsocketCase(getApi: () => BridgeApi): vo
             try {
                 const page: Page = await browser.newPage();
                 await page.goto(httpsUrl);
-                const message: string = await page.evaluate(({ port, token }) => new Promise<string>((resolve, reject) => {
-                    const socket: WebSocket = new WebSocket(`ws://localhost:${port}/${token}`);
-                    const timeout: NodeJS.Timeout = setTimeout(() => {
-                        socket.close();
-                        reject(new Error("Timed out waiting for the localhost WebSocket from HTTPS."));
-                    }, 5_000);
-                    socket.addEventListener("message", (event) => {
-                        clearTimeout(timeout);
-                        resolve(String(event.data));
-                        socket.close();
-                    }, { once: true });
-                    socket.addEventListener("error", () => {
-                        clearTimeout(timeout);
-                        reject(new Error("Browser blocked or rejected ws://localhost from HTTPS."));
-                    }, { once: true });
-                }), { port: api.port, token: api.token });
+                const message: string = await page.evaluate(runHttpsWebSocketProbe, { port: api.port, token: api.token });
                 assert.deepStrictEqual(JSON.parse(message), { version: 1, type: "welcome" });
             } finally {
                 await browser.close();
             }
         });
+}
+
+async function runHttpsWebSocketProbe(input: { port: number; token: string }): Promise<string> {
+    const socket: WebSocket = new WebSocket(`ws://localhost:${input.port}/${input.token}`);
+    return new Promise<string>(function waitForHttpsSocketMessage(resolve, reject) {
+        const timeout: NodeJS.Timeout = setTimeout(function rejectHttpsSocketTimeout() {
+            socket.close();
+            reject(new Error("Timed out waiting for the localhost WebSocket from HTTPS."));
+        }, 5_000);
+        socket.addEventListener("message", function resolveHttpsSocketMessage(event) {
+            clearTimeout(timeout);
+            resolve(String(event.data));
+            socket.close();
+        }, { once: true });
+        socket.addEventListener("error", function rejectHttpsSocketError() {
+            clearTimeout(timeout);
+            reject(new Error("Browser blocked or rejected ws://localhost from HTTPS."));
+        }, { once: true });
+    });
 }

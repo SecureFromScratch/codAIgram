@@ -1,8 +1,7 @@
 import type { TestCaseMetadata } from "../testCaseMetadata";
 import * as assert from "node:assert";
-import type { RawData } from "ws";
 import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
-import { closeWebSocket, connectWebSocket } from "./extension.helpers";
+import { closeWebSocket, connectWebSocket, receiveMessages } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "processes consecutive requests in arrival order after invalid frames",
@@ -12,32 +11,13 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   }
 };
 
-function receive(connection: ConnectedWebSocket, count: number): Promise<string[]> {
-    return new Promise((resolve, reject) => {
-        const messages: string[] = [];
-        const timeout: NodeJS.Timeout = setTimeout(() => {
-            connection.socket.removeListener("message", onMessage);
-            reject(new Error("Timed out waiting for ordered responses."));
-        }, 3_000);
-        const onMessage: (data: RawData) => void = (data) => {
-            messages.push(data.toString());
-            if (messages.length === count) {
-                clearTimeout(timeout);
-                connection.socket.removeListener("message", onMessage);
-                resolve(messages);
-            }
-        };
-        connection.socket.on("message", onMessage);
-    });
-}
-
 export function registerRequestOrderCase(getApi: () => BridgeApi): void {
     test(TEST_CASE_METADATA.title, async () => {
         const api: BridgeApi = getApi();
         const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
         try {
             assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
-            const responses: Promise<string[]> = receive(connection, 3);
+            const responses: Promise<string[]> = receiveMessages(connection.socket, 3);
             connection.socket.send("not json");
             connection.socket.send(Buffer.from("binary"));
             connection.socket.send(JSON.stringify({
@@ -52,7 +32,7 @@ export function registerRequestOrderCase(getApi: () => BridgeApi): void {
               targetId: "ordered-wait"
             }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "ordered-ping" }));
-            assert.deepStrictEqual((await responses).map((message) => JSON.parse(message)), [
+            assert.deepStrictEqual((await responses).map((message: string): unknown => JSON.parse(message)), [
                 {
                   version: 1,
                   type: "cancelled",

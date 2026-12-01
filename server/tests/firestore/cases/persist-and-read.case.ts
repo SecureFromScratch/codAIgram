@@ -11,6 +11,7 @@ import {
 import { INITIAL_CLASSES } from "../../../dist/memory-class-repository.js";
 import type { ClassDetails } from "../../../dist/memory-repository.js";
 import type { ClassUpdate } from "../../../dist/class-revision.js";
+import { classDetailsToUpdate } from "../firestore_case_support.js";
 export const TEST_CASE_METADATA: {
   title: string;
   prompt: {
@@ -41,21 +42,15 @@ export function registerPersistAndReadCase(): void {
       
     };
     try {
-      {
-        const __itemValues: readonly (typeof INITIAL_CLASSES)[number][] =
-          INITIAL_CLASSES;
-        for (
-          let __itemIndex: number = 0;
-          __itemIndex < __itemValues.length;
-          __itemIndex += 1
-        ) {
-          const item: (typeof INITIAL_CLASSES)[number] =
-            __itemValues[__itemIndex]!;
-          await new FirestoreClassRepository(database, collection).updateClasses("mock-project", [item]);
-        }
-      }
+      const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
+      const initialUpdates: ClassUpdate[] = INITIAL_CLASSES.map(classDetailsToUpdate);
+      await repository.updateClassSnapshots("mock-project", initialUpdates, {
+        kind: 'scan',
+        name: 'firestore-test',
+        version: 'initial-v1',
+      });
       const server: ReturnType<ReturnType<typeof createApp>["listen"]> =
-        createApp(new FirestoreClassRepository(database, collection)).listen(
+        createApp(repository).listen(
           0,
           "127.0.0.1",
         );
@@ -72,18 +67,7 @@ export function registerPersistAndReadCase(): void {
           relations: [],
           
         };
-        const apiClasses: ClassUpdate[] = [added, changed].map((item: ClassDetails) => {
-          const mapped: ClassUpdate = {
-            name: item.name,
-            methods: item.methods.map((member) => ({
-              name: member.name,
-              overloads: member.overloads.map((args) => ({ args })),
-            })),
-            relations: item.relations,
-          };
-          if (item.state) mapped.state = item.state;
-          return mapped;
-        });
+        const apiClasses: ClassUpdate[] = [added, changed].map(classDetailsToUpdate);
         const update: Response = await loggedFetch(`${base}/updateClasses`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },

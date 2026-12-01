@@ -42,44 +42,52 @@ export function registerRejectDnsRebindingCase(getApi: () => BridgeApi): void {
                     suppliedHost = event.request.headers.Host as string | undefined;
                 });
                 await page.goto(httpUrl);
-                const rebindRejected: boolean = await page.evaluate(({ port, token }) => new Promise<boolean>((resolve) => {
-                    const socket: WebSocket = new WebSocket(`ws://codaigram-rebind.test:${port}/${token}`);
-                    const timeout: NodeJS.Timeout = setTimeout(() => {
-                        socket.close();
-                        resolve(false);
-                    }, 5_000);
-                    socket.addEventListener("open", () => {
-                        clearTimeout(timeout);
-                        socket.close();
-                        resolve(false);
-                    }, { once: true });
-                    socket.addEventListener("error", () => {
-                        clearTimeout(timeout);
-                        resolve(true);
-                    }, { once: true });
-                }), { port: api.port, token: api.token });
+                const rebindRejected: boolean = await page.evaluate(runDnsRebindingProbe, { port: api.port, token: api.token });
                 assert.strictEqual(rebindRejected, true, "The fictitious hostname resolving to loopback must be rejected.");
                 assert.strictEqual(suppliedHost, `codaigram-rebind.test:${api.port}`, "Chromium must send the fictitious URL hostname in its Host header.");
 
-                const message: string = await page.evaluate(({ port, token }) => new Promise<string>((resolve, reject) => {
-                    const socket: WebSocket = new WebSocket(`ws://localhost:${port}/${token}`);
-                    const timeout: NodeJS.Timeout = setTimeout(() => {
-                        socket.close();
-                        reject(new Error("Timed out waiting for the authenticated localhost WebSocket."));
-                    }, 5_000);
-                    socket.addEventListener("message", (event) => {
-                        clearTimeout(timeout);
-                        resolve(String(event.data));
-                        socket.close();
-                    }, { once: true });
-                    socket.addEventListener("error", () => {
-                        clearTimeout(timeout);
-                        reject(new Error("The valid localhost WebSocket was rejected after the DNS rebinding attempt."));
-                    }, { once: true });
-                }), { port: api.port, token: api.token });
+                const message: string = await page.evaluate(runAuthenticatedLocalWebSocketProbe, { port: api.port, token: api.token });
                 assert.deepStrictEqual(JSON.parse(message), { version: 1, type: "welcome" });
             } finally {
                 await browser.close();
             }
         });
+}
+
+async function runDnsRebindingProbe(input: { port: number; token: string }): Promise<boolean> {
+    const socket: WebSocket = new WebSocket(`ws://codaigram-rebind.test:${input.port}/${input.token}`);
+    return new Promise<boolean>(function awaitDnsRebindingResult(resolve) {
+        const timeout: NodeJS.Timeout = setTimeout(function resolveDnsTimeout() {
+            socket.close();
+            resolve(false);
+        }, 5_000);
+        socket.addEventListener("open", function resolveDnsOpen() {
+            clearTimeout(timeout);
+            socket.close();
+            resolve(false);
+        }, { once: true });
+        socket.addEventListener("error", function resolveDnsError() {
+            clearTimeout(timeout);
+            resolve(true);
+        }, { once: true });
+    });
+}
+
+async function runAuthenticatedLocalWebSocketProbe(input: { port: number; token: string }): Promise<string> {
+    const socket: WebSocket = new WebSocket(`ws://localhost:${input.port}/${input.token}`);
+    return new Promise<string>(function awaitAuthenticatedLocalSocket(resolve, reject) {
+        const timeout: NodeJS.Timeout = setTimeout(function rejectLocalSocketTimeout() {
+            socket.close();
+            reject(new Error("Timed out waiting for the authenticated localhost WebSocket."));
+        }, 5_000);
+        socket.addEventListener("message", function resolveLocalSocketMessage(event) {
+            clearTimeout(timeout);
+            resolve(String(event.data));
+            socket.close();
+        }, { once: true });
+        socket.addEventListener("error", function rejectLocalSocketError() {
+            clearTimeout(timeout);
+            reject(new Error("The valid localhost WebSocket was rejected after the DNS rebinding attempt."));
+        }, { once: true });
+    });
 }

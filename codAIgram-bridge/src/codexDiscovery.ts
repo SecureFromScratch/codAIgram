@@ -12,20 +12,18 @@ export type DiscoveryPlatformT = "windows" | "posix";
 export type ExecutableProbeT = (candidate: string, requireExecutePermission: boolean) => Promise<boolean>;
 
 export async function probeExecutable(candidate: string, requireExecutePermission: boolean): Promise<boolean> {
-    const status: Result<Stats, string> = await ResultAsync.fromPromise(fs.stat(candidate), () => "not a file");
+    const status: Result<Stats, string> = await ResultAsync.fromPromise(fs.stat(candidate), (): string => "not a file");
     if (status.isErr() || !status.value.isFile()) return false;
     if (!requireExecutePermission) return true;
-    const access: Result<void, string> = await ResultAsync.fromPromise(fs.access(candidate, fs.constants.X_OK), () => "not executable");
+    const access: Result<void, string> = await ResultAsync.fromPromise(fs.access(candidate, fs.constants.X_OK), (): string => "not executable");
     return access.isOk();
 }
 
 export async function discoverCodexInPath(pathValue: string, platform: DiscoveryPlatformT, pathExtensions: string, probe: ExecutableProbeT, additionalDirectories: readonly string[] = []): Promise<Result<CodexExecutable, CodexDiscoveryErrorT>> {
     const windows: boolean = platform === "windows";
-    const directories: string[] = [...pathValue.split(windows ? ";" : ":"), ...additionalDirectories].filter((directory) => windows
-        ? /^(?:[a-zA-Z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+)/u.test(directory)
-        : path.posix.isAbsolute(directory));
+    const directories: string[] = [...pathValue.split(windows ? ";" : ":"), ...additionalDirectories].filter((directory: string): boolean => isValidSearchDirectory(directory, windows));
     if (directories.length === 0) return err("invalid_path");
-    const extensions: string[] = windows ? (pathExtensions || ".EXE;.COM;.CMD;.BAT").split(";").map((extension) => extension.toUpperCase()).filter((extension) => [".EXE", ".COM", ".CMD", ".BAT"].includes(extension)) : [""];
+    const extensions: string[] = windows ? (pathExtensions || ".EXE;.COM;.CMD;.BAT").split(";").map((extension: string): string => extension.toUpperCase()).filter((extension: string): boolean => [".EXE", ".COM", ".CMD", ".BAT"].includes(extension)) : [""];
     for (let index: number = 0; index < directories.length; index += 1) {
         for (let suffixIndex: number = 0; suffixIndex < extensions.length; suffixIndex += 1) {
             const extension: string = extensions[suffixIndex];
@@ -37,6 +35,11 @@ export async function discoverCodexInPath(pathValue: string, platform: Discovery
         }
     }
     return err("not_found");
+}
+
+function isValidSearchDirectory(directory: string, windows: boolean): boolean {
+    if (windows) return /^(?:[a-zA-Z]:[\\/]|\\\\[^\\/]+[\\/][^\\/]+)/u.test(directory);
+    return path.posix.isAbsolute(directory);
 }
 
 export async function discoverCodexExecutable(additionalDirectories: readonly string[] = []): Promise<Result<CodexExecutable, CodexDiscoveryErrorT>> {

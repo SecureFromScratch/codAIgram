@@ -59,8 +59,8 @@ import { registerTestFlowResponseCase } from "./extension.test-flow-response.cas
 const scenario: string = process.env.CODAIGRAM_BRIDGE_SCENARIO ?? "auth";
 
 if (scenario === "shutdown") {
-    suite("CodAIgram Bridge shutdown with an active client", () => {
-        setup(async () => {
+    suite("CodAIgram Bridge shutdown with an active client", function defineSuite(): void {
+        setup(async function setUpScenario(): Promise<void> {
             const extension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
             assert.ok(extension, "CodAIgram Bridge must be installed in the Extension Development Host.");
             const api: BridgeApi = await extension.activate();
@@ -80,8 +80,7 @@ if (scenario === "shutdown") {
         });
 
         registerShutdownClosesClientCase();
-
-        teardown(async () => {
+        teardown(async function tearDownScenario(): Promise<void> {
             const portFile: string | undefined = process.env.CODAIGRAM_BRIDGE_PORT_FILE;
             if (typeof portFile === "string") {
                 const extension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
@@ -92,9 +91,9 @@ if (scenario === "shutdown") {
         });
     });
 } else if (scenario === "concurrency") {
-    suite("CodAIgram Bridge authentication concurrency", () => {
+    suite("CodAIgram Bridge authentication concurrency", function defineSuite(): void {
         let api: BridgeApi;
-        setup(async () => {
+        setup(async function setUpScenario(): Promise<void> {
             const extension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
             assert.ok(extension, "CodAIgram Bridge must be installed in the Extension Development Host.");
             api = await extension.activate();
@@ -102,9 +101,8 @@ if (scenario === "shutdown") {
             assert.strictEqual(typeof api.token, "string");
         });
 
-        registerConcurrentTokenConnectionsCase(() => api);
-
-        teardown(async () => {
+        registerConcurrentTokenConnectionsCase((): BridgeApi => api);
+        teardown(async function tearDownScenario(): Promise<void> {
             const portFile: string | undefined = process.env.CODAIGRAM_BRIDGE_PORT_FILE;
             if (typeof portFile === "string") {
                 await fs.writeFile(portFile, String(api.port), "utf8");
@@ -112,52 +110,52 @@ if (scenario === "shutdown") {
         });
     });
 } else if (scenario === "test-flow-path") {
-    suite("generated test-flow workspace containment", () => {
+    suite("generated test-flow workspace containment", function defineSuite(): void {
         let api: BridgeApi;
-        setup(async () => {
+        setup(async function setUpScenario(): Promise<void> {
             const installedExtension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
             assert.ok(installedExtension, "CodAIgram Bridge must be installed in the Extension Development Host.");
             api = await installedExtension.activate();
             assert.ok(api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535);
         });
 
-        registerTestFlowSymlinkCase(() => api);
-        registerMissingTestFlowCase(() => api);
-        registerMalformedTestFlowCase(() => api);
-        registerInvalidRecursiveTestFlowCase(() => api);
-        registerUnselectedTestFlowWorkspaceCase(() => api);
-        registerDuplicateTestFlowRootsCase(() => api);
-        registerTestFlowResponseCase(() => api);
+        registerTestFlowSymlinkCase((): BridgeApi => api);
+        registerMissingTestFlowCase((): BridgeApi => api);
+        registerMalformedTestFlowCase((): BridgeApi => api);
+        registerInvalidRecursiveTestFlowCase((): BridgeApi => api);
+        registerUnselectedTestFlowWorkspaceCase((): BridgeApi => api);
+        registerDuplicateTestFlowRootsCase((): BridgeApi => api);
+        registerTestFlowResponseCase((): BridgeApi => api);
 
-        teardown(async () => {
+        teardown(async function tearDownScenario(): Promise<void> {
             const portFile: string | undefined = process.env.CODAIGRAM_BRIDGE_PORT_FILE;
             if (typeof portFile === "string") await fs.writeFile(portFile, String(api.port), "utf8");
         });
     });
 } else if (scenario === "workspace-projects") {
-    suite("VS Code workspace project folders", () => {
+    suite("VS Code workspace project folders", function defineSuite(): void {
         let api: BridgeApi;
-        setup(async () => {
+        setup(async function setUpScenario(): Promise<void> {
             const installedExtension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
             assert.ok(installedExtension, "CodAIgram Bridge must be installed in the Extension Development Host.");
             api = await installedExtension.activate();
             assert.ok(api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535);
         });
 
-        registerWorkspaceProjectsCase(() => api, trustedOrigin);
+        registerWorkspaceProjectsCase((): BridgeApi => api, trustedOrigin);
         registerMissingProjectWorkFolderCase(trustedOrigin);
         registerOtherProjectWorkFolderCase(trustedOrigin);
 
-        teardown(async () => {
+        teardown(async function tearDownScenario(): Promise<void> {
             const portFile: string | undefined = process.env.CODAIGRAM_BRIDGE_PORT_FILE;
             if (typeof portFile === "string") await fs.writeFile(portFile, String(api.port), "utf8");
         });
     });
 } else {
-    suite("CodAIgram Bridge authentication", () => {
+    suite("CodAIgram Bridge authentication", function defineSuite(): void {
         let api: BridgeApi;
         let extension: vscode.Extension<BridgeApi>;
-        setup(async () => {
+        setup(async function setUpScenario(): Promise<void> {
             const installedExtension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
             assert.ok(installedExtension, "CodAIgram Bridge must be installed in the Extension Development Host.");
             extension = installedExtension;
@@ -165,68 +163,67 @@ if (scenario === "shutdown") {
             assert.ok(api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535);
         });
 
-        registerRequestOrderCase(() => api);
+        registerRequestOrderCase((): BridgeApi => api);
 
-        registerDuplicateRequestIdCase(() => api);
+        registerDuplicateRequestIdCase((): BridgeApi => api);
 
-        registerEditorWaitServerTimeoutCase(() => api);
+        registerEditorWaitServerTimeoutCase((): BridgeApi => api);
 
-        registerCancelEditorWaitCase(() => api);
+        registerCancelEditorWaitCase((): BridgeApi => api);
 
-        registerConcurrentEditorWaitsCase(() => api);
+        registerConcurrentEditorWaitsCase((): BridgeApi => api);
 
-        registerActiveEditorNotificationCase(() => api);
+        registerActiveEditorNotificationCase((): BridgeApi => api);
 
-        registerMessageSizeBoundaryCase(() => api);
+        registerMessageSizeBoundaryCase((): BridgeApi => api);
 
-        registerOversizedFragmentsCase(() => api);
+        registerOversizedFragmentsCase((): BridgeApi => api);
 
-        registerUnsupportedRequestCase(() => api);
+        registerUnsupportedRequestCase((): BridgeApi => api);
 
-        registerBrowserPingCase(() => api);
+        registerBrowserPingCase((): BridgeApi => api);
 
-        registerRejectInvalidPingCase(() => api);
+        registerRejectInvalidPingCase((): BridgeApi => api);
 
-        registerTokenGenerationCase(() => api);
+        registerTokenGenerationCase((): BridgeApi => api);
 
-        registerShowPairingUrlCase(() => api);
+        registerShowPairingUrlCase((): BridgeApi => api);
 
-        registerCopyButtonCase(() => api);
+        registerCopyButtonCase((): BridgeApi => api);
 
-        registerCopyPairingUrlCase(() => api);
-        registerClipboardNonceRotationCase(() => api);
+        registerCopyPairingUrlCase((): BridgeApi => api);
+        registerClipboardNonceRotationCase((): BridgeApi => api);
 
-        registerRegenerateTokenCase(() => api);
+        registerRegenerateTokenCase((): BridgeApi => api);
 
-        registerRejectInvalidTokenCase(() => api);
+        registerRejectInvalidTokenCase((): BridgeApi => api);
 
-        registerConsumeTokenAfterFailedAuthCase(() => api);
+        registerConsumeTokenAfterFailedAuthCase((): BridgeApi => api);
 
-        registerRenewTokenAfterDisconnectCase(() => api);
+        registerRenewTokenAfterDisconnectCase((): BridgeApi => api);
 
-        registerDynamicPortHttpCase(() => api);
+        registerDynamicPortHttpCase((): BridgeApi => api);
 
-        registerRejectInvalidHostCase(() => api);
+        registerRejectInvalidHostCase((): BridgeApi => api);
 
-        registerAcceptLocalhostHostCase(() => api);
+        registerAcceptLocalhostHostCase((): BridgeApi => api);
 
-        registerTrustedOriginRequiredCase(() => api);
-        registerTrustedOriginWildcardCase(() => api);
+        registerTrustedOriginRequiredCase((): BridgeApi => api);
+        registerTrustedOriginWildcardCase((): BridgeApi => api);
 
-        registerRejectDnsRebindingCase(() => api);
+        registerRejectDnsRebindingCase((): BridgeApi => api);
 
-        registerHttpsLocalhostWebsocketCase(() => api);
+        registerHttpsLocalhostWebsocketCase((): BridgeApi => api);
 
-        registerWorkspaceSyncIntegration(() => api);
+        registerWorkspaceSyncIntegration((): BridgeApi => api);
 
-        registerBridgeClientConnectCase(() => api, trustedOrigin);
-        registerBridgeClientFoldersCase(() => api, trustedOrigin);
-        registerBridgeClientPromptCase(() => api, trustedOrigin);
+        registerBridgeClientConnectCase((): BridgeApi => api, trustedOrigin);
+        registerBridgeClientFoldersCase((): BridgeApi => api, trustedOrigin);
+        registerBridgeClientPromptCase((): BridgeApi => api, trustedOrigin);
         registerAskAboutPromptCase();
-        registerSessionReconnectCase(() => api, trustedOrigin);
-        registerWorkspaceAgentsCase(() => api);
-
-        teardown(async () => {
+        registerSessionReconnectCase((): BridgeApi => api, trustedOrigin);
+        registerWorkspaceAgentsCase((): BridgeApi => api);
+        teardown(async function tearDownScenario(): Promise<void> {
             const portFile: string | undefined = process.env.CODAIGRAM_BRIDGE_PORT_FILE;
             if (typeof portFile === "string") {
                 await fs.writeFile(portFile, String(api.port), "utf8");
@@ -234,3 +231,4 @@ if (scenario === "shutdown") {
         });
     });
 }
+

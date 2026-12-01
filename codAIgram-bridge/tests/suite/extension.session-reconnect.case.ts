@@ -23,11 +23,12 @@ export function registerSessionReconnectCase(getApi: () => BridgeApi, trustedOri
         const api: BridgeApi = getApi();
         const initial: NodeWebSocket = new NodeWebSocket(`ws://127.0.0.1:${api.port}/${api.token}`, { headers: { Origin: trustedOrigin } });
         const messages: string[] = [];
-        await new Promise<void>((resolve, reject) => {
-            initial.on("message", (data) => {
+        await new Promise<void>(function awaitSessionMessages(resolve: () => void, reject: (reason?: unknown) => void): void {
+            function collectSessionMessage(data: NodeWebSocket.RawData): void {
                 messages.push(data.toString());
                 if (messages.length === 2) resolve();
-            });
+            }
+            initial.on("message", collectSessionMessage);
             initial.once("error", reject);
         });
         assert.deepStrictEqual(JSON.parse(messages[0]), { version: 1, type: "welcome" });

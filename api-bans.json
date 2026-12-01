@@ -1,0 +1,11 @@
+{
+  "forbidCalls": true,
+  "forbidImports": true,
+  "forbiddenCalls": [],
+  "forbiddenImports": [
+    {
+      "module": "express",
+      "message": "Use @untrust/mandate-express for application routes."
+    }
+  ]
+}

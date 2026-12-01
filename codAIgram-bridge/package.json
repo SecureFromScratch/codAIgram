@@ -47,7 +47,7 @@
     ]
   },
   "scripts": {
-    "check:gates": "untrust-buildgates --project tsconfig.json --config buildgates.json",
+    "check:gates": "untrust-buildgates --project tsconfig.json --config active-buildgates.json",
     "check:vv-alignment": "node scripts/check-vv-alignment.cjs",
     "bootstrap:local-vv": "node scripts/bootstrap-local-vv.cjs",
     "compile": "npm run check:vv-alignment && npm run compile:protocol && npm run check:gates && npm run compile:typescript",
@@ -67,7 +67,7 @@
     "@types/node": "^22.10.0",
     "@types/vscode": "^1.95.0",
     "@types/ws": "^8.18.2",
-    "@untrust/buildgates": "file:../../BuildGates_ts",
+    "@untrust/buildgates": "file:../.artifacts/untrust-buildgates-0.5.6.tgz",
     "@vscode/test-electron": "^2.5.2",
     "mocha": "^11.0.1",
     "playwright-core": "^1.65.1",

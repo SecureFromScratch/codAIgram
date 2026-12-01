@@ -2,7 +2,7 @@ import type { TestCaseMetadata } from "../testCaseMetadata";
 import * as assert from "node:assert";
 import * as vscode from "vscode";
 import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
-import { closeWebSocket, connectWebSocket } from "./extension.helpers";
+import { closeWebSocket, connectWebSocket, receiveMessages } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "notifies an authenticated client of active editor presence changes",
@@ -13,13 +13,11 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 function nextNotification(connection: ConnectedWebSocket): Promise<string> {
-    return new Promise((resolve, reject) => {
-        const timeout: NodeJS.Timeout = setTimeout(() => reject(new Error("Timed out waiting for editor notification.")), 3_000);
-        connection.socket.addEventListener("message", (event) => {
-            clearTimeout(timeout);
-            resolve(String(event.data));
-        }, { once: true });
-    });
+    return receiveMessages(connection.socket, 1, 3_000).then(firstMessage);
+}
+
+function firstMessage(messages: string[]): string {
+    return messages[0] ?? "";
 }
 
 export function registerActiveEditorNotificationCase(getApi: () => BridgeApi): void {

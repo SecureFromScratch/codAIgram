@@ -1,16 +1,22 @@
 import { createBridgeClient, createBridgeClientForSession, type BridgeClient, type WorkspaceFolder } from '@codaigram/bridge-protocol/client';
 import { readAppStorageValue, removeAppStorageValue, writeAppStorageValue } from './app-storage';
 import type { AppStorageKeyT, AppStorageReadT } from './app-storage';
+import { logAndThrow } from './client_utils';
 
 export type VscodeWorkspaceFolderT = WorkspaceFolder;
 
-export type VscodeBridgeConnectionT = {
+export interface VscodeBridgeConnection {
   readonly client: BridgeClient;
   readonly workspaces: readonly VscodeWorkspaceFolderT[];
   readonly session: PersistedVscodeBridgeSessionT;
-};
+}
+export type VscodeBridgeConnectionT = VscodeBridgeConnection;
 
-export type PersistedVscodeBridgeSessionT = { readonly endpoint: string; readonly sessionId: string };
+export interface PersistedVscodeBridgeSession {
+  readonly endpoint: string;
+  readonly sessionId: string;
+}
+export type PersistedVscodeBridgeSessionT = PersistedVscodeBridgeSession;
 
 export function bridgeConnectionFailureMessage(error: unknown): string {
   if (!(error instanceof Error)) {
@@ -116,7 +122,7 @@ export function workspaceFolderDisplayName(folderName: string): string {
 }
 
 export async function connectToVscodeBridge(connectionLink: string, projectName: string, sessionId?: string): Promise<VscodeBridgeConnectionT> {
-  if (!projectName) throw new Error('A current project is required to connect to the VS Code bridge.');
+  if (!projectName) logAndThrow(new Error('A current project is required to connect to the VS Code bridge.'));
   let connectionUrl: URL;
   try {
     connectionUrl = new URL(connectionLink);

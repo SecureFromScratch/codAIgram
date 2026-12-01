@@ -7,20 +7,20 @@ import NodeWebSocket from 'ws';
 import type { BridgeApi } from './extension.helpers';
 import type { TestCaseMetadata } from '../testCaseMetadata';
 
-type WorkspaceProjectInfoT = {
+interface WorkspaceProjectInfo {
   readonly name: string;
   readonly uri: string;
   readonly index: number;
   readonly configuredAgents: readonly string[];
-  readonly subfolders?: readonly WorkspaceProjectInfoT[];
+  readonly subfolders?: readonly WorkspaceProjectInfo[];
 };
-type WorkspaceProjectNodeT = {
+interface WorkspaceProjectNode {
   readonly name: string;
-  readonly subfolders: readonly WorkspaceProjectNodeT[];
+  readonly subfolders: readonly WorkspaceProjectNode[];
 };
 
-const NESTED_PROJECT: WorkspaceProjectNodeT = { name: 'nested-project', subfolders: [] };
-const PROJECTS: readonly WorkspaceProjectNodeT[] = [
+const NESTED_PROJECT: WorkspaceProjectNode = { name: 'nested-project', subfolders: [] };
+const PROJECTS: readonly WorkspaceProjectNode[] = [
   { name: 'project-one', subfolders: [NESTED_PROJECT] },
   { name: 'project-two', subfolders: [] },
 ];
@@ -33,8 +33,8 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-function projectTree(folders: readonly WorkspaceProjectInfoT[]): readonly WorkspaceProjectNodeT[] {
-  return folders.map((folder: WorkspaceProjectInfoT) => ({
+function projectTree(folders: readonly WorkspaceProjectInfo[]): readonly WorkspaceProjectNode[] {
+  return folders.map((folder: WorkspaceProjectInfo): WorkspaceProjectNode => ({
     name: folder.name,
     subfolders: projectTree(folder.subfolders ?? []),
   }));
@@ -45,7 +45,7 @@ export function registerWorkspaceProjectsCase(getApi: () => BridgeApi, trustedOr
     const api: BridgeApi = getApi();
     const workspaceRoot: string | undefined = process.env.CODAIGRAM_BRIDGE_WORKSPACE_PROJECT_ROOT;
     assert.ok(workspaceRoot, 'the workspace project fixture root is configured');
-    const directFolders: readonly WorkspaceProjectInfoT[] = api.getWorkspaceFolders('workspace') as unknown as readonly WorkspaceProjectInfoT[];
+    const directFolders: readonly WorkspaceProjectInfo[] = api.getWorkspaceFolders('workspace') as unknown as readonly WorkspaceProjectInfo[];
     assert.deepStrictEqual(projectTree(directFolders), [{ name: path.basename(workspaceRoot), subfolders: PROJECTS }]);
 
     const connectionUrl: string = await vscode.commands.executeCommand('codaigram-bridge.copyConnectionUrl') as string;
@@ -53,7 +53,7 @@ export function registerWorkspaceProjectsCase(getApi: () => BridgeApi, trustedOr
       new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket,
     );
     try {
-      const wireFolders: readonly WorkspaceProjectInfoT[] = await client.getFolders('project-one') as readonly WorkspaceProjectInfoT[];
+      const wireFolders: readonly WorkspaceProjectInfo[] = await client.getFolders('project-one') as readonly WorkspaceProjectInfo[];
       assert.deepStrictEqual(projectTree(wireFolders), [PROJECTS[0]]);
     } finally {
       await client.close();

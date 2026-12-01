@@ -29,30 +29,8 @@ export function registerBrowserPingCase(getApi: () => BridgeApi): void {
         try {
             const page: Page = await browser.newPage();
             await page.goto(httpUrl);
-            const messages: unknown[] = await page.evaluate(({ port, token }) => new Promise<string[]>((resolve, reject) => {
-                const socket: WebSocket = new WebSocket(`ws://localhost:${port}/${token}`);
-                const timeout: NodeJS.Timeout = setTimeout(() => {
-                    socket.close();
-                    reject(new Error("Timed out waiting for correlated pongs."));
-                }, 3_000);
-                const received: string[] = [];
-                socket.addEventListener("message", (event) => {
-                    received.push(String(event.data));
-                    if (received.length === 2) {
-                        socket.send(JSON.stringify({ version: 1, type: "ping", id: "first" }));
-                        socket.send(JSON.stringify({ version: 1, type: "ping", id: "second" }));
-                    } else if (received.length === 4) {
-                        clearTimeout(timeout);
-                        socket.close();
-                        resolve(received);
-                    }
-                });
-                socket.addEventListener("error", () => {
-                    clearTimeout(timeout);
-                    reject(new Error("Browser WebSocket failed."));
-                }, { once: true });
-            }), { port: api.port, token: api.token });
-            assert.deepStrictEqual(messages.map((message) => JSON.parse(String(message))), [
+            const messages: unknown[] = await page.evaluate(runBrowserPing, { port: api.port, token: api.token });
+            assert.deepStrictEqual(messages.map((message: unknown): unknown => JSON.parse(String(message))), [
                 { version: 1, type: "welcome" },
                 assertSessionMessage(messages[1]),
                 { version: 1, type: "pong", id: "first" },
@@ -61,6 +39,32 @@ export function registerBrowserPingCase(getApi: () => BridgeApi): void {
         } finally {
             await browser.close();
         }
+    });
+}
+
+async function runBrowserPing(input: { port: number; token: string }): Promise<string[]> {
+    const socket: WebSocket = new WebSocket(`ws://localhost:${input.port}/${input.token}`);
+    return new Promise<string[]>(function receiveBrowserPing(resolve, reject) {
+        const timeout: NodeJS.Timeout = setTimeout(function rejectPingTimeout() {
+            socket.close();
+            reject(new Error("Timed out waiting for correlated pongs."));
+        }, 3_000);
+        const received: string[] = [];
+        socket.addEventListener("message", function handlePingMessage(event) {
+            received.push(String(event.data));
+            if (received.length === 2) {
+                socket.send(JSON.stringify({ version: 1, type: "ping", id: "first" }));
+                socket.send(JSON.stringify({ version: 1, type: "ping", id: "second" }));
+            } else if (received.length === 4) {
+                clearTimeout(timeout);
+                socket.close();
+                resolve(received);
+            }
+        });
+        socket.addEventListener("error", function rejectPingError() {
+            clearTimeout(timeout);
+            reject(new Error("Browser WebSocket failed."));
+        }, { once: true });
     });
 }
 

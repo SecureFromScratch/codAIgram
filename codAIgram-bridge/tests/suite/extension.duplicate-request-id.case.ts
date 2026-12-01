@@ -17,18 +17,23 @@ function nextMessage(connection: ConnectedWebSocket): Promise<string> {
 }
 
 function closedWithoutMessages(connection: ConnectedWebSocket): Promise<number> {
-    return new Promise((resolve, reject) => {
-        const timeout: NodeJS.Timeout = setTimeout(() => reject(new Error("Expected duplicate ID to close the connection.")), 2_000);
+    function rejectOnTimeout(reject: (reason?: unknown) => void): void {
+        reject(new Error("Expected duplicate ID to close the connection."));
+    }
+    return new Promise(function awaitClose(resolve: (value: number) => void, reject: (reason?: unknown) => void): void {
+        const timeout: NodeJS.Timeout = setTimeout(rejectOnTimeout.bind(reject, reject), 2_000);
         const messages: string[] = [];
-        connection.socket.on("message", (data: RawData) => messages.push(data.toString()));
-        connection.socket.once("close", (code: number) => {
+        function collectMessage(data: RawData): void { messages.push(data.toString()); }
+        function resolveClose(code: number): void {
             clearTimeout(timeout);
             if (messages.length > 0) {
                 reject(new Error("Unexpected response before duplicate ID close."));
             } else {
                 resolve(code);
             }
-        });
+        }
+        connection.socket.on("message", collectMessage);
+        connection.socket.once("close", resolveClose);
     });
 }
 
@@ -86,3 +91,4 @@ export function registerDuplicateRequestIdCase(getApi: () => BridgeApi): void {
         }
     });
 }
+

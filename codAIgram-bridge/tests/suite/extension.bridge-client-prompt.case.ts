@@ -1,6 +1,7 @@
 import * as assert from "node:assert";
 import * as path from "node:path";
-import { WebSocketServer } from "ws";
+import { WebSocket, WebSocketServer } from "ws";
+import type { RawData } from "ws";
 import NodeWebSocket from "ws";
 import { BridgeClient } from "@codaigram/bridge-protocol";
 import type { BridgeSocket, GetCodeResult, ScanClassResult, ScanTestsResult } from "@codaigram/bridge-protocol";
@@ -8,7 +9,7 @@ import type { BridgeApi } from "./extension.helpers";
 import type { TestCaseMetadata } from "../testCaseMetadata";
 import { getTypeCodes } from "@codaigram/scan-shared";
 
-type ChatRequestT = {
+interface ChatRequest {
   readonly type: "chat/ask";
   readonly id: string;
   readonly cwd: string;
@@ -19,7 +20,7 @@ type ChatRequestT = {
   readonly relatedMember: string;
 };
 
-type PromptRequestSnapshotT = {
+interface PromptRequestSnapshot {
   readonly cwd: string;
   readonly workFolders: readonly string[];
   readonly projectName: string;
@@ -27,7 +28,7 @@ type PromptRequestSnapshotT = {
   readonly relatedClass: string;
   readonly relatedMember: string;
 };
-type CodeRequestT = {
+interface CodeRequest {
   readonly projectName?: string;
   readonly workFolders?: readonly string[];
   readonly filepath?: string;
@@ -46,13 +47,13 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trustedOrigin: string): void {
     test(TEST_CASE_METADATA.title, async () => {
         const server: WebSocketServer = new WebSocketServer({ port: 0 });
-        const promptRequests: PromptRequestSnapshotT[] = [];
+        const promptRequests: PromptRequestSnapshot[] = [];
         await new Promise<void>((resolve) => server.once("listening", () => resolve()));
         const address: ReturnType<WebSocketServer["address"]> = server.address();
         assert.ok(address && typeof address !== "string");
-        server.on("connection", (socket) => {
+        function handlePromptConnection(socket: WebSocket): void {
             socket.send(JSON.stringify({ version: 1, type: "welcome" }));
-            socket.on("message", (data) => {
+            function handlePromptMessage(data: RawData): void {
                 const request: { readonly type: string; readonly id: string } = JSON.parse(data.toString()) as { readonly type: string; readonly id: string };
                 if (request.type === "workspace_folders") {
                     socket.send(JSON.stringify({
@@ -65,7 +66,7 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
                     }));
                 }
                 if (request.type === "chat/ask") {
-                    const chatRequest: ChatRequestT = request as ChatRequestT;
+                    const chatRequest: ChatRequest = request as ChatRequest;
                     promptRequests.push({
                       cwd: chatRequest.cwd,
                       workFolders: chatRequest.workFolders,
@@ -98,7 +99,7 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
                   result: []
                 }));
                 if (request.type === "code/get") {
-                    const codeRequest: CodeRequestT = request as CodeRequestT;
+                    const codeRequest: CodeRequest = request as CodeRequest;
                     if (codeRequest.projectName !== "mock-project" && codeRequest.projectName !== "bbb") socket.send(JSON.stringify({
                       version: 1,
                       type: "error",
@@ -139,8 +140,10 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
                         }));
                     }
                 }
-            });
-        });
+            }
+            socket.on("message", handlePromptMessage);
+        }
+        server.on("connection", handlePromptConnection);
         const client: BridgeClient = new BridgeClient(`ws://127.0.0.1:${address.port}/test-token`, trustedOrigin, (url, origin) => new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket, 1_000, { chatTimeoutMs: 2_000 });
         try {
             await client.ready;
@@ -179,7 +182,7 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
             assert.ok(Array.isArray(projectNameMatches));
             assert.strictEqual(projectNameMatches.length, 4);
             assert.deepStrictEqual(
-              projectNameMatches.map((snippet: string) => snippet.match(/marker:\s*"([^"]+)"/u)?.[1]).sort(),
+              projectNameMatches.map((snippet: string): string | undefined => snippet.match(/marker:\s*"([^"]+)"/u)?.[1]).sort(),
               ["BbB", "Bbb", "bbb", "root"]
             );
             const multiRoots: readonly string[] = [
@@ -190,7 +193,7 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
             const matchingCode: GetCodeResult = await client.getCode("mock-project", multiRoots, "src/shared-type.ts", "SharedType");
             assert.ok(Array.isArray(matchingCode));
             assert.strictEqual(matchingCode.length, 2);
-            assert.ok(matchingCode.every((snippet: string) => /class\s+SharedType/u.test(snippet)));
+            assert.ok(matchingCode.every((snippet: string): boolean => /class\s+SharedType/u.test(snippet)));
             const mockProjectRoot: string = path.resolve(__dirname, "../../../../scanner/mock-testproject");
             await assert.rejects(() => client.getCode("missing-project", [mockProjectRoot], "src/class-details.ts", "ClassDetails"), /unknown_project/);
             await assert.rejects(() => client.getCode("mock-project", [], "src/class-details.ts", "ClassDetails"), /workFolders must be a non-empty list/);
@@ -217,7 +220,7 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
                 relatedMember: ""
               }
             ]);
-            await assert.rejects(() => client.promptAi("Inspect", {
+            await assert.rejects(client.promptAi("Inspect", {
               cwd: "",
               workFolders: [],
               projectName: "mock-project",
@@ -225,7 +228,7 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
               relatedClass: "",
               relatedMember: ""
             }), /cwd must not be empty/);
-            await assert.rejects(() => client.promptAi("Inspect", {
+            await assert.rejects(client.promptAi("Inspect", {
               cwd: "C:\\workspace",
               workFolders: [""],
               projectName: "mock-project",

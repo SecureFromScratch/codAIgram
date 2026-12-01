@@ -31,9 +31,14 @@ export function formatMember(member: string, writableFields: readonly string[] =
     const fieldName: string = (field.at(1) ?? '').trim().replace(/\s*:\s*$/, '');
     const prefix: string = writableFields.includes(fieldName) ? '\u{270F}\u{FE0F}' : '';
     const rawType: string = field.at(2) ?? '';
-    const delegateType: boolean = delegateTypes.some((delegate: string) => rawType.trim() === delegate);
+    const delegateType: boolean = delegateTypes.some((delegate: string) : unknown => rawType.trim() === delegate);
     const functionType: boolean = rawType.includes('=>') || delegateType;
-    const text: string = field.length ? `${functionType ? '\u{26A1}' : ''}${prefix}${(field.at(1) ?? '').trimStart()}${displayType(rawType)}` : member;
+    let text: string = member;
+    if (field.length) {
+      let functionPrefix: string = '';
+      if (functionType) functionPrefix = '\u{26A1}';
+      text = `${functionPrefix}${prefix}${(field.at(1) ?? '').trimStart()}${displayType(rawType)}`;
+    }
     return { text, tooltip: text };
   }
   if (!argumentText.trim()) return {
@@ -65,7 +70,7 @@ export function formatMember(member: string, writableFields: readonly string[] =
     }
     if (!parameterName || !type) return { text: methodLabel, tooltip: member };
     names.push(parameterName);
-    const functionType: boolean = type.includes('=>') || delegateTypes.some((delegate: string) => type.trim() === delegate);
+    const functionType: boolean = type.includes('=>') || delegateTypes.some((delegate: string) : unknown => type.trim() === delegate);
     const mutable: boolean = !functionType && !/^(?:readonly\b|Readonly\s*<|ReadonlyArray\s*<)/.test(type) && !/^(?:string|number|boolean|bigint|symbol|undefined|null|void|never|unknown|any|integer|positive|datetime)(?:\s*\|\s*(?:string|number|boolean))*$/.test(type);
     const parameter: Parameter = {
       name: parameterName,

@@ -3,7 +3,7 @@ import type { RawData } from 'ws';
 import { connectWebSocket, closeWebSocket } from './extension.helpers';
 import type { BridgeApi, ConnectedWebSocket } from './extension.helpers';
 
-export type TestFlowRequestT = {
+export interface TestFlowRequest {
   readonly id: string;
   readonly workFolders: readonly string[];
   readonly workspaceFolder: string;
@@ -15,7 +15,7 @@ function nextMessage(connection: ConnectedWebSocket): Promise<string> {
   return new Promise<string>((resolve) => connection.socket.once('message', (data: RawData) => resolve(data.toString())));
 }
 
-export async function requestTestFlow(api: BridgeApi, request: TestFlowRequestT): Promise<unknown> {
+export async function requestTestFlow(api: BridgeApi, request: TestFlowRequest): Promise<unknown> {
   const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
   try {
     assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: 'welcome' });

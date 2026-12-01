@@ -56,8 +56,7 @@ async function runLiveVisualHost(): Promise<void> {
     }
 }
 
-void runLiveVisualHost().catch((error: unknown) => {
-    // UNTRUST-ALLOW-UNLOGGED-THROW: The runner records the full failure in stderr and communicates it to the parent process through its nonzero exit code.
+void runLiveVisualHost().catch((error: unknown): void => {
     console.error("Isolated VS Code live visual host failed.", error);
     process.exitCode = 1;
 });

@@ -2,17 +2,19 @@ import { isClassDetails, parseClassDetails, type ArgsListT, type ClassDetails, t
 import { err, ok, type Result } from 'neverthrow';
 import { parseDiagram, type Diagram, type ParseResultT } from './model';
 
-export type ModelChangeT = {
+export interface ModelChange {
   classId: string;
   attribute: keyof ClassDetails | 'removed';
   before: unknown;
   after: unknown;
-};
+}
+export type ModelChangeT = ModelChange;
 
-type ModelListenerT = {
+interface ModelListener {
   classes: ReadonlySet<string>;
   callback: (change: ModelChangeT) => void;
-};
+}
+type ModelListenerT = ModelListener;
 
 type InitializationStateT = 'uninitialized' | 'initialized';
 
@@ -28,14 +30,52 @@ function formatDelegateArguments(text: string): ArgsListT {
     if (character === ',' && depth === 0) { parts.push(text.slice(start, index)); start = index + 1; }
   }
   parts.push(text.slice(start));
-  return parts.map((part: string) => {
+  const arguments: ArgsListT = [];
+  for (const part of parts) {
     const separator: number = part.indexOf(':');
-    if (separator < 0) return { arg: '', t: '' };
-    return {
+    if (separator < 0) {
+      arguments.push({ arg: '', t: '' });
+      continue;
+    }
+    arguments.push({
       arg: part.slice(0, separator).trim(),
       t: part.slice(separator + 1).trim(),
-    };
-  });
+    });
+  }
+  return arguments;
+}
+
+function parseDelegateMethod(member: string): FieldType[] {
+  const signature: RegExpMatchArray | null = member.match(/^@delegate\((.*)\)(?:\s*=>\s*(.+))?$/);
+  const returnType: string = signature?.[2] ?? '';
+  const arguments: ArgsListT = formatDelegateArguments(signature?.[1] ?? '');
+  if (!returnType) return arguments;
+  return [{ arg: '+RET', t: returnType }, ...arguments];
+}
+
+function parseClassMember(member: string): ClassMember {
+  const callSignature: RegExpMatchArray | null = member.match(/^(@delegate)?\((.*)\)(?:\s*=>\s*(.+))?$/);
+  if (callSignature) {
+    const returnType: string = callSignature[3] ?? '';
+    const arguments: ArgsListT = formatDelegateArguments(callSignature[2] ?? '');
+    const overload: FieldType[] = returnType ? [{ arg: '+RET', t: returnType }, ...arguments] : arguments;
+    return { name: '', overloads: [overload] };
+  }
+
+  // UNTRUST-ALLOW-NULLISH: This regex is only a method parse probe; null means interpret the row as a property, and later validation rejects malformed content.
+  const method: RegExpMatchArray | null = member.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\((.*)\)(?:\s*=>\s*(.+))?$/);
+  if (method) {
+    const returnType: string = method[3] ?? '';
+    const arguments: ArgsListT = formatDelegateArguments(method[2] ?? '');
+    const overload: FieldType[] = returnType ? [{ arg: '+RET', t: returnType }, ...arguments] : arguments;
+    return { name: method[1] ?? '', overloads: [overload] };
+  }
+
+  // UNTRUST-ALLOW-NULLISH: This regex is a property parse probe; null falls back to invalid source content and schema validation rejects that content.
+  const property: RegExpMatchArray | null = member.match(/^\s*([A-Za-z_][A-Za-z0-9_]*):\s*(.+)$/);
+  const propertyType: string = property?.[2] ?? 'unknown';
+  const propertyName: string = property?.[1] ?? member.trim();
+  return { name: propertyName, overloads: [[{ arg: '+RO', t: propertyType }]] };
 }
 
 function sameValue(left: unknown, right: unknown): boolean {
@@ -76,10 +116,10 @@ export class ClassWorkspaceModel {
       if (!result.isOk() || result.value.state === 'deleted') return;
       visited.add(className);
       ordered.push(result.value);
-      const neighbors: Set<string> = new Set<string>(result.value.relations.map((relation) => relation.target));
+      const neighbors: Set<string> = new Set<string>(result.value.relations.map((relation) : string => relation.target));
       classNames.forEach((candidateName: string) => {
         const candidate: Result<ClassDetails, Error> = this.tryGetModel(candidateName);
-        if (candidate.isOk() && candidate.value.relations.some((relation) => relation.target === className)) neighbors.add(candidateName);
+        if (candidate.isOk() && candidate.value.relations.some((relation) : unknown => relation.target === className)) neighbors.add(candidateName);
       });
       neighbors.forEach(visit);
     };
@@ -191,53 +231,29 @@ export class ClassWorkspaceModel {
     const diagram: Diagram = parsed.diagram;
     if (diagram.classes?.length) return new Error('Parse one class definition at a time.');
     const isDelegate: boolean = diagram.state === 'delegate';
-    const parsedMethods: ClassDetails['methods'] = isDelegate ? [{
-      name: '',
-      overloads: diagram.members.map((member: string) => {
-        const signature: RegExpMatchArray | null = member.match(/^@delegate\((.*)\)(?:\s*=>\s*(.+))?$/);
-        const returnType: string = signature?.[2] ?? '';
-        return [...(returnType ? [{ arg: '+RET', t: returnType }] : []), ...formatDelegateArguments(signature?.[1] ?? '')];
-      }),
-    }] : diagram.members.map((member: string) => {
-        const callSignature: RegExpMatchArray | null = member.match(/^(@delegate)?\((.*)\)(?:\s*=>\s*(.+))?$/);
-        if (callSignature) {
-          const returnType: string = callSignature[3] ?? '';
-          return {
-            name: '',
-            overloads: [[...(returnType ? [{ arg: '+RET', t: returnType }] : []), ...formatDelegateArguments(callSignature[2] ?? '')]],
-          };
-        }
-        // UNTRUST-ALLOW-NULLISH: This regex is only a method parse probe; null means interpret the row as a property, and later validation rejects malformed content.
-        const method: RegExpMatchArray | null = member.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\((.*)\)(?:\s*=>\s*(.+))?$/);
-        if (method) return {
-          name: method[1] ?? '',
-          overloads: [[...(method[3] ? [{ arg: '+RET', t: method[3] }] : []), ...(method[2] ?? '').split(',').filter(Boolean).map((part: string) => {
-            // UNTRUST-ALLOW-NULLISH: This regex is an argument parse probe; null yields empty fields that schema validation rejects before the model accepts the class.
-            const field: RegExpMatchArray | null = part.trim().match(/^([A-Za-z_][A-Za-z0-9_]*):\s*(.+)$/);
-            return { arg: field?.[1] ?? '', t: field?.[2] ?? '' };
-          })]],
-        };
-        // UNTRUST-ALLOW-NULLISH: This regex is a property parse probe; null falls back to invalid source content and schema validation rejects that content.
-        const property: RegExpMatchArray | null = member.match(/^\s*([A-Za-z_][A-Za-z0-9_]*):\s*(.+)$/);
-        const propertyType: string = property?.[2] ?? 'unknown';
-        const propertyName: string = property?.[1] ?? member.trim();
-        return {
-          name: propertyName,
-          overloads: [[{ arg: '+RO', t: propertyType }]],
-        };
-      });
+    let parsedMethods: ClassDetails['methods'];
+    if (isDelegate) {
+      const overloads: FieldType[][] = [];
+      for (const member of diagram.members) overloads.push(parseDelegateMethod(member));
+      parsedMethods = [{ name: '', overloads }];
+    } else {
+      parsedMethods = diagram.members.map(parseClassMember);
+    }
     const methods: ClassDetails['methods'] = [];
-    parsedMethods.forEach((member: ClassMember) => {
-      const existing: ClassMember | undefined = methods.find((candidate: ClassMember) => candidate.name === member.name);
+    for (const member of parsedMethods) {
+      const existing: ClassMember | undefined = methods.find((candidate: ClassMember) : unknown => candidate.name === member.name);
       if (existing) existing.overloads.push(...member.overloads);
       else methods.push(member);
-    });
-    const relations: ClassDetails['relations'] = diagram.targets.map((relation) => ({
-      kind: relation.kind,
-      name: relation.name,
-      target: relation.target,
-      many: relation.multiplicity === 'many',
-    }));
+    }
+    const relations: ClassDetails['relations'] = [];
+    for (const relation of diagram.targets) {
+      relations.push({
+        kind: relation.kind,
+        name: relation.name,
+        target: relation.target,
+        many: relation.multiplicity === 'many',
+      });
+    }
     const value: ClassDetails = { name: diagram.title, methods, relations };
     if (isDelegate) value.state = 'delegate';
     else if (methods.length === 0 && relations.length === 0) value.state = 'partial';
@@ -274,25 +290,33 @@ export class Model {
   static parse(classDesc: string): ClassDetails | Error { return ClassWorkspaceModel.parse(classDesc); }
 
   static decompile(model: ClassDetails): string {
-    const members: string[] = model.methods.flatMap((member: ClassMember) => Model.#memberToDslLines(member, model.state === 'delegate'));
-    const relations: string[] = model.relations.map((relation: ClassDetails['relations'][number]) => `${relation.kind} ${relation.name}: ${relation.target}${relation.many ? '[]' : ''}`);
+    const members: string[] = model.methods.flatMap((member: ClassMember) : string | readonly string[] => Model.#memberToDslLines(member, model.state === 'delegate'));
+    const relations: string[] = model.relations.map((relation: ClassDetails['relations'][number]) : string => `${relation.kind} ${relation.name}: ${relation.target}${relation.many ? '[]' : ''}`);
     return [model.name, ...members, ...relations].join('\n');
   }
 
   static #memberToDslLines(member: ClassMember, isDelegate: boolean = false): readonly string[] {
-    return member.overloads.map((overload: ArgsListT) => {
+    const lines: string[] = [];
+    for (const overload of member.overloads) {
       const marker: FieldType | undefined = overload.at(0);
-      if (marker?.arg === '+RO' || marker?.arg === '+RW' || marker?.arg === '+GET' || marker?.arg === '+SET' || marker?.arg === '+PROP') return `  ${member.name}: ${Model.#typeToDsl(marker.t)}`;
+      if (marker?.arg === '+RO' || marker?.arg === '+RW' || marker?.arg === '+GET' || marker?.arg === '+SET' || marker?.arg === '+PROP') {
+        lines.push(`  ${member.name}: ${Model.#typeToDsl(marker.t)}`);
+        continue;
+      }
       const returnType: FieldType | undefined = marker?.arg === '+RET' ? marker : undefined;
       const parameters: ArgsListT = returnType ? overload.slice(1) : overload;
-      const callable: string = `  ${member.name ? `${member.name}` : isDelegate ? '@delegate' : ''}(${parameters.map((argument: FieldType) => `${argument.arg}: ${Model.#typeToDsl(argument.t)}`).join(', ')})`;
-      return returnType ? `${callable} => ${Model.#typeToDsl(returnType.t)}` : callable;
-    });
+      let callableName: string = '';
+      if (member.name) callableName = member.name;
+      else if (isDelegate) callableName = '@delegate';
+      const callable: string = `  ${callableName}(${parameters.map((argument: FieldType) : string => `${argument.arg}: ${Model.#typeToDsl(argument.t)}`).join(', ')})`;
+      lines.push(returnType ? `${callable} => ${Model.#typeToDsl(returnType.t)}` : callable);
+    }
+    return lines;
   }
 
   static #typeToDsl(type: CompositeTypeT): string {
     if (typeof type === 'string') return type;
-    if (Array.isArray(type)) return type.map((value: string) => `'${value}'`).join(' | ');
-    return `{ ${Array.from(type.entries(), ([name, value]: [string, CompositeTypeT]) => `${name}: ${Model.#typeToDsl(value)}`).join(', ')} }`;
+    if (Array.isArray(type)) return type.map((value: string) : string => `'${value}'`).join(' | ');
+    return `{ ${Array.from(type.entries(), ([name, value]: [string, CompositeTypeT]) : string => `${name}: ${Model.#typeToDsl(value)}`).join(', ')} }`;
   }
 }

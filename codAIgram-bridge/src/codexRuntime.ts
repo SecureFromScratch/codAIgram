@@ -158,7 +158,7 @@ export class CodexRuntime {
     const turnId: string | undefined = extractTurnId(turn.value);
     if (!turnId) return err("turn_start_invalid_response");
     this.turnId = turnId;
-    const clearTurn: () => void = () => {
+    const clearTurn = (): void => {
       // UNTRUST-ALLOW-NULLISH: The completed or failed turn is no longer cancellable once its terminal result has been delivered, so clearing it prevents stale interrupt requests.
       this.turnId = undefined;
     };
@@ -179,7 +179,7 @@ function workspaceConfigurationsMatch(left: CodexWorkspaceConfiguration | undefi
   if (!left) return false;
   return left.cwd === right.cwd &&
     left.workFolders.length === right.workFolders.length &&
-    left.workFolders.every((folder: string, index: number) => folder === right.workFolders[index]);
+    left.workFolders.every((folder: string, index: number): boolean => folder === right.workFolders[index]);
 }
 
 // UNTRUST-ALLOW-NULLISH: A malformed Codex response has no usable thread identifier; returning undefined lets the caller report a typed protocol error.
@@ -207,35 +207,62 @@ function extractTurnId(value: unknown): string {
 }
 
 function collectTurn(client: CodexJsonRpcClient, threadId: string, turnId: string, onDelta?: (delta: string) => void, onEvent?: (notification: CodexNotification) => void): Promise<Result<string, CodexRuntimeErrorT>> {
-  return new Promise((resolve) => {
-    let response: string = "";
-    let timeout: NodeJS.Timeout;
-    const finish: (result: Result<string, CodexRuntimeErrorT>) => void = (result) => {
-      dispose();
-      clearTimeout(timeout);
-      resolve(result);
-    };
-    const handle: (notification: CodexNotification) => void = (notification) => {
-      if (onEvent && notification.method !== "item/agentMessage/delta" && notification.method !== "turn/completed") onEvent(notification);
-      if (notification.method === "item/agentMessage/delta") {
-        // UNTRUST-ALLOW-NULLISH: Codex notifications may omit params; an empty fixed-shape record safely represents that case.
-        const params: DeltaParams = (notification.params ?? {}) as DeltaParams;
-        if (params.threadId === threadId && params.turnId === turnId && typeof params.delta === "string") {
-          response += params.delta;
-          if (onDelta) onDelta(params.delta);
-        }
-      }
-      if (notification.method === "turn/completed") {
-        // UNTRUST-ALLOW-NULLISH: Codex completion notifications may omit params; an empty fixed-shape record safely represents that case.
-        const params: CompletionParams = (notification.params ?? {}) as CompletionParams;
-        // UNTRUST-ALLOW-NULLISH: Completion parsing treats an absent turn as a non-matching notification.
-        const completedTurn: CompletedTurn = (params.turn ?? {}) as CompletedTurn;
-        if (params.threadId === threadId && completedTurn.id === turnId) {
-          finish(completedTurn.status === "completed" ? ok(response) : err("turn_failed"));
-        }
-      }
-    };
-    const dispose: () => boolean = client.onNotification(handle);
-    timeout = setTimeout(() => finish(err("turn_timeout")), 120_000);
-  });
+  return new Promise((resolve) => new CodexTurnCollector(client, threadId, turnId, onDelta, onEvent, resolve).start());
+}
+
+class CodexTurnCollector {
+  readonly #client: CodexJsonRpcClient;
+  readonly #threadId: string;
+  readonly #turnId: string;
+  readonly #onDelta: ((delta: string) => void) | undefined;
+  readonly #onEvent: ((notification: CodexNotification) => void) | undefined;
+  readonly #resolve: (result: Result<string, CodexRuntimeErrorT>) => void;
+  readonly #handleNotification: (notification: CodexNotification) => void;
+  #response: string = "";
+  #timeout!: NodeJS.Timeout;
+  #dispose!: () => boolean;
+
+  public constructor(client: CodexJsonRpcClient, threadId: string, turnId: string, onDelta: ((delta: string) => void) | undefined, onEvent: ((notification: CodexNotification) => void) | undefined, resolve: (result: Result<string, CodexRuntimeErrorT>) => void) {
+    this.#client = client;
+    this.#threadId = threadId;
+    this.#turnId = turnId;
+    this.#onDelta = onDelta;
+    this.#onEvent = onEvent;
+    this.#resolve = resolve;
+    this.#handleNotification = this.handleNotification.bind(this);
+  }
+
+  public start(): void {
+    this.#dispose = this.#client.onNotification(this.#handleNotification);
+    this.#timeout = setTimeout(this.finish.bind(this, err("turn_timeout")), 120_000);
+  }
+
+  private finish(result: Result<string, CodexRuntimeErrorT>): void {
+    this.#dispose();
+    clearTimeout(this.#timeout);
+    this.#resolve(result);
+  }
+
+  private handleNotification(notification: CodexNotification): void {
+    if (this.#onEvent && notification.method !== "item/agentMessage/delta" && notification.method !== "turn/completed") this.#onEvent(notification);
+    if (notification.method === "item/agentMessage/delta") this.handleDelta(notification);
+    if (notification.method === "turn/completed") this.handleCompletion(notification);
+  }
+
+  private handleDelta(notification: CodexNotification): void {
+    // UNTRUST-ALLOW-NULLISH: Codex notifications may omit params; an empty fixed-shape record safely represents that case.
+    const params: DeltaParams = (notification.params ?? {}) as DeltaParams;
+    if (params.threadId !== this.#threadId || params.turnId !== this.#turnId || typeof params.delta !== "string") return;
+    this.#response += params.delta;
+    if (this.#onDelta) this.#onDelta(params.delta);
+  }
+
+  private handleCompletion(notification: CodexNotification): void {
+    // UNTRUST-ALLOW-NULLISH: Codex completion notifications may omit params; an empty fixed-shape record safely represents that case.
+    const params: CompletionParams = (notification.params ?? {}) as CompletionParams;
+    // UNTRUST-ALLOW-NULLISH: Completion parsing treats an absent turn as a non-matching notification.
+    const completedTurn: CompletedTurn = (params.turn ?? {}) as CompletedTurn;
+    if (params.threadId !== this.#threadId || completedTurn.id !== this.#turnId) return;
+    this.finish(completedTurn.status === "completed" ? ok(this.#response) : err("turn_failed"));
+  }
 }

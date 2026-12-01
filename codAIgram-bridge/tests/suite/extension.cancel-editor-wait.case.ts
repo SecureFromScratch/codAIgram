@@ -1,9 +1,8 @@
 import type { TestCaseMetadata } from "../testCaseMetadata";
 import * as assert from "node:assert";
 import * as vscode from "vscode";
-import type { RawData } from "ws";
 import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
-import { closeWebSocket, connectWebSocket } from "./extension.helpers";
+import { closeWebSocket, connectWebSocket, receiveMessages } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "cancels editor waits once without affecting other requests or connections",
@@ -13,31 +12,12 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   }
 };
 
-function receive(connection: ConnectedWebSocket, count: number): Promise<string[]> {
-    return new Promise((resolve, reject) => {
-        const messages: string[] = [];
-        const timeout: NodeJS.Timeout = setTimeout(() => {
-            connection.socket.removeListener("message", onMessage);
-            reject(new Error("Timed out waiting for cancellation responses."));
-        }, 3_000);
-        const onMessage: (data: RawData) => void = (data) => {
-            messages.push(data.toString());
-            if (messages.length === count) {
-                clearTimeout(timeout);
-                connection.socket.removeListener("message", onMessage);
-                resolve(messages);
-            }
-        };
-        connection.socket.on("message", onMessage);
-    });
-}
-
 interface ResponseWithId {
     readonly id: string;
 }
 
 function responsesById(messages: string[]): ResponseWithId[] {
-    return messages.map((message) => JSON.parse(message) as ResponseWithId).sort((left, right) => left.id.localeCompare(right.id));
+    return messages.map((message: string): ResponseWithId => JSON.parse(message) as ResponseWithId).sort((left: ResponseWithId, right: ResponseWithId): number => left.id.localeCompare(right.id));
 }
 
 export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
@@ -47,7 +27,7 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
         const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
         try {
             assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
-            const invalidBarrier: Promise<string[]> = receive(connection, 1);
+            const invalidBarrier: Promise<string[]> = receiveMessages(connection.socket, 1);
             connection.socket.send(JSON.stringify({ version: 1, type: "cancel", id: "bad" }));
             connection.socket.send(JSON.stringify({ version: 1, type: "cancel", id: "bad", targetId: "" }));
             connection.socket.send(JSON.stringify({ version: 1, type: "cancel", id: "bad", targetId: 3 }));
@@ -69,7 +49,7 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
             }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "invalid-barrier" }));
             assert.deepStrictEqual(JSON.parse((await invalidBarrier)[0]), { version: 1, type: "pong", id: "invalid-barrier" });
-            const registrationBarrier: Promise<string[]> = receive(connection, 1);
+            const registrationBarrier: Promise<string[]> = receiveMessages(connection.socket, 1);
             connection.socket.send(JSON.stringify({
               version: 1,
               type: "wait_for_active_editor_change",
@@ -80,13 +60,13 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
               id: "second" }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "registered" }));
             assert.deepStrictEqual(JSON.parse((await registrationBarrier)[0]), { version: 1, type: "pong", id: "registered" });
-            const cancellation: Promise<string[]> = receive(connection, 2);
+            const cancellation: Promise<string[]> = receiveMessages(connection.socket, 2);
             connection.socket.send(JSON.stringify({
               version: 1,
               type: "cancel",
               id: "cancel-one",
               targetId: "first" }));
-            assert.deepStrictEqual((await cancellation).map((message) => JSON.parse(message)), [
+            assert.deepStrictEqual((await cancellation).map((message: string): unknown => JSON.parse(message)), [
                 {
                   version: 1,
                   type: "cancelled",
@@ -98,7 +78,7 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
                   id: "first",
                   code: "request_cancelled" }
             ]);
-            const errors: Promise<string[]> = receive(connection, 2);
+            const errors: Promise<string[]> = receiveMessages(connection.socket, 2);
             connection.socket.send(JSON.stringify({
               version: 1,
               type: "cancel",
@@ -113,10 +93,10 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
                   code: "request_not_pending" },
                 { version: 1, type: "pong", id: "still-open" }
             ]);
-            const editorResponses: Promise<string[]> = receive(connection, 2);
+            const editorResponses: Promise<string[]> = receiveMessages(connection.socket, 2);
             const document: vscode.TextDocument = await vscode.workspace.openTextDocument({ language: "plaintext" });
             await vscode.window.showTextDocument(document);
-            assert.deepStrictEqual((await editorResponses).map((message) => JSON.parse(message)), [
+            assert.deepStrictEqual((await editorResponses).map((message: string): unknown => JSON.parse(message)), [
                 {
                   version: 1,
                   type: "active_editor_changed",
@@ -127,7 +107,7 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
                   id: "second",
                   hasActiveEditor: true }
             ]);
-            const completed: Promise<string[]> = receive(connection, 2);
+            const completed: Promise<string[]> = receiveMessages(connection.socket, 2);
             connection.socket.send(JSON.stringify({
               version: 1,
               type: "cancel",
@@ -143,7 +123,7 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
                   code: "request_not_pending" }
             ]);
             const oldToken: string = api.token;
-            const oldBarrier: Promise<string[]> = receive(connection, 1);
+            const oldBarrier: Promise<string[]> = receiveMessages(connection.socket, 1);
             connection.socket.send(JSON.stringify({
               version: 1,
               type: "wait_for_active_editor_change",
@@ -158,7 +138,7 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
             const next: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
             try {
                 assert.deepStrictEqual(JSON.parse(await next.firstMessage), { version: 1, type: "welcome" });
-                const isolation: Promise<string[]> = receive(next, 2);
+                const isolation: Promise<string[]> = receiveMessages(next.socket, 2);
                 next.socket.send(JSON.stringify({
                   version: 1,
                   type: "cancel",

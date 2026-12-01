@@ -47,7 +47,7 @@ CurrentRelation
   changedAt: ISO-8601 string | "unknown"
 
 Origin
-  kind: "scan" | "ai" | "user" | "legacy"
+  kind: "scan" | "ai" | "user"
   name: string
   version: string
 ```
@@ -86,8 +86,9 @@ project-wide latest class change. It stores `origin`, Firestore server
 `changedAt`, and its complete list of changed class deltas.
 `projects/{projectName}/classes_revision_ids` stores version-tag/time pairs for
 revision-ID lookups. `projects/{projectName}/classes_class_guids` reserves generated class IDs to
-detect collisions. The older `classes` collection is legacy compatibility
-storage; it does not contain reconstructed history.
+detect collisions. Versioned snapshots are the only class storage read by the
+Firestore repository. The older flat `classes` collection is ignored; convert
+or rescan any data that exists only there before relying on it.
 
 ## `GET /api/{projectName}/getClasses`
 

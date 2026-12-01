@@ -5,7 +5,6 @@ dist-types/
 .artifacts/
 .vscode-test/
 .npm-cache/
-package-lock.json
 *.tsbuildinfo
 firebase-debug.log
 firestore-debug.log

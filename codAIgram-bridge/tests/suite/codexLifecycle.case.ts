@@ -23,7 +23,7 @@ export function registerCodexLifecycleCase(): void {
     child.stdin = stdin;
     child.stdout = stdout;
     child.kill = () => true;
-    const spawner: CodexSpawnerT = () => child;
+    const spawner = (): ChildProcess => child;
     const executable: CodexExecutable = { path: "C:\\codex.exe", kind: "native" };
     const pending: ReturnType<typeof startCodexAppServer> = startCodexAppServer(executable, "C:\\workspace", { name: "bridge", title: "Bridge", version: "1" }, spawner);
     await Promise.resolve();

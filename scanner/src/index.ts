@@ -14,13 +14,15 @@ enum FileType {
   Class = 'class'
 }
 
-type CliArgumentsT = {
+interface CliArguments {
   readonly rootPaths: readonly string[];
   readonly projectName: string;
   readonly fileTypes: readonly FileType[];
-  readonly slowtrace: boolean;
+  readonly slowtrace: SlowtraceModeT;
   readonly serverUrl?: string;
-};
+}
+type CliArgumentsT = CliArguments;
+type SlowtraceModeT = 'enabled' | 'disabled';
 
 const GROUP_FILE_PATTERN: RegExp = /\.test\.(?:[cm]?[jt]s|[jt]sx)$/u;
 const CASE_FILE_PATTERN: RegExp = /\.case\.(?:[cm]?[jt]s|[jt]sx)$/u;
@@ -34,20 +36,20 @@ function parseArguments(argumentsList: readonly string[]): CliArgumentsT {
   const rootArgument: string | undefined = argumentsList[1];
   if (!rootArgument || !projectName) return logAndThrow(new Error('Usage: scanner <project-name> <folder[,folder...]> --types <test|class|test,class> [--server-url <url>]'));
   if (!PROJECT_NAME_PATTERN.test(projectName)) logAndThrow(new Error('Project name must start with a letter and contain only letters, digits, hyphens, or underscores.'));
-  const folders: string[] = rootArgument.split(',').map((folder: string) => folder.trim());
-  if (folders.some((folder: string) => !folder)) logAndThrow(new Error('Every scan folder must be nonempty.'));
-  const candidates: string[] = Array.from(new Set(folders.map((folder: string) => path.resolve(folder))));
+  const folders: string[] = rootArgument.split(',').map((folder: string) : string => folder.trim());
+  if (folders.some((folder: string) : unknown => !folder)) logAndThrow(new Error('Every scan folder must be nonempty.'));
+  const candidates: string[] = Array.from(new Set(folders.map((folder: string) : string => path.resolve(folder))));
   candidates.forEach((candidate: string) => {
     if (!fs.statSync(candidate).isDirectory()) logAndThrow(new Error('Scan folder must be a directory.'));
   });
-  const rootPaths: string[] = candidates.filter((candidate: string) => !candidates.some((other: string) => other !== candidate && isInsideDirectory(candidate, other)));
+  const rootPaths: string[] = candidates.filter((candidate: string) : unknown => !candidates.some((other: string) : unknown => other !== candidate && isInsideDirectory(candidate, other)));
   const typeOptionIndex: number = argumentsList.indexOf('--types');
   const serverUrlOptionIndex: number = argumentsList.indexOf('--server-url');
   const typeValue: string | undefined = typeOptionIndex === -1 ? FileType.Test : argumentsList[typeOptionIndex + 1];
-  const typeNames: readonly string[] = typeValue?.split(',').map((item: string) => item.trim()) ?? [];
-  if (typeNames.length === 0 || typeNames.some((item: string) => item !== FileType.Test && item !== FileType.Class)) logAndThrow(new Error('--types must be test, class, or a comma-separated combination such as test,class.'));
-  const fileTypes: readonly FileType[] = typeNames.map((item: string) => item === FileType.Test ? FileType.Test : FileType.Class);
-  const slowtrace: boolean = argumentsList.includes('--slowtrace');
+  const typeNames: readonly string[] = typeValue?.split(',').map((item: string) : string => item.trim()) ?? [];
+  if (typeNames.length === 0 || typeNames.some((item: string) : unknown => item !== FileType.Test && item !== FileType.Class)) logAndThrow(new Error('--types must be test, class, or a comma-separated combination such as test,class.'));
+  const fileTypes: readonly FileType[] = typeNames.map((item: string) : FileType => item === FileType.Test ? FileType.Test : FileType.Class);
+  const slowtrace: SlowtraceModeT = argumentsList.includes('--slowtrace') ? 'enabled' : 'disabled';
   if (serverUrlOptionIndex === -1) return { rootPaths, projectName, fileTypes, slowtrace };
   const serverUrl: string | undefined = argumentsList[serverUrlOptionIndex + 1];
   if (!serverUrl) return logAndThrow(new Error('--server-url requires a URL.'));
@@ -60,7 +62,7 @@ function isInsideDirectory(candidate: string, parent: string): boolean {
   return relative !== '' && relative !== '..' && !relative.startsWith(`..${path.sep}`) && !path.isAbsolute(relative);
 }
 
-const findFiles = findSourceFiles;
+const findFiles: (workFolders: readonly string[] | string) => readonly string[] = findSourceFiles;
 
 function nameWithoutSuffix(filePath: string, suffixPattern: RegExp): string {
   const fileName: string = path.basename(filePath);
@@ -99,7 +101,7 @@ function stringValue(expression: ts.Expression | undefined, fieldName: string, f
 function readPromptHistory(prompt: ts.ObjectLiteralExpression, casePath: string): PromptHistoryEntryT[] {
   const history: ts.Expression | undefined = propertyInitializer(prompt, 'history');
   if (!history || !ts.isArrayLiteralExpression(history)) return logAndThrow(new Error(`Test case ${casePath} must define prompt.history as an array.`));
-  return history.elements.map((entry: ts.Expression) => {
+  return history.elements.map((entry: ts.Expression) : { when: string; text: string; } => {
     if (!ts.isObjectLiteralExpression(entry)) return logAndThrow(new Error(`Test case ${casePath} contains an invalid prompt history entry.`));
     const when: string = stringValue(propertyInitializer(entry, 'when'), 'prompt.history.when', casePath);
     const text: string = stringValue(propertyInitializer(entry, 'text'), 'prompt.history.text', casePath);
@@ -130,11 +132,12 @@ function readCaseMetadata(casePath: string): TestCaseT {
   return logAndThrow(new Error(`Test case ${casePath} must export TEST_CASE_METADATA.`));
 }
 
-type TestFlowCallT = {
+interface TestFlowCall {
   readonly module: string | null;
   readonly classOrInterface: string | null;
   // UNTRUST-ALLOW-NULLISH: Calls without a receiver have no object expression to name, so null is required by the flow contract to represent that absence explicitly.
   readonly object: string | null;
+  // UNTRUST-ALLOW-BOOLEAN: The generated flow document and existing bridge readers define singleton as a JSON boolean; changing its encoding needs a versioned flow-schema migration.
   readonly singleton: boolean;
   readonly calltype: 'static' | 'this' | 'object' | 'module' | 'indirect' | 'function';
   readonly call: string;
@@ -142,22 +145,26 @@ type TestFlowCallT = {
   readonly 'return-type': string;
   readonly subcalls?: readonly TestFlowCallT[];
   readonly recursiveCall?: readonly string[];
-};
+}
+type TestFlowCallT = TestFlowCall;
 
-type TestFlowT = {
+interface TestFlow {
   readonly testname: string;
   readonly calls: readonly TestFlowCallT[];
-};
+}
+type TestFlowT = TestFlow;
 
-type TestFunctionT = {
+interface TestFunction {
   readonly key: ts.Node;
   readonly declaration: ts.FunctionLikeDeclaration;
-};
+}
+type TestFunctionT = TestFunction;
 
-type ActiveTestFunctionT = {
+interface ActiveTestFunction {
   readonly key: ts.Node;
   readonly route: readonly string[];
-};
+}
+type ActiveTestFunctionT = ActiveTestFunction;
 
 function testTitle(sourceFile: ts.SourceFile, fallback: string): string {
   for (let statementIndex: number = 0; statementIndex < sourceFile.statements.length; statementIndex += 1) {
@@ -227,16 +234,18 @@ function callMetadata(callExpression: ts.CallExpression, checker: ts.TypeChecker
     ? ((receiverImport ?? callImport)!.moduleSpecifier as ts.StringLiteral).text
     : moduleNameForDeclaration(signatureDeclaration) ?? null;
   const moduleReceiver: boolean = Boolean(receiverImport && receiver && rootIdentifier(receiver) === receiver);
-  const staticCall: boolean = Boolean(signatureDeclaration && ts.canHaveModifiers(signatureDeclaration) && ts.getModifiers(signatureDeclaration)?.some((modifier: ts.Modifier) => modifier.kind === ts.SyntaxKind.StaticKeyword));
+  const staticCall: boolean = Boolean(signatureDeclaration && ts.canHaveModifiers(signatureDeclaration) && ts.getModifiers(signatureDeclaration)?.some((modifier: ts.Modifier) : unknown => modifier.kind === ts.SyntaxKind.StaticKeyword));
   const receiverIsThis: boolean = receiver?.kind === ts.SyntaxKind.ThisKeyword;
   const indirectNames: ReadonlySet<string> = new Set(['assign', 'deepEqual', 'deepStrictEqual', 'defineProperties', 'defineProperty', 'entries', 'equal', 'freeze', 'getPrototypeOf', 'keys', 'notDeepEqual', 'notDeepStrictEqual', 'notEqual', 'notStrictEqual', 'preventExtensions', 'seal', 'setPrototypeOf', 'strictEqual', 'values']);
   const call: string = callName(expression);
-  const calltype: TestFlowCallT['calltype'] = indirectNames.has(call) && callExpression.arguments.length > 0 && checker.getTypeAtLocation(callExpression.arguments[0]!).flags & (ts.TypeFlags.Object | ts.TypeFlags.NonPrimitive)
-    ? 'indirect'
-    : receiverIsThis ? 'this'
-      : staticCall ? 'static'
-        : moduleReceiver || (!receiver && callImport) ? 'module'
-          : receiver ? 'object' : 'function';
+  let calltype: TestFlowCallT['calltype'] = 'function';
+  const firstArgument: ts.Expression | undefined = callExpression.arguments.at(0);
+  const indirectCall: boolean = indirectNames.has(call) && firstArgument !== undefined && Boolean(checker.getTypeAtLocation(firstArgument).flags & (ts.TypeFlags.Object | ts.TypeFlags.NonPrimitive));
+  if (indirectCall) calltype = 'indirect';
+  else if (receiverIsThis) calltype = 'this';
+  else if (staticCall) calltype = 'static';
+  else if (moduleReceiver || (!receiver && callImport !== undefined)) calltype = 'module';
+  else if (receiver) calltype = 'object';
   let classOrInterface: string | null = null;
   const declarationParent: ts.Node | undefined = signatureDeclaration?.parent;
   if (declarationParent && (ts.isClassDeclaration(declarationParent) || ts.isInterfaceDeclaration(declarationParent))) classOrInterface = declarationParent.name?.text ?? null;
@@ -244,15 +253,18 @@ function callMetadata(callExpression: ts.CallExpression, checker: ts.TypeChecker
     const receiverType: ts.Type = checker.getTypeAtLocation(receiver);
     const typeSymbol: ts.Symbol | undefined = receiverType.aliasSymbol ?? receiverType.getSymbol();
     const declarations: readonly ts.Declaration[] = typeSymbol?.declarations ?? [];
-    const classDeclaration: ts.Declaration | undefined = declarations.find((declaration: ts.Declaration) => ts.isClassDeclaration(declaration) || ts.isInterfaceDeclaration(declaration));
+    const classDeclaration: ts.Declaration | undefined = declarations.find((declaration: ts.Declaration) : boolean => ts.isClassDeclaration(declaration) || ts.isInterfaceDeclaration(declaration));
     if (classDeclaration && (ts.isClassDeclaration(classDeclaration) || ts.isInterfaceDeclaration(classDeclaration))) classOrInterface = classDeclaration.name?.text ?? null;
   }
   const importClause: ts.ImportClause | undefined = receiverImport?.importClause ?? callImport?.importClause;
   const singleton: boolean = moduleReceiver || Boolean(importClause?.name) || Boolean(importClause?.namedBindings && ts.isNamespaceImport(importClause.namedBindings));
-  const parameters: { name: string; type: string }[] = signature?.getParameters().map((parameter: ts.Symbol) => {
+  const parameters: { name: string; type: string }[] = signature?.getParameters().map((parameter: ts.Symbol) : { name: string; type: string; } => {
     const declaration: ts.Declaration | undefined = parameter.valueDeclaration ?? parameter.declarations?.[0];
     const parameterType: ts.Type = checker.getTypeOfSymbolAtLocation(parameter, declaration ?? callExpression);
-    return { name: parameter.getName(), type: checker.typeToString(parameterType, declaration ?? callExpression) };
+    return {
+      name: parameter.getName(),
+      type: checker.typeToString(parameterType, declaration ?? callExpression),
+    };
   }) ?? [];
   const returnType: string = signature ? checker.typeToString(checker.getReturnTypeOfSignature(signature), callExpression) : 'unknown';
   return {
@@ -301,13 +313,41 @@ function testFlowCalls(node: ts.Node, checker: ts.TypeChecker, activeFunctions: 
   return calls;
 }
 
+function recursiveTestFlowCall(metadata: Omit<TestFlowCallT, 'subcalls' | 'recursiveCall'>, route: readonly string[]): TestFlowCallT {
+  return {
+    module: metadata.module,
+    classOrInterface: metadata.classOrInterface,
+    object: metadata.object,
+    singleton: metadata.singleton,
+    calltype: metadata.calltype,
+    call: metadata.call,
+    parameters: metadata.parameters,
+    'return-type': metadata['return-type'],
+    recursiveCall: route,
+  };
+}
+
+function testFlowCallWithChildren(metadata: Omit<TestFlowCallT, 'subcalls' | 'recursiveCall'>, children: readonly TestFlowCallT[]): TestFlowCallT {
+  return {
+    module: metadata.module,
+    classOrInterface: metadata.classOrInterface,
+    object: metadata.object,
+    singleton: metadata.singleton,
+    calltype: metadata.calltype,
+    call: metadata.call,
+    parameters: metadata.parameters,
+    'return-type': metadata['return-type'],
+    subcalls: children,
+  };
+}
+
 function buildTestFlowCall(callExpression: ts.CallExpression, checker: ts.TypeChecker, activeFunctions: readonly ActiveTestFunctionT[], parentRoute: readonly string[]): TestFlowCallT {
   const name: string = callName(callExpression.expression);
   const metadata: Omit<TestFlowCallT, 'subcalls' | 'recursiveCall'> = callMetadata(callExpression, checker);
   const callRoute: readonly string[] = [...parentRoute, name];
   const target: TestFunctionT | undefined = testFunctionTarget(callExpression, checker);
-  const activeTarget: ActiveTestFunctionT | undefined = target ? activeFunctions.find((item: ActiveTestFunctionT) => item.key === target.key) : undefined;
-  if (activeTarget) return { ...metadata, recursiveCall: activeTarget.route };
+  const activeTarget: ActiveTestFunctionT | undefined = target ? activeFunctions.find((item: ActiveTestFunctionT) : unknown => item.key === target.key) : undefined;
+  if (activeTarget) return recursiveTestFlowCall(metadata, activeTarget.route);
 
   const nextActive: readonly ActiveTestFunctionT[] = target
     ? [...activeFunctions, { key: target.key, route: callRoute }]
@@ -324,7 +364,7 @@ function buildTestFlowCall(callExpression: ts.CallExpression, checker: ts.TypeCh
   });
   if (target && target.declaration.body) nestedCalls.push(...testFlowCalls(target.declaration.body, checker, nextActive, callRoute));
   if (nestedCalls.length === 0) return metadata;
-  return { ...metadata, subcalls: nestedCalls };
+  return testFlowCallWithChildren(metadata, nestedCalls);
 }
 
 function testFlowForCase(casePath: string, title: string, program: ts.Program): TestFlowT {
@@ -358,8 +398,8 @@ function writeTestFlow(casePath: string, flow: TestFlowT): void {
 
 function scanTests(rootPath: string): ScanResultT {
   const files: readonly string[] = findFiles(rootPath);
-  const groupFiles: readonly string[] = files.filter((filePath: string) => GROUP_FILE_PATTERN.test(filePath));
-  const caseFiles: readonly string[] = files.filter((filePath: string) => CASE_FILE_PATTERN.test(filePath));
+  const groupFiles: readonly string[] = files.filter((filePath: string) : unknown => GROUP_FILE_PATTERN.test(filePath));
+  const caseFiles: readonly string[] = files.filter((filePath: string) : unknown => CASE_FILE_PATTERN.test(filePath));
   const groupNamesByDirectory: Map<string, string> = new Map<string, string>();
   const groups: string[] = [];
   for (let index: number = 0; index < groupFiles.length; index += 1) {
@@ -430,7 +470,7 @@ function memberName(member: ts.NamedDeclaration): string | undefined {
 
 function hasModifier(member: ts.Node, kind: ts.SyntaxKind): boolean {
   if (!ts.canHaveModifiers(member)) return false;
-  return ts.getModifiers(member)?.some((modifier: ts.Modifier) => modifier.kind === kind) ?? false;
+  return ts.getModifiers(member)?.some((modifier: ts.Modifier) : unknown => modifier.kind === kind) ?? false;
 }
 
 function isPublicMember(member: ts.Node): boolean {
@@ -448,8 +488,8 @@ function compositeType(type: ts.TypeNode | undefined): CompositeTypeT {
     });
     return fields;
   }
-  if (ts.isUnionTypeNode(type) && type.types.every((part: ts.TypeNode) => ts.isLiteralTypeNode(part) && ts.isStringLiteral(part.literal))) {
-    return type.types.map((part: ts.TypeNode) => (part as ts.LiteralTypeNode).literal.getText().slice(1, -1));
+  if (ts.isUnionTypeNode(type) && type.types.every((part: ts.TypeNode) : unknown => ts.isLiteralTypeNode(part) && ts.isStringLiteral(part.literal))) {
+    return type.types.map((part: ts.TypeNode) : string => (part as ts.LiteralTypeNode).literal.getText().slice(1, -1));
   }
   const withoutComments: string = ts.createPrinter({ removeComments: true }).printNode(ts.EmitHint.Unspecified, type, type.getSourceFile());
   return withoutComments.replace(/\s+/gu, ' ').trim();
@@ -458,10 +498,10 @@ function compositeType(type: ts.TypeNode | undefined): CompositeTypeT {
 function appendMember(members: Map<string, FieldTypeT[][]>, name: string, overload: FieldTypeT[]): void {
   const existing: FieldTypeT[][] = members.get(name) ?? [];
   const field: FieldTypeT | undefined = overload.at(0);
-  const existingAccessor: FieldTypeT[] | undefined = existing.find((args: FieldTypeT[]) => args.length === 1 && (args[0]?.arg === '+GET' || args[0]?.arg === '+SET' || args[0]?.arg === '+PROP'));
+  const existingAccessor: FieldTypeT[] | undefined = existing.find((args: FieldTypeT[]) : unknown => args.length === 1 && (args[0]?.arg === '+GET' || args[0]?.arg === '+SET' || args[0]?.arg === '+PROP'));
   if (existingAccessor && field && (field.arg === '+GET' || field.arg === '+SET')) {
     existing.splice(existing.indexOf(existingAccessor), 1, [{ arg: '+PROP', t: field.t }]);
-  } else if (!existing.some((args: FieldTypeT[]) => JSON.stringify(args) === JSON.stringify(overload))) {
+  } else if (!existing.some((args: FieldTypeT[]) : unknown => JSON.stringify(args) === JSON.stringify(overload))) {
     existing.push(overload);
   }
   members.set(name, existing);
@@ -567,7 +607,7 @@ function classDetailsFor(declaration: ts.ClassDeclaration | ts.InterfaceDeclarat
   return {
     declaration: ts.isClassDeclaration(declaration) ? 'CLASS' : 'INTERFACE',
     name,
-    methods: Array.from(memberOverloads.entries(), ([name, overloads]: [string, FieldTypeT[][]]) => ({ name, overloads })),
+    methods: Array.from(memberOverloads.entries(), ([name, overloads]: [string, FieldTypeT[][]]) : { name: string; overloads: FieldTypeT[][]; } => ({ name, overloads })),
     relations };
 }
 
@@ -582,7 +622,7 @@ function typeAliasDetailsFor(declaration: ts.TypeAliasDeclaration): ClassDetails
       relations: [],
     };
   }
-  const args: FieldTypeT[] = declaration.type.parameters.flatMap((parameter: ts.ParameterDeclaration) => {
+  const args: FieldTypeT[] = declaration.type.parameters.flatMap((parameter: ts.ParameterDeclaration) : { arg: string; t: CompositeTypeT; }[] => {
     const name: string | undefined = memberName(parameter);
     return name ? [{ arg: name, t: compositeType(parameter.type) }] : [];
   });
@@ -601,7 +641,7 @@ function typeAliasDetailsFor(declaration: ts.TypeAliasDeclaration): ClassDetails
 function scanClasses(rootPaths: readonly string[]): readonly ClassDetailsT[] {
   const discovered: readonly string[] = rootPaths.flatMap(findFiles);
   const knownFiles: ReadonlySet<string> = new Set(discovered);
-  const files: readonly string[] = discovered.filter((filePath: string) => isClassSource(filePath, knownFiles));
+  const files: readonly string[] = discovered.filter((filePath: string) : unknown => isClassSource(filePath, knownFiles));
   console.log(`Preparing class scan from ${files.length} source files.`);
   const program: ts.Program = ts.createProgram(files, {
     allowJs: true,
@@ -617,11 +657,11 @@ function scanClasses(rootPaths: readonly string[]): readonly ClassDetailsT[] {
     if (visited.has(type)) return false;
     visited.add(type);
     const symbol: ts.Symbol | undefined = type.getSymbol();
-    if (symbol?.name === 'Error' && symbol.getDeclarations()?.some((declaration: ts.Declaration) => program.isSourceFileDefaultLibrary(declaration.getSourceFile()))) return true;
+    if (symbol?.name === 'Error' && symbol.getDeclarations()?.some((declaration: ts.Declaration) : unknown => program.isSourceFileDefaultLibrary(declaration.getSourceFile()))) return true;
     if (!(type.flags & ts.TypeFlags.Object)) return false;
     const objectType: ts.ObjectType = type as ts.ObjectType;
     if (!(objectType.objectFlags & ts.ObjectFlags.ClassOrInterface)) return false;
-    return checker.getBaseTypes(type as ts.InterfaceType).some((base: ts.BaseType) => extendsError(base, visited));
+    return checker.getBaseTypes(type as ts.InterfaceType).some((base: ts.BaseType) : unknown => extendsError(base, visited));
   }
   function markException(expression: ts.Expression): void {
     const type: ts.Type = checker.getTypeAtLocation(expression);
@@ -649,7 +689,7 @@ function scanClasses(rootPaths: readonly string[]): readonly ClassDetailsT[] {
       const detail: ClassDetailsT | undefined = ts.isTypeAliasDeclaration(node) ? typeAliasDetailsFor(node) : classDetailsFor(node);
       if (detail) {
         if (exceptionDeclarations.has(node) || ts.isClassDeclaration(node) && extendsError(checker.getTypeAtLocation(node), new Set<ts.Type>())) detail.usage = 'ex';
-        const root: string = rootPaths.find((candidate: string) => !path.relative(candidate, filePath).startsWith('..')) ?? rootPaths[0]!;
+        const root: string = rootPaths.find((candidate: string) : unknown => !path.relative(candidate, filePath).startsWith('..')) ?? rootPaths[0]!;
         detail.sourceFile = path.relative(root, filePath).split(path.sep).join('/');
         detail.modifiedAt = fs.statSync(filePath).mtime.toISOString();
         details.push(detail);
@@ -665,7 +705,7 @@ function scanClasses(rootPaths: readonly string[]): readonly ClassDetailsT[] {
   declarationsByName.forEach((declarations: ClassDetailsT[], name: string) => {
     if (declarations.length > 1) {
       const files: string[] = [...new Set(declarations
-        .map((declaration: ClassDetailsT) => declaration.sourceFile)
+        .map((declaration: ClassDetailsT) : string | undefined => declaration.sourceFile)
         .filter((sourceFile: string | undefined): sourceFile is string => sourceFile !== undefined))];
       logAndThrow(new Error(`Class scan found duplicate declaration ${name} in files: ${files.join(', ')}.`));
     }
@@ -678,7 +718,7 @@ function scanClasses(rootPaths: readonly string[]): readonly ClassDetailsT[] {
 
 function isClassSource(filePath: string, knownFiles: ReadonlySet<string>): boolean {
   const pathSegments: string[] = filePath.split(/[\\/]/u);
-  if (!pathSegments.includes('src') || pathSegments.some((segment: string) => /^(?:test|tests|__tests__)$/iu.test(segment))) return false;
+  if (!pathSegments.includes('src') || pathSegments.some((segment: string) : unknown => /^(?:test|tests|__tests__)$/iu.test(segment))) return false;
   if (!SOURCE_FILE_PATTERN.test(filePath) || /\.d\.[cm]?ts$/u.test(filePath)) return false;
   if (/\.js$/u.test(filePath) && knownFiles.has(filePath.replace(/\.js$/u, '.ts'))) return false;
   if (/\.jsx$/u.test(filePath) && knownFiles.has(filePath.replace(/\.jsx$/u, '.tsx'))) return false;
@@ -708,7 +748,11 @@ async function uploadTests(projectName: string, cases: readonly TestCaseT[], ser
   log('INFO', `Test upload completed with HTTP ${String(response.status)}`);
 }
 
-type TestUploadValidationIssueT = { readonly field: string; readonly message: string };
+interface TestUploadValidationIssue {
+  readonly field: string;
+  readonly message: string;
+}
+type TestUploadValidationIssueT = TestUploadValidationIssue;
 
 function isTestUploadValidationIssue(value: unknown): value is TestUploadValidationIssueT {
   return typeof value === 'object'
@@ -742,13 +786,14 @@ function formatTestUploadValidationDetails(responseBody: string, cases: readonly
   let response: unknown;
   try {
     response = JSON.parse(responseBody) as unknown;
-  } catch {
+  } catch (error: unknown) {
+    console.warn('Could not parse the server validation details as JSON.', error);
     return '';
   }
   if (typeof response !== 'object' || response === null || !('issues' in response) || !Array.isArray(response.issues)) return '';
   const issues: readonly TestUploadValidationIssueT[] = response.issues.filter(isTestUploadValidationIssue);
   if (issues.length === 0) return '';
-  const formattedIssues: string = issues.map((issue: TestUploadValidationIssueT) =>
+  const formattedIssues: string = issues.map((issue: TestUploadValidationIssueT) : string =>
     `${issue.field}\n${testUploadValue(cases, issue.field)}\n---\n${issue.message}`
   ).join('\n');
   return `\nValidation details:\n${formattedIssues}`;
@@ -758,15 +803,41 @@ function sourceFilesFor(rootPaths: readonly string[]): ReadonlySet<string> {
   const discovered: readonly string[] = rootPaths.flatMap(findFiles);
   const knownFiles: ReadonlySet<string> = new Set(discovered);
   const sourceFiles: Set<string> = new Set<string>();
-  discovered.filter((filePath: string) => isClassSource(filePath, knownFiles)).forEach((filePath: string) => {
-    const root: string = rootPaths.find((candidate: string) => !path.relative(candidate, filePath).startsWith('..')) ?? rootPaths[0]!;
+  discovered.filter((filePath: string) : unknown => isClassSource(filePath, knownFiles)).forEach((filePath: string) => {
+    const root: string = rootPaths.find((candidate: string) : unknown => !path.relative(candidate, filePath).startsWith('..')) ?? rootPaths[0]!;
     sourceFiles.add(path.relative(root, filePath).split(path.sep).join('/'));
   });
   return sourceFiles;
 }
 
 type UploadClassT = Omit<ClassDetailsT, 'declaration'>;
-type UploadMemberT = { name: string; overloads: { args: ArgsListT }[] };
+interface UploadOverload {
+  args: ArgsListT;
+}
+
+interface UploadMember {
+  name: string;
+  overloads: UploadOverload[];
+}
+type UploadMemberT = UploadMember;
+
+interface UploadClassUpdate {
+  name: string;
+  usage: ClassDetailsT['usage'];
+  sourceFile: ClassDetailsT['sourceFile'];
+  modifiedAt: ClassDetailsT['modifiedAt'];
+  methods: UploadMember[];
+  relations: ClassDetailsT['relations'];
+  state: ClassDetailsT['state'];
+  aliasType: ClassDetailsT['aliasType'];
+}
+type UploadClassUpdateT = UploadClassUpdate;
+interface ClassOrigin {
+  kind: 'scan';
+  name: string;
+  version: string;
+}
+type ClassOriginT = ClassOrigin;
 
 async function deletedClassesForRemovedDeclarations(projectName: string, classes: readonly ClassDetailsT[], rootPaths: readonly string[], serverUrl: string): Promise<UploadClassT[]> {
   const response: Response = await loggedFetch(new URL(`/api/${projectName}/getClasses`, serverUrl));
@@ -781,12 +852,12 @@ async function deletedClassesForRemovedDeclarations(projectName: string, classes
     declarationsBySourceFile.set(item.sourceFile, names);
   });
   return inventory.classes
-    .filter((item: StoredClassT) => {
+    .filter((item: StoredClassT) : unknown => {
       if (typeof item.sourceFile !== 'string' || item.state === 'deleted') return false;
       const currentDeclarations: ReadonlySet<string> | undefined = declarationsBySourceFile.get(item.sourceFile);
       return !currentSourceFiles.has(item.sourceFile) || !currentDeclarations?.has(item.name);
     })
-    .map((item: StoredClassT) => ({
+    .map((item: StoredClassT) : UploadClassT => ({
       name: item.name,
       methods: [],
       relations: [],
@@ -794,7 +865,7 @@ async function deletedClassesForRemovedDeclarations(projectName: string, classes
     }));
 }
 
-async function uploadClasses(projectName: string, classes: readonly ClassDetailsT[], rootPaths: readonly string[], serverUrl: string, slowtrace: boolean): Promise<void> {
+async function uploadClasses(projectName: string, classes: readonly ClassDetailsT[], rootPaths: readonly string[], serverUrl: string, slowtrace: SlowtraceModeT): Promise<void> {
   const deleted: UploadClassT[] = await deletedClassesForRemovedDeclarations(projectName, classes, rootPaths, serverUrl);
   const updates: readonly UploadClassT[] = [...classes, ...deleted];
   log('INFO', `Uploading ${updates.length} class declarations (${deleted.length} deleted from removed source files)`);
@@ -802,20 +873,20 @@ async function uploadClasses(projectName: string, classes: readonly ClassDetails
     log('INFO', 'No class declarations to upload');
     return;
   }
-  const origin = {
+  const origin: ClassOriginT = {
     kind: 'scan',
     name: os.userInfo().username,
     version: new Date().toISOString(),
   };
-  const uploadClass: (detail: UploadClassT) => Record<string, unknown> = (detail: UploadClassT) => ({
+  const uploadClass = (detail: UploadClassT): UploadClassUpdateT => ({
     name: detail.name,
     usage: detail.usage,
     sourceFile: detail.sourceFile,
     modifiedAt: detail.modifiedAt,
-    methods: detail.methods.map((member: ClassMemberT) => {
+    methods: detail.methods.map((member: ClassMemberT) : UploadMember => {
       const result: UploadMemberT = {
         name: member.name,
-        overloads: member.overloads.map((args) => ({ args })),
+        overloads: member.overloads.map((args: ArgsListT) : UploadOverload => ({ args })),
       };
       return result;
     }),
@@ -825,15 +896,22 @@ async function uploadClasses(projectName: string, classes: readonly ClassDetails
   });
   const endpoint: URL = new URL(`/api/${projectName}/updateClasses`, serverUrl);
   const upload = async (batch: readonly UploadClassT[]): Promise<void> => {
-    const payload: string = JSON.stringify({ origin: { ...origin }, classes: batch.map(uploadClass) });
+    const payload: string = JSON.stringify({
+      origin: {
+        kind: origin.kind,
+        name: origin.name,
+        version: origin.version,
+      },
+      classes: batch.map(uploadClass),
+    });
     const response: Response = await loggedFetch(endpoint, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: payload }, payload);
     const responseBody: string = await response.text();
     if (!response.ok) {
-      if (slowtrace) {
-        const diagnostic = JSON.stringify({
+      if (slowtrace === 'enabled') {
+        const diagnostic: string = JSON.stringify({
           projectName,
           endpoint: endpoint.toString(),
           class: batch[0],
@@ -849,7 +927,7 @@ async function uploadClasses(projectName: string, classes: readonly ClassDetails
     }
     log('INFO', `Class upload completed with HTTP ${String(response.status)}`);
   };
-  if (slowtrace) {
+  if (slowtrace === 'enabled') {
     log('INFO', 'Slowtrace enabled: uploading one class declaration per request');
     for (const item of updates) await upload([item]);
     return;
@@ -870,8 +948,10 @@ function printClassDetails(detail: ClassDetailsT): void {
       } else {
         const returnType: FieldTypeT | undefined = marker?.arg === '+RET' ? marker : undefined;
         const parameters: FieldTypeT[] = returnType ? args.slice(1) : args;
-        const label: string = detail.state === 'delegate' ? 'DELEGATE' : member.name ? 'METHOD' : 'CALLABLE';
-        const signature: string = `  ${label} ${member.name}(${parameters.map((field: FieldTypeT) => `${field.arg}: ${typeToText(field.t)}`).join(', ')})`;
+        let label: string = 'CALLABLE';
+        if (detail.state === 'delegate') label = 'DELEGATE';
+        else if (member.name) label = 'METHOD';
+        const signature: string = `  ${label} ${member.name}(${parameters.map((field: FieldTypeT) : string => `${field.arg}: ${typeToText(field.t)}`).join(', ')})`;
         console.log(returnType ? `${signature} => ${typeToText(returnType.t)}` : signature);
       }
     });
@@ -883,8 +963,8 @@ function printClassDetails(detail: ClassDetailsT): void {
 
 function typeToText(type: CompositeTypeT): string {
   if (typeof type === 'string') return type;
-  if (Array.isArray(type)) return type.map((value: string) => `'${value}'`).join(' | ');
-  return `{ ${Array.from(type.entries(), ([name, value]: [string, CompositeTypeT]) => `${name}: ${typeToText(value)}`).join(', ')} }`;
+  if (Array.isArray(type)) return type.map((value: string) : string => `'${value}'`).join(' | ');
+  return `{ ${Array.from(type.entries(), ([name, value]: [string, CompositeTypeT]) : string => `${name}: ${typeToText(value)}`).join(', ')} }`;
 }
 
 async function run(): Promise<void> {
@@ -894,8 +974,8 @@ async function run(): Promise<void> {
   if (argumentsValue.fileTypes.includes(FileType.Test)) {
     const results: ScanResultT[] = argumentsValue.rootPaths.map(scanTests);
     const result: ScanResultT = {
-      groups: results.flatMap((item: ScanResultT) => item.groups).sort((left: string, right: string) => left.localeCompare(right)),
-      cases: results.flatMap((item: ScanResultT) => item.cases).sort((left: TestCaseT, right: TestCaseT) => `${left.group}.${left.name}`.localeCompare(`${right.group}.${right.name}`)) };
+      groups: results.flatMap((item: ScanResultT) : string | readonly string[] => item.groups).sort((left: string, right: string) => left.localeCompare(right)),
+      cases: results.flatMap((item: ScanResultT) : TestCaseT | readonly TestCaseT[] => item.cases).sort((left: TestCaseT, right: TestCaseT) => `${left.group}.${left.name}`.localeCompare(`${right.group}.${right.name}`)) };
     const caseNames: Set<string> = new Set<string>();
     result.cases.forEach((item: TestCaseT) => {
       const identity: string = `${item.group}.${item.name}`;

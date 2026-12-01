@@ -7,9 +7,9 @@ export type WorkingDirectoryErrorT = "invalid_workspace_root" | "invalid_candida
 
 async function canonicalDirectory(directory: string, error: WorkingDirectoryErrorT): Promise<Result<string, WorkingDirectoryErrorT>> {
     if (!path.isAbsolute(directory)) return err(error);
-    const resolved: Result<string, WorkingDirectoryErrorT> = await ResultAsync.fromPromise(fs.realpath(directory), () => error);
+    const resolved: Result<string, WorkingDirectoryErrorT> = await ResultAsync.fromPromise(fs.realpath(directory), (): WorkingDirectoryErrorT => error);
     if (resolved.isErr()) return err(error);
-    const status: Result<Stats, WorkingDirectoryErrorT> = await ResultAsync.fromPromise(fs.stat(resolved.value), () => error);
+    const status: Result<Stats, WorkingDirectoryErrorT> = await ResultAsync.fromPromise(fs.stat(resolved.value), (): WorkingDirectoryErrorT => error);
     if (status.isErr() || !status.value.isDirectory()) return err(error);
     return ok(resolved.value);
 }

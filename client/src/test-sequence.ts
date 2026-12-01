@@ -1,16 +1,18 @@
 import type { TestFlow, TestFlowCall } from '@codaigram/bridge-protocol/test-flow';
 
-export type TestSequenceMessageT = {
+export interface TestSequenceMessage {
   readonly from: string;
   readonly to: string;
   readonly label: string;
   readonly kind: 'call' | 'recursive' | 'return';
-};
+}
+export type TestSequenceMessageT = TestSequenceMessage;
 
-export type TestSequenceDiagramT = {
+export interface TestSequenceDiagram {
   readonly participants: readonly string[];
   readonly messages: readonly TestSequenceMessageT[];
-};
+}
+export type TestSequenceDiagramT = TestSequenceDiagram;
 
 export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagramT {
   const participants: Set<string> = new Set<string>(['Test']);
@@ -33,7 +35,12 @@ export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagramT {
       routeParticipants.set(JSON.stringify(currentRoute), target);
       (call.subcalls ?? []).forEach((subcall: TestFlowCall) => visit(subcall, target, currentRoute));
     }
-    messages.push({ from: target, to: caller, label: call['return-type'], kind: 'return' });
+    messages.push({
+      from: target,
+      to: caller,
+      label: call['return-type'],
+      kind: 'return',
+    });
   }
   flow.calls.forEach((call: TestFlowCall) => visit(call, 'Test', []));
   return { participants: Array.from(participants), messages };

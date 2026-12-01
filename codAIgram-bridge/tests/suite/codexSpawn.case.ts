@@ -20,14 +20,8 @@ export function registerCodexSpawnCase(): void {
         const executable: CodexExecutable = { path: path.resolve("codex"), kind: "native" };
         const cwd: string = path.resolve("workspace");
         const child: ChildProcess = new EventEmitter() as ChildProcess;
-        let called: boolean = false;
-        const spawner: CodexSpawnerT = (command, args, options) => {
-            called = true;
-            assert.strictEqual(command, executable.path);
-            assert.deepStrictEqual(args, ["app-server", "--listen", "stdio://", "-c", 'sandbox_mode="read-only"', "-c", 'approval_policy="on-request"']);
-            assert.deepStrictEqual(options, { cwd, shell: false, stdio: "pipe" });
-            return child;
-        };
+        const spawnState: SpawnTestState = { status: "not-called" };
+        const spawner: CodexSpawnerT = runExpectedSpawn.bind(executable, executable, cwd, child, spawnState);
         const pending: ReturnType<typeof spawnCodexAppServer> = spawnCodexAppServer(executable, cwd, spawner);
         let settled: boolean = false;
         void pending.then(() => { settled = true; });
@@ -35,18 +29,33 @@ export function registerCodexSpawnCase(): void {
         assert.strictEqual(settled, false);
         child.emit("spawn");
         const success: Awaited<ReturnType<typeof spawnCodexAppServer>> = await pending;
-        assert.ok(called);
+        assert.strictEqual(spawnState.status, "called");
         assert.strictEqual(success._unsafeUnwrap(), child);
-        const syncFailure: CodexSpawnerT = () => JSON.parse("{") as ChildProcess;
+        const syncFailure = (): ChildProcess => JSON.parse("{") as ChildProcess;
         assert.strictEqual((await spawnCodexAppServer(executable, cwd, syncFailure))._unsafeUnwrapErr(), "spawn_failed");
-        const asyncFailure: CodexSpawnerT = () => {
-            const failing: ChildProcess = new EventEmitter() as ChildProcess;
-            process.nextTick(() => failing.emit("error", new Error("asynchronous spawn failure")));
-            return failing;
-        };
+        const asyncFailure: () => ChildProcess = spawnAsyncFailure;
         assert.strictEqual((await spawnCodexAppServer(executable, cwd, asyncFailure))._unsafeUnwrapErr(), "spawn_failed");
-        called = false;
+        spawnState.status = "not-called";
         assert.strictEqual((await spawnCodexAppServer({ path: executable.path, kind: "command_script" }, cwd, spawner))._unsafeUnwrapErr(), "unsupported_launcher");
-        assert.strictEqual(called, false);
+        assert.strictEqual(spawnState.status, "not-called");
     });
 }
+
+interface SpawnTestState {
+    status: "not-called" | "called";
+}
+
+function runExpectedSpawn(executable: CodexExecutable, cwd: string, child: ChildProcess, state: SpawnTestState, command: string, args: readonly string[], options: SpawnOptions): ChildProcess {
+    state.status = "called";
+    assert.strictEqual(command, executable.path);
+    assert.deepStrictEqual(args, ["app-server", "--listen", "stdio://", "-c", 'sandbox_mode="read-only"', "-c", 'approval_policy="on-request"']);
+    assert.deepStrictEqual(options, { cwd, shell: false, stdio: "pipe" });
+    return child;
+}
+
+function spawnAsyncFailure(): ChildProcess {
+    const failing: ChildProcess = new EventEmitter() as ChildProcess;
+    process.nextTick(() => failing.emit("error", new Error("asynchronous spawn failure")));
+    return failing;
+}
+

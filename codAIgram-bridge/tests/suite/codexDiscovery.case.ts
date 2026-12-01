@@ -4,7 +4,7 @@ import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import type { Stats } from "node:fs";
 import { discoverCodexExecutable, discoverCodexInPath, probeExecutable } from "../../src/codexDiscovery";
-import type { DiscoveryPlatformT, ExecutableProbeT } from "../../src/codexDiscovery";
+import type { DiscoveryPlatformT } from "../../src/codexDiscovery";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "discovers a usable Codex executable without invoking it",
@@ -34,7 +34,7 @@ export function registerCodexDiscoveryCase(): void {
               (await discoverCodexInPath(first, platform, windows ? ".EXE" : "", probeExecutable, [second]))._unsafeUnwrap(),
               { path: executable, kind: "native" }
             );
-            const orderedProbe: ExecutableProbeT = async (candidate) => candidate === executable;
+            const orderedProbe = async (candidate: string): Promise<boolean> => candidate === executable;
             assert.deepStrictEqual((await discoverCodexInPath([first, second].join(path.delimiter), platform, ".EXE", orderedProbe))._unsafeUnwrap(), { path: executable, kind: "native" });
             if (!windows) {
                 const nonExecutable: string = path.join(temporaryRoot, "non-executable");
@@ -42,7 +42,7 @@ export function registerCodexDiscoveryCase(): void {
                 const status: Stats = await fs.stat(nonExecutable);
                 if ((status.mode & 0o111) === 0) assert.strictEqual(await probeExecutable(nonExecutable, true), false);
             }
-            const windowsProbe: ExecutableProbeT = async (candidate) => candidate.toLowerCase() === "c:\\tools\\codex.cmd";
+            const windowsProbe = async (candidate: string): Promise<boolean> => candidate.toLowerCase() === "c:\\tools\\codex.cmd";
             assert.deepStrictEqual((await discoverCodexInPath(".;C:\\tools", "windows", ".EXE;.CMD;.BAT", windowsProbe))._unsafeUnwrap(), { path: "C:\\tools\\codex.CMD", kind: "command_script" });
             const actual: Awaited<ReturnType<typeof discoverCodexExecutable>> = await discoverCodexExecutable();
             if (actual.isOk()) assert.ok(await probeExecutable(actual.value.path, !windows));

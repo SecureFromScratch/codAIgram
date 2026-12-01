@@ -14,7 +14,7 @@
   "scripts": {
     "bootstrap": "node scripts/bootstrap.mjs",
     "build": "npm run build:bridge-protocol && tsc -b && tsc -p server/tsconfig.tests.json && npm run check:gates && tsc -b && tsc -p server/tsconfig.tests.json && vite build --config client/vite.config.ts --configLoader runner",
-    "check:gates": "untrust-buildgates --project tsconfig.json --config buildgates.json && untrust-buildgates --project client/tsconfig.tests.json --config buildgates.json && untrust-buildgates --project server/tsconfig.tests.json --config buildgates.json && untrust-buildgates --project scanner/tsconfig.json --config buildgates.json && untrust-buildgates-react --project client/tsconfig.json --config client/buildgates-react.json",
+    "check:gates": "untrust-buildgates --project tsconfig.json --config active-buildgates.json && untrust-buildgates --project client/tsconfig.tests.json --config active-buildgates.json && untrust-buildgates --project server/tsconfig.tests.json --config active-buildgates.json && untrust-buildgates --project scanner/tsconfig.json --config active-buildgates.json && untrust-buildgates-react --project client/tsconfig.json --config client/buildgates-react.json",
     "test": "vitest run client/tests && npm run test:api && npm run test:visual && npm run test:server-log",
     "build:server-tests": "tsc -b server && tsc -p server/tsconfig.tests.json",
     "test:api": "npm run build:server-tests && node --test server/dist-tests/api/*.test.js",
@@ -47,6 +47,8 @@
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",
+    "@untrust/buildgates": "file:../BuildGates_ts/.artifacts/untrust-buildgates-0.5.6.tgz",
+    "@untrust/buildgates-react": "file:../BuildGates_react/.artifacts/untrust-buildgates-react-0.1.0.tgz",
     "playwright": "^1.65.0",
     "typescript": "^5.8.0",
     "vite": "^6.3.5",

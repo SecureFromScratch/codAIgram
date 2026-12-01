@@ -39,7 +39,7 @@ function decorations(state: EditorState): DecorationSet {
     const isRelationship: boolean = /^\s*(?:OWNS|REF|UNK)\b/.test(text);
     const startsMethod: boolean = parentheses === 0 && /^ {2}\S/.test(text) && !isRelationship;
     const tokens: RegExpMatchArray[] = Array.from(text.matchAll(/[A-Za-z_][A-Za-z0-9_]*|[()[\]<>:,]/g));
-    tokens.forEach((token: RegExpMatchArray, index: number) => {
+    for (const [index, token] of tokens.entries()) {
       const value: string = token.at(0) ?? '';
       const position: number = token.index ?? 0;
       let mark: Decoration = PUNCTUATION;
@@ -57,7 +57,7 @@ function decorations(state: EditorState): DecorationSet {
       else if (value === ',' && genericDepth === 0) typeContext = false;
       if (!isRelationship && value === '(') parentheses++;
       else if (!isRelationship && value === ')') parentheses = Math.max(0, parentheses - 1);
-    });
+    }
     if (isRelationship || parentheses === 0) { typeContext = false; genericDepth = 0; }
   }
   return builder.finish();
@@ -93,7 +93,9 @@ function errors(state: EditorState, hiddenNames: readonly string[]): DecorationS
       hasHeading = true; names.add(text); blank = false; continue;
     }
     if (!/^\s/.test(line.text) && /^[A-Za-z_][A-Za-z0-9_]*$/.test(text) && !RELATION_KEYWORDS.has(text)) {
-      const message: string = names.has(text) ? `Duplicate class name: ${text}.` : hiddenNames.includes(text) ? `Class ${text} already exists. Type @ to edit it.` : 'Separate classes with a blank line.';
+      let message: string = 'Separate classes with a blank line.';
+      if (names.has(text)) message = `Duplicate class name: ${text}.`;
+      else if (hiddenNames.includes(text)) message = `Class ${text} already exists. Type @ to edit it.`;
       if (!blank || names.has(text) || hiddenNames.includes(text)) builder.add(line.from, line.to, error(message));
       names.add(text); blank = false; relationshipsStarted = false; continue;
     }
@@ -155,7 +157,7 @@ export function dslErrorsFor(hiddenNames: (text: string) => readonly string[]): 
   });
 }
 
-export const dslErrorTooltip: ReturnType<typeof hoverTooltip> = hoverTooltip((view: EditorView, position: number) => {
+function diagnosticTooltip(view: EditorView, position: number): Tooltip | readonly Tooltip[] | Promise<Tooltip | readonly Tooltip[] | null> | null {
   const line: ReturnType<EditorState['doc']['lineAt']> = view.state.doc.lineAt(position);
   const location: { node: Node; offset: number } = view.domAtPos(position);
   // UNTRUST-ALLOW-NULLISH: Browser DOM nodes may be detached and parentElement returns null; convert that boundary to an absent value before checking for a diagnostic.
@@ -169,4 +171,6 @@ export const dslErrorTooltip: ReturnType<typeof hoverTooltip> = hoverTooltip((vi
     end: line.to,
     above: true,
     create: () => { const dom: HTMLElement = document.createElement('div'); dom.className = 'dsl-diagnostic-tooltip'; dom.textContent = message; return { dom }; } };
-});
+}
+
+export const dslErrorTooltip: ReturnType<typeof hoverTooltip> = hoverTooltip(diagnosticTooltip);

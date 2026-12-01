@@ -9,13 +9,13 @@ export interface CodexThreadParams {
   readonly threadId?: string;
 }
 export type CodexThreadRequestT = (method: string, params: CodexThreadParams) => Promise<Result<unknown, string>>;
-export type CodexThreadMappingStoreT = {
+export interface CodexThreadMappingStoreContract {
   readonly read: (conversationId: string) => string | undefined;
   readonly write: (conversationId: string, threadId: string) => void;
 };
 
 export class CodexThreadManager {
-  public constructor(private readonly request: CodexThreadRequestT, private readonly mappings: CodexThreadMappingStoreT) {}
+  public constructor(private readonly request: CodexThreadRequestT, private readonly mappings: CodexThreadMappingStoreContract) {}
 
   public async start(conversationId: string, cwd: string): Promise<Result<string, CodexThreadErrorT>> {
     const response: Result<unknown, string> = await this.request("thread/start", { cwd, approvalPolicy: "on-request", sandbox: "read-only" });

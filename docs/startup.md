@@ -63,7 +63,9 @@ GOOGLE_CLOUD_PROJECT=demo-codaigram FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node 
 
 The script only accepts the local workbench project and emulator address. It
 preserves existing IDs, assigns the same ID to a class's snapshot and revisions,
-and can be rerun. Stop the emulator normally afterward to export its data.
+and can be rerun. The server reads versioned snapshots only; flat documents stored
+only in the old `classes` collection are ignored and must be restored with a fresh
+scan. Stop the emulator normally afterward to export its data.
 
 ## Temporary emulator and seeded sample data
 

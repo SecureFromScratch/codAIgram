@@ -9,6 +9,8 @@ import {
   FirestoreClassRepository,
 } from "../../../dist/firestore-repository.js";
 import { INITIAL_CLASSES } from "../../../dist/memory-class-repository.js";
+import { classDetailsToUpdate } from "../firestore_case_support.js";
+import type { ClassUpdate } from "../../../dist/class-revision.js";
 export const TEST_CASE_METADATA: {
   title: string;
   prompt: {
@@ -30,21 +32,15 @@ export function registerRequestedOrderCase(): void {
     const database: FirebaseFirestore.Firestore = createLocalFirestore();
     const collection: string = `codaigram_test_${randomUUID().replaceAll("-", "")}`;
     try {
-      {
-        const __itemValues: readonly (typeof INITIAL_CLASSES)[number][] =
-          INITIAL_CLASSES;
-        for (
-          let __itemIndex: number = 0;
-          __itemIndex < __itemValues.length;
-          __itemIndex += 1
-        ) {
-          const item: (typeof INITIAL_CLASSES)[number] =
-            __itemValues[__itemIndex]!;
-          await new FirestoreClassRepository(database, collection).updateClasses("mock-project", [item]);
-        }
-      }
+      const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
+      const initialUpdates: ClassUpdate[] = INITIAL_CLASSES.map(classDetailsToUpdate);
+      await repository.updateClassSnapshots("mock-project", initialUpdates, {
+        kind: 'scan',
+        name: 'firestore-test',
+        version: 'initial-v1',
+      });
       const server: ReturnType<ReturnType<typeof createApp>["listen"]> =
-        createApp(new FirestoreClassRepository(database, collection)).listen(
+        createApp(repository).listen(
           0,
           "127.0.0.1",
         );

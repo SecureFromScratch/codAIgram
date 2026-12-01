@@ -1,6 +1,6 @@
 import * as assert from "node:assert";
 import { createCodexThreadMappingStore } from "../../src/codexThreadStorage";
-import type { CodexThreadMappingStoreT } from "../../src/codexThreads";
+import type { CodexThreadMappingStoreContract } from "../../src/codexThreads";
 import type * as vscode from "vscode";
 import type { TestCaseMetadata } from "../testCaseMetadata";
 
@@ -16,9 +16,9 @@ export function registerCodexThreadStorageCase(): void {
   test(TEST_CASE_METADATA.title, () => {
     const values: Map<string, unknown> = new Map<string, unknown>();
     const get: vscode.Memento["get"] = ((key: string, fallback: unknown) => values.has(key) ? values.get(key) : fallback) as vscode.Memento["get"];
-    const update: (key: string, value: unknown) => Thenable<void> = async (key, value) => { values.set(key, value); };
+    const update = async (key: string, value: unknown): Promise<void> => { values.set(key, value); };
     const state: vscode.Memento = { get, update, keys: () => [...values.keys()] };
-    const store: CodexThreadMappingStoreT = createCodexThreadMappingStore(state);
+    const store: CodexThreadMappingStoreContract = createCodexThreadMappingStore(state);
     const missing: string | undefined = values.get("missing") as string | undefined;
     assert.strictEqual(store.read("conversation"), missing);
     store.write("conversation", "thread");

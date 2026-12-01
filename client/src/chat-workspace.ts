@@ -8,11 +8,11 @@ export function buildChatPromptOptions(
   projectName: string,
 ): Required<PromptOptions> {
   const allWorkspaces: readonly WorkspaceFolder[] = flattenWorkspaceFolders(workspaces);
-  const selectedWorkspaces: readonly WorkspaceFolder[] = allWorkspaces.filter((workspace: WorkspaceFolder) =>
+  const selectedWorkspaces: readonly WorkspaceFolder[] = allWorkspaces.filter((workspace: WorkspaceFolder) : boolean =>
     selectedWorkspaceUris.includes(workspace.uri) || selectedAgentUris.includes(workspace.uri),
   );
   const activeWorkspaces: readonly WorkspaceFolder[] = selectedWorkspaces.length > 0 ? selectedWorkspaces : allWorkspaces;
-  const selectedAiSupportingWorkspaces: readonly WorkspaceFolder[] = activeWorkspaces.filter((workspace: WorkspaceFolder) =>
+  const selectedAiSupportingWorkspaces: readonly WorkspaceFolder[] = activeWorkspaces.filter((workspace: WorkspaceFolder) : boolean =>
     selectedAgentUris.includes(workspace.uri) && workspace.configuredAgents.includes('codex'),
   );
   const cwdWorkspace: WorkspaceFolder | undefined = selectedAiSupportingWorkspaces.at(0) ?? activeWorkspaces.at(0);
@@ -20,8 +20,8 @@ export function buildChatPromptOptions(
 
   const cwd: string = workspaceUriToPath(cwdWorkspace.uri);
   const workFolders: readonly string[] = activeWorkspaces
-    .map((workspace: WorkspaceFolder) => workspaceUriToPath(workspace.uri))
-    .filter((folderPath: string) => folderPath !== cwd);
+    .map((workspace: WorkspaceFolder) : string => workspaceUriToPath(workspace.uri))
+    .filter((folderPath: string) : boolean => folderPath !== cwd);
   return {
     cwd,
     workFolders,
@@ -33,7 +33,7 @@ export function buildChatPromptOptions(
 }
 
 function flattenWorkspaceFolders(workspaces: readonly WorkspaceFolder[]): readonly WorkspaceFolder[] {
-  return workspaces.flatMap((workspace: WorkspaceFolder) => [
+  return workspaces.flatMap((workspace: WorkspaceFolder) : WorkspaceFolder | readonly WorkspaceFolder[] => [
     workspace,
     ...flattenWorkspaceFolders(workspace.subfolders ?? []),
   ]);

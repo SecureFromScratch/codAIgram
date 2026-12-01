@@ -1,5 +1,6 @@
 import type { TestCaseMetadata } from "../testCaseMetadata";
 import * as assert from "node:assert";
+import type NodeWebSocket from "ws";
 import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
 import { closeWebSocket, connectWebSocket } from "./extension.helpers";
 
@@ -17,16 +18,18 @@ export function registerUnsupportedRequestCase(getApi: () => BridgeApi): void {
         const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
         try {
             assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
-            const replies: Promise<string[]> = new Promise((resolve, reject) => {
+            const replies: Promise<string[]> = new Promise(function awaitReplies(resolve: (value: string[]) => void, reject: (reason?: unknown) => void): void {
                 const received: string[] = [];
-                const timeout: NodeJS.Timeout = setTimeout(() => reject(new Error("Timed out waiting for responses.")), 3_000);
-                connection.socket.addEventListener("message", (event) => {
+                function rejectOnTimeout(): void { reject(new Error("Timed out waiting for responses.")); }
+                const timeout: NodeJS.Timeout = setTimeout(rejectOnTimeout, 3_000);
+                function collectReply(event: NodeWebSocket.MessageEvent): void {
                     received.push(String(event.data));
                     if (received.length === 2) {
                         clearTimeout(timeout);
                         resolve(received);
                     }
-                });
+                }
+                connection.socket.addEventListener("message", collectReply);
             });
             connection.socket.send(JSON.stringify({
               version: 1,

@@ -24,7 +24,8 @@ const unknownFlowClass: null = null;
 // UNTRUST-ALLOW-NULLISH: A synthetic free-function call has no receiver object, so its flow metadata correctly stores the unavailable object field as null.
 const unknownFlowObject: null = null;
 
-type ExtensionTestsEnvT = {
+interface ExtensionTestsEnv {
+  [key: string]: string | undefined;
   CODAIGRAM_BRIDGE_PORT_FILE: string;
   CODAIGRAM_BRIDGE_SCENARIO: string;
   CODAIGRAM_BRIDGE_HTTP_URL: string;
@@ -135,17 +136,7 @@ async function startHttpsFixture(): Promise<{ server: https.Server; url: string;
         response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         response.end("<!doctype html><html><body><p>CodAIgram HTTPS browser test</p></body></html>");
     });
-    const fixturePort: number = await new Promise<number>((resolve, reject) => {
-        server.once("error", reject);
-        server.listen(0, "127.0.0.1", () => {
-            const address: ReturnType<http.Server["address"]> = server.address();
-            if (!address || typeof address === "string") {
-                reject(new Error("HTTPS fixture did not receive a TCP port."));
-                return;
-            }
-            resolve(address.port);
-        });
-    });
+    const fixturePort: number = await new Promise<number>(listenOnEphemeralPort.bind(server, server, "HTTPS"));
     const origin: string = `https://127.0.0.1:${fixturePort}`;
     return { server, origin, url: `${origin}/` };
 }
@@ -155,17 +146,7 @@ async function startHttpFixture(): Promise<{ server: http.Server; url: string; o
         response.writeHead(200, { "Content-Type": "text/html; charset=utf-8" });
         response.end("<!doctype html><html><body><p>CodAIgram DNS rebinding test</p></body></html>");
     });
-    const fixturePort: number = await new Promise<number>((resolve, reject) => {
-        server.once("error", reject);
-        server.listen(0, "127.0.0.1", () => {
-            const address: ReturnType<http.Server["address"]> = server.address();
-            if (!address || typeof address === "string") {
-                reject(new Error("HTTP fixture did not receive a TCP port."));
-                return;
-            }
-            resolve(address.port);
-        });
-    });
+    const fixturePort: number = await new Promise<number>(listenOnEphemeralPort.bind(server, server, "HTTP"));
     const origin: string = `http://127.0.0.1:${fixturePort}`;
     return { server, origin, url: `${origin}/` };
 }
@@ -188,13 +169,7 @@ async function findChromiumExecutable(): Promise<string> {
 }
 
 async function assertPortIsAvailable(): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
-        const probe: net.Server = net.createServer();
-        probe.once("error", (error) => reject(new Error(`Port ${port} is already in use: ${error.message}`)));
-        probe.listen(port, host, () => {
-            probe.close((error) => error ? reject(error) : resolve());
-        });
-    });
+    await new Promise<void>(checkFixedPortAvailability);
 }
 
 async function occupyFixedPort(): Promise<net.Server> {
@@ -207,19 +182,45 @@ async function occupyFixedPort(): Promise<net.Server> {
 }
 
 async function assertPortIsClosed(portToCheck: number): Promise<void> {
-    await new Promise<void>((resolve, reject) => {
-        const socket: net.Socket = net.createConnection({ host, port: portToCheck });
-        socket.setTimeout(2_000);
-        socket.once("connect", () => {
-            socket.destroy();
-            reject(new Error(`Port ${portToCheck} still accepts connections after the VS Code test host exited.`));
-        });
-        socket.once("error", () => resolve());
-        socket.once("timeout", () => {
-            socket.destroy();
-            reject(new Error(`Timed out while verifying that port ${portToCheck} was released.`));
-        });
-    });
+    await new Promise<void>((resolve, reject) => watchPortRelease(portToCheck, resolve, reject));
+}
+
+function listenOnEphemeralPort(server: http.Server, protocol: string, resolve: (port: number) => void, reject: (error: Error) => void): void {
+    server.once("error", reject);
+    server.listen(0, "127.0.0.1", () => resolveEphemeralPort(server, protocol, resolve, reject));
+}
+
+function resolveEphemeralPort(server: http.Server, protocol: string, resolve: (port: number) => void, reject: (error: Error) => void): void {
+    const address: ReturnType<http.Server["address"]> = server.address();
+    if (!address || typeof address === "string") {
+        reject(new Error(`${protocol} fixture did not receive a TCP port.`));
+        return;
+    }
+    resolve(address.port);
+}
+
+function checkFixedPortAvailability(resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void): void {
+    const probe: net.Server = net.createServer();
+    probe.once("error", (error: Error) => reject(new Error(`Port ${port} is already in use: ${error.message}`)));
+    probe.listen(port, host, () => probe.close((error: Error | undefined) => error ? reject(error) : resolve()));
+}
+
+function watchPortRelease(portToCheck: number, resolve: (value: void | PromiseLike<void>) => void, reject: (reason?: unknown) => void): void {
+    const socket: net.Socket = net.createConnection({ host, port: portToCheck });
+    socket.setTimeout(2_000);
+    socket.once("connect", () => rejectOpenPort(socket, portToCheck, reject));
+    socket.once("error", () => resolve());
+    socket.once("timeout", () => rejectPortReleaseTimeout(socket, portToCheck, reject));
+}
+
+function rejectOpenPort(socket: net.Socket, portToCheck: number, reject: (reason?: unknown) => void): void {
+    socket.destroy();
+    reject(new Error(`Port ${portToCheck} still accepts connections after the VS Code test host exited.`));
+}
+
+function rejectPortReleaseTimeout(socket: net.Socket, portToCheck: number, reject: (reason?: unknown) => void): void {
+    socket.destroy();
+    reject(new Error(`Timed out while verifying that port ${portToCheck} was released.`));
 }
 
 async function runScenario(scenario: string): Promise<void> {
@@ -245,7 +246,7 @@ async function runScenario(scenario: string): Promise<void> {
         await assertPortIsAvailable();
         occupiedPort = await occupyFixedPort();
         const electronRunAsNode: string | undefined = process.env.ELECTRON_RUN_AS_NODE;
-        const extensionTestsEnv: ExtensionTestsEnvT = {
+        const extensionTestsEnv: ExtensionTestsEnv = {
           CODAIGRAM_BRIDGE_PORT_FILE: portFile,
           CODAIGRAM_BRIDGE_SCENARIO: scenario,
           CODAIGRAM_BRIDGE_HTTP_URL: httpFixture.url,
@@ -283,7 +284,7 @@ async function runScenario(scenario: string): Promise<void> {
                   path.join(workspaceFolder, "packages", "project-one", "apps", "nested-project"),
                   path.join(workspaceFolder, "packages", "project-two"),
                 ];
-                await Promise.all(projectFolders.map(async (folder: string) => {
+                await Promise.all(projectFolders.map(async (folder: string): Promise<void> => {
                   await fs.mkdir(folder, { recursive: true });
                   await fs.writeFile(path.join(folder, "tsconfig.json"), JSON.stringify({ compilerOptions: {} }), "utf8");
                 }));
@@ -394,19 +395,18 @@ async function runScenario(scenario: string): Promise<void> {
         const allocatedPort: number = Number.parseInt(await fs.readFile(portFile, "utf8"), 10);
         await assertPortIsClosed(allocatedPort);
     } finally {
-        await new Promise<void>((resolve) => {
-            if (!occupiedPort) {
-                resolve();
-                return;
-            }
-            occupiedPort.close(() => resolve());
-        });
+        await closeOptionalServer(occupiedPort);
         await fs.rm(temporaryRoot, { recursive: true, force: true });
         if (httpsFixture.isOk()) {
             await new Promise<void>((resolve) => httpsFixture.value.server.close(() => resolve()));
         }
         await new Promise<void>((resolve) => httpFixture.server.close(() => resolve()));
     }
+}
+
+async function closeOptionalServer(server: net.Server | undefined): Promise<void> {
+    if (!server) return;
+    await new Promise<void>((resolve) => server.close(() => resolve()));
 }
 
 async function main(): Promise<void> {
@@ -434,6 +434,7 @@ void main().catch((error: unknown) => {
     console.error(error);
     process.exitCode = 1;
 });
+
 
 
 

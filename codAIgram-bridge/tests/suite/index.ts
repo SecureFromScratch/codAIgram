@@ -1,5 +1,6 @@
 import * as path from "node:path";
 import Mocha from "mocha";
+import { runMocha } from "./runMocha";
 
 export function run(): Promise<void> {
     const mocha: Mocha = new Mocha({ color: true, ui: "tdd", timeout: 10_000 });
@@ -28,13 +29,5 @@ export function run(): Promise<void> {
         mocha.addFile(path.resolve(__dirname, "workspaceSync.test.js"));
     }
 
-    return new Promise((resolve, reject) => {
-        mocha.run((failures) => {
-            if (failures === 0) {
-                resolve();
-                return;
-            }
-            reject(new Error(`${failures} integration test(s) failed.`));
-        });
-    });
+    return runMocha(mocha, "integration test(s) failed.");
 }

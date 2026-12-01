@@ -21,5 +21,5 @@ export async function createProject(projectName: string): Promise<void> {
 }
 
 function isProjectNames(value: unknown): value is string[] {
-  return Array.isArray(value) && value.every((item: unknown) => typeof item === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(item));
+  return Array.isArray(value) && value.every((item: unknown) : unknown => typeof item === 'string' && /^[A-Za-z0-9_-]{1,100}$/.test(item));
 }

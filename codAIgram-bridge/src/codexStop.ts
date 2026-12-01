@@ -10,9 +10,9 @@ export function stopCodexAppServer(child: ChildProcess): Promise<boolean> {
     let finish!: (success: boolean) => void;
     const pending: Promise<boolean> = new Promise((resolve) => { finish = resolve; });
     stops.set(child, pending);
-    const onExit: () => void = () => finish(true);
+    const onExit = (): void => finish(true);
     child.once("exit", onExit);
-    const signal: Result<boolean, unknown> = Result.fromThrowable(() => child.kill())();
+    const signal: Result<boolean, unknown> = Result.fromThrowable((): boolean => child.kill())();
     if (signal.isErr() || !signal.value) {
         child.removeListener("exit", onExit);
         stops.delete(child);

@@ -1,9 +1,8 @@
 import type { TestCaseMetadata } from "../testCaseMetadata";
 import * as assert from "node:assert";
 import * as vscode from "vscode";
-import type { RawData } from "ws";
 import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
-import { closeWebSocket, connectWebSocket } from "./extension.helpers";
+import { closeWebSocket, connectWebSocket, receiveMessages } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "bounds concurrent editor waits and keeps pings responsive",
@@ -13,25 +12,6 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   }
 };
 
-function receive(connection: ConnectedWebSocket, count: number): Promise<string[]> {
-    return new Promise((resolve, reject) => {
-        const messages: string[] = [];
-        const timeout: NodeJS.Timeout = setTimeout(() => {
-            connection.socket.removeListener("message", onMessage);
-            reject(new Error("Timed out waiting for editor wait responses."));
-        }, 3_000);
-        const onMessage: (data: RawData) => void = (data) => {
-            messages.push(data.toString());
-            if (messages.length === count) {
-                clearTimeout(timeout);
-                connection.socket.removeListener("message", onMessage);
-                resolve(messages);
-            }
-        };
-        connection.socket.on("message", onMessage);
-    });
-}
-
 export function registerConcurrentEditorWaitsCase(getApi: () => BridgeApi): void {
     test(TEST_CASE_METADATA.title, async () => {
         await vscode.commands.executeCommand("workbench.action.closeAllEditors");
@@ -39,7 +19,7 @@ export function registerConcurrentEditorWaitsCase(getApi: () => BridgeApi): void
         const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
         try {
             assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
-            const immediate: Promise<string[]> = receive(connection, 2);
+            const immediate: Promise<string[]> = receiveMessages(connection.socket, 2);
             for (let index: number = 0; index < 32; index += 1) {
                 connection.socket.send(JSON.stringify({
                   version: 1,
@@ -53,7 +33,7 @@ export function registerConcurrentEditorWaitsCase(getApi: () => BridgeApi): void
               id: "overflow"
             }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "check" }));
-            assert.deepStrictEqual((await immediate).map((message) => JSON.parse(message)), [
+            assert.deepStrictEqual((await immediate).map((message: string): unknown => JSON.parse(message)), [
                 {
                   version: 1,
                   type: "error",
@@ -62,7 +42,7 @@ export function registerConcurrentEditorWaitsCase(getApi: () => BridgeApi): void
                 },
                 { version: 1, type: "pong", id: "check" }
             ]);
-            const eventAndResponses: Promise<string[]> = receive(connection, 33);
+            const eventAndResponses: Promise<string[]> = receiveMessages(connection.socket, 33);
             const document: vscode.TextDocument = await vscode.workspace.openTextDocument({ language: "plaintext" });
             await vscode.window.showTextDocument(document);
             const expected: unknown[] = [{
@@ -78,9 +58,9 @@ export function registerConcurrentEditorWaitsCase(getApi: () => BridgeApi): void
                   hasActiveEditor: true
                 });
             }
-            assert.deepStrictEqual((await eventAndResponses).map((message) => JSON.parse(message)), expected);
+            assert.deepStrictEqual((await eventAndResponses).map((message: string): unknown => JSON.parse(message)), expected);
             const oldToken: string = api.token;
-            const firstBarrier: Promise<string[]> = receive(connection, 1);
+            const firstBarrier: Promise<string[]> = receiveMessages(connection.socket, 1);
             connection.socket.send(JSON.stringify({
               version: 1,
               type: "wait_for_active_editor_change",
@@ -97,7 +77,7 @@ export function registerConcurrentEditorWaitsCase(getApi: () => BridgeApi): void
             const reconnected: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
             try {
                 assert.deepStrictEqual(JSON.parse(await reconnected.firstMessage), { version: 1, type: "welcome" });
-                const secondBarrier: Promise<string[]> = receive(reconnected, 1);
+                const secondBarrier: Promise<string[]> = receiveMessages(reconnected.socket, 1);
                 reconnected.socket.send(JSON.stringify({
                   version: 1,
                   type: "wait_for_active_editor_change",
@@ -105,9 +85,9 @@ export function registerConcurrentEditorWaitsCase(getApi: () => BridgeApi): void
                 }));
                 reconnected.socket.send(JSON.stringify({ version: 1, type: "ping", id: "after-close" }));
                 assert.deepStrictEqual(JSON.parse((await secondBarrier)[0]), { version: 1, type: "pong", id: "after-close" });
-                const reconnectedResponses: Promise<string[]> = receive(reconnected, 2);
+                const reconnectedResponses: Promise<string[]> = receiveMessages(reconnected.socket, 2);
                 await vscode.window.showTextDocument(document);
-                assert.deepStrictEqual((await reconnectedResponses).map((message) => JSON.parse(message)), [
+                assert.deepStrictEqual((await reconnectedResponses).map((message: string): unknown => JSON.parse(message)), [
                     {
                       version: 1,
                       type: "active_editor_changed",

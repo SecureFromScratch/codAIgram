@@ -1,10 +1,18 @@
-export type PromptHistoryEntryT = { readonly when: string; readonly text: string };
+export interface PromptHistoryEntry {
+  readonly when: string;
+  readonly text: string;
+}
+export type PromptHistoryEntryT = PromptHistoryEntry;
 
-export type WorkspaceRelativeFileT = { readonly workspaceFolder: string; readonly path: string };
+export interface WorkspaceRelativeFile {
+  readonly workspaceFolder: string;
+  readonly path: string;
+}
+export type WorkspaceRelativeFileT = WorkspaceRelativeFile;
 
 export type TestFlowFileT = WorkspaceRelativeFileT;
 
-export type ScannedTestCaseT = {
+export interface ScannedTestCase {
   readonly group: string;
   readonly name: string;
   readonly description: string;
@@ -14,8 +22,10 @@ export type ScannedTestCaseT = {
   readonly modifiedAt?: string;
   readonly flowFile?: TestFlowFileT;
 }
+export type ScannedTestCaseT = ScannedTestCase;
 
-export type TestScanResultT = {
+export interface TestScanResult {
   readonly groups: readonly string[];
   readonly cases: readonly ScannedTestCaseT[];
 }
+export type TestScanResultT = TestScanResult;

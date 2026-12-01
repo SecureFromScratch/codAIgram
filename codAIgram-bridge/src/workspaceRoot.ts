@@ -13,8 +13,8 @@ export function resolveWorkspaceFolders(folders: readonly Pick<vscode.WorkspaceF
 
 export function resolveWorkspaceFolderRoots(folders: readonly Pick<vscode.WorkspaceFolder, "uri">[]): Result<readonly string[], WorkspaceRootErrorT> {
     if (folders.length === 0) return err("no_workspace");
-    if (folders.some((folder) => folder.uri.scheme !== "file")) return err("unsupported_workspace_uri");
-    return ok(folders.map((folder) => folder.uri.fsPath));
+    if (folders.some((folder: Pick<vscode.WorkspaceFolder, "uri">): boolean => folder.uri.scheme !== "file")) return err("unsupported_workspace_uri");
+    return ok(folders.map((folder: Pick<vscode.WorkspaceFolder, "uri">): string => folder.uri.fsPath));
 }
 
 export function resolveWorkspaceRoot(): Result<string, WorkspaceRootErrorT> {
