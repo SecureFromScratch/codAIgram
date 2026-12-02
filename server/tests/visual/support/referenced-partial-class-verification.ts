@@ -8,7 +8,7 @@ export async function verifyReferencedHiddenPartial(
 ): Promise<void> {
   const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
     await resetOwnershipEditor();
-  const relation: string | undefined = text.split("\n").find((line: string) => line.startsWith("OWNS "));
+  const relation: string | undefined = text.split("\n").find((line: string) : unknown => line.startsWith("OWNS "));
   if (!relation) logAndThrow(new Error("Expected the ClassDiagram ownership relation."));
   const owner: string = text.replace(relation, `${reference}\n${relation}`);
   await editor.fill(`${owner}\n\n${name}`);
@@ -16,7 +16,7 @@ export async function verifyReferencedHiddenPartial(
   await page.waitForFunction(
     (expected: string) =>
       [...document.querySelectorAll(".cm-content .cm-line")]
-        .map((line: Element) => line.textContent)
+        .map((line: Element) : string => line.textContent)
         .join("\n") === expected,
     owner,
   );

@@ -55,7 +55,7 @@ function isTestDetails(value: unknown): value is TestDetails {
   // UNTRUST-ALLOW-NULLISH: Firestore documents are untrusted persisted data; exclude null before inspecting any properties and returning a domain DTO.
     if (!(typeof value === 'object' && value !== null && 'group' in value && typeof value.group === 'string' && 'name' in value && typeof value.name === 'string' && 'description' in value && typeof value.description === 'string' && 'prompt' in value && typeof value.prompt === 'string')) return false;
     const validLocation = (location: unknown): boolean => typeof location === 'object' && location !== null && 'workspaceFolder' in location && typeof location.workspaceFolder === 'string' && 'path' in location && typeof location.path === 'string';
-    return (!('flowFile' in value) || validLocation(value.flowFile)) && (!('sourceFile' in value) || validLocation(value.sourceFile)) && (!('modifiedAt' in value) || typeof value.modifiedAt === 'string');
+    return (!('flowFile' in value) || validLocation(value.flowFile)) && (!('sourceFile' in value) || validLocation(value.sourceFile)) && (!('modifiedAt' in value) || typeof value.modifiedAt === 'string') && (!('testType' in value) || value.testType === 'webapi' || value.testType === 'internalApi' || value.testType === 'playwright' || value.testType === 'vscodeApiMock' || value.testType === 'vscodeHostIntegration');
 }
 
 function storedTestRecord(value: unknown): TestRecord {
@@ -330,7 +330,7 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
         // UNTRUST-ALLOW-NULLISH: A missing document is an expected first insertion; the absence is checked before reading prior history or writing its replacement.
         const previous: TestRecord | undefined = snapshot.exists ? storedTestRecord(snapshot.data()) : undefined;
         const record: TestRecord = updateTestRecord(item, previous);
-        if (!previous || previous.description !== item.description || previous.prompt !== item.prompt || previous.prompts.length !== record.prompts.length || JSON.stringify(previous.flowFile) !== JSON.stringify(record.flowFile) || JSON.stringify(previous.sourceFile) !== JSON.stringify(record.sourceFile) || previous.modifiedAt !== record.modifiedAt) {
+        if (!previous || previous.description !== item.description || previous.prompt !== item.prompt || previous.prompts.length !== record.prompts.length || JSON.stringify(previous.flowFile) !== JSON.stringify(record.flowFile) || JSON.stringify(previous.sourceFile) !== JSON.stringify(record.sourceFile) || previous.modifiedAt !== record.modifiedAt || previous.testType !== record.testType) {
           const data: FirebaseFirestore.DocumentData = {
             group: record.group,
             name: record.name,
@@ -343,6 +343,7 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
           if (record.flowFile) data.flowFile = record.flowFile;
           if (record.sourceFile) data.sourceFile = record.sourceFile;
           if (record.modifiedAt) data.modifiedAt = record.modifiedAt;
+          if (record.testType) data.testType = record.testType;
           if (!snapshot.exists) data.createdAt = FieldValue.serverTimestamp();
           transaction.set(documents[index]!, data, { merge: true });
         }

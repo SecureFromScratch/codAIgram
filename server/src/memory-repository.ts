@@ -1,5 +1,5 @@
 import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { TestFlowFileT, WorkspaceRelativeFileT } from '@codaigram/shared/model/test';
+import type { TestFlowFileT, TestTypeT, WorkspaceRelativeFileT } from '@codaigram/shared/model/test';
 import type { ClassChangeT, ClassHistory, ClassOrigin, ClassUpdate, CurrentClass } from './class-revision.js';
 
 export interface DatabaseClassDelta {
@@ -33,6 +33,7 @@ export interface TestDetails {
   name: string;
   description: string;
   prompt: string;
+  testType?: TestTypeT;
   prompts?: TestChange[];
   flowFile?: TestFlowFileT;
   sourceFile?: WorkspaceRelativeFileT;

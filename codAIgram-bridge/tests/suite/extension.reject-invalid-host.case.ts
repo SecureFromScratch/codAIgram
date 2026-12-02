@@ -12,6 +12,7 @@ import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "rejects invalid Host headers without consuming the token",
+  testType: 'webapi',
   prompt: {
     availability: "unavailable",
     reason: "The test predates prompt provenance.",

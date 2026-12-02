@@ -7,6 +7,7 @@ import type { ClassDetails } from "../../../../dist/memory-repository.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'keeps class positions and graph scroll when toggling classes in a large connected diagram',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -75,6 +76,32 @@ const LARGE_CLASSES: readonly ClassDetails[] = [
   { name: 'ThrownValue', methods: [], relations: [], },
 ];
 
+interface GraphScrollPosition {
+  readonly left: number;
+  readonly top: number;
+}
+
+type ClassBoundsT = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
+
+async function verifyClassVisibility(name: string, visible: boolean, box: Locator, original: ClassBoundsT, scroll: GraphScrollPosition): Promise<void> {
+  await page.locator(`[data-class-name="${name}"]`).click();
+  await page.waitForFunction(({ className, expected }) => Boolean(document.querySelector(`[data-class-name="${className}"] [data-eye-badge]`)) === expected, { className: name, expected: visible });
+  const current: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
+  assert.ok(current);
+  assert.ok(Math.abs(current.x - original.x) < 1 && Math.abs(current.y - original.y) < 1, `${name} moved after visibility toggle`);
+  assert.deepEqual(await page.locator('.canvas').evaluate((element: HTMLElement) => ({ left: element.scrollLeft, top: element.scrollTop })), scroll);
+}
+
+async function verifyClassPosition(name: string): Promise<void> {
+  const box: Locator = page.locator(`[data-class-name="${name}"] rect`).first();
+  await box.scrollIntoViewIfNeeded();
+  const original: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
+  assert.ok(original);
+  const scroll: GraphScrollPosition = await page.locator('.canvas').evaluate((element: HTMLElement) => ({ left: element.scrollLeft, top: element.scrollTop }));
+  await verifyClassVisibility(name, true, box, original, scroll);
+  await verifyClassVisibility(name, false, box, original, scroll);
+}
+
 export function registerClickPositionCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await setVisualClasses(LARGE_CLASSES);
@@ -83,37 +110,6 @@ export function registerClickPositionCase(): void {
     assert.equal(await page.locator('[data-class-name]').count(), LARGE_CLASSES.length);
     assert.ok(await page.locator('.joint-link').count() >= 4);
     const classNames: readonly string[] = ['Task', 'TaskContract', 'ThrownValue'];
-    const visibilitySequence: readonly boolean[] = [true, false];
-    const verifyPositionForClass: (name: string) => Promise<void> = async (name: string) => {
-      const box: Locator = page.locator(`[data-class-name="${name}"] rect`).first();
-      await box.scrollIntoViewIfNeeded();
-      const original: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
-      assert.ok(original);
-      const scroll: { left: number; top: number } = await page.locator('.canvas').evaluate((element: HTMLElement) => ({ left: element.scrollLeft, top: element.scrollTop }));
-      const verifyVisibility: (visible: boolean) => Promise<void> = async (visible: boolean) => {
-        await page.locator(`[data-class-name="${name}"]`).click();
-        await page.waitForFunction(({ className, expected }) => Boolean(document.querySelector(`[data-class-name="${className}"] [data-eye-badge]`)) === expected, { className: name, expected: visible });
-        const current: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
-        assert.ok(current);
-        assert.ok(Math.abs(current.x - original.x) < 1 && Math.abs(current.y - original.y) < 1, `${name} moved after visibility toggle`);
-        assert.deepEqual(await page.locator('.canvas').evaluate((element: HTMLElement) => ({ left: element.scrollLeft, top: element.scrollTop })), scroll);
-      };
-      const visibilityChecks: Promise<void> = visibilitySequence.reduce<Promise<void>>(
-        async (previous: Promise<void>, visible: boolean) => {
-          await previous;
-          await verifyVisibility(visible);
-        },
-        Promise.resolve(),
-      );
-      await visibilityChecks;
-    };
-    const positionChecks: Promise<void> = classNames.reduce<Promise<void>>(
-      async (previous: Promise<void>, name: string) => {
-        await previous;
-        await verifyPositionForClass(name);
-      },
-      Promise.resolve(),
-    );
-    await positionChecks;
+    for (const name of classNames) await verifyClassPosition(name);
   });
 }

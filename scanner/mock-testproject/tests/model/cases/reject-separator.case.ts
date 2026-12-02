@@ -4,6 +4,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'rejects missing separators, property colons and types, and duplicate class names',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Validate the DSL: classes require a blank-line separator and properties require a colon and a type.'

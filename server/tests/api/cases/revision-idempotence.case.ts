@@ -1,6 +1,6 @@
 import type { RevisionResult } from "../../../dist/class-revision.js";
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
+import { test } from 'node:test';
 import { rebuildClassHistory, reviseClass } from '../../../dist/class-revision.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 import { parseStoredClassRevision, parseStoredClassSnapshot } from '../../../dist/class-storage-schema.js';
@@ -10,6 +10,7 @@ import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "preserves provenance and produces no delta for unchanged snapshots",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Track class changes and deletions under one originator per complete update.",
@@ -20,7 +21,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerRevisionIdempotenceCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     // UNTRUST-ALLOW-NULLISH: This case creates the class's first revision, so the reducer must receive no previous snapshot and record an initial state.
     const created: RevisionResult = reviseClass(INITIAL, undefined, SCAN);
     const repeated: RevisionResult = reviseClass(INITIAL, created.current, USER);

@@ -6,10 +6,12 @@ import path from 'node:path';
 import { test } from 'node:test';
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: { availability: string; history: { when: string; text: string }[] };
 } = {
   title: 'uploads a workspace-relative path for each generated test flow',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [

@@ -6,6 +6,7 @@ import type { TestCaseMetadata } from "../testCaseMetadata";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "accepts a trusted origin with a wildcard port",
+  testType: 'webapi',
   prompt: {
     availability: "unavailable",
     reason: "Origin allowlist syntax coverage does not require a prompt.",

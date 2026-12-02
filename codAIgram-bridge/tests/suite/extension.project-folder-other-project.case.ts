@@ -8,6 +8,7 @@ import type { TestCaseMetadata } from '../testCaseMetadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'rejects a work folder belonging to a different project',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'A project-scoped scan request naming a valid folder from another project receives a work_folder_not_in_project error.' }],

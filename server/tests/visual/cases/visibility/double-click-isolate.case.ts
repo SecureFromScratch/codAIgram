@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -12,6 +13,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "displays only the double-clicked class text and its eye badge",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Double-clicking a class removes all other markup from the editor and leaves only the double-clicked class with its open-eye badge.",
@@ -33,7 +35,7 @@ export function registerDoubleClickIsolateCase(): void {
     await page.waitForFunction(
       () =>
         [...document.querySelectorAll(".cm-content .cm-line")]
-          .map((line: Element) => line.textContent)
+          .map((line: Element) : string => line.textContent)
           .join("\n") === "Class\n  isPartial: bool",
     );
     assert.equal(await page.locator("[data-eye-badge]").count(), 1);

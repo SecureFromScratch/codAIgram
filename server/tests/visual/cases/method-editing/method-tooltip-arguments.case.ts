@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
+
+function extractedServerTestCallback012(): boolean { return document
+          .querySelector('[data-class-name="ClassDiagram"] [data-method-tooltip^="addClass("]')
+          ?.getAttribute("data-method-tooltip") ===
+        "addClass(label, option, items)\n-label: number\n-option: boolean\n-items: ✏️Item[]"; }
+
+
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -12,6 +20,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "updates method tooltip argument names, types, and count",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Changing method argument names, types, and amount reflects in the tooltip.",
@@ -35,11 +44,7 @@ export function registerMethodTooltipArgumentsCase(): void {
       '[data-class-name="ClassDiagram"] [data-method-tooltip^="addClass("]',
     );
     await page.waitForFunction(
-      () =>
-        document
-          .querySelector('[data-class-name="ClassDiagram"] [data-method-tooltip^="addClass("]')
-          ?.getAttribute("data-method-tooltip") ===
-        "addClass(label, option, items)\n-label: number\n-option: boolean\n-items: ✏️Item[]",
+      extractedServerTestCallback012,
     );
     await method.hover();
     const tooltip: Locator = page.getByRole("tooltip");

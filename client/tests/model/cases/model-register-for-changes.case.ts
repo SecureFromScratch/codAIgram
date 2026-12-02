@@ -9,6 +9,7 @@ const CLASS_B: ClassDetails = { name: 'B', methods: [], relations: [] };
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'notifies registered change callbacks for updates, additions, and removals',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Add Model.current.registerForChanges and verify callbacks receive class changes.',

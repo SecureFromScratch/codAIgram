@@ -6,6 +6,7 @@ import { closeWebSocket, connectWebSocket } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "closes on duplicate pending IDs without ambiguous responses",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 00:00", text: "Close on a duplicate pending request ID without sending an ambiguous error." }]

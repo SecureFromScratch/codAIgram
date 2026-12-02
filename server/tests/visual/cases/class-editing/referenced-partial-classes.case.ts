@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "allows new and referenced partial classes to be defined and edited",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "A new class name and a partial class referenced as a property, method argument, or OWNS type are valid declarations and can later be completed.",

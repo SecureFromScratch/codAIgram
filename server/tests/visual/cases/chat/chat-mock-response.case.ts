@@ -4,6 +4,7 @@ import { runMockChatResponseScenario } from './chat-bridge-support.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'returns the configured response to a chat prompt through the mock bridge',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [

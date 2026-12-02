@@ -6,6 +6,7 @@ import { page } from "../../test-support.js";
 type PanelBoundsT = Awaited<ReturnType<Locator["boundingBox"]>>;
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -13,6 +14,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "toggles the bottom chat panel from the top bar",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

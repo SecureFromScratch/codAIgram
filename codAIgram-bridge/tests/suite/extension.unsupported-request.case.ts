@@ -6,6 +6,7 @@ import { closeWebSocket, connectWebSocket } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "returns a correlated error for unsupported requests and continues serving pings",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 00:00", text: "Return a structured correlated error for unsupported requests without reflecting their type." }]

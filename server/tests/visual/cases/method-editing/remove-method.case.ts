@@ -2,6 +2,7 @@ import { test } from "node:test";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 import { waitForMethodNames } from "../../support/method-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -10,6 +11,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "removes a deleted method from the class box",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Removing a method line removes it from the method area in the class box.",

@@ -6,6 +6,7 @@ import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "updates inventory without duplicates or prompt disclosure",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Verify inventory updates and the separate history API.",
@@ -15,26 +16,29 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-type TestInventoryEntryT = {
+interface TestInventoryEntry {
   group: string;
   name: string;
   description: string;
   lastChangedAt: string;
-};
+}
 
 export function registerInventoryIdempotenceCase(): void {
-  test(TEST_CASE_METADATA.title, async () => withServer(async (base) => {
+  test(TEST_CASE_METADATA.title, async () => withServer(runServerFixtureBody0));
+}
+
+
+async function runServerFixtureBody0(base: string): Promise<void> {
     assert.equal((await post(base, 'updateTests', INITIAL_TESTS)).status, 200);
     assert.equal((await post(base, 'updateTests', UPDATED_TESTS)).status, 200);
     assert.equal((await post(base, 'updateTests', UPDATED_TESTS)).status, 200);
     const response: Response = await loggedFetch(`${base}/getTests`);
     assert.equal(response.status, 200);
-    const entries: TestInventoryEntryT[] = await response.json() as TestInventoryEntryT[];
+    const entries: TestInventoryEntry[] = await response.json() as TestInventoryEntry[];
     assert.equal(entries.length, 3);
-    assert.deepEqual(entries.map(x => [x.group, x.name, x.description]), [['model', 'keep', 'kept'], ['model', 'edit', 'revised'], ['model', 'new', 'new']]);
-    entries.forEach((entry: TestInventoryEntryT) => {
+    assert.deepEqual(entries.map((item: TestInventoryEntry): string[] => [item.group, item.name, item.description]), [['model', 'keep', 'kept'], ['model', 'edit', 'revised'], ['model', 'new', 'new']]);
+    entries.forEach((entry: TestInventoryEntry) => {
       assert.ok(!('prompt' in entry));
       assert.ok(!Number.isNaN(Date.parse(entry.lastChangedAt)));
     });
-  }));
-}
+  }

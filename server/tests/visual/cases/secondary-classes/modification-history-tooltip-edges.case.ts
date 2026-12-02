@@ -2,6 +2,7 @@ import { test } from "node:test";
 import { getSecondaryClassFixture } from "../../support/secondary-class-support.js";
 import { verifySecondaryClassTooltipEdges } from "../../support/secondary-class-verifications.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "ModificationHistory method tooltip stays within the panel at top and bottom edges",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Repeat tooltip edge visibility coverage for ModificationHistory.",

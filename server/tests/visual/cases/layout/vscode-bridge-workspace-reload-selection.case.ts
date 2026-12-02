@@ -4,6 +4,7 @@ import { runVscodeBridgeWorkspaceReloadSelectionScenario } from "./vscode-bridge
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "restores the VS Code bridge connection and workspace selection without reconnecting after reload",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

@@ -3,7 +3,7 @@ import { unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 
-export type TestFlowCallT = {
+export interface TestFlowCall {
   // UNTRUST-ALLOW-NULLISH: This mock represents free-function calls without source-module attribution, so the flow contract must retain null as the explicit unknown-module value for these fixtures.
   readonly module: string | null;
   // UNTRUST-ALLOW-NULLISH: This mock represents free-function calls without a declaring type, so the flow contract must retain null as the explicit unknown-type value for these fixtures.
@@ -16,66 +16,66 @@ export type TestFlowCallT = {
   readonly call: string;
   readonly parameters: readonly { readonly name: string; readonly type: string }[];
   readonly 'return-type': string;
-  readonly subcalls?: readonly TestFlowCallT[];
+  readonly subcalls?: readonly TestFlowCall[];
   readonly recursiveCall?: readonly string[];
-};
+}
 
-export type TestFlowT = {
+export interface TestFlow {
   readonly testname: string;
-  readonly calls: readonly TestFlowCallT[];
-};
+  readonly calls: readonly TestFlowCall[];
+}
 
-export type MockWorkspaceT = {
+export interface MockWorkspace {
   readonly name: string;
   readonly uri: string;
   readonly index: number;
   readonly configuredAgents?: readonly string[];
-  readonly subfolders?: readonly MockWorkspaceT[];
-};
+  readonly subfolders?: readonly MockWorkspace[];
+}
 
-export type MockPromptResponseT = {
+export interface MockPromptResponse {
   readonly prompt: string;
   readonly response: string;
   readonly expectedCwd: string;
   readonly expectedWorkFolders: readonly string[];
-};
+}
 
-export type MockCodeResponseT = {
+interface MockCodeResponse {
   readonly projectName: string;
   readonly expectedWorkFolders: readonly string[];
   readonly filepath: string;
   readonly typeName: string;
   readonly code: string | readonly string[];
-};
+}
 
-export type MockTestFlowResponseT = {
+export interface MockTestFlowResponse {
   readonly projectName: string;
   readonly expectedWorkFolders: readonly string[];
   readonly workspaceFolder: string;
   readonly filepath: string;
   readonly group: string;
   readonly testName: string;
-  readonly flow: TestFlowT;
+  readonly flow: TestFlow;
   readonly delayMs?: number;
-};
+}
 
-export type RunningMockBridgeT = {
+export interface RunningMockBridge {
   readonly process: ChildProcessWithoutNullStreams;
   readonly connectionUrl: string;
   readonly configPath: string;
   readonly port: number;
-};
+}
 
-type MockBridgeConfigT = {
+interface MockBridgeConfig {
   readonly authtoken: string;
   readonly port: number;
-  readonly workspaceFolders: readonly MockWorkspaceT[];
+  readonly workspaceFolders: readonly MockWorkspace[];
   readonly workspaceLastModified: number;
   readonly promptResponses: readonly unknown[];
-  readonly codeResponses: readonly MockCodeResponseT[];
-  readonly testFlowResponses: readonly MockTestFlowResponseT[];
+  readonly codeResponses: readonly MockCodeResponse[];
+  readonly testFlowResponses: readonly MockTestFlowResponse[];
   readonly trustedOrigins: readonly string[];
-};
+}
 
 const MOCK_TOKEN: string = 'visual-test-token';
 const WORKSPACE_TIMESTAMP: number = 1_900_000_000_000;
@@ -89,10 +89,10 @@ const mockFlowObject: string | null = null;
 
 export function mockFlowCall(
   call: string,
-  nested: Pick<TestFlowCallT, 'subcalls' | 'recursiveCall'> = {},
-): TestFlowCallT {
+  nested: Pick<TestFlowCall, 'subcalls' | 'recursiveCall'> = {},
+): TestFlowCall {
   // UNTRUST-ALLOW-NULLISH: Synthetic free-function fixtures have no module or declaring type, so protocol null values accurately represent metadata absent from their fabricated source calls.
-  const metadata: Omit<TestFlowCallT, 'subcalls' | 'recursiveCall'> = {
+  const metadata: Omit<TestFlowCall, 'subcalls' | 'recursiveCall'> = {
     module: mockFlowModule,
     classOrInterface: mockFlowClass,
     object: mockFlowObject,
@@ -137,14 +137,14 @@ export function mockFlowCall(
 }
 
 export async function startMockBridgeWithFolders(
-  folders: readonly MockWorkspaceT[],
+  folders: readonly MockWorkspace[],
   port: number = 0,
-  promptResponses: readonly MockPromptResponseT[] = [],
-  codeResponses: readonly MockCodeResponseT[] = [],
-  testFlowResponses: readonly MockTestFlowResponseT[] = [],
-): Promise<RunningMockBridgeT> {
+  promptResponses: readonly MockPromptResponse[] = [],
+  codeResponses: readonly MockCodeResponse[] = [],
+  testFlowResponses: readonly MockTestFlowResponse[] = [],
+): Promise<RunningMockBridge> {
   const configPath: string = join(tmpdir(), `codaigram-bridge-mock-${process.pid}-${Date.now()}.json`);
-  const config: MockBridgeConfigT = {
+  const config: MockBridgeConfig = {
     authtoken: MOCK_TOKEN,
     port,
     workspaceFolders: folders,
@@ -156,46 +156,86 @@ export async function startMockBridgeWithFolders(
   };
   writeFileSync(configPath, JSON.stringify(config), 'utf8');
   const childProcess: ChildProcessWithoutNullStreams = spawn(process.execPath, [resolve('bridge-mock/dist/main.js'), configPath], { cwd: process.cwd(), stdio: 'pipe' });
-  let standardError: string = '';
-  const allocatedPort: number = await new Promise<number>((resolvePort, rejectPort) => {
-    let standardOutput: string = '';
-    let settled: boolean = false;
-    const startupTimeout: ReturnType<typeof setTimeout> = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      childProcess.kill();
-      rejectPort(new Error('Timed out waiting for bridge-mock to start.'));
-    }, 10_000);
-    childProcess.stdout.on('data', (chunk: Buffer) => {
-      if (settled) return;
-      standardOutput += chunk.toString();
-      // UNTRUST-ALLOW-NULLISH: The bridge-mock readiness expression returns null until its listener line arrives, so the process startup wait must keep buffering output.
-      const match: RegExpExecArray | null = /listening on ws:\/\/127\.0\.0\.1:(\d+)/.exec(standardOutput);
-      if (!match || !match[1]) return;
-      settled = true;
-      clearTimeout(startupTimeout);
-      resolvePort(Number(match[1]));
-    });
-    childProcess.stderr.on('data', (chunk: Buffer) => { standardError += chunk.toString(); });
-    childProcess.once('error', (error: Error) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(startupTimeout);
-      rejectPort(error);
-    });
-    childProcess.once('exit', () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(startupTimeout);
-      rejectPort(new Error(standardError || 'bridge-mock exited before it started.'));
-    });
-  });
+  const allocatedPort: number = await new MockBridgeStartup(childProcess).waitForPort();
   return {
     process: childProcess,
     connectionUrl: `http://127.0.0.1:${String(allocatedPort)}/${MOCK_TOKEN}`,
     configPath,
     port: allocatedPort,
   };
+}
+
+interface ResolveMockPort {
+  (port: number): void;
+}
+interface RejectMockPort {
+  (error: Error): void;
+}
+
+class MockBridgeStartup {
+  readonly #childProcess: ChildProcessWithoutNullStreams;
+  #standardOutput: string = '';
+  #standardError: string = '';
+  #state: 'pending' | 'settled' = 'pending';
+  #resolvePort!: ResolveMockPort;
+  #rejectPort!: RejectMockPort;
+  #startupTimeout!: ReturnType<typeof setTimeout>;
+
+  constructor(childProcess: ChildProcessWithoutNullStreams) {
+    this.#childProcess = childProcess;
+  }
+
+  waitForPort(): Promise<number> {
+    return new Promise<number>((resolvePort: ResolveMockPort, rejectPort: RejectMockPort): void => {
+      this.#resolvePort = resolvePort;
+      this.#rejectPort = rejectPort;
+      this.#attachListeners();
+    });
+  }
+
+  #attachListeners(): void {
+    this.#startupTimeout = setTimeout(this.#onTimeout.bind(this), 10_000);
+    this.#childProcess.stdout.on('data', this.#onStandardOutput.bind(this));
+    this.#childProcess.stderr.on('data', this.#onStandardError.bind(this));
+    this.#childProcess.once('error', this.#onProcessError.bind(this));
+    this.#childProcess.once('exit', this.#onProcessExit.bind(this));
+  }
+
+  #onTimeout(): void {
+    if (this.#state === 'settled') return;
+    this.#childProcess.kill();
+    this.#fail(new Error('Timed out waiting for bridge-mock to start.'));
+  }
+
+  #onStandardOutput(chunk: Buffer): void {
+    if (this.#state === 'settled') return;
+    this.#standardOutput += chunk.toString();
+    // UNTRUST-ALLOW-NULLISH: Startup output arrives in arbitrary chunks, so no port match is expected until the mock bridge logs its listening address.
+    const match: RegExpExecArray | null = /listening on ws:\/\/127\.0\.0\.1:(\d+)/.exec(this.#standardOutput);
+    if (!match || !match[1]) return;
+    this.#state = 'settled';
+    clearTimeout(this.#startupTimeout);
+    this.#resolvePort(Number(match[1]));
+  }
+
+  #onStandardError(chunk: Buffer): void {
+    this.#standardError += chunk.toString();
+  }
+
+  #onProcessError(error: Error): void {
+    this.#fail(error);
+  }
+
+  #onProcessExit(): void {
+    this.#fail(new Error(this.#standardError || 'bridge-mock exited before it started.'));
+  }
+
+  #fail(error: Error): void {
+    if (this.#state === 'settled') return;
+    this.#state = 'settled';
+    clearTimeout(this.#startupTimeout);
+    this.#rejectPort(error);
+  }
 }
 
 export async function stopMockBridge(mockProcess: ChildProcessWithoutNullStreams): Promise<void> {

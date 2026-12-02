@@ -6,6 +6,7 @@ import { logAndThrow, logVisualEvent } from "../../logging.js";
 import type { ClassDetails } from "../../../../dist/memory-repository.js";
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -14,6 +15,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "selects every retrieved class and renders its exact DSL in the editor",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "For every class retrieved by the Classes page, select its graph box and verify the editor contains its expected DSL; log the actual editor text as ERROR before a mismatch fails.",
@@ -24,9 +26,12 @@ export const TEST_CASE_METADATA: {
   },
 };
 
-type ClassDslExpectationT = { readonly details: ClassDetails; readonly dsl: string; };
+interface ClassDslExpectation {
+  readonly details: ClassDetails;
+  readonly dsl: string;
+}
 
-const AUDIT_TRAIL: ClassDslExpectationT = {
+const AUDIT_TRAIL: ClassDslExpectation = {
   details: {
     name: "AuditTrail",
     methods: [
@@ -58,7 +63,7 @@ const AUDIT_TRAIL: ClassDslExpectationT = {
   dsl: "AuditTrail\n  record(entry: string)\n  identifier: string\n  enabled: boolean\n  count: number\nOWNS events: AuditEvent[]",
 };
 
-const AUDIT_EVENT: ClassDslExpectationT = {
+const AUDIT_EVENT: ClassDslExpectation = {
   details: {
     name: "AuditEvent",
     methods: [{ 
@@ -71,7 +76,7 @@ const AUDIT_EVENT: ClassDslExpectationT = {
   dsl: "AuditEvent\n  occurredAt: datetime",
 };
 
-const AUDIT_SINK: ClassDslExpectationT = {
+const AUDIT_SINK: ClassDslExpectation = {
   details: {
     name: "AuditSink",
     methods: [{ 
@@ -89,9 +94,9 @@ const AUDIT_SINK: ClassDslExpectationT = {
   dsl: "AuditSink\n  write(event: AuditEvent)\nREF latest: AuditEvent",
 };
 
-const EXPECTATIONS: readonly ClassDslExpectationT[] = [AUDIT_TRAIL, AUDIT_EVENT, AUDIT_SINK];
+const EXPECTATIONS: readonly ClassDslExpectation[] = [AUDIT_TRAIL, AUDIT_EVENT, AUDIT_SINK];
 
-async function assertSelectedClassDsl(expectation: ClassDslExpectationT): Promise<void> {
+async function assertSelectedClassDsl(expectation: ClassDslExpectation): Promise<void> {
   const graphClass: Locator = page.locator(`[data-class-name="${expectation.details.name}"]`);
   await graphClass.dblclick();
   await waitForEditorDsl(expectation);
@@ -102,11 +107,11 @@ async function assertSelectedClassDsl(expectation: ClassDslExpectationT): Promis
   assert.equal(actual, expectation.dsl);
 }
 
-async function waitForEditorDsl(expectation: ClassDslExpectationT): Promise<void> {
+async function waitForEditorDsl(expectation: ClassDslExpectation): Promise<void> {
   try {
     await page.waitForFunction(
       (expected: string) => Array.from(document.querySelectorAll(".cm-content .cm-line"))
-        .map((line: Element) => line.textContent ?? "")
+        .map((line: Element) : string => line.textContent ?? "")
         .join("\n") === expected,
       expectation.dsl,
     );
@@ -129,7 +134,7 @@ async function editorDslText(): Promise<string> {
 
 export function registerRetrievedClassesDslCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses(EXPECTATIONS.map((item: ClassDslExpectationT) => item.details));
+    await setVisualClasses(EXPECTATIONS.map((item: ClassDslExpectation) : ClassDetails => item.details));
     await page.reload();
     await assertSelectedClassDsl(AUDIT_TRAIL);
     await assertSelectedClassDsl(AUDIT_EVENT);

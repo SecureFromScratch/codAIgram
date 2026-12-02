@@ -6,6 +6,7 @@ import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "disables Create in the new project dialog until a name is entered",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 09:35", text: "Add a visual test verifying that the new project dialog's Create button is disabled while its project name field is empty." }],

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -13,6 +14,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "updates multiple classes and reconnects ownership when a target is renamed",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Multiple classes are separated by a blank line; editing the second class updates the graph, renaming ownership targets reconnects the relation, and duplicate names or missing separators report diagnostics.",

@@ -7,6 +7,7 @@ import type { ClassOrigin } from '../../../dist/class-revision.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'does not create revisions from unversioned flat class documents',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [
@@ -23,7 +24,10 @@ export function registerClassUnversionedStorageCase(): void {
     try {
       await database.collection(`projects/mock-project/${collection}`).doc('OldClass').set({
         name: 'OldClass',
-        methods: [{ name: 'find', overloads: [{ args: [{ arg: 'name', t: 'string' }] }] }],
+        methods: [{
+          name: 'find',
+          overloads: [{ args: [{ arg: 'name', t: 'string' }] }]
+        }],
         relations: [],
         nonCryptoGuid: '123e4567-e89b-42d3-a456-426614174000',
       });

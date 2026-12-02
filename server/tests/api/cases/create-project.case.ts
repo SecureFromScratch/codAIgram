@@ -8,6 +8,7 @@ import type { TestCaseMetadata } from "../../test-case-metadata.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "creates an empty project and adds it to the project list",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 09:35", text: "Add the server API support needed to create a named empty project and include it in getProjects." }],

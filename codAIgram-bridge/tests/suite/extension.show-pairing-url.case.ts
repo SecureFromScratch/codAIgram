@@ -12,6 +12,7 @@ import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "shows the active pairing URL in a read-only input",
+  testType: 'vscodeApiMock',
   prompt: {
     availability: "unavailable",
     reason: "The test predates prompt provenance.",

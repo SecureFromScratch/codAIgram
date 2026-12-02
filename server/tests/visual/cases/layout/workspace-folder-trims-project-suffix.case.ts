@@ -1,11 +1,13 @@
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
-import { closeProjectFoldersPopup, connectAndOpenProjectFolders, connectSingleProjectFolder, PATH_DISPLAY_PROJECT_FOLDERS, SAMPLE_PROJECT_FOLDER, type ConnectedWorkspacePopupT } from '../../semantic-project-folders.js';
+import { closeProjectFoldersPopup, connectAndOpenProjectFolders, connectSingleProjectFolder, PATH_DISPLAY_PROJECT_FOLDERS, SAMPLE_PROJECT_FOLDER, type ConnectedWorkspacePopup } from '../../semantic-project-folders.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
-  title: 'removes a duplicate project name suffix from workspace paths',
+  title: 'removes duplicate project suffixes from display paths and retains the source URI',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/20 09:35', text: 'Visual test after successful mock-bridge connection: if a file path terminates with the same folder name as the project, remove that suffix from the displayed file path.' }],
@@ -14,24 +16,23 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerWorkspaceFolderTrimsProjectSuffixCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const setup: ConnectedWorkspacePopupT = await connectAndOpenProjectFolders(PATH_DISPLAY_PROJECT_FOLDERS);
+    const setup: ConnectedWorkspacePopup = await connectAndOpenProjectFolders(PATH_DISPLAY_PROJECT_FOLDERS);
     try {
       const displayedPath: string = await setup.dialog.locator('.vscode-workspace-list li .vscode-workspace-path').first().innerText();
       assert.equal(displayedPath, 'c:/Users/yariv/Source/Effective/codAIgram');
     } finally {
       await closeProjectFoldersPopup(setup.mock);
     }
-  });
-
-  test('auto-selects a single workspace whose path ends with its project name', async () => {
-    const setup = await connectSingleProjectFolder(SAMPLE_PROJECT_FOLDER);
-    try {
-      assert.equal(await page.getByRole('dialog', { name: 'VS Code workspaces' }).count(), 0);
-      const selectedUris: string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
-      assert.deepEqual(selectedUris, [setup.uri]);
-      assert.match(selectedUris[0] ?? '', /codAIgram\/codAIgram$/i);
-    } finally {
-      await closeProjectFoldersPopup(setup.mock);
+    {
+      const setup: { readonly mock: RunningMockBridge; readonly uri: string; } = await connectSingleProjectFolder(SAMPLE_PROJECT_FOLDER);
+      try {
+        assert.equal(await page.getByRole('dialog', { name: 'VS Code workspaces' }).count(), 0);
+        const selectedUris: string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
+        assert.deepEqual(selectedUris, [setup.uri]);
+        assert.match(selectedUris[0] ?? '', /codAIgram\/codAIgram$/i);
+      } finally {
+        await closeProjectFoldersPopup(setup.mock);
+      }
     }
   });
 }

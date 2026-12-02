@@ -4,6 +4,7 @@ import { runVscodeBridgeSettingsScenario } from "./vscode-bridge-settings-suppor
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "connects the project settings popup to the VS Code bridge and shows workspaces",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

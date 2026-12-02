@@ -7,30 +7,30 @@ import type { Locator } from "playwright";
 import { page } from "../../test-support.js";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 
-type BridgeTestHookT = {
+interface BridgeTestHook {
   isVscodeBridgeConnected: () => boolean;
   isVscodeBridgeConfigured: () => boolean;
   workspacesLastFetchTimestamp: () => number;
-};
+}
 
-type BridgeTestStateT = {
+interface BridgeTestState {
   connection: "connected" | "disconnected";
   configuration: "configured" | "unconfigured";
   lastFetch: number;
-};
+}
 type WorkspaceSelectionT = "selected" | "not-selected";
-type WorkspaceSelectionStateT = {
+interface WorkspaceSelectionState {
   readonly name: string;
   readonly selection: WorkspaceSelectionT;
-};
+}
 
-type WindowWithBridgeHookT = Window & { __app: BridgeTestHookT };
-type RunningMockT = {
+type WindowWithBridgeHookT = Window & { __app: BridgeTestHook };
+interface RunningMock {
   process: ChildProcessWithoutNullStreams;
   connectionUrl: string;
   configPath: string;
   port: number;
-};
+}
 
 const MOCK_TOKEN: string = "visual-test-token";
 const UPDATED_MOCK_TOKEN: string = "updated-visual-test-token";
@@ -47,6 +47,7 @@ const UPDATED_WORKSPACE_NAMES: readonly [string, string] = ["Updated CodAIgram",
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "connects the project settings popup to the VS Code bridge and shows workspaces",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/19 09:35", text: "Clicking the project settings gear opens a popup. When the VS Code bridge is not connected it contains a bridge-link textbox. Entering the bridge-mock URL and clicking Connect connects and replaces the textbox with the available VS Code workspaces. Add helper methods isVscodeBridgeConnected(), isVscodeBridgeConfigured(), and workspacesLastFetchTimestamp() for tests." }],
@@ -164,7 +165,7 @@ export const WORKSPACE_SELECTION_AGENT_CYCLE_TEST_CASE_METADATA: TestCaseMetadat
 };
 
 export async function runVscodeBridgeSettingsScenario(): Promise<void> {
-    const mock: RunningMockT = await startMockBridge();
+    const mock: RunningMock = await startMockBridge();
     try {
       await page.reload();
       const selector: Locator = page.getByRole("combobox", { name: "Current project" });
@@ -176,7 +177,7 @@ export async function runVscodeBridgeSettingsScenario(): Promise<void> {
       const dialog: Locator = page.getByRole("dialog", { name: "VS Code workspaces" });
       const bridgeLink: Locator = dialog.getByRole("textbox", { name: "VS Code bridge link" });
       await bridgeLink.waitFor({ state: "visible" });
-      const disconnectedState: BridgeTestStateT = {
+      const disconnectedState: BridgeTestState = {
         connection: "disconnected",
         configuration: "unconfigured",
         lastFetch: 0,
@@ -185,11 +186,11 @@ export async function runVscodeBridgeSettingsScenario(): Promise<void> {
 
       await bridgeLink.fill(mock.connectionUrl);
       await dialog.getByRole("button", { name: "Connect" }).click();
-      await Promise.all(WORKSPACE_NAMES.map((name: string) => dialog.getByText(name, { exact: true }).waitFor({ state: "visible" })));
+      await Promise.all(WORKSPACE_NAMES.map((name: string) : Promise<void> => dialog.getByText(name, { exact: true }).waitFor({ state: "visible" })));
       assert.equal(await bridgeLink.count(), 0);
       assert.deepEqual(await dialog.getByRole("list").locator("li strong").allTextContents(), [...WORKSPACE_NAMES]);
 
-      const connectedState: BridgeTestStateT = await readBridgeHelpers();
+      const connectedState: BridgeTestState = await readBridgeHelpers();
       assert.equal(connectedState.connection, "connected");
       assert.equal(connectedState.configuration, "configured");
       assert.ok(connectedState.lastFetch > disconnectedState.lastFetch);
@@ -209,8 +210,8 @@ export async function runVscodeBridgeSettingsScenario(): Promise<void> {
 }
 
 export async function runVscodeBridgeWorkspaceRefreshScenario(): Promise<void> {
-    const firstMock: RunningMockT = await startMockBridge(WORKSPACE_NAMES);
-    let replacementMock: RunningMockT | undefined;
+    const firstMock: RunningMock = await startMockBridge(WORKSPACE_NAMES);
+    let replacementMock: RunningMock | undefined;
     try {
       await page.reload();
       const selector: Locator = page.getByRole("combobox", { name: "Current project" });
@@ -237,7 +238,7 @@ export async function runVscodeBridgeWorkspaceRefreshScenario(): Promise<void> {
       await reopenedDialog.getByRole("button", { name: "Connect" }).click();
       await reopenedDialog.getByText(UPDATED_WORKSPACE_NAMES[0], { exact: true }).waitFor({ state: "visible", timeout: 10_000 });
       assert.deepEqual(await reopenedDialog.getByRole("list").locator("li strong").allTextContents(), [...UPDATED_WORKSPACE_NAMES]);
-      const refreshedState: BridgeTestStateT = await readBridgeHelpers();
+      const refreshedState: BridgeTestState = await readBridgeHelpers();
       assert.equal(refreshedState.connection, "connected");
       assert.ok(refreshedState.lastFetch > originalFetch);
     } finally {
@@ -268,7 +269,7 @@ export async function runMiddleWorkspaceSelectionScenario(): Promise<void> {
 }
 
 export async function runVscodeBridgeWorkspaceAgentCycleScenario(): Promise<void> {
-    const mock: RunningMockT = await startMockBridge(WORKSPACE_NAMES);
+    const mock: RunningMock = await startMockBridge(WORKSPACE_NAMES);
     try {
       await page.evaluate(() => window.localStorage.removeItem("codaigram.vscodeBridgeWorkspaceUris"));
       await page.reload();
@@ -279,7 +280,7 @@ export async function runVscodeBridgeWorkspaceAgentCycleScenario(): Promise<void
       const dialog: Locator = page.getByRole("dialog", { name: "VS Code workspaces" });
       await dialog.getByRole("textbox", { name: "VS Code bridge link" }).fill(mock.connectionUrl);
       await dialog.getByRole("button", { name: "Connect" }).click();
-      await Promise.all(WORKSPACE_NAMES.map((name: string) => dialog.getByText(name, { exact: true }).waitFor({ state: "visible" })));
+      await Promise.all(WORKSPACE_NAMES.map((name: string) : Promise<void> => dialog.getByText(name, { exact: true }).waitFor({ state: "visible" })));
       const codexIcon: Locator = dialog.locator(".vscode-workspace-list li").nth(0).locator(".workspace-selection-icon");
       const plainIcon: Locator = dialog.locator(".vscode-workspace-list li").nth(2).locator(".workspace-selection-icon");
       assert.equal(await codexIcon.innerText(), "☐");
@@ -337,8 +338,8 @@ async function runWorkspaceFolderRefreshScenario(
   initiallySelected: readonly string[],
   expectedSelected: readonly string[],
 ): Promise<void> {
-    const initialMock: RunningMockT = await startMockBridge(initialFolders);
-    let replacementMock: RunningMockT | undefined;
+    const initialMock: RunningMock = await startMockBridge(initialFolders);
+    let replacementMock: RunningMock | undefined;
     try {
       await page.reload();
       const selector: Locator = page.getByRole("combobox", { name: "Current project" });
@@ -349,7 +350,7 @@ async function runWorkspaceFolderRefreshScenario(
       const dialog: Locator = page.getByRole("dialog", { name: "VS Code workspaces" });
       await dialog.getByRole("textbox", { name: "VS Code bridge link" }).fill(initialMock.connectionUrl);
       await dialog.getByRole("button", { name: "Connect" }).click();
-      await Promise.all(initialFolders.map((name: string) => dialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
+      await Promise.all(initialFolders.map((name: string) : Promise<void> => dialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
       await setSelectedWorkspaceNames(dialog, initialFolders, initiallySelected);
       assert.deepEqual(await getSelectedWorkspaceNames(dialog), [...initiallySelected]);
 
@@ -365,7 +366,7 @@ async function runWorkspaceFolderRefreshScenario(
       await replacementLink.waitFor({ state: "visible", timeout: 10_000 });
       await replacementLink.fill(replacementMock.connectionUrl);
       await refreshedDialog.getByRole("button", { name: "Connect" }).click();
-      await Promise.all(replacementFolders.map((name: string) => refreshedDialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
+      await Promise.all(replacementFolders.map((name: string) : Promise<void> => refreshedDialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
       assert.deepEqual(await refreshedDialog.getByRole("list").locator("li strong").allTextContents(), [...replacementFolders]);
       assert.deepEqual(await getSelectedWorkspaceNames(refreshedDialog, replacementFolders), [...expectedSelected]);
     } finally {
@@ -380,22 +381,18 @@ async function runWorkspaceFolderRefreshScenario(
 }
 
 async function setSelectedWorkspaceNames(dialog: Locator, allNames: readonly string[], selectedNames: readonly string[]): Promise<void> {
-  const selectPromise: Promise<void> = allNames.reduce<Promise<void>>(async (previous: Promise<void>, name: string) => {
-    await previous;
+  for (const name of allNames) {
     const checkbox: Locator = dialog.getByRole("checkbox", { name });
     if (selectedNames.includes(name) && !await checkbox.isChecked()) await checkbox.check();
-  }, Promise.resolve());
-  await selectPromise;
-  const deselectPromise: Promise<void> = allNames.reduce<Promise<void>>(async (previous: Promise<void>, name: string) => {
-    await previous;
+  }
+  for (const name of allNames) {
     const checkbox: Locator = dialog.getByRole("checkbox", { name });
     if (!selectedNames.includes(name) && await checkbox.isChecked()) await checkbox.uncheck();
-  }, Promise.resolve());
-  await deselectPromise;
+  }
 }
 
 async function runWorkspaceSelectionPersistenceScenario(selectedNames: readonly string[]): Promise<void> {
-    const mock: RunningMockT = await startMockBridge(WORKSPACE_NAMES);
+    const mock: RunningMock = await startMockBridge(WORKSPACE_NAMES);
     try {
       await page.reload();
       const selector: Locator = page.getByRole("combobox", { name: "Current project" });
@@ -407,7 +404,7 @@ async function runWorkspaceSelectionPersistenceScenario(selectedNames: readonly 
       await dialog.getByRole("textbox", { name: "VS Code bridge link" }).fill(mock.connectionUrl);
       await dialog.getByRole("button", { name: "Connect" }).click();
 
-      await Promise.all(WORKSPACE_NAMES.map((name: string) => dialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
+      await Promise.all(WORKSPACE_NAMES.map((name: string) : Promise<void> => dialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
       await setSelectedWorkspaceNames(dialog, WORKSPACE_NAMES, selectedNames);
       assert.deepEqual(await getSelectedWorkspaceNames(dialog), [...selectedNames]);
 
@@ -415,7 +412,7 @@ async function runWorkspaceSelectionPersistenceScenario(selectedNames: readonly 
       await selector.hover();
       await settings.click();
       const reopenedDialog: Locator = page.getByRole("dialog", { name: "VS Code workspaces" });
-      await Promise.all(WORKSPACE_NAMES.map((name: string) => reopenedDialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
+      await Promise.all(WORKSPACE_NAMES.map((name: string) : Promise<void> => reopenedDialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
       assert.deepEqual(await reopenedDialog.getByRole("list").locator("li strong").allTextContents(), [...WORKSPACE_NAMES]);
       assert.deepEqual(await getSelectedWorkspaceNames(reopenedDialog), [...selectedNames]);
     } finally {
@@ -426,7 +423,7 @@ async function runWorkspaceSelectionPersistenceScenario(selectedNames: readonly 
 }
 
 export async function runVscodeBridgeWorkspaceReloadSelectionScenario(): Promise<void> {
-    const mock: RunningMockT = await startMockBridge(WORKSPACE_NAMES);
+    const mock: RunningMock = await startMockBridge(WORKSPACE_NAMES);
     try {
       await page.evaluate(() => {
         window.localStorage.removeItem("codaigram.vscodeBridgeWorkspaceUris");
@@ -442,7 +439,7 @@ export async function runVscodeBridgeWorkspaceReloadSelectionScenario(): Promise
       await dialog.getByRole("textbox", { name: "VS Code bridge link" }).fill(mock.connectionUrl);
       await dialog.getByRole("button", { name: "Connect" }).click();
 
-      await Promise.all(WORKSPACE_NAMES.map((name: string) => dialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
+      await Promise.all(WORKSPACE_NAMES.map((name: string) : Promise<void> => dialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
       await setSelectedWorkspaceNames(dialog, WORKSPACE_NAMES, [WORKSPACE_NAMES[0]]);
       assert.deepEqual(await getSelectedWorkspaceNames(dialog), [WORKSPACE_NAMES[0]]);
       await dialog.getByRole("button", { name: "Close VS Code bridge settings" }).click();
@@ -453,11 +450,11 @@ export async function runVscodeBridgeWorkspaceReloadSelectionScenario(): Promise
       await settings.click();
       const reloadedDialog: Locator = page.getByRole("dialog", { name: "VS Code workspaces" });
       await reloadedDialog.locator(".vscode-workspace-list").waitFor({ state: "visible", timeout: 10_000 });
-      const reloadedState: BridgeTestStateT = await readBridgeHelpers();
+      const reloadedState: BridgeTestState = await readBridgeHelpers();
       assert.equal(reloadedState.connection, "connected", "the bridge should reconnect automatically after the page reload");
       assert.equal(reloadedState.configuration, "configured");
       assert.equal(await reloadedDialog.getByRole("textbox", { name: "VS Code bridge link" }).count(), 0);
-      await Promise.all(WORKSPACE_NAMES.map((name: string) => reloadedDialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
+      await Promise.all(WORKSPACE_NAMES.map((name: string) : Promise<void> => reloadedDialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
       assert.deepEqual(await getSelectedWorkspaceNames(reloadedDialog), [WORKSPACE_NAMES[0]]);
     } finally {
       await page.evaluate(() => {
@@ -471,82 +468,116 @@ export async function runVscodeBridgeWorkspaceReloadSelectionScenario(): Promise
 }
 
 async function getSelectedWorkspaceNames(dialog: Locator, availableNames: readonly string[] = WORKSPACE_NAMES): Promise<string[]> {
-  const readSelectionState: (name: string) => Promise<WorkspaceSelectionStateT> = async (name: string) => {
-    const checkbox: Locator = dialog.getByRole("checkbox", { name });
-    const selection: WorkspaceSelectionT = await checkbox.isChecked() ? "selected" : "not-selected";
-    return { name, selection };
+  const selectionStates: WorkspaceSelectionState[] = await Promise.all(availableNames.map((name: string): Promise<WorkspaceSelectionState> => readWorkspaceSelectionState(dialog, name)));
+  return selectionStates.filter((state: WorkspaceSelectionState) : unknown => state.selection === "selected").map((state: WorkspaceSelectionState) : string => state.name);
+}
+
+async function readWorkspaceSelectionState(dialog: Locator, name: string): Promise<WorkspaceSelectionState> {
+  const checkbox: Locator = dialog.getByRole("checkbox", { name });
+  const selection: WorkspaceSelectionT = await checkbox.isChecked() ? "selected" : "not-selected";
+  return { name, selection };
+}
+
+async function readBridgeHelpers(): Promise<BridgeTestState> {
+  return page.evaluate(readBridgeStateInPage);
+}
+
+function readBridgeStateInPage(): BridgeTestState {
+  const hook: BridgeTestHook = (window as unknown as WindowWithBridgeHookT).__app;
+  return {
+    connection: hook.isVscodeBridgeConnected() ? "connected" : "disconnected",
+    configuration: hook.isVscodeBridgeConfigured() ? "configured" : "unconfigured",
+    lastFetch: hook.workspacesLastFetchTimestamp(),
   };
-  const selectionStates: WorkspaceSelectionStateT[] = await Promise.all(availableNames.map(readSelectionState));
-  return selectionStates.filter((state: WorkspaceSelectionStateT) => state.selection === "selected").map((state: WorkspaceSelectionStateT) => state.name);
 }
 
-async function readBridgeHelpers(): Promise<BridgeTestStateT> {
-  return page.evaluate(() => {
-    const hook: BridgeTestHookT = (window as unknown as WindowWithBridgeHookT).__app;
-    return {
-      connection: hook.isVscodeBridgeConnected() ? "connected" : "disconnected",
-      configuration: hook.isVscodeBridgeConfigured() ? "configured" : "unconfigured",
-      lastFetch: hook.workspacesLastFetchTimestamp(),
-    };
-  });
+interface MockWorkspaceConfiguration {
+  name: string;
+  uri: string;
+  index: number;
+  configuredAgents: string[];
 }
 
-async function startMockBridge(workspaceNames: readonly string[] = WORKSPACE_NAMES, port: number = 0, token: string = MOCK_TOKEN): Promise<RunningMockT> {
+async function startMockBridge(workspaceNames: readonly string[] = WORKSPACE_NAMES, port: number = 0, token: string = MOCK_TOKEN): Promise<RunningMock> {
   const configPath: string = join(tmpdir(), `codaigram-bridge-mock-${process.pid}-${Date.now()}.json`);
   writeFileSync(configPath, JSON.stringify({
     authtoken: token,
     port,
-    workspaceFolders: workspaceNames.map((name: string, index: number) => ({
-      name,
-      uri: `file:///workspace/${name.replaceAll(" ", "-").toLowerCase()}`,
-      index,
-      configuredAgents: name === WORKSPACE_NAMES[0] ? ["codex"] : name === WORKSPACE_NAMES[1] ? ["claude"] : [],
-    })),
+    workspaceFolders: workspaceNames.map(createMockWorkspaceConfiguration),
     workspaceLastModified: WORKSPACE_TIMESTAMP,
     promptResponses: [],
     trustedOrigins: [TRUSTED_TEST_ORIGIN],
   }), "utf8");
   const mockProcess: ChildProcessWithoutNullStreams = spawn(process.execPath, [resolve("bridge-mock/dist/main.js"), configPath], { cwd: process.cwd(), stdio: "pipe" });
-  let standardError: string = "";
-  const allocatedPort: number = await new Promise<number>((resolvePort, rejectPort) => {
-    let standardOutput: string = "";
-    let settled: boolean = false;
-    const startupTimeout: ReturnType<typeof setTimeout> = setTimeout(() => {
-      if (settled) return;
-      settled = true;
-      mockProcess.kill();
-      rejectPort(new Error("Timed out waiting for bridge-mock to start."));
-    }, 10_000);
-    mockProcess.stdout.on("data", (chunk: Buffer) => {
-      if (settled) return;
-      standardOutput += chunk.toString();
-      // UNTRUST-ALLOW-NULLISH: RegExp.exec returns null when bridge-mock has not printed its ready line yet; the guard keeps startup pending until a usable listener port is available.
-      const match: RegExpExecArray | null = /listening on ws:\/\/127\.0\.0\.1:(\d+)/.exec(standardOutput);
-      if (!match || !match[1]) return;
-      settled = true;
-      clearTimeout(startupTimeout);
-      resolvePort(Number(match[1]));
-    });
-    mockProcess.stderr.on("data", (chunk: Buffer) => { standardError += chunk.toString(); });
-    mockProcess.once("error", (error: Error) => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(startupTimeout);
-      rejectPort(error);
-    });
-    mockProcess.once("exit", () => {
-      if (settled) return;
-      settled = true;
-      clearTimeout(startupTimeout);
-      rejectPort(new Error(standardError || "bridge-mock exited before it started."));
-    });
-  });
+  const allocatedPort: number = await new Promise<number>((resolvePort, rejectPort): void => registerMockBridgeStartup(mockProcess, resolvePort, rejectPort));
   return {
     process: mockProcess,
     connectionUrl: `http://127.0.0.1:${allocatedPort}/${token}`,
     configPath,
     port: allocatedPort,
   };
+}
+
+interface MockBridgeStartupState {
+  standardOutput: string;
+  standardError: string;
+  status: 'pending' | 'settled';
+  startupTimeout: ReturnType<typeof setTimeout>;
+  readonly resolvePort: (port: number) => void;
+  readonly rejectPort: (error: Error) => void;
+}
+
+function registerMockBridgeStartup(
+  mockProcess: ChildProcessWithoutNullStreams,
+  resolvePort: (port: number) => void,
+  rejectPort: (error: Error) => void,
+): void {
+  const state: MockBridgeStartupState = {
+    standardOutput: "",
+    standardError: "",
+    status: 'pending',
+    startupTimeout: setTimeout((): void => failMockBridgeStartup(mockProcess, state, new Error("Timed out waiting for bridge-mock to start.")), 10_000),
+    resolvePort,
+    rejectPort,
+  };
+  mockProcess.stdout.on("data", (chunk: Buffer): void => handleMockBridgeOutput(mockProcess, state, chunk));
+  mockProcess.stderr.on("data", (chunk: Buffer): void => { state.standardError += chunk.toString(); });
+  mockProcess.once("error", (error: Error): void => failMockBridgeStartup(mockProcess, state, error));
+  mockProcess.once("exit", (): void => failMockBridgeStartup(mockProcess, state, new Error(state.standardError || "bridge-mock exited before it started.")));
+}
+
+function handleMockBridgeOutput(mockProcess: ChildProcessWithoutNullStreams, state: MockBridgeStartupState, chunk: Buffer): void {
+  if (state.status === 'settled') return;
+  state.standardOutput += chunk.toString();
+  // UNTRUST-ALLOW-NULLISH: RegExp.exec returns null until bridge-mock prints its ready line, so this guard keeps startup pending while safely waiting for its allocated listener port.
+  const match: RegExpExecArray | null = /listening on ws:\/\/127\.0\.0\.1:(\d+)/.exec(state.standardOutput);
+  if (!match || !match[1]) return;
+  state.status = 'settled';
+  clearTimeout(state.startupTimeout);
+  state.resolvePort(Number(match[1]));
+}
+
+function failMockBridgeStartup(mockProcess: ChildProcessWithoutNullStreams, state: MockBridgeStartupState, error: Error): void {
+  if (state.status === 'settled') return;
+  state.status = 'settled';
+  clearTimeout(state.startupTimeout);
+  mockProcess.kill();
+  state.rejectPort(error);
+}
+
+function createMockWorkspaceConfiguration(name: string, index: number): MockWorkspaceConfiguration {
+  return {
+    name,
+    uri: `file:///workspace/${name.replaceAll(" ", "-").toLowerCase()}`,
+    index,
+    configuredAgents: configuredAgentsForWorkspace(name),
+  };
+}
+
+function configuredAgentsForWorkspace(name: string): string[] {
+  if (name === WORKSPACE_NAMES[0]) return ["codex"];
+  if (name === WORKSPACE_NAMES[1]) return ["claude"];
+  return [];
 }
 
 async function stopMockBridge(mockProcess: ChildProcessWithoutNullStreams): Promise<void> {

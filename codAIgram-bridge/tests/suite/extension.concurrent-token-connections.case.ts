@@ -12,6 +12,7 @@ import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "allows exactly one simultaneous connection for the token",
+  testType: 'webapi',
   prompt: {
     availability: "unavailable",
     reason: "The test predates prompt provenance.",

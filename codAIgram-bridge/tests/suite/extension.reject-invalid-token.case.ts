@@ -12,6 +12,7 @@ import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "rejects missing and invalid tokens with 401",
+  testType: 'webapi',
   prompt: {
     availability: "unavailable",
     reason: "The test predates prompt provenance.",

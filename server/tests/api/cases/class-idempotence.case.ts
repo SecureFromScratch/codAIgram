@@ -1,13 +1,15 @@
-import type { ClassDtoT } from "../support/class-history-support.js";
+import type { Origin } from '../support/class-history-support.js';
+import type { ClassDto } from "../support/class-history-support.js";
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { SCAN, classData, initial, runWithServer, update } from '../support/class-history-support.js';
-import type { ClassHistoryT, CurrentClassDtoT } from '../support/class-history-support.js';
+import type { ClassHistory, CurrentClassDto } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "repeated identical updates retain the exact class and provenance",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Test idempotent class updates and per-member provenance history.",
@@ -18,12 +20,16 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerClassIdempotenceCase(): void {
-  test(TEST_CASE_METADATA.title, async () => runWithServer(async (base) => {
-    const input: ClassDtoT = initial();
+  test(TEST_CASE_METADATA.title, async () => runWithServer(runServerFixtureBody0));
+}
+
+
+async function runServerFixtureBody0(base: string): Promise<void> {
+    const input: ClassDto = initial();
     await update(base, input, SCAN);
-    const first: CurrentClassDtoT[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDtoT[] }).classes;
+    const first: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
     await update(base, input, SCAN);
-    const second: CurrentClassDtoT[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDtoT[] }).classes;
+    const second: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
     assert.deepEqual(second, first);
     assert.deepEqual(second, [classData(input)]);
     const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
@@ -32,16 +38,15 @@ export function registerClassIdempotenceCase(): void {
       body: JSON.stringify({ classNames: ['Notebook'] }),
     });
     assert.equal(historyResponse.status, 200);
-    const history: ClassHistoryT[] = await historyResponse.json() as ClassHistoryT[];
-    const notebook: ClassHistoryT | undefined = history[0];
+    const history: ClassHistory[] = await historyResponse.json() as ClassHistory[];
+    const notebook: ClassHistory | undefined = history[0];
     assert.ok(notebook);
     notebook.methods.forEach((member) => {
-      assert.deepEqual(member.history.map((entry) => entry.origin), [SCAN]);
-      assert.ok(member.history.every((entry) => !Number.isNaN(Date.parse(entry.when))));
+      assert.deepEqual(member.history.map((entry) : Origin => entry.origin), [SCAN]);
+      assert.ok(member.history.every((entry) : unknown => !Number.isNaN(Date.parse(entry.when))));
     });
     notebook.relations.forEach((relation) => {
-      assert.deepEqual(relation.history.map((entry) => entry.origin), [SCAN]);
-      assert.ok(relation.history.every((entry) => !Number.isNaN(Date.parse(entry.when))));
+      assert.deepEqual(relation.history.map((entry) : Origin => entry.origin), [SCAN]);
+      assert.ok(relation.history.every((entry) : unknown => !Number.isNaN(Date.parse(entry.when))));
     });
-  }));
-}
+  }

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: 'hides bridge-required actions from a class context menu while disconnected',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'Right-clicking a class box before connecting to the VS Code bridge must not show actions that require the bridge.' }],

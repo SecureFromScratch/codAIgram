@@ -6,7 +6,9 @@ import { registerInvalidUpdateCase } from "./cases/invalid-update.case.js";
 import { registerOversizeUpdateCase } from "./cases/oversize-update.case.js";
 import { registerUpdateClassesCase } from "./cases/update-classes.case.js";
 import { registerProjectIsolationCase } from "./cases/project-isolation.case.js";
-describe("class details API", () => {
+describe("class details API", registerClassDetailsCases);
+
+function registerClassDetailsCases(): void {
   registerClassDetailsCase();
   registerGetClassesCase();
   registerUpdateClassesCase();
@@ -14,4 +16,4 @@ describe("class details API", () => {
   registerOversizeUpdateCase();
   registerInvalidInputCase();
   registerProjectIsolationCase();
-});
+}

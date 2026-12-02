@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
-import type { Locator, Route } from "playwright";
+import type { Locator } from "playwright";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
+import { jsonRoute } from '../../support/json-route.js';
 
 const SERVER_PROJECTS: readonly [string, string] = ["ServerProjectAlpha", "ServerProjectBeta"];
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "shows only projects returned by getProjects",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/19 09:35", text: "Add a visual test verifying that the project combobox contains only the projects returned by the server's getProjects call." }],
@@ -17,13 +19,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerProjectOptionsMatchServerCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const routePattern: string = "**/api/getProjects";
-    await page.route(routePattern, async (route: Route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify(SERVER_PROJECTS),
-      });
-    });
+    await page.route(routePattern, jsonRoute(SERVER_PROJECTS));
     try {
       await page.reload();
       const selector: Locator = page.getByRole("combobox", { name: "Current project" });

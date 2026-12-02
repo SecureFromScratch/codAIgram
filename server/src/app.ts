@@ -35,6 +35,7 @@ class ShortDescription extends PrintableAscii<PublicDisclosure> {
 }
 const TestDescription: typeof ShortDescription = ShortDescription;
 type TestDescriptionT = ShortDescription;
+const vv_TestType = vv.enum(['webapi', 'internalApi', 'playwright', 'vscodeApiMock', 'vscodeHostIntegration']);
 
 class TestGroup extends ValidatedRegex<PublicDisclosure> {
   public constructor(value: string) { super(value, 1, 100, PUBLIC); }
@@ -217,6 +218,7 @@ function buildVv_TestSummary() { return vv.object({
   group: TestGroup,
   name: TestName,
   description: TestDescription,
+  testType: vv_TestType.optional(),
   lastChangedAt: Timestamp,
   sourceFile: vv_TestSourceFile.optional(),
   modifiedAt: vv.val(Timestamp).optional(),
@@ -229,6 +231,7 @@ function buildVv_TestUpdate() { return vv.object({
   group: TestGroup,
   name: TestName,
   description: TestDescription,
+  testType: vv_TestType.optional(),
   prompt: vv.val(TestPrompt).optional(),
   prompts: vv.array(vv_TestPromptChange, { min: 0, max: 100 }, ALLOWDUPS).optional(),
   sourceFile: vv_TestSourceFile.optional(),
@@ -374,6 +377,7 @@ function exposeTestUpdate(item: z.output<typeof vv_TestUpdateBatch>[number]): Te
         when: entry.when.exposeUnchecked(),
         text: entry.text.exposeUnchecked() })),
     };
+    if (item.testType) result.testType = item.testType;
     if (item.sourceFile) result.sourceFile = {
       workspaceFolder: item.sourceFile.workspaceFolder.exposeUnchecked(),
       path: item.sourceFile.path.exposeUnchecked(),
@@ -578,6 +582,7 @@ function testSummary(item: TestRecord): z.output<typeof vv_TestSummary> {
     group: item.group,
     name: item.name,
     description: item.description,
+    ...(item.testType ? { testType: item.testType } : {}),
     lastChangedAt: item.lastChangedAt,
     ...(item.sourceFile ? { sourceFile: item.sourceFile } : {}),
     ...(item.modifiedAt ? { modifiedAt: item.modifiedAt } : {}),

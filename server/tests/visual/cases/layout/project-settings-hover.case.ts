@@ -10,6 +10,7 @@ const LONG_PROJECT_NAME: string = "LongProjectNameThatWouldOtherwiseOverlapThePr
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "shows project settings and full-name tooltip for ellipsized project names",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

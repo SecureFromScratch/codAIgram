@@ -8,6 +8,7 @@ type LocatorBoundsT = Awaited<ReturnType<Locator["boundingBox"]>>;
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "shows the current project selector before the chat toggle with all projects and New project",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 09:35", text: "At the top right of the top bar, left of the chat panel toggle, show a combobox with the current project, all projects, and New project last." }],

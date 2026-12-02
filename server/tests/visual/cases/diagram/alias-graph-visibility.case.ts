@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { isClassDetails, parseClassDetails, type ClassDetails, type CompositeTypeT } from '@codaigram/shared/class-types';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
+import { loggedFetch } from '../../../../dist/server_utils.js';
+import { visualApiBaseUrl } from '../../test-support.js';
 import { logAndThrow } from '../../logging.js';
 
 const OWNER_CLASS: string = 'AliasGraphOwner';
@@ -85,6 +87,7 @@ const EXCLUDED_TYPE_NAMES: ReadonlySet<string> = new Set<string>([
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'hides alias boxes and shows their nonprimitive target types',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/25 00:00', text: 'Add a visual test that examines every alias returned by getClasses: aliases have no classbox, while each aliased nonprimitive type has a graph classbox unless it belongs to the established primitive or standard utility exclusion group.' }],
@@ -92,9 +95,28 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 function references(type: CompositeTypeT): string[] {
-  if (typeof type === 'string') return Array.from(type.matchAll(/[A-Za-z_$][A-Za-z0-9_$]*/gu), (match: RegExpMatchArray) => match[0]).filter((name: string) => !EXCLUDED_TYPE_NAMES.has(name));
+  if (typeof type === 'string') return Array.from(type.matchAll(/[A-Za-z_$][A-Za-z0-9_$]*/gu), (match: RegExpMatchArray) : string => match[0]).filter((name: string) : unknown => !EXCLUDED_TYPE_NAMES.has(name));
   if (Array.isArray(type)) return [];
   return Array.from(type.values()).flatMap(references);
+}
+
+function collectAliasTargets(
+  type: CompositeTypeT,
+  visited: ReadonlySet<string>,
+  aliasesByName: ReadonlyMap<string, ClassDetails>,
+  representedTargets: Set<string>,
+): void {
+  for (const name of references(type)) {
+    if (visited.has(name)) continue;
+    const nestedAlias: ClassDetails | undefined = aliasesByName.get(name);
+    if (nestedAlias?.aliasType !== undefined) {
+      const nextVisited: Set<string> = new Set<string>(visited);
+      nextVisited.add(name);
+      collectAliasTargets(nestedAlias.aliasType, nextVisited, aliasesByName, representedTargets);
+      continue;
+    }
+    representedTargets.add(name);
+  }
 }
 
 export function registerAliasGraphVisibilityCase(): void {
@@ -102,41 +124,26 @@ export function registerAliasGraphVisibilityCase(): void {
     await setVisualClasses(CLASSES);
     await page.reload();
 
-    const responseValue: unknown = await page.evaluate(async () => {
-      const response: Response = await fetch('/api/mock-project/getClasses');
-      if (!response.ok) window.logAndThrow(new Error(`getClasses returned HTTP ${String(response.status)}.`));
-      return response.json() as Promise<unknown>;
-    });
+    const response: Response = await loggedFetch(`${visualApiBaseUrl()}/api/mock-project/getClasses`);
+    assert.equal(response.status, 200);
+    const responseValue: unknown = await response.json();
     assert.ok(typeof responseValue === 'object' && responseValue !== null && 'classes' in responseValue, 'getClasses should return its class inventory.');
     const inventoryValue: unknown = responseValue.classes;
     assert.ok(Array.isArray(inventoryValue), 'getClasses should return its class inventory.');
     assert.ok(inventoryValue.every(isClassDetails), 'getClasses should return valid class details.');
-    const inventory: ClassDetails[] = inventoryValue.map((item: unknown) => parseClassDetails(item, logAndThrow));
-    const aliases: ClassDetails[] = inventory.filter((item: ClassDetails) => item.state === 'alias' || item.state === 'union');
+    const inventory: ClassDetails[] = inventoryValue.map((item: unknown) : ClassDetails => parseClassDetails(item, logAndThrow));
+    const aliases: ClassDetails[] = inventory.filter((item: ClassDetails) : unknown => item.state === 'alias' || item.state === 'union');
     assert.ok(aliases.length > 0, 'The test inventory should include aliases.');
 
     for (const alias of aliases) {
       assert.equal(await page.locator(`[data-class-name="${alias.name}"]`).count(), 0, `${alias.name} must not have its own classbox.`);
     }
 
-    const aliasesByName: Map<string, ClassDetails> = new Map(aliases.map((alias: ClassDetails) => [alias.name, alias]));
+    const aliasesByName: Map<string, ClassDetails> = new Map(aliases.map((alias: ClassDetails) : [string, ClassDetails] => [alias.name, alias]));
     const representedTargets: Set<string> = new Set<string>();
-    const collectTargets: (type: CompositeTypeT, visited: ReadonlySet<string>) => void = (type, visited): void => {
-      references(type).forEach((name: string) => {
-        if (visited.has(name)) return;
-        const nestedAlias: ClassDetails | undefined = aliasesByName.get(name);
-        if (nestedAlias?.aliasType !== undefined) {
-          const nextVisited: Set<string> = new Set<string>(visited);
-          nextVisited.add(name);
-          collectTargets(nestedAlias.aliasType, nextVisited);
-          return;
-        }
-        representedTargets.add(name);
-      });
-    };
-    aliases.forEach((alias: ClassDetails) => {
-      if (alias.aliasType !== undefined) collectTargets(alias.aliasType, new Set<string>([alias.name]));
-    });
+    for (const alias of aliases) {
+      if (alias.aliasType !== undefined) collectAliasTargets(alias.aliasType, new Set<string>([alias.name]), aliasesByName, representedTargets);
+    }
 
     for (const targetName of representedTargets) {
       const targetBox: Locator = page.locator(`[data-class-name="${targetName}"]`);

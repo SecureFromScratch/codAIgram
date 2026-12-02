@@ -1,12 +1,18 @@
+import type { Page, Locator } from 'playwright';
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
-import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponseT, type TestFlowT } from '../../support/mock-bridge.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type TestFlow } from '../../support/mock-bridge.js';
+type PageGetByRoleMethodT = Page['getByRole'];
+type DiagramLocatorMethodT = Locator['locator'];
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'renders return-from-call lines labeled with the return type',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'Render return arrows from callees back to callers and label them with the call return type.' }],
@@ -17,7 +23,7 @@ const WORKSPACE_NAME: string = 'mock-project';
 const WORKSPACE_PATH: string = 'C:/mock-project';
 const FLOW_FILE: string = 'tests/return-message.case.flow.json';
 const RETURN_TYPE: string = 'Promise<ReadonlyArray<WorkspaceFolder>>';
-const FLOW: TestFlowT = {
+const FLOW: TestFlow = {
   testname: 'return message',
   calls: [{
     module: 'vscode',
@@ -33,7 +39,7 @@ const FLOW: TestFlowT = {
 
 export function registerFlowReturnMessageCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const response: MockTestFlowResponseT = {
+    const response: MockTestFlowResponse = {
       projectName: WORKSPACE_NAME,
       expectedWorkFolders: [WORKSPACE_PATH],
       workspaceFolder: WORKSPACE_NAME,
@@ -42,7 +48,7 @@ export function registerFlowReturnMessageCase(): void {
       testName: 'return-message',
       flow: FLOW,
     };
-    const mockBridge = await startMockBridgeWithFolders([{
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: WORKSPACE_NAME,
       uri: 'file:///C:/mock-project',
       index: 0,
@@ -53,7 +59,10 @@ export function registerFlowReturnMessageCase(): void {
         name: 'return-message',
         description: 'shows the return type above a return arrow',
         prompt: 'Render a return type.',
-        sourceFile: { workspaceFolder: WORKSPACE_NAME, path: 'tests/return-message.case.ts' },
+        sourceFile: {
+          workspaceFolder: WORKSPACE_NAME,
+          path: 'tests/return-message.case.ts'
+        },
         modifiedAt: '2026-11-30T00:00:00.000Z',
         flowFile: { workspaceFolder: WORKSPACE_NAME, path: FLOW_FILE },
       }]);
@@ -63,15 +72,15 @@ export function registerFlowReturnMessageCase(): void {
       await page.getByRole('tab', { name: 'Tests' }).click();
       await page.getByRole('button', { name: /return-message/u }).click();
 
-      const diagram: ReturnType<typeof page.getByRole> = page.getByRole('figure', { name: 'Sequence diagram for diagram.return-message' });
+      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.return-message' });
       await diagram.waitFor({ state: 'visible' });
-      const returnMessage: ReturnType<typeof diagram.locator> = diagram.locator('.sequence-message[data-kind="return"]');
+      const returnMessage: ReturnType<DiagramLocatorMethodT> = diagram.locator('.sequence-message[data-kind="return"]');
       await returnMessage.waitFor({ state: 'visible' });
       assert.equal(await returnMessage.getAttribute('data-from'), 'Workspace');
       assert.equal(await returnMessage.getAttribute('data-to'), 'Test');
       assert.equal(await returnMessage.locator('.sequence-message-label').textContent(), RETURN_TYPE);
-      const arrowBox: Awaited<ReturnType<ReturnType<typeof diagram.locator>['boundingBox']>> = await returnMessage.locator('.sequence-message-arrow').boundingBox();
-      const labelBox: Awaited<ReturnType<ReturnType<typeof diagram.locator>['boundingBox']>> = await returnMessage.locator('.sequence-message-label').boundingBox();
+      const arrowBox: Awaited<ReturnType<ReturnType<DiagramLocatorMethodT>['boundingBox']>> = await returnMessage.locator('.sequence-message-arrow').boundingBox();
+      const labelBox: Awaited<ReturnType<ReturnType<DiagramLocatorMethodT>['boundingBox']>> = await returnMessage.locator('.sequence-message-label').boundingBox();
       assert.ok(arrowBox && labelBox);
       assert.ok(labelBox.y + labelBox.height < arrowBox.y, 'return type text sits above the return line');
     } finally {

@@ -30,35 +30,35 @@ function formatDelegateArguments(text: string): ArgsListT {
     if (character === ',' && depth === 0) { parts.push(text.slice(start, index)); start = index + 1; }
   }
   parts.push(text.slice(start));
-  const arguments: ArgsListT = [];
+  const parsedArguments: ArgsListT = [];
   for (const part of parts) {
     const separator: number = part.indexOf(':');
     if (separator < 0) {
-      arguments.push({ arg: '', t: '' });
+      parsedArguments.push({ arg: '', t: '' });
       continue;
     }
-    arguments.push({
+    parsedArguments.push({
       arg: part.slice(0, separator).trim(),
       t: part.slice(separator + 1).trim(),
     });
   }
-  return arguments;
+  return parsedArguments;
 }
 
 function parseDelegateMethod(member: string): FieldType[] {
   const signature: RegExpMatchArray | null = member.match(/^@delegate\((.*)\)(?:\s*=>\s*(.+))?$/);
   const returnType: string = signature?.[2] ?? '';
-  const arguments: ArgsListT = formatDelegateArguments(signature?.[1] ?? '');
-  if (!returnType) return arguments;
-  return [{ arg: '+RET', t: returnType }, ...arguments];
+  const parsedArguments: ArgsListT = formatDelegateArguments(signature?.[1] ?? '');
+  if (!returnType) return parsedArguments;
+  return [{ arg: '+RET', t: returnType }, ...parsedArguments];
 }
 
 function parseClassMember(member: string): ClassMember {
   const callSignature: RegExpMatchArray | null = member.match(/^(@delegate)?\((.*)\)(?:\s*=>\s*(.+))?$/);
   if (callSignature) {
     const returnType: string = callSignature[3] ?? '';
-    const arguments: ArgsListT = formatDelegateArguments(callSignature[2] ?? '');
-    const overload: FieldType[] = returnType ? [{ arg: '+RET', t: returnType }, ...arguments] : arguments;
+    const parsedArguments: ArgsListT = formatDelegateArguments(callSignature[2] ?? '');
+    const overload: FieldType[] = returnType ? [{ arg: '+RET', t: returnType }, ...parsedArguments] : parsedArguments;
     return { name: '', overloads: [overload] };
   }
 
@@ -66,8 +66,8 @@ function parseClassMember(member: string): ClassMember {
   const method: RegExpMatchArray | null = member.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\((.*)\)(?:\s*=>\s*(.+))?$/);
   if (method) {
     const returnType: string = method[3] ?? '';
-    const arguments: ArgsListT = formatDelegateArguments(method[2] ?? '');
-    const overload: FieldType[] = returnType ? [{ arg: '+RET', t: returnType }, ...arguments] : arguments;
+    const parsedArguments: ArgsListT = formatDelegateArguments(method[2] ?? '');
+    const overload: FieldType[] = returnType ? [{ arg: '+RET', t: returnType }, ...parsedArguments] : parsedArguments;
     return { name: method[1] ?? '', overloads: [overload] };
   }
 

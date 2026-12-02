@@ -5,6 +5,7 @@ import type { Diagram } from '../../../src/model';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'projects scanned class details without reparsing them as DSL',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Ensure externally scanned ClassDetails are projected directly to the graph at startup because scanner method names and structured types need not fit the provisional text DSL.'

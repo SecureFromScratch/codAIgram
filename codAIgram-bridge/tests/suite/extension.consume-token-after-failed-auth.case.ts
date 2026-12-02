@@ -12,6 +12,7 @@ import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "allows one connection after failed auth and consumes the token permanently",
+  testType: 'webapi',
   prompt: {
     availability: "unavailable",
     reason: "The test predates prompt provenance.",

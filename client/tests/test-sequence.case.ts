@@ -5,6 +5,7 @@ import type { TestFlow } from '@codaigram/bridge-protocol/test-flow';
 
 type TestCaseMetadataT = {
   readonly title: string;
+  readonly testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | 'vscodeApiMock' | 'vscodeHostIntegration';
   readonly prompt: {
     readonly availability: string;
     readonly history: readonly { readonly when: string; readonly text: string }[];
@@ -17,6 +18,7 @@ function expectedMessage(from: string, to: string, label: string, kind: 'call' |
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'preserves depth-first order and resolves recursive routes to their referenced participant',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'Update the client sequence diagram test fixture to use structured flow call metadata.' }],

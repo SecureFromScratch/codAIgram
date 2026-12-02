@@ -14,6 +14,7 @@ type ServerAddressT = ReturnType<Server["address"]>;
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'preserves class identity and history through Firestore renames and deletion',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [
@@ -56,11 +57,11 @@ export function registerClassRenameDeleteCase(): void {
           relations: [],
         }], { kind: 'scan', name: 'scanner', version: 'v3' });
         const reopened: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
-        assert.deepEqual((await reopened.getClassSnapshots("mock-project")).map((item) => item.name), ['Final']);
+        assert.deepEqual((await reopened.getClassSnapshots("mock-project")).map((item) : string => item.name), ['Final']);
         assert.equal((await reopened.getClassSnapshots("mock-project"))[0]?.nonCryptoGuid, id);
         assert.deepEqual(await reopened.getDetails("mock-project", ['Original', 'Renamed']), []);
         const history: ClassHistory[] = await reopened.getClassHistory("mock-project", ['Final']);
-        assert.deepEqual(history[0]?.renames.map((item) => [item.from, item.to]), [['Original', 'Renamed'], ['Renamed', 'Final']]);
+        assert.deepEqual(history[0]?.renames.map((item) : string[] => [item.from, item.to]), [['Original', 'Renamed'], ['Renamed', 'Final']]);
         assert.equal(history[0]?.methods[0]?.history[0]?.origin.version, 'v1');
         const before: DatabaseClassChange | undefined = await reopened.getLastClassChange("mock-project");
         await assert.rejects(reopened.updateClassSnapshots("mock-project", [{ name: 'Original', methods: [], relations: [] }], origin));
@@ -94,7 +95,7 @@ export function registerClassRenameDeleteCase(): void {
             classes: { name: string; state?: string }[]; 
             lastChange: { classes: { status: string }[] } 
           };
-          assert.deepEqual(body.classes.map((item) => [item.name, item.state]), [['Final', 'deleted']]);
+          assert.deepEqual(body.classes.map((item) : (string | undefined)[] => [item.name, item.state]), [['Final', 'deleted']]);
           assert.equal(body.lastChange.classes[0]?.status, 'deleted');
         } finally {
           await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve()));

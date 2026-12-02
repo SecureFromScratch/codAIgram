@@ -1,27 +1,38 @@
 import { page } from "../test-support.js";
-type BoundsT = {
+interface Bounds {
   readonly left: number;
   readonly top: number;
   readonly right: number;
   readonly bottom: number;
   readonly width: number;
   readonly height: number;
-};
-export type DiagramInspectionT = {
-  readonly header: BoundsT;
-  readonly box: BoundsT;
-  readonly headerText: BoundsT;
-  readonly bodyText: BoundsT;
+}
+interface DiagramInspection {
+  readonly header: Bounds;
+  readonly box: Bounds;
+  readonly headerText: Bounds;
+  readonly bodyText: Bounds;
   readonly headerValue: Node["textContent"];
   readonly bodyValue: string;
   readonly inHeader: readonly Node["textContent"][];
-  readonly target: BoundsT;
-};
+  readonly target: Bounds;
+}
+interface DiagramInspectionNames {
+  readonly sourceName: string;
+  readonly targetName: string;
+}
 export async function inspectDiagram(
   sourceClassName: string,
   targetClassName: string,
-): Promise<DiagramInspectionT> {
-  return page.evaluate(({ sourceName, targetName }) => {
+): Promise<DiagramInspection> {
+  return page.evaluate(inspectDiagramInBrowser, {
+    sourceName: sourceClassName,
+    targetName: targetClassName,
+  });
+}
+
+function inspectDiagramInBrowser(names: DiagramInspectionNames): DiagramInspection {
+    const { sourceName, targetName }: DiagramInspectionNames = names;
     const source: ReturnType<Document["querySelector"]> = document.querySelector(
       `[data-class-name="${sourceName}"]`,
     );
@@ -46,9 +57,7 @@ export async function inspectDiagram(
       !bodyText
     )
       window.logAndThrow(new Error("Expected a complete class box."));
-    const bounds: (element: Element) => BoundsT = (
-      element: Element,
-    ) => {
+    function bounds(element: Element): Bounds {
       const rectangle: DOMRect = element.getBoundingClientRect();
       return {
         left: rectangle.left,
@@ -58,39 +67,21 @@ export async function inspectDiagram(
         width: rectangle.width,
         height: rectangle.height,
       };
-    };
-    const header: BoundsT = bounds(headerRectangle);
-    const intersects: (first: BoundsT, second: BoundsT) => boolean = (
-      first: BoundsT,
-      second: BoundsT,
-    ) =>
-      first.left < second.right &&
-      first.right > second.left &&
-      first.top < second.bottom &&
-      first.bottom > second.top;
+    }
+    const header: Bounds = bounds(headerRectangle);
+    function intersects(first: Bounds, second: Bounds): boolean {
+      return first.left < second.right &&
+        first.right > second.left &&
+        first.top < second.bottom &&
+        first.bottom > second.top;
+    }
     const inHeader: Node["textContent"][] = [
       ...document.querySelectorAll("svg text"),
     ]
-      .filter((element: Element) =>
-        intersects(bounds(element), header),
-      )
-      .map((element: Element) => element.textContent);
+      .filter((element: Element): boolean => intersects(bounds(element), header))
+      .map((element: Element) : string => element.textContent);
     const bodyValue: string = [...bodyText.querySelectorAll(":scope > tspan")]
-      .map((row: Element) =>
-        [...row.childNodes]
-          .map((node: ChildNode) =>
-            node.nodeName.toLowerCase() === "tspan"
-              ? [...node.childNodes]
-                  .filter(
-                    (child: ChildNode) =>
-                      child.nodeType === Node.TEXT_NODE,
-                  )
-                  .map((child: ChildNode) => child.textContent)
-                  .join("")
-              : (node.textContent ?? ""),
-          )
-          .join(""),
-      )
+      .map(readDiagramRow)
       .join("");
     const targetRectangle: ReturnType<Element["querySelector"]> = target.querySelector("rect");
     if (!targetRectangle)
@@ -105,5 +96,24 @@ export async function inspectDiagram(
       inHeader,
       target: bounds(targetRectangle),
     };
-  }, { sourceName: sourceClassName, targetName: targetClassName });
+}
+
+function readDiagramRow(row: Element): string {
+  return [...row.childNodes].map(readDiagramNode).join("");
+}
+
+function readDiagramNode(node: ChildNode): string {
+  if (node.nodeName.toLowerCase() !== "tspan") return node.textContent ?? "";
+  return [...node.childNodes]
+    .filter(isTextNode)
+    .map(readTextContent)
+    .join("");
+}
+
+function isTextNode(node: ChildNode): boolean {
+  return node.nodeType === Node.TEXT_NODE;
+}
+
+function readTextContent(node: ChildNode): string {
+  return node.textContent ?? "";
 }

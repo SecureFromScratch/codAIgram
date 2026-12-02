@@ -5,7 +5,16 @@ import { logAndThrow } from "../../logging.js";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 
+function extractedServerTestCallback007(element: HTMLElement): { line: string; style: string; color: string; } { return ({
+  line: getComputedStyle(element).textDecorationLine,
+  style: getComputedStyle(element).textDecorationStyle,
+  color: getComputedStyle(element).textDecorationColor,
+}); }
+
+
+
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -13,6 +22,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "marks incomplete generic property types as DSL syntax errors",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [
@@ -49,11 +59,7 @@ export function registerGenericPropertyTypeCase(): void {
         readonly line: string;
         readonly style: string;
         readonly color: string;
-      } = await diagnostic.evaluate((element: HTMLElement) => ({
-        line: getComputedStyle(element).textDecorationLine,
-        style: getComputedStyle(element).textDecorationStyle,
-        color: getComputedStyle(element).textDecorationColor,
-      }));
+      } = await diagnostic.evaluate(extractedServerTestCallback007);
       assert.ok(decoration.line.includes("underline"));
       assert.equal(decoration.style, "wavy");
       assert.equal(decoration.color, "rgb(220, 38, 38)");

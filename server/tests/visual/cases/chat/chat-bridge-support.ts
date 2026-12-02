@@ -3,12 +3,12 @@ import type { Locator } from 'playwright';
 import { logAndThrow, logVisualEvent } from '../../logging.js';
 import { page } from '../../test-support.js';
 import { connectToBridgeFromSettings, openChatPanel } from '../../semantic-chat.js';
-import { startLiveVscodeHost, stopLiveVscodeHost, type RunningLiveVscodeHostT } from '../../support/live-vscode-host.js';
-import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockWorkspaceT, type RunningMockBridgeT } from '../../support/mock-bridge.js';
+import { startLiveVscodeHost, stopLiveVscodeHost, type RunningLiveVscodeHost } from '../../support/live-vscode-host.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockWorkspace, type RunningMockBridge } from '../../support/mock-bridge.js';
 
 export const CHAT_PROMPT: string = 'What is the type of the methods field in interface ClassDetails? reply only with the type, i.e. "number", "Date[]", etc';
 export const EXPECTED_CHAT_RESPONSE: string = 'ClassMember[]';
-export const TEST_WORKSPACES: readonly MockWorkspaceT[] = [
+export const TEST_WORKSPACES: readonly MockWorkspace[] = [
   { 
     name: 'chat-ai-project', 
     uri: 'file:///workspace/chat-ai-project', 
@@ -27,9 +27,17 @@ export const TEST_WORKSPACES: readonly MockWorkspaceT[] = [
     index: 2 
   },
 ];
-const PROJECT_SCOPED_WORKSPACES: readonly MockWorkspaceT[] = [
-  { name: 'mock-project', uri: 'file:///workspace/mock-project', index: 0 },
-  { name: 'another', uri: 'file:///workspace/another', index: 1 },
+const PROJECT_SCOPED_WORKSPACES: readonly MockWorkspace[] = [
+  {
+    name: 'mock-project',
+    uri: 'file:///workspace/mock-project',
+    index: 0,
+  },
+  {
+    name: 'another',
+    uri: 'file:///workspace/another',
+    index: 1,
+  },
 ];
 
 type LivePromptOutcomeT = 'response' | 'error';
@@ -44,7 +52,7 @@ export async function runDisconnectedChatScenario(): Promise<void> {
 }
 
 export async function runConnectedChatScenario(): Promise<void> {
-  const mock: RunningMockBridgeT = await startMockBridgeWithFolders(TEST_WORKSPACES);
+  const mock: RunningMockBridge = await startMockBridgeWithFolders(TEST_WORKSPACES);
   try {
     await connectToBridgeFromSettings(mock.connectionUrl);
     const chat: Locator = await openChatPanel();
@@ -58,7 +66,7 @@ export async function runConnectedChatScenario(): Promise<void> {
 }
 
 export async function runMockChatResponseScenario(): Promise<void> {
-  const mock: RunningMockBridgeT = await startMockBridgeWithFolders(TEST_WORKSPACES, 0, [
+  const mock: RunningMockBridge = await startMockBridgeWithFolders(TEST_WORKSPACES, 0, [
     {
       prompt: CHAT_PROMPT,
       response: EXPECTED_CHAT_RESPONSE,
@@ -90,7 +98,7 @@ export async function runMockChatResponseScenario(): Promise<void> {
 }
 
 export async function runProjectScopedMockChatScenario(): Promise<void> {
-  const mock: RunningMockBridgeT = await startMockBridgeWithFolders(PROJECT_SCOPED_WORKSPACES, 0, [
+  const mock: RunningMockBridge = await startMockBridgeWithFolders(PROJECT_SCOPED_WORKSPACES, 0, [
     {
       prompt: CHAT_PROMPT,
       response: EXPECTED_CHAT_RESPONSE,
@@ -118,7 +126,7 @@ export async function runProjectScopedMockChatScenario(): Promise<void> {
 }
 
 export async function runLiveChatResponseScenario(): Promise<void> {
-  const host: RunningLiveVscodeHostT = await startLiveVscodeHost();
+  const host: RunningLiveVscodeHost = await startLiveVscodeHost();
   try {
     const workspaces: readonly string[] = await connectToBridgeFromSettings(host.connectionUrl, {
       aiSupportingFolderNames: ['mock-testproject'],

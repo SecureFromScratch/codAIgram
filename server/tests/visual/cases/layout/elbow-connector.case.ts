@@ -1,3 +1,4 @@
+import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { Locator } from "playwright";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 import assert from "node:assert/strict";
@@ -6,6 +7,7 @@ import { page, setVisualClasses, VISUAL_CLASSES } from "../../test-support.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "routes class connectors with right-angle elbows",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [
@@ -16,23 +18,11 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerElbowConnectorCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses(VISUAL_CLASSES.map((item) => item.name === "ClassDiagram" ? {
-      name: "AClassDiagram",
-      methods: item.methods,
-      relations: item.relations,
-    } : item));
+    await setVisualClasses(VISUAL_CLASSES.map(renameDiagramClass));
     await page.reload();
     const line: Locator = page.locator('.joint-link path[joint-selector="line"]');
     await line.waitFor();
-    const points: { x: number; y: number }[] = await line.evaluate((element: SVGPathElement) => {
-      const path: string = element.getAttribute("d") ?? "";
-      const commands: string[] = path.match(/[A-Za-z][^A-Za-z]*/g) ?? [];
-      if (commands.some((command: string) => !/^[ML]/i.test(command.trim()))) return [];
-      return commands.map((command: string) => {
-        const coordinates: number[] = (command.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
-        return { x: coordinates[0] ?? NaN, y: coordinates[1] ?? NaN };
-      });
-    });
+    const points: ConnectorPoint[] = await line.evaluate(readConnectorPointsInBrowser);
     assert.ok(points.length >= 3, "the connector should have at least one elbow");
     for (let index: number = 1; index < points.length; index += 1) {
       const previous: { x: number; y: number } = points[index - 1]!;
@@ -40,4 +30,30 @@ export function registerElbowConnectorCase(): void {
       assert.ok(previous.x === current.x || previous.y === current.y, "every connector segment should be horizontal or vertical");
     }
   });
+}
+
+interface ConnectorPoint {
+  readonly x: number;
+  readonly y: number;
+}
+
+function renameDiagramClass(item: ClassDetails): ClassDetails {
+  if (item.name !== "ClassDiagram") return item;
+  return {
+    name: "AClassDiagram",
+    methods: item.methods,
+    relations: item.relations,
+  };
+}
+
+function readConnectorPointsInBrowser(element: SVGPathElement): ConnectorPoint[] {
+  const path: string = element.getAttribute("d") ?? "";
+  const commands: string[] = path.match(/[A-Za-z][^A-Za-z]*/g) ?? [];
+  if (commands.some((command: string): boolean => !/^[ML]/i.test(command.trim()))) return [];
+  return commands.map(parseConnectorPoint);
+}
+
+function parseConnectorPoint(command: string): ConnectorPoint {
+  const coordinates: number[] = (command.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+  return { x: coordinates[0] ?? NaN, y: coordinates[1] ?? NaN };
 }

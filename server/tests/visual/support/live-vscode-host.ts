@@ -5,15 +5,15 @@ import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { logAndThrow } from '../logging.js';
 
-export type RunningLiveVscodeHostT = {
+export interface RunningLiveVscodeHost {
   readonly process: ChildProcessWithoutNullStreams;
   readonly connectionUrl: string;
   readonly coordinationDirectory: string;
   readonly stopFilePath: string;
   readonly diagnostics: () => string;
-};
+}
 
-export async function startLiveVscodeHost(): Promise<RunningLiveVscodeHostT> {
+export async function startLiveVscodeHost(): Promise<RunningLiveVscodeHost> {
   const coordinationDirectory: string = await mkdtemp(join(tmpdir(), 'codaigram-live-vscode-'));
   const readyFilePath: string = join(coordinationDirectory, 'bridge-ready.json');
   const stopFilePath: string = join(coordinationDirectory, 'stop-host');
@@ -37,13 +37,13 @@ export async function startLiveVscodeHost(): Promise<RunningLiveVscodeHostT> {
   hostProcess.stderr.on('data', (chunk: Buffer) => { hostOutput = appendDiagnostic(hostOutput, chunk.toString()); });
 
   try {
-    const connectionUrl: string = await waitForBridgeUrl(readyFilePath, hostProcess, () => hostOutput);
+    const connectionUrl: string = await waitForBridgeUrl(readyFilePath, hostProcess, () : string => hostOutput);
     return { 
       process: hostProcess, 
       connectionUrl, 
       coordinationDirectory, 
       stopFilePath, 
-      diagnostics: () => hostOutput 
+      diagnostics: () : string => hostOutput 
     };
   } catch (error: unknown) {
     console.error("Could not start the isolated VS Code host.", error);
@@ -54,7 +54,7 @@ export async function startLiveVscodeHost(): Promise<RunningLiveVscodeHostT> {
   }
 }
 
-export async function stopLiveVscodeHost(host: RunningLiveVscodeHostT): Promise<void> {
+export async function stopLiveVscodeHost(host: RunningLiveVscodeHost): Promise<void> {
   await writeFile(host.stopFilePath, 'stop', 'utf8');
   const exitCode: number = await waitForHostExit(host.process);
   const diagnostics: string = host.diagnostics().trim();
@@ -88,16 +88,16 @@ async function waitForBridgeUrl(
 async function waitForHostExit(hostProcess: ChildProcessWithoutNullStreams): Promise<number> {
   if (typeof hostProcess.exitCode === 'number') return hostProcess.exitCode;
   if (typeof hostProcess.signalCode === 'string') return -1;
-  return new Promise<number>((resolveExit, rejectExit) => {
+  return new Promise<number>(function waitForExitExecutor(resolveExit, rejectExit): void {
     const timeout: ReturnType<typeof setTimeout> = setTimeout(() => {
       hostProcess.kill();
       rejectExit(new Error('Timed out waiting for the isolated VS Code host to exit.'));
     }, 30_000);
-    hostProcess.once('exit', (code: ChildProcessWithoutNullStreams['exitCode']) => {
+    hostProcess.once('exit', function onHostExit(code: ChildProcessWithoutNullStreams['exitCode']): void {
       clearTimeout(timeout);
       resolveExit(code ?? -1);
     });
-    hostProcess.once('error', (error: Error) => {
+    hostProcess.once('error', function onHostError(error: Error): void {
       clearTimeout(timeout);
       rejectExit(error);
     });

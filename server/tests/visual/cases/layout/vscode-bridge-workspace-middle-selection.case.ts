@@ -4,6 +4,7 @@ import { runMiddleWorkspaceSelectionScenario } from "./vscode-bridge-settings-su
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "persists the third and fourth selected VS Code workspaces when settings are reopened",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

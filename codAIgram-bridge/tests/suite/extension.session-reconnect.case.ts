@@ -11,6 +11,7 @@ interface SessionMessage {
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "reconnects with the session ID issued after nonce authentication",
+  testType: 'internalApi',
   prompt: {
     availability: "unavailable",
     reason: "Session reconnect transport coverage does not require a prompt.",

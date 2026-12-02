@@ -6,6 +6,7 @@ import { requestTestFlow } from './extension.test-flow-path.helpers';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'reports malformed generated flow JSON as an unreadable flow',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/29 00:00', text: 'Return a stable unreadable-flow error for malformed generated JSON and retain the parse reason in extension logs.' }],

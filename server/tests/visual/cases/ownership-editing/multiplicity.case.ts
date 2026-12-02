@@ -6,6 +6,7 @@ import {
   waitForLinkLabels,
 } from "../../support/editor-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -15,6 +16,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "toggles the many marker when an owned type changes between singular and array",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Changing Class[] to Class removes the relationship arity star, and changing it back restores the star.",

@@ -6,6 +6,7 @@ import { cleanupProjectWorkspace, connectProjectWorkspace } from './vscode-bridg
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'selecting a workspace folder selects its subfolders',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'Selecting a workspace folder with subfolders should also select every nested folder.' }],
@@ -14,7 +15,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerVscodeBridgeParentSelectsSubfoldersCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const { mock, dialog } = await connectProjectWorkspace();
+    const { mock, dialog }: Awaited<ReturnType<typeof connectProjectWorkspace>> = await connectProjectWorkspace();
     try {
       const parent: Locator = dialog.getByRole('checkbox', { name: 'CodAIgram' });
       await parent.check();

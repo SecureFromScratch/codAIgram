@@ -4,6 +4,7 @@ import { page, setVisualClasses } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "updates the class box when a property type changes in the editor",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

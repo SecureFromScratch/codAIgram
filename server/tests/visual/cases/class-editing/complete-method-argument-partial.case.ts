@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import { verifyReferencedHiddenPartial } from "../../support/referenced-partial-class-verification.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -9,6 +10,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "completes a hidden partial class referenced by a method argument",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "A hidden partial class referenced by a method argument can be completed.",

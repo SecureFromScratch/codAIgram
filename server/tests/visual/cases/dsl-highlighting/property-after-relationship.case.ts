@@ -4,7 +4,16 @@ import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 
+function extractedServerTestCallback009(element: HTMLElement): { line: string; style: string; color: string; } { return ({
+  line: getComputedStyle(element).textDecorationLine,
+  style: getComputedStyle(element).textDecorationStyle,
+  color: getComputedStyle(element).textDecorationColor,
+}); }
+
+
+
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -12,6 +21,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "marks a property after a relationship as a DSL syntax error",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [
@@ -40,11 +50,7 @@ export function registerPropertyAfterRelationshipCase(): void {
       readonly line: string;
       readonly style: string;
       readonly color: string;
-    } = await diagnostic.evaluate((element: HTMLElement) => ({
-      line: getComputedStyle(element).textDecorationLine,
-      style: getComputedStyle(element).textDecorationStyle,
-      color: getComputedStyle(element).textDecorationColor,
-    }));
+    } = await diagnostic.evaluate(extractedServerTestCallback009);
     assert.ok(style.line.includes("underline"));
     assert.equal(style.style, "wavy");
     assert.equal(style.color, "rgb(220, 38, 38)");

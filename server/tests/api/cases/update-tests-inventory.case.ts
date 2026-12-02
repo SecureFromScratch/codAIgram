@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { createApp } from "../../../dist/app.js";
 import { MemoryClassRepository } from "../../../dist/memory-class-repository.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -13,6 +14,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "updates and adds tests inventory records",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     old: "Replace one test by group and name while adding another.",
@@ -94,7 +96,7 @@ export function registerUpdateTestsInventoryCase(): void {
         description: string; 
         lastChangedAt: string 
       }[];
-      assert.deepEqual(entries.map(({ group, name, description }) => ({ group, name, description })), [update[0]!, original[1]!, update[1]!].map(({ group, name, description }) => ({ group, name, description })));
+      assert.deepEqual(entries.map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description })), [update[0]!, original[1]!, update[1]!].map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description })));
       entries.forEach((entry) => { assert.ok(!('prompt' in entry)); assert.ok(!Number.isNaN(Date.parse(entry.lastChangedAt))); });
     } finally {
       await new Promise<void>((resolve, reject) =>

@@ -4,12 +4,14 @@ import { test } from 'node:test';
 import { page, setVisualClasses } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
     history: { when: string; text: string }[] };
 } = {
   title: 'offers Ask about from a text editor member context menu',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [

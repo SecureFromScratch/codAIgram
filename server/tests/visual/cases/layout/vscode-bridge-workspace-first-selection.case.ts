@@ -4,6 +4,7 @@ import { runFirstWorkspaceSelectionScenario } from "./vscode-bridge-settings-sup
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "persists only the first selected VS Code workspace when settings are reopened",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

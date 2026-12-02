@@ -7,6 +7,7 @@ import { MemoryClassRepository } from '../../../dist/memory-class-repository.js'
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "rejects conflicting class renames and unknown deletions atomically",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     history: [
@@ -15,15 +16,19 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-type ChangeResponseT = {
+interface ChangeResponse {
   classes: { name: string; state?: 'partial' | 'deleted' }[];
   lastChange: { 
     classes: { name: string; status: string; renameOf?: string }[] 
   };
-};
+}
 
 export function registerClassRenameConflictsCase(): void {
-  test(TEST_CASE_METADATA.title, async () => runWithServer(async (base: string) => {
+  test(TEST_CASE_METADATA.title, async () => runWithServer(runServerFixtureBody0));
+}
+
+
+async function runServerFixtureBody0(base: string): Promise<void> {
       async function send(classes: unknown[]): Promise<Response> {
         return loggedFetch(`${base}/updateClasses`, {
           method: 'POST',
@@ -65,17 +70,16 @@ export function registerClassRenameConflictsCase(): void {
           relations: [] 
         }, { name: 'First', methods: [], relations: [] }],
       ];
-      const checkInvalidBatch: (invalid: unknown[]) => Promise<void> = async (invalid: unknown[]) => {
+  const checkInvalidBatch = async (invalid: unknown[]): Promise<void> => {
         assert.equal((await send(invalid)).status, 400);
         assert.deepEqual(await (await loggedFetch(`${base}/getClasses`)).json(), before);
       };
       const invalidBatchChecks: Promise<void> = invalidBatches.reduce<Promise<void>>(
-        async (previous: Promise<void>, invalid: unknown[]) => {
+        async (previous: Promise<void>, invalid: unknown[]) : Promise<void> => {
           await previous;
           await checkInvalidBatch(invalid);
         },
         Promise.resolve(),
       );
       await invalidBatchChecks;
-    }));
-}
+    }

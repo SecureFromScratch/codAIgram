@@ -5,14 +5,25 @@ import { pathToFileURL } from 'node:url';
 import type { ClassDetails } from '../../../../dist/memory-repository.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import { logVisualEvent } from '../../logging.js';
-import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type RunningMockBridgeT } from '../../support/mock-bridge.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type RunningMockBridge } from '../../support/mock-bridge.js';
 
-export type ActualCodeFixtureT = {
-  readonly bridge: RunningMockBridgeT;
+async function extractedServerTestCallback023(connectionUrl: string): Promise<void> {
+      const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
+        (window as Window & {
+          __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
+      const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
+      if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
+      await connect(connectionUrl);
+    }
+
+
+
+export interface ActualCodeFixture {
+  readonly bridge: RunningMockBridge;
   readonly className: Locator;
   readonly tooltip: Locator;
   readonly codeBlock: Locator;
-};
+}
 
 export const CLASS_NAME: string = 'ScrollableSource';
 export const SOURCE_FILE: string = 'src/scrollable-source.ts';
@@ -27,14 +38,14 @@ const CLASS: ClassDetails = {
 export const SHORT_SOURCE: string = 'class ScrollableSource {\n  run(): void {}\n}';
 export const LONG_SOURCE: string = [
   'class ScrollableSource {',
-  ...Array.from({ length: 100 }, (_: unknown, index: number) => `  run${String(index)}(): void {}`),
+  ...Array.from({ length: 100 }, (_: unknown, index: number) : string => `  run${String(index)}(): void {}`),
   '}',
 ].join('\n');
 
-export async function showActualCode(source: string): Promise<ActualCodeFixtureT> {
+export async function showActualCode(source: string): Promise<ActualCodeFixture> {
   await setVisualClasses([CLASS]);
   await page.reload();
-  const bridge: RunningMockBridgeT = await startMockBridgeWithFolders([
+  const bridge: RunningMockBridge = await startMockBridgeWithFolders([
     {
       name: 'mock-get-code-project-one',
       uri: pathToFileURL(WORKSPACE_ROOT).href,
@@ -48,14 +59,7 @@ export async function showActualCode(source: string): Promise<ActualCodeFixtureT
   }]);
   const className: Locator = page.locator(`[data-class-name="${CLASS_NAME}"] text[joint-selector="headerText"], [data-class-name="${CLASS_NAME}"] text[joint-selector="label"]`);
   try {
-    await page.evaluate(async (connectionUrl: string) => {
-      const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
-        (window as Window & {
-          __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
-      const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-      if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
-      await connect(connectionUrl);
-    }, bridge.connectionUrl);
+    await page.evaluate(extractedServerTestCallback023, bridge.connectionUrl);
     await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);
     await className.waitFor();
     await className.click({ button: 'right' });
@@ -81,7 +85,7 @@ export async function showActualCode(source: string): Promise<ActualCodeFixtureT
   }
 }
 
-export async function cleanupActualCode(bridge: RunningMockBridgeT): Promise<void> {
+export async function cleanupActualCode(bridge: RunningMockBridge): Promise<void> {
   await page.reload();
   await stopMockBridge(bridge.process);
   removeMockBridgeConfig(bridge.configPath);

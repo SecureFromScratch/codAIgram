@@ -17,14 +17,16 @@ export function updateTestRecord(test: TestDetails, previous: TestRecord | undef
   const currentFlowFile: TestDetails['flowFile'] = test.flowFile ?? previous?.flowFile;
   const currentSourceFile: TestDetails['sourceFile'] = test.sourceFile ?? previous?.sourceFile;
   const currentModifiedAt: string | undefined = test.modifiedAt ?? previous?.modifiedAt;
+  const currentTestType: TestDetails['testType'] = test.testType ?? previous?.testType;
   const contentUnchanged: boolean = Boolean(previous && previous.description === test.description && previous.prompt === test.prompt && prompts.length === previous.prompts.length);
-  const metadataUnchanged: boolean = Boolean(previous && JSON.stringify(previous.flowFile) === JSON.stringify(currentFlowFile) && JSON.stringify(previous.sourceFile) === JSON.stringify(currentSourceFile) && previous.modifiedAt === currentModifiedAt);
+  const metadataUnchanged: boolean = Boolean(previous && JSON.stringify(previous.flowFile) === JSON.stringify(currentFlowFile) && JSON.stringify(previous.sourceFile) === JSON.stringify(currentSourceFile) && previous.modifiedAt === currentModifiedAt && previous.testType === currentTestType);
   if (previous && contentUnchanged) {
     if (metadataUnchanged) return structuredClone(previous);
     const record: TestRecord = structuredClone(previous);
     if (currentFlowFile) record.flowFile = structuredClone(currentFlowFile);
     if (currentSourceFile) record.sourceFile = structuredClone(currentSourceFile);
     if (currentModifiedAt) record.modifiedAt = currentModifiedAt;
+    if (currentTestType) record.testType = currentTestType;
     return record;
   }
   const result: TestRecord = {
@@ -39,6 +41,7 @@ export function updateTestRecord(test: TestDetails, previous: TestRecord | undef
   if (currentFlowFile) result.flowFile = structuredClone(currentFlowFile);
   if (currentSourceFile) result.sourceFile = structuredClone(currentSourceFile);
   if (currentModifiedAt) result.modifiedAt = currentModifiedAt;
+  if (currentTestType) result.testType = currentTestType;
   return result;
 }
 

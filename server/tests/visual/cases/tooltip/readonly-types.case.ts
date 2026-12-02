@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { page, setVisualClasses } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: { 
     availability: string; 
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: 'omits readonly modifiers from displayed field and argument types',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [

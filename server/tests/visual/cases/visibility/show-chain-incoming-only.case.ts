@@ -3,7 +3,37 @@ import { test } from 'node:test';
 import type { Locator } from 'playwright';
 import { page, setVisualClasses } from '../../test-support.js';
 
-const MOCK_PROJECT_CLASSES = [
+function extractedServerTestCallback043(): string[] {
+      const app: {
+        getClassChain?: (name: string) => readonly { name: string }[] } | undefined =
+        (window as Window & {
+          __app?: {
+            getClassChain?: (name: string) => readonly { name: string }[] } }).__app;
+      return app?.getClassChain?.('AssigneeContract').map((details) : string => details.name) ?? [];
+    }
+
+
+
+const MOCK_PROJECT_CLASSES: {
+  name: string;
+  methods: never[];
+  relations: (
+    | {
+        kind: "REF";
+        name: string;
+        target: string;
+        // UNTRUST-ALLOW-BOOLEAN: This mocked relation follows the server relationship DTO, where many remains a boolean until that public contract is versioned to an enum.
+        many: boolean;
+      }
+    | {
+        kind: "OWNS";
+        name: string;
+        target: string;
+        // UNTRUST-ALLOW-BOOLEAN: This mocked relation follows the server relationship DTO, where many remains a boolean until that public contract is versioned to an enum.
+        many: boolean;
+      }
+  )[];
+}[] = [
   {
     name: 'Task',
     methods: [],
@@ -40,12 +70,14 @@ const MOCK_PROJECT_CLASSES = [
 ];
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
     history: { when: string; text: string }[] };
 } = {
   title: 'shows the full connected chain when the selected class has only incoming relations',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -61,14 +93,7 @@ export function registerShowChainIncomingOnlyCase(): void {
     const selectedClass: Locator = page.locator('[data-class-name="AssigneeContract"]');
     await selectedClass.waitFor();
 
-    const namesFromModel: string[] = await page.evaluate(() => {
-      const app: {
-        getClassChain?: (name: string) => readonly { name: string }[] } | undefined =
-        (window as Window & {
-          __app?: {
-            getClassChain?: (name: string) => readonly { name: string }[] } }).__app;
-      return app?.getClassChain?.('AssigneeContract').map((details) => details.name) ?? [];
-    });
+    const namesFromModel: string[] = await page.evaluate(extractedServerTestCallback043);
     assert.deepEqual(namesFromModel, ['AssigneeContract', 'Task', 'TaskContract', 'ChildTask']);
 
     await selectedClass.click({ button: 'right' });
@@ -79,8 +104,8 @@ export function registerShowChainIncomingOnlyCase(): void {
     await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent?.includes('TaskContract') === true);
     const editorLines: string[] = await page.locator('.cm-line').allTextContents();
     const displayedClasses: string[] = editorLines
-      .map((line: string) => line.trim())
-      .filter((line: string) => ['AssigneeContract', 'Task', 'TaskContract', 'ChildTask', 'Unrelated'].includes(line));
+      .map((line: string) : string => line.trim())
+      .filter((line: string) : unknown => ['AssigneeContract', 'Task', 'TaskContract', 'ChildTask', 'Unrelated'].includes(line));
     assert.equal(displayedClasses[0], 'AssigneeContract');
     assert.deepEqual(new Set(displayedClasses), new Set(['AssigneeContract', 'Task', 'TaskContract', 'ChildTask']));
   });

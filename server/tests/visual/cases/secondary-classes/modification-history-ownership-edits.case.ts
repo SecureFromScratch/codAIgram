@@ -2,6 +2,7 @@ import { test } from "node:test";
 import { getSecondaryClassFixture } from "../../support/secondary-class-support.js";
 import { verifySecondaryClassOwnershipEdits } from "../../support/secondary-class-verifications.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "ModificationHistory ownership edits update the correct connector and multiplicity",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Repeat OWNS editing and multiplicity coverage for ModificationHistory.",

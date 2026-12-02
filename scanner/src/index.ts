@@ -5,7 +5,7 @@ import ts from 'typescript';
 import type { ArgsListT, ClassDetails, ClassMember as ClassMemberT, CompositeTypeT, FieldType as FieldTypeT } from '@codaigram/shared/class-types';
 import { JsonMap } from '@codaigram/shared/json-map';
 import type { ScannedClassT as ClassDetailsT, ScannedUnknownRelationT as RelationT, StoredScannedClassT as StoredClassT } from '@codaigram/shared/model/class';
-import type { PromptHistoryEntryT, ScannedTestCaseT as TestCaseT, TestFlowFileT, WorkspaceRelativeFileT, TestScanResultT as ScanResultT } from '@codaigram/shared/model/test';
+import type { PromptHistoryEntryT, ScannedTestCaseT as TestCaseT, TestFlowFileT, TestTypeT, WorkspaceRelativeFileT, TestScanResultT as ScanResultT } from '@codaigram/shared/model/test';
 import { findSourceFiles } from '@codaigram/scan-shared';
 import { formatFailure, initializeLog, log, logAndThrow, loggedFetch } from './scanner_utils.js';
 
@@ -24,7 +24,6 @@ interface CliArguments {
 type CliArgumentsT = CliArguments;
 type SlowtraceModeT = 'enabled' | 'disabled';
 
-const GROUP_FILE_PATTERN: RegExp = /\.test\.(?:[cm]?[jt]s|[jt]sx)$/u;
 const CASE_FILE_PATTERN: RegExp = /\.case\.(?:[cm]?[jt]s|[jt]sx)$/u;
 const SOURCE_FILE_PATTERN: RegExp = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 const PROJECT_NAME_PATTERN: RegExp = /^[A-Za-z][A-Za-z0-9_-]{0,99}$/u;
@@ -69,19 +68,6 @@ function nameWithoutSuffix(filePath: string, suffixPattern: RegExp): string {
   return fileName.replace(suffixPattern, '');
 }
 
-function findNearestGroupName(casePath: string, rootPath: string, groupNamesByDirectory: ReadonlyMap<string, string>): string {
-  let currentDirectory: string = path.dirname(casePath);
-  while (true) {
-    const groupName: string | undefined = groupNamesByDirectory.get(currentDirectory);
-    if (groupName) return groupName;
-    if (currentDirectory === rootPath) break;
-    const parentDirectory: string = path.dirname(currentDirectory);
-    if (parentDirectory === currentDirectory) break;
-    currentDirectory = parentDirectory;
-  }
-  return logAndThrow(new Error(`Test case ${path.relative(rootPath, casePath)} has no ancestor test-group file.`));
-}
-
 function propertyInitializer(objectLiteral: ts.ObjectLiteralExpression, name: string): ts.Expression | undefined {
   for (let index: number = 0; index < objectLiteral.properties.length; index += 1) {
     const property: ts.ObjectLiteralElementLike = objectLiteral.properties.at(index)!;
@@ -100,7 +86,8 @@ function stringValue(expression: ts.Expression | undefined, fieldName: string, f
 
 function readPromptHistory(prompt: ts.ObjectLiteralExpression, casePath: string): PromptHistoryEntryT[] {
   const history: ts.Expression | undefined = propertyInitializer(prompt, 'history');
-  if (!history || !ts.isArrayLiteralExpression(history)) return logAndThrow(new Error(`Test case ${casePath} must define prompt.history as an array.`));
+  if (!history) return [];
+  if (!ts.isArrayLiteralExpression(history)) return logAndThrow(new Error(`Test case ${casePath} must define prompt.history as an array.`));
   return history.elements.map((entry: ts.Expression) : { when: string; text: string; } => {
     if (!ts.isObjectLiteralExpression(entry)) return logAndThrow(new Error(`Test case ${casePath} contains an invalid prompt history entry.`));
     const when: string = stringValue(propertyInitializer(entry, 'when'), 'prompt.history.when', casePath);
@@ -110,26 +97,50 @@ function readPromptHistory(prompt: ts.ObjectLiteralExpression, casePath: string)
   });
 }
 
-function readCaseMetadata(casePath: string): TestCaseT {
-  const sourceText: string = fs.readFileSync(casePath, 'utf8');
-  const sourceFile: ts.SourceFile = ts.createSourceFile(casePath, sourceText, ts.ScriptTarget.ESNext, true);
+function testCaseMetadata(sourceFile: ts.SourceFile): ts.ObjectLiteralExpression | undefined {
   for (let statementIndex: number = 0; statementIndex < sourceFile.statements.length; statementIndex += 1) {
     const statement: ts.Statement = sourceFile.statements.at(statementIndex)!;
     if (!ts.isVariableStatement(statement)) continue;
     for (let declarationIndex: number = 0; declarationIndex < statement.declarationList.declarations.length; declarationIndex += 1) {
       const declaration: ts.VariableDeclaration = statement.declarationList.declarations.at(declarationIndex)!;
       if (!ts.isIdentifier(declaration.name) || declaration.name.text !== 'TEST_CASE_METADATA' || !declaration.initializer || !ts.isObjectLiteralExpression(declaration.initializer)) continue;
-      const description: string = stringValue(propertyInitializer(declaration.initializer, 'title'), 'title', casePath);
-      const promptExpression: ts.Expression | undefined = propertyInitializer(declaration.initializer, 'prompt');
-      if (!promptExpression || !ts.isObjectLiteralExpression(promptExpression)) return logAndThrow(new Error(`Test case ${casePath} must define TEST_CASE_METADATA.prompt.`));
-      const availability: string = stringValue(propertyInitializer(promptExpression, 'availability'), 'prompt.availability', casePath);
-      if (availability !== 'available' && availability !== 'unavailable') return logAndThrow(new Error(`Test case ${casePath} has invalid prompt availability.`));
-      const prompts: PromptHistoryEntryT[] = readPromptHistory(promptExpression, casePath);
-      const prompt: string = prompts.at(-1)?.text ?? '';
-      return { group: '', name: '', description, prompt, prompts };
+      return declaration.initializer;
     }
   }
-  return logAndThrow(new Error(`Test case ${casePath} must export TEST_CASE_METADATA.`));
+  return undefined;
+}
+
+function metadataTitle(metadata: ts.ObjectLiteralExpression | undefined): string | undefined {
+  if (!metadata) return undefined;
+  const title: ts.Expression | undefined = propertyInitializer(metadata, 'title');
+  if (!title || !ts.isStringLiteral(title) && !ts.isNoSubstitutionTemplateLiteral(title)) return undefined;
+  return title.text;
+}
+
+function readTestMetadata(sourceFile: ts.SourceFile, fallbackDescription: string): Pick<TestCaseT, 'description' | 'prompt' | 'prompts' | 'testType'> {
+  const metadata: ts.ObjectLiteralExpression | undefined = testCaseMetadata(sourceFile);
+  const descriptionText: string = (metadataTitle(metadata) ?? fallbackDescription).replace(/[^\x20-\x7e]/gu, ' ').trim().slice(0, 1000);
+  const description: string = descriptionText || 'Automated test';
+  const promptExpression: ts.Expression | undefined = metadata ? propertyInitializer(metadata, 'prompt') : undefined;
+  let prompts: PromptHistoryEntryT[] = [];
+  if (promptExpression) {
+    if (!ts.isObjectLiteralExpression(promptExpression)) return logAndThrow(new Error(`Test metadata in ${sourceFile.fileName} must define prompt as an object.`));
+    const availability: ts.Expression | undefined = propertyInitializer(promptExpression, 'availability');
+    if (availability && (!ts.isStringLiteral(availability) || availability.text !== 'available' && availability.text !== 'unavailable')) {
+      return logAndThrow(new Error(`Test metadata in ${sourceFile.fileName} has invalid prompt availability.`));
+    }
+    prompts = readPromptHistory(promptExpression, sourceFile.fileName);
+  }
+  const testTypeExpression: ts.Expression | undefined = metadata ? propertyInitializer(metadata, 'testType') : undefined;
+  if (testTypeExpression !== undefined && (!ts.isStringLiteral(testTypeExpression) || !['webapi', 'internalApi', 'playwright', 'vscodeApiMock', 'vscodeHostIntegration'].includes(testTypeExpression.text))) {
+    return logAndThrow(new Error(`Test metadata in ${sourceFile.fileName} has an invalid testType; expected webapi, internalApi, playwright, vscodeApiMock, or vscodeHostIntegration.`));
+  }
+  return {
+    description,
+    prompt: prompts.at(-1)?.text ?? '',
+    prompts,
+    ...(testTypeExpression && ts.isStringLiteral(testTypeExpression) ? { testType: testTypeExpression.text as TestTypeT } : {}),
+  };
 }
 
 interface TestFlowCall {
@@ -166,18 +177,39 @@ interface ActiveTestFunction {
 }
 type ActiveTestFunctionT = ActiveTestFunction;
 
-function testTitle(sourceFile: ts.SourceFile, fallback: string): string {
-  for (let statementIndex: number = 0; statementIndex < sourceFile.statements.length; statementIndex += 1) {
-    const statement: ts.Statement = sourceFile.statements.at(statementIndex)!;
-    if (!ts.isVariableStatement(statement)) continue;
-    for (let declarationIndex: number = 0; declarationIndex < statement.declarationList.declarations.length; declarationIndex += 1) {
-      const declaration: ts.VariableDeclaration = statement.declarationList.declarations.at(declarationIndex)!;
-      if (!ts.isIdentifier(declaration.name) || declaration.name.text !== 'TEST_CASE_METADATA' || !declaration.initializer || !ts.isObjectLiteralExpression(declaration.initializer)) continue;
-      const title: ts.Expression | undefined = propertyInitializer(declaration.initializer, 'title');
-      if (title && (ts.isStringLiteral(title) || ts.isNoSubstitutionTemplateLiteral(title))) return title.text;
+function testCallTitle(call: ts.CallExpression, metadata: ts.ObjectLiteralExpression | undefined, fallback: string): string {
+  const argument: ts.Expression | undefined = call.arguments.at(0);
+  if (argument && (ts.isStringLiteral(argument) || ts.isNoSubstitutionTemplateLiteral(argument))) return argument.text;
+  return metadataTitle(metadata) ?? fallback;
+}
+
+function fileTestGroup(filePath: string): string {
+  const stem: string = path.basename(filePath).replace(/\.(?:[cm]?[jt]sx?)$/u, '').replace(/\.(?:case|test)$/u, '');
+  const sanitizedStem: string = stem.replace(/[^A-Za-z0-9_-]+/gu, '-').replace(/^-+|-+$/gu, '').slice(0, 94);
+  const group: string = /^[A-Za-z]/u.test(sanitizedStem) ? sanitizedStem : `file-${sanitizedStem}`;
+  return group === 'file-' ? 'ungrouped' : group;
+}
+
+function testIdentityName(title: string, fallback: string): string {
+  const name: string = title.trim().replace(/[^A-Za-z0-9_.-]+/gu, '-').replace(/^[^A-Za-z0-9]+/u, '').slice(0, 200).replace(/[._-]+$/u, '');
+  return name || fallback;
+}
+
+function testCallsInFile(sourceFile: ts.SourceFile): ts.CallExpression[] {
+  const calls: ts.CallExpression[] = [];
+  function visit(node: ts.Node): void {
+    if (ts.isCallExpression(node)) {
+      const callback: ts.Expression | undefined = node.arguments.at(1);
+      const isTestFunction: boolean = ts.isIdentifier(node.expression) && (node.expression.text === 'test' || node.expression.text === 'it');
+      if (isTestFunction && callback && (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) {
+        calls.push(node);
+        return;
+      }
     }
+    node.forEachChild(visit);
   }
-  return fallback;
+  visit(sourceFile);
+  return calls;
 }
 
 function callName(expression: ts.Expression): string {
@@ -367,49 +399,24 @@ function buildTestFlowCall(callExpression: ts.CallExpression, checker: ts.TypeCh
   return testFlowCallWithChildren(metadata, nestedCalls);
 }
 
-function testFlowForCase(casePath: string, title: string, program: ts.Program): TestFlowT {
-  const sourceFile: ts.SourceFile | undefined = program.getSourceFile(casePath);
-  if (!sourceFile) return logAndThrow(new Error(`Unable to load scanner test source ${casePath}.`));
+function testFlowForCall(sourceFile: ts.SourceFile, title: string, call: ts.CallExpression, program: ts.Program): TestFlowT {
   const checker: ts.TypeChecker = program.getTypeChecker();
   const calls: TestFlowCallT[] = [];
-  let foundTest: boolean = false;
-  function visit(node: ts.Node): void {
-    if (ts.isCallExpression(node)) {
-      const calledName: string = callName(node.expression);
-      const callback: ts.Expression | undefined = node.arguments.at(1);
-      if ((calledName === 'test' || calledName === 'it' || calledName.endsWith('.test') || calledName.endsWith('.it')) && callback && (ts.isArrowFunction(callback) || ts.isFunctionExpression(callback))) {
-        foundTest = true;
-        calls.push(...testFlowCalls(callback, checker, [], []));
-        return;
-      }
-    }
-    node.forEachChild(visit);
-  }
-  visit(sourceFile);
-  if (!foundTest) return logAndThrow(new Error(`Scanner test case ${casePath} does not contain a test/it callback for flow generation.`));
+  const callback: ts.Expression | undefined = call.arguments.at(1);
+  if (!callback || !ts.isArrowFunction(callback) && !ts.isFunctionExpression(callback)) return logAndThrow(new Error(`Scanner test ${sourceFile.fileName} does not contain a supported test callback.`));
+  calls.push(...testFlowCalls(callback, checker, [], []));
   return { testname: title, calls };
 }
 
-function writeTestFlow(casePath: string, flow: TestFlowT): void {
-  const flowPath: string = casePath.replace(SOURCE_FILE_PATTERN, '.flow.json');
+function writeTestFlow(flowPath: string, flow: TestFlowT): void {
   fs.writeFileSync(flowPath, `${JSON.stringify(flow, null, 2)}\n`, 'utf8');
   log('INFO', `TEST FLOW ${path.relative(process.cwd(), flowPath)}`);
 }
 
 function scanTests(rootPath: string): ScanResultT {
   const files: readonly string[] = findFiles(rootPath);
-  const groupFiles: readonly string[] = files.filter((filePath: string) : unknown => GROUP_FILE_PATTERN.test(filePath));
-  const caseFiles: readonly string[] = files.filter((filePath: string) : unknown => CASE_FILE_PATTERN.test(filePath));
-  const groupNamesByDirectory: Map<string, string> = new Map<string, string>();
-  const groups: string[] = [];
-  for (let index: number = 0; index < groupFiles.length; index += 1) {
-    const groupFile: string = groupFiles[index]!;
-    const groupName: string = nameWithoutSuffix(groupFile, GROUP_FILE_PATTERN);
-    groupNamesByDirectory.set(path.dirname(groupFile), groupName);
-    groups.push(groupName);
-    log('INFO', `TEST GROUP ${groupName}`);
-  }
   const cases: TestCaseT[] = [];
+  const groups: Set<string> = new Set<string>();
   const program: ts.Program = ts.createProgram({
     rootNames: files,
     options: {
@@ -420,40 +427,52 @@ function scanTests(rootPath: string): ScanResultT {
       target: ts.ScriptTarget.ESNext
     }
   });
-  for (let index: number = 0; index < caseFiles.length; index += 1) {
-    const caseFile: string = caseFiles[index]!;
-    const groupName: string = findNearestGroupName(caseFile, rootPath, groupNamesByDirectory);
-    const caseName: string = nameWithoutSuffix(caseFile, CASE_FILE_PATTERN);
-    const metadata: TestCaseT = readCaseMetadata(caseFile);
-    const flowSourceFile: ts.SourceFile | undefined = program.getSourceFile(caseFile);
-    if (!flowSourceFile) logAndThrow(new Error(`Unable to load scanner test source ${caseFile}.`));
-    writeTestFlow(caseFile, testFlowForCase(caseFile, testTitle(flowSourceFile, caseName), program));
-      const flowFilePath: string = path.relative(rootPath, caseFile.replace(SOURCE_FILE_PATTERN, '.flow.json')).split(path.sep).join('/');
+  for (let fileIndex: number = 0; fileIndex < files.length; fileIndex += 1) {
+    const testFile: string = files[fileIndex]!;
+    const testSourceFile: ts.SourceFile | undefined = program.getSourceFile(testFile);
+    if (!testSourceFile) continue;
+    const testCalls: ts.CallExpression[] = testCallsInFile(testSourceFile);
+    if (testCalls.length === 0) continue;
+    const groupName: string = fileTestGroup(testFile);
+    const metadataObject: ts.ObjectLiteralExpression | undefined = testCaseMetadata(testSourceFile);
+    if (!groups.has(groupName)) log('INFO', `TEST GROUP ${groupName}`);
+    groups.add(groupName);
+    const caseFileName: string = nameWithoutSuffix(testFile, CASE_FILE_PATTERN);
+    for (let testIndex: number = 0; testIndex < testCalls.length; testIndex += 1) {
+      const testCall: ts.CallExpression = testCalls[testIndex]!;
+      const fallbackName: string = CASE_FILE_PATTERN.test(testFile) ? caseFileName : `test-${testIndex + 1}`;
+      const title: string = testCallTitle(testCall, metadataObject, fallbackName);
+      const testName: string = CASE_FILE_PATTERN.test(testFile) && testCalls.length === 1 ? caseFileName : testIdentityName(title, fallbackName);
+      const metadata: Pick<TestCaseT, 'description' | 'prompt' | 'prompts' | 'testType'> = readTestMetadata(testSourceFile, title || testName);
+      const flowSuffix: string = testCalls.length === 1 ? '.flow.json' : `.${testIndex + 1}.flow.json`;
+      const flowAbsolutePath: string = testFile.replace(SOURCE_FILE_PATTERN, flowSuffix);
+      writeTestFlow(flowAbsolutePath, testFlowForCall(testSourceFile, title, testCall, program));
+      const flowFilePath: string = path.relative(rootPath, flowAbsolutePath).split(path.sep).join('/');
       const flowFile: TestFlowFileT = {
         workspaceFolder: path.basename(rootPath),
         path: flowFilePath,
       };
-      const sourceFile: WorkspaceRelativeFileT = {
+      const sourceLocation: WorkspaceRelativeFileT = {
         workspaceFolder: path.basename(rootPath),
-        path: path.relative(rootPath, caseFile).split(path.sep).join('/'),
+        path: path.relative(rootPath, testFile).split(path.sep).join('/'),
       };
-      const modifiedAt: string = fs.statSync(caseFile).mtime.toISOString();
+      const modifiedAt: string = fs.statSync(testFile).mtime.toISOString();
       cases.push({
         group: groupName,
-        name: caseName,
+        name: testName,
         description: metadata.description,
         prompt: metadata.prompt,
         prompts: metadata.prompts,
-        sourceFile,
+        ...(metadata.testType ? { testType: metadata.testType } : {}),
+        sourceFile: sourceLocation,
         modifiedAt,
         flowFile,
       });
-    log('INFO', `TEST CASE ${groupName}.${caseName} ${JSON.stringify({
-      description: metadata.description,
-      prompts: metadata.prompts })}`);
+      log('INFO', `TEST CASE ${groupName}.${testName} ${JSON.stringify({ description: metadata.description, prompts: metadata.prompts })}`);
+    }
   }
   return {
-    groups: groups.sort((left: string, right: string) => left.localeCompare(right)),
+    groups: Array.from(groups).sort((left: string, right: string) => left.localeCompare(right)),
     cases: cases.sort((left: TestCaseT, right: TestCaseT) => `${left.group}.${left.name}`.localeCompare(`${right.group}.${right.name}`)) };
 }
 
@@ -728,6 +747,10 @@ function isClassSource(filePath: string, knownFiles: ReadonlySet<string>): boole
 }
 
 async function uploadTests(projectName: string, cases: readonly TestCaseT[], serverUrl: string): Promise<void> {
+  if (cases.length === 0) {
+    log('INFO', 'No test functions found; test upload skipped.');
+    return;
+  }
   log('INFO', `Uploading ${cases.length} test cases`);
   const payload: string = JSON.stringify(cases);
   const response: Response = await loggedFetch(new URL(`/api/${projectName}/updateTests`, serverUrl), {

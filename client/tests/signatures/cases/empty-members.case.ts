@@ -4,6 +4,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'keeps empty methods and unrecognized members intact',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Display method names in class boxes while preserving non-method DSL lines without changing their text.'

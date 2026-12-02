@@ -11,6 +11,7 @@ import type { WorkspaceFoldersT } from "../../src/workspaceFolders";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "resolves an existing active workspace as the canonical launch directory",
+  testType: 'internalApi',
   prompt: {
     availability: "available",
     history: [

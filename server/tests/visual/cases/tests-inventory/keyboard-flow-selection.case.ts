@@ -1,12 +1,17 @@
+import type { Page } from 'playwright';
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
-import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponseT } from '../../support/mock-bridge.js';
+import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
+type PageGetByRoleMethodT = Page['getByRole'];
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'selects a test flow and reads its call sequence with keyboard activation',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/29 00:00', text: 'Allow keyboard activation of the Tests tab and test rows, then expose the selected sequence diagram call list to assistive technology.' }],
@@ -20,7 +25,7 @@ const FLOW_FILE: string = 'tests/keyboard.case.flow.json';
 
 export function registerKeyboardFlowSelectionCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const testFlowResponse: MockTestFlowResponseT = {
+    const testFlowResponse: MockTestFlowResponse = {
       projectName: PROJECT_NAME,
       expectedWorkFolders: [WORKSPACE_PATH],
       workspaceFolder: WORKSPACE_NAME,
@@ -32,7 +37,7 @@ export function registerKeyboardFlowSelectionCase(): void {
         calls: [mockFlowCall('load', { subcalls: [mockFlowCall('render')] })],
       },
     };
-    const mockBridge = await startMockBridgeWithFolders([{
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: WORKSPACE_NAME,
       uri: 'file:///C:/mock-project',
       index: 0,
@@ -43,7 +48,10 @@ export function registerKeyboardFlowSelectionCase(): void {
         name: 'keyboard-flow',
         description: 'supports keyboard selection',
         prompt: 'Read the flow with keyboard navigation.',
-        sourceFile: { workspaceFolder: WORKSPACE_NAME, path: 'tests/keyboard.case.ts' },
+        sourceFile: {
+          workspaceFolder: WORKSPACE_NAME,
+          path: 'tests/keyboard.case.ts'
+        },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: { workspaceFolder: WORKSPACE_NAME, path: FLOW_FILE },
       }]);
@@ -51,14 +59,14 @@ export function registerKeyboardFlowSelectionCase(): void {
       await page.locator('.canvas').first().waitFor({ state: 'visible' });
       await connectToBridgeViaTestHook(mockBridge.connectionUrl);
 
-      const testsTab: ReturnType<typeof page.getByRole> = page.getByRole('tab', { name: 'Tests' });
+      const testsTab: ReturnType<PageGetByRoleMethodT> = page.getByRole('tab', { name: 'Tests' });
       await testsTab.focus();
       await testsTab.press('Enter');
-      const testRow: ReturnType<typeof page.getByRole> = page.getByRole('button', { name: /keyboard-flow/u });
+      const testRow: ReturnType<PageGetByRoleMethodT> = page.getByRole('button', { name: /keyboard-flow/u });
       await testRow.focus();
       await testRow.press('Enter');
 
-      const diagram: ReturnType<typeof page.getByRole> = page.getByRole('figure', { name: 'Sequence diagram for diagram.keyboard-flow' });
+      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.keyboard-flow' });
       await diagram.waitFor({ state: 'visible' });
       assert.deepEqual(await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents(), [
         'Test calls load: load',

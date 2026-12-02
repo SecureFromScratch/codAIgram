@@ -11,6 +11,7 @@ type ClassWorkspaceModelT = ClassWorkspaceModel;
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'keeps separately swappable model instances isolated',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Verify Model.current can be swapped without sharing the class inventory.',

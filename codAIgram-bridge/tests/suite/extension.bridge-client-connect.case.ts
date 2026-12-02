@@ -8,6 +8,7 @@ import type { TestCaseMetadata } from "../testCaseMetadata";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "connects from the copied pairing URL and restores the persistent bridge session",
+  testType: 'internalApi',
   prompt: {
     availability: "unavailable",
     reason: "Client transport coverage does not require a prompt.",

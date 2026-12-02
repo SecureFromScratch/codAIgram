@@ -6,6 +6,7 @@ import { closeSingleWorkspaceBridge, openSingleWorkspaceBridgeSettings, SINGLE_W
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'hides project settings when the connected bridge has one selected workspace',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'After connecting to a bridge that has one workspace, auto-select that workspace and hide the project settings gear because there are no folder settings to change.' }],
@@ -14,7 +15,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerVscodeBridgeSingleWorkspaceConnectedCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const { mock, dialog } = await openSingleWorkspaceBridgeSettings();
+    const { mock, dialog }: Awaited<ReturnType<typeof openSingleWorkspaceBridgeSettings>> = await openSingleWorkspaceBridgeSettings();
     try {
       await dialog.waitFor({ state: 'hidden' });
       await page.waitForFunction((uri: string) => window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') === JSON.stringify([uri]), SINGLE_WORKSPACE.uri);

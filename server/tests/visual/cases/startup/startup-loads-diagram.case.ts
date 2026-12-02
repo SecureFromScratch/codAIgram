@@ -3,7 +3,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page, setVisualClasses } from "../../test-support.js";
 import type { ClassDetails } from "../../../../dist/memory-repository.js";
+
+function extractedServerTestCallback018(): void {
+        const app: { selectClass: (name: string) => void } | undefined =
+          (window as Window & { __app?: { selectClass: (name: string) => void } }).__app;
+        if (!app) window.logAndThrow(new Error("Application command hook is unavailable."));
+        app.selectClass("AuditTrail");
+      }
+
+
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -12,6 +22,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "loads every class when the Classes page is selected",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "When Classes is selected, fetch every class through getClasses and render all returned class boxes rather than requesting only ClassDiagram and Class.",
@@ -53,7 +64,7 @@ export function registerStartupLoadsDiagramCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     let getClassesRequestCount: number = 0;
     await setVisualClasses(ALL_CLASSES);
-    const countRequest: (requestValue: Request) => void = (requestValue) => {
+      const countRequest: (requestValue: Request) => void = (requestValue): void => {
       if (requestValue.url().endsWith("/api/mock-project/getClasses") && requestValue.method() === "GET") getClassesRequestCount += 1;
     };
     page.on("request", countRequest);
@@ -67,15 +78,10 @@ export function registerStartupLoadsDiagramCase(): void {
       await page.getByRole("tab", { name: "Classes" }).click();
       await page.locator('[data-class-name="AuditTrail"]').waitFor();
       assert.equal(getClassesRequestCount, 1);
-      const classNames: readonly string[] = ALL_CLASSES.map((item: ClassDetails) => item.name);
-      const classBoxWaits: readonly Promise<void>[] = classNames.map((className: string) => page.locator(`[data-class-name="${className}"]`).waitFor());
+      const classNames: readonly string[] = ALL_CLASSES.map((item: ClassDetails) : string => item.name);
+      const classBoxWaits: readonly Promise<void>[] = classNames.map((className: string) : Promise<void> => page.locator(`[data-class-name="${className}"]`).waitFor());
       await Promise.all(classBoxWaits);
-      await page.evaluate(() => {
-        const app: { selectClass: (name: string) => void } | undefined =
-          (window as Window & { __app?: { selectClass: (name: string) => void } }).__app;
-        if (!app) window.logAndThrow(new Error("Application command hook is unavailable."));
-        app.selectClass("AuditTrail");
-      });
+      await page.evaluate(extractedServerTestCallback018);
       await page.waitForFunction(
         () => document.querySelector(".cm-content")?.textContent?.includes("recalcLayout()") === true,
       );

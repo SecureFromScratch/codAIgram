@@ -6,6 +6,7 @@ import { createLocalFirestore, FirestoreClassRepository } from '../../../dist/fi
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'ignores flat legacy class documents and rejects legacy fields in snapshots',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [

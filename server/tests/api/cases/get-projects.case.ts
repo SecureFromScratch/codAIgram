@@ -8,6 +8,7 @@ import type { TestCaseMetadata } from "../../test-case-metadata.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "getProjects returns all registered project names",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 09:35", text: "Add a server API test asserting getProjects returns a list of all project names." }],

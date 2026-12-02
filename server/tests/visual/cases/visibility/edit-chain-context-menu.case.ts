@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { page, setVisualClasses } from "../../test-support.js";
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "opens a class context menu and edits its connected class chain",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [
@@ -69,7 +71,7 @@ export function registerEditChainContextMenuCase(): void {
     );
     const lines: string[] = await editor.locator(".cm-line").allTextContents();
     const classNames: readonly string[] = ["Root", "ChildA", "ChildB", "Leaf", "Isolated"];
-    const displayedClasses: string[] = lines.filter((line: string) =>
+    const displayedClasses: string[] = lines.filter((line: string) : unknown =>
       classNames.includes(line.trim()),
     );
 

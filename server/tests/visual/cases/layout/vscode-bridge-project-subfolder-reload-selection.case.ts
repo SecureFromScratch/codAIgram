@@ -7,6 +7,7 @@ import { cleanupProjectWorkspace, connectProjectWorkspace } from './vscode-bridg
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'remembers selected workspace subfolders after closing the popup and reloading',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'Select nested workspace folders, close the workspace popup, reload the browser, and verify the same subfolders remain selected when reopening it.' }],
@@ -15,7 +16,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerVscodeBridgeProjectSubfolderReloadSelectionCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const { mock, dialog } = await connectProjectWorkspace();
+    const { mock, dialog }: Awaited<ReturnType<typeof connectProjectWorkspace>> = await connectProjectWorkspace();
     try {
       await dialog.getByRole('button', { name: 'Expand subfolders for CodAIgram' }).click();
       await dialog.getByRole('button', { name: 'Expand subfolders for Project One' }).click();

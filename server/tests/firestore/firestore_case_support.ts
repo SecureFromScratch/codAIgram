@@ -4,7 +4,7 @@ import type { ClassUpdate } from '../../dist/class-revision.js';
 function classMemberToUpdate(member: ClassDetails['methods'][number]): ClassUpdate['methods'][number] {
   return {
     name: member.name,
-    overloads: member.overloads.map((args) => ({ args })),
+    overloads: member.overloads.map((args: ClassDetails['methods'][number]['overloads'][number]): ClassUpdate['methods'][number]['overloads'][number] => ({ args })),
   };
 }
 

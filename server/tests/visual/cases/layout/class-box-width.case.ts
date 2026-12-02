@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -10,6 +11,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "keeps class boxes within 200 pixels",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Add a visual test that class boxes are no wider than 200 pixels.",
@@ -21,20 +23,7 @@ export const TEST_CASE_METADATA: {
 };
 export function registerClassBoxWidthCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const widths: { readonly source: number; readonly target: number; } = await page.evaluate(() => {
-      const source: ReturnType<Document["querySelector"]> = document.querySelector(
-        '[data-class-name="ClassDiagram"] rect[joint-selector="body"]',
-      );
-      const target: ReturnType<Document["querySelector"]> = document.querySelector(
-        '[data-class-name="Class"] rect',
-      );
-      if (!source || !target)
-        window.logAndThrow(new Error("Expected class boxes."));
-      return {
-        source: source.getBoundingClientRect().width,
-        target: target.getBoundingClientRect().width,
-      };
-    });
+    const widths: ClassBoxWidths = await page.evaluate(measureClassBoxWidthsInBrowser);
     assert.ok(
       widths.source <= 200,
       `ClassDiagram width is ${String(widths.source)}px`,
@@ -44,4 +33,21 @@ export function registerClassBoxWidthCase(): void {
       `Class width is ${String(widths.target)}px`,
     );
   });
+}
+
+interface ClassBoxWidths {
+  readonly source: number;
+  readonly target: number;
+}
+
+function measureClassBoxWidthsInBrowser(): ClassBoxWidths {
+  // UNTRUST-ALLOW-NULLISH: DOM queries are nullable by design; preserve a missing diagram node so the following assertion reports failed visual setup clearly.
+  const source: Element | null = document.querySelector('[data-class-name="ClassDiagram"] rect[joint-selector="body"]');
+  // UNTRUST-ALLOW-NULLISH: DOM queries are nullable by design; preserve a missing target node so the following assertion reports failed visual setup clearly.
+  const target: Element | null = document.querySelector('[data-class-name="Class"] rect');
+  if (!source || !target) window.logAndThrow(new Error("Expected class boxes."));
+  return {
+    source: source.getBoundingClientRect().width,
+    target: target.getBoundingClientRect().width,
+  };
 }

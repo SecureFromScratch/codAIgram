@@ -10,6 +10,7 @@ import { loggedFetch } from '../../dist/scanner_utils.js';
 
 export const TEST_CASE_METADATA = {
   title: 'uploads the complete, duplicate-free mock test inventory to the shared server',
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: 'Start an in-memory server, execute Scanner against the fixed mock project, and assert getTests returns every expected group, case, description, and prompt without duplicates.'
@@ -67,9 +68,10 @@ export function registerUploadsMockProjectTestsCase(): void {
       await executeScanner(serverUrl);
       const response: Response = await loggedFetch(`${serverUrl}/api/mock-testproject/getTests`);
       assert.equal(response.status, 200);
-      const actualTests: readonly { group: string; name: string; description: string; lastChangedAt: string }[] = await response.json() as readonly { group: string; name: string; description: string; lastChangedAt: string }[];
+      const actualTests: readonly { group: string; name: string; description: string; testType?: string; lastChangedAt: string }[] = await response.json() as readonly { group: string; name: string; description: string; testType?: string; lastChangedAt: string }[];
       assert.deepEqual(actualTests.map(({ group, name, description }) => ({ group, name, description })), EXPECTED_TESTS.map(({ group, name, description }) => ({ group, name, description })));
       actualTests.forEach((item) => { assert.ok(!('prompt' in item)); assert.ok(!Number.isNaN(Date.parse(item.lastChangedAt))); });
+      assert.ok(actualTests.every((item) => item.testType === 'internalApi'));
       const historyResponse: Response = await loggedFetch(`${serverUrl}/api/mock-testproject/getHistory`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

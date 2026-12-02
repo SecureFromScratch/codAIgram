@@ -8,6 +8,7 @@ import type { TestCaseMetadata } from "../testCaseMetadata";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "gets the current VS Code workspace folders",
+  testType: 'internalApi',
   prompt: {
     availability: "unavailable",
     reason: "Client workspace coverage does not require a prompt.",

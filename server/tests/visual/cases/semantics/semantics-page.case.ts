@@ -6,6 +6,7 @@ import { page } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'opens the Semantics page from the top bar',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [

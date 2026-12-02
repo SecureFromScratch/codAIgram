@@ -6,6 +6,7 @@ import {
   waitForLinkLabels,
 } from "../../support/editor-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -15,6 +16,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "retains the many marker without a connector member label for unnamed ownership",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "When OWNS has only a type, remove the connector member annotation but retain the many-arity star.",

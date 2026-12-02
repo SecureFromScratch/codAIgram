@@ -11,6 +11,7 @@ import { loggedFetch } from '../../dist/scanner_utils.js';
 
 export const TEST_CASE_METADATA = {
   title: 'scans and uploads tests and classes when both types are requested',
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: 'Add a Scanner test proving that --types test,class scans and uploads both the test inventory and class declarations.'

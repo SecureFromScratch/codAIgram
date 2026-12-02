@@ -8,6 +8,7 @@ import type { ClassDetails } from "../../../dist/memory-repository.js";
 import { JsonMap } from "@codaigram/shared/json-map";
 import type { ArgsListT } from "@codaigram/shared/class-types";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -16,6 +17,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "updates classes with every structured member form",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     old: "Update classes with a single-overload method, overloaded method, readonly field, mutable field, and getter/setter property; then read back all details.",
@@ -28,17 +30,20 @@ export const TEST_CASE_METADATA: {
     ],
   },
 };
-type ApiClassUpdateOverloadT = { args: ArgsListT; };
-type ApiClassUpdateMethodT = { name: string; overloads: ApiClassUpdateOverloadT[]; };
-type ApiClassUpdateT = {
+interface ApiClassUpdateOverload { args: ArgsListT; }
+interface ApiClassUpdateMethod {
+  name: string;
+  overloads: ApiClassUpdateOverload[];
+}
+interface ApiClassUpdate {
   name: string;
   usage?: ClassDetails['usage'];
   sourceFile?: string;
   modifiedAt?: string;
-  methods: ApiClassUpdateMethodT[];
+  methods: ApiClassUpdateMethod[];
   relations: ClassDetails['relations'];
   state?: ClassDetails['state'];
-};
+}
 export function registerUpdateClassesCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const server: ReturnType<ReturnType<typeof createApp>["listen"]> =
@@ -124,21 +129,7 @@ export function registerUpdateClassesCase(): void {
           
         },
       ];
-      const apiUpdates: ApiClassUpdateT[] = updates.map((item) => {
-        const mapped: ApiClassUpdateT = {
-          name: item.name,
-          methods: item.methods.map((member) => ({
-            name: member.name,
-            overloads: member.overloads.map((args) => ({ args })),
-          })),
-          relations: item.relations,
-        };
-        if (item.usage) mapped.usage = item.usage;
-        if (item.sourceFile) mapped.sourceFile = item.sourceFile;
-        if (item.modifiedAt) mapped.modifiedAt = item.modifiedAt;
-        if (item.state) mapped.state = item.state;
-        return mapped;
-      });
+      const apiUpdates: ApiClassUpdate[] = updates.map(toApiClassUpdate);
       const response: Response = await loggedFetch(`${base}/updateClasses`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -183,4 +174,28 @@ export function registerUpdateClassesCase(): void {
       );
     }
   });
+}
+
+function toApiClassUpdate(item: ClassDetails): ApiClassUpdate {
+  const mapped: ApiClassUpdate = {
+    name: item.name,
+    methods: item.methods.map(toApiClassUpdateMethod),
+    relations: item.relations,
+  };
+  if (item.usage) mapped.usage = item.usage;
+  if (item.sourceFile) mapped.sourceFile = item.sourceFile;
+  if (item.modifiedAt) mapped.modifiedAt = item.modifiedAt;
+  if (item.state) mapped.state = item.state;
+  return mapped;
+}
+
+function toApiClassUpdateMethod(member: ClassDetails['methods'][number]): ApiClassUpdateMethod {
+  return {
+    name: member.name,
+    overloads: member.overloads.map(toApiClassUpdateOverload),
+  };
+}
+
+function toApiClassUpdateOverload(args: ArgsListT): ApiClassUpdateOverload {
+  return { args };
 }

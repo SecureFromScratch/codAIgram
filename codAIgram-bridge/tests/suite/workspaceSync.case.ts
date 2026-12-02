@@ -5,6 +5,7 @@ import type { TestCaseMetadata } from "../testCaseMetadata";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "validates workspace sync timestamps without weakening request shape checks",
+  testType: 'internalApi',
   prompt: {
     availability: "available",
     history: [

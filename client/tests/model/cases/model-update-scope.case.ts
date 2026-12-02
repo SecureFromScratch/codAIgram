@@ -11,6 +11,7 @@ const UPDATED_CLASS_A: ClassDetails = { name: 'A', usage: 'dto', methods: [], re
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'updates supplied classes and notifies matching subscribers only',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Check partial model updates preserve other classes and notify filtered listeners.',

@@ -5,6 +5,7 @@ import { closeWebSocket, connectWebSocket, receiveMessages } from "./extension.h
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "ignores malformed and invalid ping messages without closing the connection",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 00:00", text: "Validate the entire inbound ping shape and safely ignore invalid messages." }]

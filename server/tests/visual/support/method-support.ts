@@ -5,20 +5,18 @@ export async function waitForMethodNames(
   className: string,
   names: readonly string[],
 ): Promise<void> {
-  await page.waitForFunction(
-    (input: { 
-      readonly className: string; 
-      readonly expected: readonly string[] 
-    }) =>
-      JSON.stringify(
-        [
-          ...document.querySelectorAll(
-            `[data-class-name="${input.className}"] [data-method-index]`,
-          ),
-        ].map((item: Element) => item.textContent),
-      ) === JSON.stringify(input.expected),
-    { className, expected: names },
-  );
+  await page.waitForFunction(methodNamesMatch, { className, expected: names });
+}
+
+interface MethodNameWait {
+  readonly className: string;
+  readonly expected: readonly string[];
+}
+
+function methodNamesMatch(input: MethodNameWait): boolean {
+  const actual: string[] = [...document.querySelectorAll(`[data-class-name="${input.className}"] [data-method-index]`)]
+    .map((item: Element): string => item.textContent);
+  return JSON.stringify(actual) === JSON.stringify(input.expected);
 }
 export async function assertRedWavyError(
   editor: Locator,
@@ -31,16 +29,16 @@ export async function assertRedWavyError(
     readonly line: string;
     readonly style: string;
     readonly color: string;
-  } = await errors.first().evaluate(
-    (
-      element: HTMLElement,
-    ) => ({
-      line: getComputedStyle(element).textDecorationLine,
-      style: getComputedStyle(element).textDecorationStyle,
-      color: getComputedStyle(element).textDecorationColor,
-    }),
-  );
+  } = await errors.first().evaluate(readErrorUnderlineStyle);
   assert.ok(style.line.includes("underline"));
   assert.equal(style.style, "wavy");
   assert.equal(style.color, "rgb(220, 38, 38)");
+}
+
+function readErrorUnderlineStyle(element: HTMLElement): { line: string; style: string; color: string } {
+  return {
+    line: getComputedStyle(element).textDecorationLine,
+    style: getComputedStyle(element).textDecorationStyle,
+    color: getComputedStyle(element).textDecorationColor,
+  };
 }

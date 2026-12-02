@@ -5,6 +5,7 @@ import { ConnectionStatus } from "../../src/connectionStatus";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "moves from disconnected to connected and back",
+  testType: 'internalApi',
   prompt: {
     availability: "unavailable",
     reason: "The test predates prompt provenance.",

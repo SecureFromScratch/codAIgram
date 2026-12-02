@@ -4,6 +4,7 @@ import { runVscodeBridgeWorkspaceAgentCycleScenario } from "./vscode-bridge-sett
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "cycles workspace selection from unselected to agent to folder",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

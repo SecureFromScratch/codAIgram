@@ -14,6 +14,7 @@ const CLASS_WITHOUT_SOURCE: ClassDetails = { name: 'A', methods: [], relations: 
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'clears optional attribute history when it returns to the baseline',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Ensure omitting an optional class attribute is detected and its reverted history is cleared.',

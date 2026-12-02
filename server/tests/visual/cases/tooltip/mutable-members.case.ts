@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { page, setVisualClasses } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: { 
     availability: string; 
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: 'marks writable attributes and mutable method arguments with a pencil',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -50,9 +52,9 @@ export function registerMutableMembersCase(): void {
     const box: Locator = page.locator('[data-class-name="Example"]');
     await box.waitFor();
     const renderedRows: string[] = await box.locator('text[joint-selector="bodyText"] tspan').allTextContents();
-    assert.ok(renderedRows.some((row: string) => row.trim() === '✏️editable: string'));
-    assert.ok(renderedRows.some((row: string) => row.trim() === 'fixed: string'));
-    assert.ok(renderedRows.every((row: string) => !row.includes('✏️') || /^\s*✏️/u.test(row)));
+    assert.ok(renderedRows.some((row: string) : unknown => row.trim() === '✏️editable: string'));
+    assert.ok(renderedRows.some((row: string) : unknown => row.trim() === 'fixed: string'));
+    assert.ok(renderedRows.every((row: string) : unknown => !row.includes('✏️') || /^\s*✏️/u.test(row)));
     const editable: Locator = box.locator('[data-method-tooltip*="editable:"]');
     assert.match(await editable.textContent() ?? '', /^\s*✏️editable: string$/u);
     const methods: Locator = box.locator('[data-method-tooltip^="run("]');
@@ -60,11 +62,11 @@ export function registerMutableMembersCase(): void {
     let tooltip: Locator = page.getByRole('tooltip');
     const firstArgumentLines: string[] = await tooltip.locator('.tooltip-parameter').allTextContents();
     assert.ok(firstArgumentLines.includes('-names: ✏️string[]'));
-    assert.ok(firstArgumentLines.every((line: string) => !line.includes('✏️') || /: ✏️/u.test(line)));
+    assert.ok(firstArgumentLines.every((line: string) : unknown => !line.includes('✏️') || /: ✏️/u.test(line)));
     await methods.nth(1).hover();
     tooltip = page.getByRole('tooltip');
     const secondArgumentLines: string[] = await tooltip.locator('.tooltip-parameter').allTextContents();
     assert.ok(secondArgumentLines.includes('-widget: ✏️Widget'));
-    assert.ok(secondArgumentLines.every((line: string) => !line.includes('✏️') || /: ✏️/u.test(line)));
+    assert.ok(secondArgumentLines.every((line: string) : unknown => !line.includes('✏️') || /: ✏️/u.test(line)));
   });
 }

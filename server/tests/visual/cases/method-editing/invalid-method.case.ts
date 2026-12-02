@@ -6,6 +6,7 @@ import {
   waitForMethodNames,
 } from "../../support/method-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -14,6 +15,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "marks invalid method syntax and retains the last valid graph",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "A syntax error wavy-red-underlines invalid method syntax while preserving the prior valid class-box methods.",

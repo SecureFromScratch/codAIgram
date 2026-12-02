@@ -5,6 +5,7 @@ import { test } from "node:test";
 import { createApp } from "../../../dist/app.js";
 import { MemoryClassRepository } from "../../../dist/memory-class-repository.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -13,6 +14,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "rejects malformed class input",
+  testType: 'webapi',
   prompt: {
     availability: "unavailable",
     reason: "Migrated existing coverage.",

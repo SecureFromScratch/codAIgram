@@ -8,6 +8,7 @@ import type { TestCaseMetadata } from '../testCaseMetadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'rejects a work folder that does not exist for the current project',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'A project-scoped scan request naming a nonexistent work folder receives a workspace_folder_not_found error.' }],

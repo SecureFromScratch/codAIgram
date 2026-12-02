@@ -5,32 +5,56 @@ import { logAndThrow } from "../logging.js";
 import { assertRedWavyError } from "./method-support.js";
 import {
   isolateSecondaryClass,
-  type SecondaryClassFixtureT,
+  type SecondaryClassFixture,
 } from "./secondary-class-support.js";
 
-type EditablePropertyDslT = "by: string" | "modifications: Modification[]";
-type GraphEdgeT = "top" | "bottom";
-export async function verifySecondaryClassStructure(
-  fixture: SecondaryClassFixtureT,
-): Promise<void> {
-  const { editor }: Awaited<ReturnType<typeof isolateSecondaryClass>> =
-    await isolateSecondaryClass(fixture.name);
-  assert.equal(await editor.locator(".dsl-error").count(), 0);
-  assert.equal(
-    await editor.locator(".dsl-class-name").innerText(),
-    fixture.name,
-  );
-  assert.equal(await page.locator("[data-eye-badge]").count(), 1);
-  const geometry: {
-    body: any;
-    header: any;
-    title: any;
-    contents: any;
-    titleText: string;
-    rows: { text: string; rect: any; }[];
-  } = await page
-    .locator(`[data-class-name="${fixture.name}"]`)
-    .evaluate((element: Element) => {
+function extractedServerTestCallback044(element: HTMLElement): boolean {
+            const panel: ReturnType<Element["closest"]> = element.closest(".graph-pane");
+            if (!panel) window.logAndThrow(new Error("Expected graph pane."));
+            const tip: DOMRect = element.getBoundingClientRect();
+            const panelBounds: DOMRect = panel.getBoundingClientRect();
+            return (
+              tip.top >= panelBounds.top &&
+              tip.bottom <= panelBounds.bottom &&
+              tip.left >= panelBounds.left &&
+              tip.right <= panelBounds.right &&
+              tip.top >= 0 &&
+              tip.bottom <= window.innerHeight &&
+              tip.left >= 0 &&
+              tip.right <= window.innerWidth &&
+              element.scrollHeight <= element.clientHeight + 1
+            );
+          }
+
+function extractedServerTestCallback045(canvas: Element, input: { readonly name: string; readonly side: GraphEdgeT; }): void {
+            const rectangle: ReturnType<Element["querySelector"]> = canvas.querySelector(
+              `[data-class-name="${input.name}"] rect`,
+            );
+            if (!rectangle)
+              window.logAndThrow(new Error("Expected secondary class box."));
+            const box: DOMRect = rectangle.getBoundingClientRect();
+            const panel: DOMRect = canvas.getBoundingClientRect();
+            canvas.scrollTop +=
+              input.side === "top"
+                ? box.top - panel.top - 2
+                : box.bottom - panel.bottom + 2;
+          }
+
+function extractedServerTestCallback046(): boolean { return [...document.querySelectorAll(".joint-link")].some(
+      (link: Element) : unknown =>
+        [...link.querySelectorAll("text")]
+          .map((item: Element) : string => item.textContent)
+          .join("|") === "entries",
+    ); }
+
+function extractedServerTestCallback047(element: Element): {
+  body: any;
+  header: any;
+  title: any;
+  contents: any;
+  titleText: string;
+  rows: { text: string; rect: any; }[];
+} {
       const body: SVGRectElement = element.querySelectorAll("rect").item(0);
       const header: SVGRectElement = element.querySelectorAll("rect").item(1);
       const title: SVGTextElement = element.querySelectorAll("text").item(0);
@@ -49,13 +73,39 @@ export async function verifySecondaryClassStructure(
         contents: contents.getBoundingClientRect().toJSON(),
         titleText: title.textContent,
         rows: [...contents.querySelectorAll(":scope > tspan")].map(
-          (row: Element) => ({
+          (row: Element) : { text: string; rect: any; } => ({
             text: row.textContent,
             rect: row.getBoundingClientRect().toJSON(),
           }),
         ),
       };
-    });
+    }
+
+
+
+type EditablePropertyDslT = "by: string" | "modifications: Modification[]";
+type GraphEdgeT = "top" | "bottom";
+export async function verifySecondaryClassStructure(
+  fixture: SecondaryClassFixture,
+): Promise<void> {
+  const { editor }: Awaited<ReturnType<typeof isolateSecondaryClass>> =
+    await isolateSecondaryClass(fixture.name);
+  assert.equal(await editor.locator(".dsl-error").count(), 0);
+  assert.equal(
+    await editor.locator(".dsl-class-name").innerText(),
+    fixture.name,
+  );
+  assert.equal(await page.locator("[data-eye-badge]").count(), 1);
+  const geometry: {
+    body: any;
+    header: any;
+    title: any;
+    contents: any;
+    titleText: string;
+    rows: { text: string; rect: any; }[];
+  } = await page
+    .locator(`[data-class-name="${fixture.name}"]`)
+    .evaluate(extractedServerTestCallback047);
   assert.equal(geometry.titleText, fixture.name);
   assert.ok(geometry.body.width <= 200);
   assert.ok(
@@ -95,7 +145,7 @@ export async function verifySecondaryClassStructure(
   }
 }
 export async function verifySecondaryClassPropertyEdits(
-  fixture: SecondaryClassFixtureT,
+  fixture: SecondaryClassFixture,
 ): Promise<void> {
   const {
     editor,
@@ -128,7 +178,7 @@ export async function verifySecondaryClassPropertyEdits(
   await editor.locator(".dsl-missing-class").waitFor();
 }
 export async function verifySecondaryClassMethodEdits(
-  fixture: SecondaryClassFixtureT,
+  fixture: SecondaryClassFixture,
 ): Promise<void> {
   const {
     editor,
@@ -195,14 +245,14 @@ export async function verifySecondaryClassMethodEdits(
   await page.waitForFunction(
     (expected: string) =>
       [...document.querySelectorAll(".cm-content .cm-line")]
-        .map((item: Element) => item.textContent)
+        .map((item: Element) : string => item.textContent)
         .join("\n") === expected,
     current,
   );
   await box.locator('[data-method-tooltip^="review("]').waitFor();
 }
 export async function verifySecondaryClassOwnershipEdits(
-  fixture: SecondaryClassFixtureT,
+  fixture: SecondaryClassFixture,
 ): Promise<void> {
   const {
     editor,
@@ -213,25 +263,19 @@ export async function verifySecondaryClassOwnershipEdits(
   await editor.fill(relationship);
   await page.waitForFunction(() =>
     [...document.querySelectorAll(".joint-link text")].some(
-      (item: Element) => item.textContent === "entries",
+      (item: Element) : unknown => item.textContent === "entries",
     ),
   );
   assert.equal(await page.locator('[data-class-name="Entry"]').count(), 1);
   assert.equal(await page.locator(".joint-link").count(), 2);
   await editor.fill(relationship.replace("Entry[]", "Entry"));
-  await page.waitForFunction(() =>
-    [...document.querySelectorAll(".joint-link")].some(
-      (link: Element) =>
-        [...link.querySelectorAll("text")]
-          .map((item: Element) => item.textContent)
-          .join("|") === "entries",
-    ),
+  await page.waitForFunction(extractedServerTestCallback046,
   );
   await editor.fill(relationship.replace("entries: Entry[]", "Entry[]"));
   await page.waitForFunction(
     () =>
       ![...document.querySelectorAll(".joint-link text")].some(
-        (item: Element) => item.textContent === "entries",
+        (item: Element) : unknown => item.textContent === "entries",
       ),
   );
   assert.equal(await page.locator(".joint-link").count(), 2);
@@ -249,7 +293,7 @@ export async function verifySecondaryClassOwnershipEdits(
   await editor.fill(relationship.replace("Entry[]", ""));
   await page.waitForFunction(() =>
     [...document.querySelectorAll(".joint-type-standard-rectangle text")].some(
-      (item: Element) => item.textContent === "?",
+      (item: Element) : unknown => item.textContent === "?",
     ),
   );
   await editor.fill(relationship);
@@ -263,7 +307,7 @@ export async function verifySecondaryClassOwnershipEdits(
   assert.equal(await page.locator('[data-class-name="Entry"]').count(), 0);
 }
 export async function verifySecondaryClassTooltipEdges(
-  fixture: SecondaryClassFixtureT,
+  fixture: SecondaryClassFixture,
 ): Promise<void> {
   const {
     editor,
@@ -285,22 +329,7 @@ export async function verifySecondaryClassTooltipEdges(
       ) {
         const edge: GraphEdgeT = __edgeValues[__edgeIndex]!;
         await page.locator(".canvas").evaluate(
-          (
-            canvas: Element,
-            input: { readonly name: string; readonly side: GraphEdgeT; },
-          ) => {
-            const rectangle: ReturnType<Element["querySelector"]> = canvas.querySelector(
-              `[data-class-name="${input.name}"] rect`,
-            );
-            if (!rectangle)
-              window.logAndThrow(new Error("Expected secondary class box."));
-            const box: DOMRect = rectangle.getBoundingClientRect();
-            const panel: DOMRect = canvas.getBoundingClientRect();
-            canvas.scrollTop +=
-              input.side === "top"
-                ? box.top - panel.top - 2
-                : box.bottom - panel.bottom + 2;
-          },
+          extractedServerTestCallback045,
           { name: fixture.name, side: edge },
         );
         await page
@@ -311,23 +340,7 @@ export async function verifySecondaryClassTooltipEdges(
         const tooltip: Locator = page.getByRole("tooltip");
         await tooltip.waitFor();
         const fits: boolean = await tooltip.evaluate(
-          (element: HTMLElement) => {
-            const panel: ReturnType<Element["closest"]> = element.closest(".graph-pane");
-            if (!panel) window.logAndThrow(new Error("Expected graph pane."));
-            const tip: DOMRect = element.getBoundingClientRect();
-            const panelBounds: DOMRect = panel.getBoundingClientRect();
-            return (
-              tip.top >= panelBounds.top &&
-              tip.bottom <= panelBounds.bottom &&
-              tip.left >= panelBounds.left &&
-              tip.right <= panelBounds.right &&
-              tip.top >= 0 &&
-              tip.bottom <= window.innerHeight &&
-              tip.left >= 0 &&
-              tip.right <= window.innerWidth &&
-              element.scrollHeight <= element.clientHeight + 1
-            );
-          },
+          extractedServerTestCallback044,
         );
         assert.ok(fits, `tooltip fits at the ${edge} edge`);
         assert.ok(((await tooltip.textContent()) ?? "").includes("value"));

@@ -7,6 +7,7 @@ import { test } from 'node:test';
 
 export const TEST_CASE_METADATA = {
   title: 'records discovered cases and fatal errors in separately named truncated logs',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Write detected test cases and errors to a per-run scanner log, with --logfile selecting the file.'

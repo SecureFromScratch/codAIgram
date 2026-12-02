@@ -1,13 +1,15 @@
+import type { Origin } from '../support/class-history-support.js';
 import type { HistoryMemberT, HistoryRelationT } from "../support/class-history-support.js";
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { AI, SCAN, USER, classData, initial, runWithServer, update } from '../support/class-history-support.js';
-import type { ClassDtoT, ClassHistoryT, CurrentClassDtoT } from '../support/class-history-support.js';
+import type { ClassDto, ClassHistory, CurrentClassDto } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "retains member, relation and overload histories across additions, removals and replacements",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Test idempotent class updates and per-member provenance history.",
@@ -18,9 +20,13 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerClassHistoryDeltasCase(): void {
-  test(TEST_CASE_METADATA.title, async () => runWithServer(async (base) => {
+  test(TEST_CASE_METADATA.title, async () => runWithServer(runServerFixtureBody0));
+}
+
+
+async function runServerFixtureBody0(base: string): Promise<void> {
     await update(base, initial(), SCAN);
-    const second: ClassDtoT = {
+    const second: ClassDto = {
       name: 'Notebook',
       methods: [
         {
@@ -55,7 +61,7 @@ export function registerClassHistoryDeltasCase(): void {
       
     };
     await update(base, second, AI);
-    const third: ClassDtoT = {
+    const third: ClassDto = {
       name: 'Notebook',
       methods: [{
         name: 'find',
@@ -66,7 +72,7 @@ export function registerClassHistoryDeltasCase(): void {
       
     };
     await update(base, third, USER);
-    const current: CurrentClassDtoT[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDtoT[] }).classes;
+    const current: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
     assert.deepEqual(current, [classData(third)]);
     const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
       method: 'POST',
@@ -74,25 +80,24 @@ export function registerClassHistoryDeltasCase(): void {
       body: JSON.stringify({ classNames: ['Notebook'] }),
     });
     assert.equal(response.status, 200);
-    const classes: ClassHistoryT[] = await response.json() as ClassHistoryT[];
-    const record: ClassHistoryT | undefined = classes.find((item) => item.name === 'Notebook');
+    const classes: ClassHistory[] = await response.json() as ClassHistory[];
+    const record: ClassHistory | undefined = classes.find((item) : unknown => item.name === 'Notebook');
     assert.ok(record);
-    const heading: HistoryMemberT | undefined = record.methods.find((item) => item.name === 'heading');
-    const find: HistoryMemberT | undefined = record.methods.find((item) => item.name === 'find');
-    const entries: HistoryRelationT | undefined = record.relations.find((item) => item.name === 'entries');
+    const heading: HistoryMemberT | undefined = record.methods.find((item) : unknown => item.name === 'heading');
+    const find: HistoryMemberT | undefined = record.methods.find((item) : unknown => item.name === 'find');
+    const entries: HistoryRelationT | undefined = record.relations.find((item) : unknown => item.name === 'entries');
     assert.ok(heading && find && entries);
     assert.equal(heading.status, 'deleted');
     assert.equal(entries.status, 'deleted');
     assert.equal(find.status, 'active');
-    assert.deepEqual(heading.history.map((item) => item.origin), [SCAN, AI, USER]);
-    assert.deepEqual(entries.history.map((item) => item.origin), [SCAN, AI, USER]);
-    assert.ok(heading.history.every((item) => !Number.isNaN(Date.parse(item.when))));
-    assert.ok(entries.history.every((item) => !Number.isNaN(Date.parse(item.when))));
-    assert.ok(find.overloads.some((item) => item.args[0]?.arg === 'name'));
-    assert.ok(find.overloads.some((item) => item.args[0]?.arg === 'index'));
-    assert.equal(find.overloads.find((item) => item.args[0]?.arg === 'name')?.status, 'deleted');
-    assert.equal(find.overloads.find((item) => item.args[0]?.arg === 'index')?.status, 'active');
-    assert.deepEqual(find.overloads.find((item) => item.args[0]?.arg === 'name')?.history.map((item) => item.origin), [SCAN, USER]);
-    assert.deepEqual(find.overloads.find((item) => item.args[0]?.arg === 'index')?.history.map((item) => item.origin), [AI]);
-  }));
-}
+    assert.deepEqual(heading.history.map((item) : Origin => item.origin), [SCAN, AI, USER]);
+    assert.deepEqual(entries.history.map((item) : Origin => item.origin), [SCAN, AI, USER]);
+    assert.ok(heading.history.every((item) : unknown => !Number.isNaN(Date.parse(item.when))));
+    assert.ok(entries.history.every((item) : unknown => !Number.isNaN(Date.parse(item.when))));
+    assert.ok(find.overloads.some((item) : unknown => item.args[0]?.arg === 'name'));
+    assert.ok(find.overloads.some((item) : unknown => item.args[0]?.arg === 'index'));
+    assert.equal(find.overloads.find((item) : unknown => item.args[0]?.arg === 'name')?.status, 'deleted');
+    assert.equal(find.overloads.find((item) : unknown => item.args[0]?.arg === 'index')?.status, 'active');
+    assert.deepEqual(find.overloads.find((item) : unknown => item.args[0]?.arg === 'name')?.history.map((item) : Origin => item.origin), [SCAN, USER]);
+    assert.deepEqual(find.overloads.find((item) : unknown => item.args[0]?.arg === 'index')?.history.map((item) : Origin => item.origin), [AI]);
+  }

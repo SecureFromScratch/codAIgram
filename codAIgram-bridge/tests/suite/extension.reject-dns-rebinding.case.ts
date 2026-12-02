@@ -13,6 +13,7 @@ import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "rejects browser-local DNS rebinding and preserves the token",
+  testType: 'playwright',
   prompt: {
     availability: "unavailable",
     reason: "The test predates prompt provenance.",

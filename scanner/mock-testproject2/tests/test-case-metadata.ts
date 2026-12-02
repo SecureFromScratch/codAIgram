@@ -13,5 +13,6 @@ export type UnavailablePromptT = {
 
 export type TestCaseMetadataT = {
   readonly title: string;
+  readonly testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | 'vscodeApiMock' | 'vscodeHostIntegration';
   readonly prompt: AvailablePromptT | UnavailablePromptT;
 };

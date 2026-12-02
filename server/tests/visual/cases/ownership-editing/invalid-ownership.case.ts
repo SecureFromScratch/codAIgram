@@ -6,7 +6,16 @@ import {
   resetOwnershipEditor,
   waitForLinkLabels,
 } from "../../support/editor-support.js";
+
+function extractedServerTestCallback013(element: HTMLElement): { line: string; style: string; color: string; } { return ({
+  line: getComputedStyle(element).textDecorationLine,
+  style: getComputedStyle(element).textDecorationStyle,
+  color: getComputedStyle(element).textDecorationColor,
+}); }
+
+
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -16,6 +25,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "removes an invalid ownership link, marks its declaration, and recovers when retyped",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "If OWNS is removed or mangled, remove the connector and mark the declaration with a red wavy syntax error; restore it when OWNS is retyped correctly.",
@@ -56,13 +66,7 @@ export function registerInvalidOwnershipCase(): void {
           readonly style: string;
           readonly color: string;
         } = await error.first().evaluate(
-          (
-            element: HTMLElement,
-          ) => ({
-            line: getComputedStyle(element).textDecorationLine,
-            style: getComputedStyle(element).textDecorationStyle,
-            color: getComputedStyle(element).textDecorationColor,
-          }),
+          extractedServerTestCallback013,
         );
         assert.ok(style.line.includes("underline"));
         assert.equal(style.style, "wavy");

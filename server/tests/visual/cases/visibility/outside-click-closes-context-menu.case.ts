@@ -3,13 +3,29 @@ import type { Locator } from 'playwright';
 import { test } from 'node:test';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 
+function extractedServerTestCallback040(): string[] {
+      const app: { getSelection?: () => readonly string[] } | undefined =
+        (window as Window & { __app?: { getSelection?: () => readonly string[] } }).__app;
+      return [...(app?.getSelection?.() ?? [])];
+    }
+
+function extractedServerTestCallback041(): string[] {
+      const app: { getSelection?: () => readonly string[] } | undefined =
+        (window as Window & { __app?: { getSelection?: () => readonly string[] } }).__app;
+      return [...(app?.getSelection?.() ?? [])];
+    }
+
+
+
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
     history: { when: string; text: string }[] };
 } = {
   title: 'closes the class context menu on an outside click without selecting the clicked class',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -30,19 +46,11 @@ export function registerOutsideClickClosesContextMenuCase(): void {
 
     const menu: Locator = page.getByRole('menu', { name: 'Class actions' });
     await menu.waitFor();
-    const selectionBeforeClick: string[] = await page.evaluate(() => {
-      const app: { getSelection?: () => readonly string[] } | undefined =
-        (window as Window & { __app?: { getSelection?: () => readonly string[] } }).__app;
-      return [...(app?.getSelection?.() ?? [])];
-    });
+    const selectionBeforeClick: string[] = await page.evaluate(extractedServerTestCallback041);
     await clickedClass.click();
     await menu.waitFor({ state: 'detached' });
 
-    const selectedClasses: string[] = await page.evaluate(() => {
-      const app: { getSelection?: () => readonly string[] } | undefined =
-        (window as Window & { __app?: { getSelection?: () => readonly string[] } }).__app;
-      return [...(app?.getSelection?.() ?? [])];
-    });
+    const selectedClasses: string[] = await page.evaluate(extractedServerTestCallback040);
     assert.deepEqual(selectedClasses, selectionBeforeClick);
   });
 }

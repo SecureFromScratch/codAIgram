@@ -6,6 +6,7 @@ import { closeSingleWorkspaceBridge, openSingleWorkspaceBridgeSettings, SINGLE_W
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'stores selected workspace folders with absolute paths',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'Verify selected VS Code workspace folders are persisted as absolute file locations, not relative paths.' }],
@@ -14,7 +15,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerVscodeBridgeWorkspaceAbsolutePathCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const { mock, dialog } = await openSingleWorkspaceBridgeSettings();
+    const { mock, dialog }: Awaited<ReturnType<typeof openSingleWorkspaceBridgeSettings>> = await openSingleWorkspaceBridgeSettings();
     try {
       await dialog.waitFor({ state: 'hidden' });
       await page.waitForFunction((uri: string) => window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') === JSON.stringify([uri]), SINGLE_WORKSPACE.uri);

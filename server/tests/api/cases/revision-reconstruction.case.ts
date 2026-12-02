@@ -1,6 +1,6 @@
 import type { RevisionResult, ClassHistory, HistoryMember } from "../../../dist/class-revision.js";
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
+import { test } from 'node:test';
 import { rebuildClassHistory, reviseClass } from '../../../dist/class-revision.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 import { parseStoredClassRevision, parseStoredClassSnapshot } from '../../../dist/class-storage-schema.js';
@@ -10,6 +10,7 @@ import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "reconstructs renamed and deleted entries while storing each revision origin only once",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Track class changes and deletions under one originator per complete update.",
@@ -20,7 +21,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerRevisionReconstructionCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     // UNTRUST-ALLOW-NULLISH: This case creates the class's first revision, so the reducer must receive no previous snapshot and record an initial state.
     const created: RevisionResult = reviseClass(INITIAL, undefined, SCAN);
     const edited: ClassUpdate = {
@@ -54,11 +55,11 @@ export function registerRevisionReconstructionCase(): void {
       },
     ];
     const history: ClassHistory = rebuildClassHistory(removed.current, revisions);
-    const member: HistoryMember | undefined = history.methods.find((item) => item.name === 'search');
+    const member: HistoryMember | undefined = history.methods.find((item) : unknown => item.name === 'search');
     assert.equal(member?.status, 'deleted');
-    assert.deepEqual(member?.history.map((item) => item.origin.name), ['scanner', 'alice', 'alice']);
-    assert.deepEqual(member?.history.map((item) => item.when), ['2026-11-15T09:35:00Z', '2026-11-15T09:36:00Z', '2026-11-15T09:37:00Z']);
-    assert.deepEqual(member?.history.map((item) => item.value === 'deleted' ? item.value : item.value.name), ['find', 'search', 'deleted']);
+    assert.deepEqual(member?.history.map((item) : string => item.origin.name), ['scanner', 'alice', 'alice']);
+    assert.deepEqual(member?.history.map((item) : string => item.when), ['2026-11-15T09:35:00Z', '2026-11-15T09:36:00Z', '2026-11-15T09:37:00Z']);
+    assert.deepEqual(member?.history.map((item) : string => item.value === 'deleted' ? item.value : item.value.name), ['find', 'search', 'deleted']);
     assert.equal(member?.overloads[0]?.status, 'deleted');
     assert.equal(member?.overloads[0]?.history.at(-1)?.value, 'deleted');
     assert.equal(history.relations[0]?.status, 'deleted');

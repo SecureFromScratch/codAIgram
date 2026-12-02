@@ -4,6 +4,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'converts structured methods, public fields, and accessors to DSL lines',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Represent method arguments and member kinds as FieldType values, including their composable types, and render fields without parentheses.'

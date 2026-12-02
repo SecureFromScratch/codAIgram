@@ -10,6 +10,7 @@ import { ERROR_CODES } from '../../../dist/error-codes.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'persists class snapshots and separately stored revision deltas',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Verify Firestore class history remains available after repository recreation.',
@@ -77,9 +78,9 @@ export function registerClassHistoryCase(): void {
       const lastChange: DatabaseClassChange | undefined = await reopened.getLastClassChange("mock-project");
       assert.ok(lastChange);
       assert.deepEqual(lastChange.origin, user);
-      assert.deepEqual(lastChange.classes?.map((item) => [item.name, item.status]), [['Notebook', 'modified']]);
-      assert.ok(lastChange.classes?.[0]?.changes.some((change) => change.kind === 'member' && change.after === 'absent'));
-      assert.ok(lastChange.classes?.[0]?.changes.some((change) => change.kind === 'relation' && change.after === 'absent'));
+      assert.deepEqual(lastChange.classes?.map((item) : string[] => [item.name, item.status]), [['Notebook', 'modified']]);
+      assert.ok(lastChange.classes?.[0]?.changes.some((change) : unknown => change.kind === 'member' && change.after === 'absent'));
+      assert.ok(lastChange.classes?.[0]?.changes.some((change) : unknown => change.kind === 'relation' && change.after === 'absent'));
       assert.ok(Date.parse(lastChange.changedAt) >= before && Date.parse(lastChange.changedAt) <= after);
       const current: CurrentClass[] = await reopened.getClassSnapshots("mock-project");
       assert.equal(current.length, 1);
@@ -88,19 +89,19 @@ export function registerClassHistoryCase(): void {
       const history: ClassHistory[] = await reopened.getClassHistory("mock-project", ['Notebook']);
       assert.equal(history[0]?.methods[0]?.status, 'deleted');
       assert.equal(history[0]?.relations[0]?.status, 'deleted');
-      assert.deepEqual(history[0]?.methods[0]?.history.map((item) => item.origin.name), ['test-scanner', 'test-user']);
-      assert.ok(history[0]?.methods[0]?.history.every((item) => !Number.isNaN(Date.parse(item.when))));
+      assert.deepEqual(history[0]?.methods[0]?.history.map((item) : string => item.origin.name), ['test-scanner', 'test-user']);
+      assert.ok(history[0]?.methods[0]?.history.every((item) : unknown => !Number.isNaN(Date.parse(item.when))));
       const revisions: FirebaseFirestore.QuerySnapshot<FirebaseFirestore.DocumentData, FirebaseFirestore.DocumentData> = await database.collection(`projects/mock-project/${collection}_snapshots`).doc('Notebook').collection('revisions').get();
       assert.equal(revisions.size, 2);
       const guid: string | undefined = current[0]?.nonCryptoGuid;
       assert.ok(guid);
       assert.equal(guid, legacyGuid);
       assert.match(guid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-      assert.ok(revisions.docs.every((item) => item.data().value.nonCryptoGuid === guid));
+      assert.ok(revisions.docs.every((item) : unknown => item.data().value.nonCryptoGuid === guid));
       await repository.updateClassSnapshots("mock-project", [{ name: 'Other', methods: [], relations: [], }], scan);
       const classes: CurrentClass[] = await reopened.getClassSnapshots("mock-project");
-      assert.equal(classes.find((item) => item.name === 'Notebook')?.nonCryptoGuid, guid);
-      assert.notEqual(classes.find((item) => item.name === 'Other')?.nonCryptoGuid, guid);
+      assert.equal(classes.find((item) : unknown => item.name === 'Notebook')?.nonCryptoGuid, guid);
+      assert.notEqual(classes.find((item) : unknown => item.name === 'Other')?.nonCryptoGuid, guid);
       const snapshotReference: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData, FirebaseFirestore.DocumentData> = database.collection(`projects/mock-project/${collection}_snapshots`).doc('Notebook');
       await snapshotReference.update({ revisionCount: 3 });
       await assert.rejects(reopened.getClassHistory("mock-project", ['Notebook']), { code: ERROR_CODES.CLASS_HISTORY_INCOMPLETE });

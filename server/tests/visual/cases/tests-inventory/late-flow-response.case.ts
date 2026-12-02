@@ -1,12 +1,17 @@
+import type { Page } from 'playwright';
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
-import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponseT } from '../../support/mock-bridge.js';
+import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
+type PageGetByRoleMethodT = Page['getByRole'];
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'keeps the latest selected flow when an earlier response arrives late',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -21,7 +26,7 @@ const WORKSPACE_PATH: string = 'C:/mock-project';
 
 export function registerLateFlowResponseCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const mockBridge = await startMockBridgeWithFolders([{
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: WORKSPACE_NAME,
       uri: 'file:///C:/mock-project',
       index: 0,
@@ -33,7 +38,10 @@ export function registerLateFlowResponseCase(): void {
         filepath: 'tests/slow.case.flow.json',
         group: 'diagram',
         testName: 'slow-flow',
-        flow: { testname: 'slow flow', calls: [mockFlowCall('slowResult')] },
+        flow: {
+          testname: 'slow flow',
+          calls: [mockFlowCall('slowResult')]
+        },
         delayMs: 350,
       },
       {
@@ -43,7 +51,10 @@ export function registerLateFlowResponseCase(): void {
         filepath: 'tests/fast.case.flow.json',
         group: 'diagram',
         testName: 'fast-flow',
-        flow: { testname: 'fast flow', calls: [mockFlowCall('fastResult')] },
+        flow: {
+          testname: 'fast flow',
+          calls: [mockFlowCall('fastResult')]
+        },
       },
     ]);
     try {
@@ -53,18 +64,30 @@ export function registerLateFlowResponseCase(): void {
           name: 'slow-flow',
           description: 'has a delayed flow response',
           prompt: 'Wait for a slow response.',
-          sourceFile: { workspaceFolder: WORKSPACE_NAME, path: 'tests/slow.case.ts' },
+          sourceFile: {
+            workspaceFolder: WORKSPACE_NAME,
+            path: 'tests/slow.case.ts'
+          },
           modifiedAt: '2026-11-29T00:00:00.000Z',
-          flowFile: { workspaceFolder: WORKSPACE_NAME, path: 'tests/slow.case.flow.json' },
+          flowFile: {
+            workspaceFolder: WORKSPACE_NAME,
+            path: 'tests/slow.case.flow.json'
+          },
         },
         {
           group: 'diagram',
           name: 'fast-flow',
           description: 'has an immediate flow response',
           prompt: 'Use the latest selection.',
-          sourceFile: { workspaceFolder: WORKSPACE_NAME, path: 'tests/fast.case.ts' },
+          sourceFile: {
+            workspaceFolder: WORKSPACE_NAME,
+            path: 'tests/fast.case.ts'
+          },
           modifiedAt: '2026-11-29T00:00:00.000Z',
-          flowFile: { workspaceFolder: WORKSPACE_NAME, path: 'tests/fast.case.flow.json' },
+          flowFile: {
+            workspaceFolder: WORKSPACE_NAME,
+            path: 'tests/fast.case.flow.json'
+          },
         },
       ]);
       await page.reload();
@@ -74,7 +97,7 @@ export function registerLateFlowResponseCase(): void {
       await page.getByRole('button', { name: /slow-flow/u }).click();
       await page.getByRole('button', { name: /fast-flow/u }).click();
 
-      const fastDiagram: ReturnType<typeof page.getByRole> = page.getByRole('figure', { name: 'Sequence diagram for diagram.fast-flow' });
+      const fastDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.fast-flow' });
       await fastDiagram.waitFor({ state: 'visible' });
       assert.deepEqual(await fastDiagram.locator('.test-sequence-participant').allTextContents(), ['Test', 'fastResult']);
       await page.waitForTimeout(500);

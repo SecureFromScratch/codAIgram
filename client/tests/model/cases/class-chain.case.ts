@@ -37,6 +37,7 @@ const MOCK_PROJECT_CLASSES: readonly ClassDetails[] = [
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'gets the connected mock-project class chain when starting at an incoming-only class',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/26 00:00', text: 'Verify the model class chain from an incoming-only class includes its connected project classes.' }],

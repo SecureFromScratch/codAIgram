@@ -9,6 +9,7 @@ import type { CodexExecutable } from "../../src/codexDiscovery";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "spawns the fixed Codex specification and reports startup failures",
+  testType: 'internalApi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 00:00", text: "Spawn a fixed Codex app server spec with explicit cwd and piped stdio; report spawn failures." }]

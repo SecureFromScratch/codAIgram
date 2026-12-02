@@ -1,6 +1,6 @@
 import type { RevisionResult } from "../../../dist/class-revision.js";
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
+import { test } from 'node:test';
 import { rebuildClassHistory, reviseClass } from '../../../dist/class-revision.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 import { parseStoredClassRevision, parseStoredClassSnapshot } from '../../../dist/class-storage-schema.js';
@@ -10,6 +10,7 @@ import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "records omitted items as deltas while retaining unchanged overload origins",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Track class changes and deletions under one originator per complete update.",
@@ -20,7 +21,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerRevisionDeletionsCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     // UNTRUST-ALLOW-NULLISH: This case creates the class's first revision, so the reducer must receive no previous snapshot and record an initial state.
     const created: RevisionResult = reviseClass(INITIAL, undefined, SCAN);
     const updated: ClassUpdate = {
@@ -39,7 +40,7 @@ export function registerRevisionDeletionsCase(): void {
     assert.equal(revised.current.methods[0]?.origin.name, 'alice');
     assert.equal(revised.current.methods[0]?.overloads[0]?.origin.name, 'scanner');
     assert.equal(revised.current.methods[0]?.overloads[1]?.origin.name, 'alice');
-    assert.ok(revised.changes.some((change) => change.kind === 'relation' && change.after === 'absent'));
+    assert.ok(revised.changes.some((change) : unknown => change.kind === 'relation' && change.after === 'absent'));
     assert.equal(JSON.stringify(revised.changes).includes('scanner'), false);
   });
 }

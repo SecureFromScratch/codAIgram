@@ -1,6 +1,6 @@
 import type { RevisionResult } from "../../../dist/class-revision.js";
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
+import { test } from 'node:test';
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { rebuildClassHistory, reviseClass } from '../../../dist/class-revision.js';
@@ -12,6 +12,7 @@ import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "rejects malformed persisted snapshots and revisions instead of exposing their fields",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Track class changes and deletions under one originator per complete update.",
@@ -23,43 +24,45 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerRevisionStorageValidationCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     // UNTRUST-ALLOW-NULLISH: This case creates the class's first revision, so the reducer must receive no previous snapshot and record an initial state.
     const created: RevisionResult = reviseClass(INITIAL, undefined, SCAN, '2026-11-15T09:35:00Z');
     assert.deepEqual(parseStoredClassSnapshot(created.current), created.current);
-    assert.throws(() => parseStoredClassSnapshot({
+    const snapshotWithUnexpectedField: unknown = {
       name: 'Notebook',
       methods: [],
       relations: [],
-      
       unexpectedSecret: 'must not leak',
-    }), /invalid/);
-    assert.throws(() => parseStoredClassRevision({
+    };
+    const revisionWithInvalidOrigin: unknown = {
       origin: { kind: 'unknown', name: 'scanner', version: 'v1' },
       when: '2026-11-15T09:35:00Z',
       changes: [],
-    }), /invalid/);
-    assert.throws(() => parseStoredClassSnapshot({
+    };
+    const snapshotWithLegacyState: unknown = {
       name: 'Notebook',
       methods: [],
       relations: [],
       isPartial: 'not-a-boolean',
       unexpectedSecret: 'must not leak',
-    }, 'logging-validation-test'));
+    };
+    assert.throws(() : unknown => parseStoredClassSnapshot(snapshotWithUnexpectedField), /invalid/);
+    assert.throws(() : unknown => parseStoredClassRevision(revisionWithInvalidOrigin), /invalid/);
+    assert.throws(() : unknown => parseStoredClassSnapshot(snapshotWithLegacyState, 'logging-validation-test'));
     const lines: string[] = readFileSync(path.resolve('logs/server.log'), 'utf8').trim().split('\n');
     const entries: { message?: string }[] = [];
     for (const line of lines) {
       if (!line.startsWith('{')) continue;
       entries.push(JSON.parse(line) as { message?: string });
     }
-    const entry: { message?: string } | undefined = entries.reverse().find((item: { message?: string }) => item.message?.includes('logging-validation-test'));
+    const entry: { message?: string } | undefined = entries.reverse().find((item: { message?: string }) : unknown => item.message?.includes('logging-validation-test'));
     assert.ok(entry?.message);
     const details: { 
       documentId: string; 
       issues: { path: (string | number)[]; code: string; keys?: string[] }[]
     } = JSON.parse(entry.message.slice('Storage validation failed: '.length));
     assert.equal(details.documentId, 'logging-validation-test');
-    assert.ok(details.issues.some((issue) => issue.code === 'unrecognized_keys' && issue.keys?.includes('isPartial')));
+    assert.ok(details.issues.some((issue) : unknown => issue.code === 'unrecognized_keys' && issue.keys?.includes('isPartial')));
     assert.ok(!entry.message.includes('must not leak'));
   });
 }

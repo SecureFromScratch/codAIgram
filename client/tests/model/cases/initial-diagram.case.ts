@@ -4,6 +4,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'models the initial class, members, and one-to-many relationship',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Create the initial ClassDiagram model with methods and an OWNS one-to-many relation to Class.'

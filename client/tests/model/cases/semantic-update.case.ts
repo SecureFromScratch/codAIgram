@@ -4,6 +4,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'updates semantic data when the text changes',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Make the graph representation update dynamically when diagram text changes.'

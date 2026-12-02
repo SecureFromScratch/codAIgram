@@ -11,6 +11,7 @@ import { MemoryClassRepository } from '../../../server/dist/memory-class-reposit
 
 export const TEST_CASE_METADATA = {
   title: 'marks type aliases and union aliases in ClassDetails state',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [

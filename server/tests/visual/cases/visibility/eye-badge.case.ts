@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -13,6 +14,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "renders a filled circular eye badge at the top left of editor-visible classes",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Classes currently displayed in the text area have an open-eye emoji badge at the top left, within a small filled circle.",
@@ -42,38 +44,7 @@ export function registerEyeBadgeCase(): void {
       ) {
         const badge: Locator =
           __badgeValues[__badgeIndex]!;
-        const info: {
-          readonly text: Node["textContent"];
-          readonly circle: string;
-          readonly width: number;
-          readonly height: number;
-          readonly left: number;
-          readonly top: number;
-          readonly boxLeft: number | undefined;
-          readonly boxTop: number | undefined;
-        } = await badge.evaluate(
-          (
-            element: Element,
-          ) => {
-            const circle: ReturnType<Element["querySelector"]> =
-              element.querySelector("circle");
-            const box: ReturnType<Element["querySelector"]> | undefined = element
-              .closest(".joint-element")
-              ?.querySelector("rect");
-            const bounds: DOMRect = element.getBoundingClientRect();
-            const boxBounds: DOMRect | undefined = box?.getBoundingClientRect();
-            return {
-              text: element.textContent,
-              circle: circle ? getComputedStyle(circle).fill : "",
-              width: bounds.width,
-              height: bounds.height,
-              left: bounds.left,
-              top: bounds.top,
-              boxLeft: boxBounds?.left,
-              boxTop: boxBounds?.top,
-            };
-          },
-        );
+        const info: EyeBadgeInfo = await badge.evaluate(readEyeBadgeInfo);
         assert.ok(info.text?.includes("\u{1F441}") === true);
         assert.ok(info.circle && info.circle !== "none");
         assert.ok(
@@ -92,4 +63,35 @@ export function registerEyeBadgeCase(): void {
       }
     }
   });
+}
+
+interface EyeBadgeInfo {
+  readonly text: Node["textContent"];
+  readonly circle: string;
+  readonly width: number;
+  readonly height: number;
+  readonly left: number;
+  readonly top: number;
+  readonly boxLeft: number | undefined;
+  readonly boxTop: number | undefined;
+}
+
+function readEyeBadgeInfo(element: Element): EyeBadgeInfo {
+            const circle: ReturnType<Element["querySelector"]> =
+              element.querySelector("circle");
+            const box: ReturnType<Element["querySelector"]> | undefined = element
+              .closest(".joint-element")
+              ?.querySelector("rect");
+            const bounds: DOMRect = element.getBoundingClientRect();
+            const boxBounds: DOMRect | undefined = box?.getBoundingClientRect();
+            return {
+              text: element.textContent,
+              circle: circle ? getComputedStyle(circle).fill : "",
+              width: bounds.width,
+              height: bounds.height,
+              left: bounds.left,
+              top: bounds.top,
+              boxLeft: boxBounds?.left,
+              boxTop: boxBounds?.top,
+            };
 }

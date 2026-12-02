@@ -5,6 +5,7 @@ import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 import { waitForMethodNames } from "../../support/method-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -14,6 +15,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "restores a selected and deleted method with undo in its original graph position",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Delete the first method using selection and Backspace, then Ctrl+Z; verify editor text, method order, and its full tooltip signature are restored.",
@@ -51,7 +53,7 @@ export function registerUndoDeleteMethodCase(): void {
     await page.waitForFunction(
       (expected: string) =>
         [...document.querySelectorAll(".cm-content .cm-line")]
-          .map((line: Element) => line.textContent)
+          .map((line: Element) : string => line.textContent)
           .join("\n") === expected,
       text,
     );

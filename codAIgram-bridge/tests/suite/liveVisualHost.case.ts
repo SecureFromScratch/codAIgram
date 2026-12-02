@@ -8,6 +8,7 @@ import type { TestCaseMetadata } from "../testCaseMetadata";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "starts an isolated VS Code bridge host on the mock test project",
+  testType: 'vscodeHostIntegration',
   prompt: {
     availability: "available",
     history: [

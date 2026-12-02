@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { page } from "../../test-support.js";
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -12,6 +13,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "records browser logAndThrow failures in the visual test log",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Make browser-side visual test errors use the client logAndThrow and capture browser console output in a file for later inspection.",

@@ -4,6 +4,7 @@ import { runWorkspaceRemoveUnselectedFolderScenario } from "./vscode-bridge-sett
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "preserves selected VS Code folders when an unselected middle folder is removed",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

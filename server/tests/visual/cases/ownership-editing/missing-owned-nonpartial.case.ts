@@ -3,7 +3,18 @@ import { test } from "node:test";
 import { page, setVisualClasses, VISUAL_CLASSES } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 import type { ClassDetails } from "../../../../dist/memory-repository.js";
+
+function withoutOwnedRelations(item: ClassDetails): ClassDetails {
+  return {
+    name: item.name,
+    methods: item.methods,
+    relations: item.relations,
+  };
+}
+
+
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -13,6 +24,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "preserves a non-partial target alongside the question mark when its owned type is missing",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "When the owned type is missing, preserve an existing non-partial target and display the unresolved question mark.",
@@ -24,11 +36,7 @@ export const TEST_CASE_METADATA: {
 };
 export function registerMissingOwnedNonpartialCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const classes: ClassDetails[] = VISUAL_CLASSES.map((item: ClassDetails) => ({
-      name: item.name,
-      methods: item.methods,
-      relations: item.relations,
-      }));
+    const classes: ClassDetails[] = VISUAL_CLASSES.map(withoutOwnedRelations);
     await setVisualClasses(classes);
       const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
         await resetOwnershipEditor();
@@ -36,7 +44,7 @@ export function registerMissingOwnedNonpartialCase(): void {
       await page.waitForFunction(() =>
         [
           ...document.querySelectorAll(".joint-type-standard-rectangle text"),
-        ].some((item: Element) => item.textContent === "?"),
+        ].some((item: Element) : unknown => item.textContent === "?"),
       );
       const targets: string[] = await page
         .locator(".joint-type-standard-rectangle text")

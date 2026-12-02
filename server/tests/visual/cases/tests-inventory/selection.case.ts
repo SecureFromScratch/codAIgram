@@ -1,10 +1,14 @@
+import type { Page } from 'playwright';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
+type PageGetByRoleMethodT = Page['getByRole'];
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'selects a test and identifies its flow in the diagram pane',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -17,7 +21,7 @@ export function registerTestFlowSelectionCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await page.getByRole('tab', { name: 'Tests' }).click();
 
-    const selectedTest: ReturnType<typeof page.getByRole> = page.getByRole('button', { name: /renders-class/u });
+    const selectedTest: ReturnType<PageGetByRoleMethodT> = page.getByRole('button', { name: /renders-class/u });
     await selectedTest.click();
 
     assert.equal(await selectedTest.getAttribute('aria-pressed'), 'true');

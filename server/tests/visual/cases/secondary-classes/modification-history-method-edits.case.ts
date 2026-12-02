@@ -2,6 +2,7 @@ import { test } from "node:test";
 import { getSecondaryClassFixture } from "../../support/secondary-class-support.js";
 import { verifySecondaryClassMethodEdits } from "../../support/secondary-class-verifications.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "ModificationHistory method add, rename, delete, and undo update only ModificationHistory",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Repeat method editing and undo coverage for ModificationHistory.",

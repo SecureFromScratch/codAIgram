@@ -6,6 +6,7 @@ import type { TestCaseMetadata } from '../testCaseMetadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'returns a generated flow from the selected workspace over the bridge',
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     history: [

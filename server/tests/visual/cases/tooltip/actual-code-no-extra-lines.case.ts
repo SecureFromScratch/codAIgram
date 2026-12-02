@@ -1,3 +1,4 @@
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
@@ -7,6 +8,27 @@ import type { ClassDetails } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+
+function extractedServerTestCallback020(element: HTMLElement): {
+  clientHeight: number;
+  lineHeight: number;
+  renderedLineCount: number;
+} { return ({
+  clientHeight: element.clientHeight,
+  lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
+  renderedLineCount: element.querySelectorAll('.actual-code-line').length,
+}); }
+
+async function extractedServerTestCallback021(connectionUrl: string): Promise<void> {
+        const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
+          (window as Window & {
+            __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
+        const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
+        if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
+        await connect(connectionUrl);
+      }
+
+
 
 const CLASS_NAME: string = 'CompactSource';
 const WORKSPACE_ROOT: string = resolve('codAIgram-bridge/tests/mock-get-code-project-one');
@@ -20,6 +42,7 @@ const CLASS: ClassDetails = {
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'does not add blank visual lines to unwrapped actual source code',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -33,7 +56,7 @@ export function registerActualCodeNoExtraLinesCase(): void {
     await setVisualClasses([CLASS]);
     await page.reload();
 
-    const mockBridge = await startMockBridgeWithFolders([
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([
       {
         name: 'mock-get-code-project-one',
         uri: pathToFileURL(WORKSPACE_ROOT).href,
@@ -46,14 +69,7 @@ export function registerActualCodeNoExtraLinesCase(): void {
       code: ACTUAL_SOURCE,
     }]);
     try {
-      await page.evaluate(async (connectionUrl: string) => {
-        const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
-          (window as Window & {
-            __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
-        const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-        if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
-        await connect(connectionUrl);
-      }, mockBridge.connectionUrl);
+      await page.evaluate(extractedServerTestCallback021, mockBridge.connectionUrl);
       await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);
 
       const className: Locator = page.locator(`[data-class-name="${CLASS_NAME}"] text[joint-selector="headerText"]`);
@@ -74,11 +90,7 @@ export function registerActualCodeNoExtraLinesCase(): void {
         readonly clientHeight: number;
         readonly lineHeight: number;
         readonly renderedLineCount: number } =
-        await codeBlock.evaluate((element: HTMLElement) => ({
-          clientHeight: element.clientHeight,
-          lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
-          renderedLineCount: element.querySelectorAll('.actual-code-line').length,
-        }));
+        await codeBlock.evaluate(extractedServerTestCallback020);
       assert.equal(layout.renderedLineCount, ACTUAL_SOURCE.split('\n').length);
       assert.ok(Number.isFinite(layout.lineHeight) && layout.lineHeight > 0);
       assert.ok(

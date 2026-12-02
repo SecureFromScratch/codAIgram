@@ -33,6 +33,7 @@ const CLASSES: readonly ClassDetails[] = [
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'marks delegates and function-typed arguments with a lightning emoji',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [

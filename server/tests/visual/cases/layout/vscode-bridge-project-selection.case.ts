@@ -7,6 +7,7 @@ import { cleanupProjectWorkspace, connectProjectWorkspace, PROMPT_RESPONSE } fro
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'selects project subfolders and sends them as cwd and workFolders',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/26 00:00', text: 'Verify project-folder selection can be toggled and selected folders are passed as chat cwd and workFolders.' }],
@@ -15,7 +16,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerVscodeBridgeProjectSelectionCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const { mock, dialog } = await connectProjectWorkspace();
+    const { mock, dialog }: Awaited<ReturnType<typeof connectProjectWorkspace>> = await connectProjectWorkspace();
     try {
       await dialog.getByRole('button', { name: 'Expand subfolders for CodAIgram' }).click();
       const projectOne: Locator = dialog.getByRole('checkbox', { name: 'Project One' });

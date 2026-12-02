@@ -7,6 +7,7 @@ import type { BridgeApi } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "returns workspace folders and blocks stale chat requests",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/19 00:00", text: "Expose workspace folders and require a current synchronization timestamp before chat." }]

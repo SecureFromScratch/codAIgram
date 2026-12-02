@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
+import { test } from 'node:test';
 import { JsonMap } from '@codaigram/shared/json-map';
 import type { CompositeTypeT } from '@codaigram/shared/class-types';
 import { reviseClass } from '../../../dist/class-revision.js';
@@ -9,6 +9,7 @@ import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'ignores composite field key order when detecting unchanged overloads',
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     history: [
@@ -18,7 +19,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerRevisionCompositeIdempotenceCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const firstType: JsonMap<string, CompositeTypeT> = new JsonMap<string, CompositeTypeT>([['first', 'string'], ['second', 'number']]);
     const reorderedType: JsonMap<string, CompositeTypeT> = new JsonMap<string, CompositeTypeT>([['second', 'number'], ['first', 'string']]);
     const first: ClassUpdate = {

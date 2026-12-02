@@ -1,3 +1,4 @@
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import type { Locator } from 'playwright';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -8,6 +9,7 @@ import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: { 
     availability: string; 
@@ -15,6 +17,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: 'shows each class source file and modification date when hovering its name',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -60,23 +63,20 @@ const CLASSES: readonly ClassDetails[] = [
 const SHARED_TYPE_ROOT: string = resolve('codAIgram-bridge/tests/mock-get-code-project-one');
 const ACTUAL_SOURCE: string = 'class SharedType {\n    public readonly source: string = "one";\n}';
 
+interface TestBridgeHooks {
+  readonly connectToVscodeBridge?: (url: string) => Promise<void>;
+}
+
+interface TestBridgeWindow extends Window {
+  readonly __app?: TestBridgeHooks;
+}
+
 export function registerClassSourceCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await setVisualClasses(CLASSES);
     await page.reload();
-    const checkClassSource: (item: ClassDetails) => Promise<void> = async (item: ClassDetails) => {
-      const name: Locator = page.locator(`[data-class-name="${item.name}"] text[joint-selector="headerText"], [data-class-name="${item.name}"] text[joint-selector="label"]`);
-      await name.hover();
-      const tooltip: Locator = page.getByRole('tooltip');
-      await tooltip.waitFor();
-      const text: string = await tooltip.innerText();
-      assert.ok(text.includes(item.name));
-      assert.ok(item.sourceFile && text.includes(item.sourceFile));
-      assert.ok(item.modifiedAt && text.includes(item.modifiedAt));
-      assert.equal(await tooltip.locator('hr').count(), 0);
-    };
     const classSourceChecks: Promise<void> = CLASSES.reduce<Promise<void>>(
-      async (previous: Promise<void>, item: ClassDetails) => {
+      async (previous: Promise<void>, item: ClassDetails) : Promise<void> => {
         await previous;
         await checkClassSource(item);
       },
@@ -91,7 +91,7 @@ export function registerClassSourceCase(): void {
     assert.equal(await classMenu.getByRole('menuitemcheckbox', { name: 'Show actual code' }).count(), 0);
     await classMenu.getByRole('menuitem', { name: 'Show class' }).waitFor();
 
-    const mock = await startMockBridgeWithFolders([
+    const mock: RunningMockBridge = await startMockBridgeWithFolders([
       {
         name: 'mock-get-code-project-one',
         uri: pathToFileURL(SHARED_TYPE_ROOT).href,
@@ -104,14 +104,7 @@ export function registerClassSourceCase(): void {
       code: ACTUAL_SOURCE,
     }]);
     try {
-      await page.evaluate(async (connectionUrl: string) => {
-        const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
-          (window as Window & {
-            __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
-        const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-        if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
-        await connect(connectionUrl);
-      }, mock.connectionUrl);
+      await page.evaluate(connectToBridgeInBrowser, mock.connectionUrl);
       await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);
       await sharedTypeName.click({ button: 'right' });
       await page.getByRole('menu', { name: 'Class actions' })
@@ -129,4 +122,23 @@ export function registerClassSourceCase(): void {
     }
 
   });
+}
+
+async function checkClassSource(item: ClassDetails): Promise<void> {
+  const name: Locator = page.locator(`[data-class-name="${item.name}"] text[joint-selector="headerText"], [data-class-name="${item.name}"] text[joint-selector="label"]`);
+  await name.hover();
+  const tooltip: Locator = page.getByRole('tooltip');
+  await tooltip.waitFor();
+  const text: string = await tooltip.innerText();
+  assert.ok(text.includes(item.name));
+  assert.ok(item.sourceFile && text.includes(item.sourceFile));
+  assert.ok(item.modifiedAt && text.includes(item.modifiedAt));
+  assert.equal(await tooltip.locator('hr').count(), 0);
+}
+
+async function connectToBridgeInBrowser(connectionUrl: string): Promise<void> {
+  const app: TestBridgeHooks | undefined = (window as TestBridgeWindow).__app;
+  const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
+  if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
+  await connect(connectionUrl);
 }

@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -12,6 +13,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "retains in-memory classes after the editor is emptied and reopens them",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Changing the editor does not erase the in-memory representation; an empty editor keeps the graph and lets classes reopen.",
@@ -33,7 +35,7 @@ export function registerEmptyEditorCase(): void {
     await page.waitForFunction(
       (expected: string) =>
         [...document.querySelectorAll(".cm-content .cm-line")]
-          .map((line: Element) => line.textContent)
+          .map((line: Element) : string => line.textContent)
           .join("\n") === expected,
       text,
     );

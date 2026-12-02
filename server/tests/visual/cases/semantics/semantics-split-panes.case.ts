@@ -4,11 +4,15 @@ import type { Locator } from 'playwright';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
 
-type PanePositionT = { x: number; y: number };
-type PanePositionProbeT = (element: HTMLElement) => PanePositionT;
+interface PanePosition {
+  x: number;
+  y: number;
+}
+type PanePositionProbeT = (element: HTMLElement) => PanePosition;
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'splits the Semantics page into Glossary and References panes',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -28,12 +32,12 @@ export function registerSemanticsSplitPanesCase(): void {
     assert.equal(await glossaryPane.count(), 1);
     assert.equal(await referencesPane.count(), 1);
 
-    const measurePanePosition: PanePositionProbeT = (element) => {
+    const measurePanePosition: PanePositionProbeT = (element): PanePosition => {
       const bounds: DOMRect = element.getBoundingClientRect();
       return { x: bounds.x, y: bounds.y };
     };
-    const glossaryPosition: PanePositionT = await glossaryPane.evaluate(measurePanePosition);
-    const referencesPosition: PanePositionT = await referencesPane.evaluate(measurePanePosition);
+    const glossaryPosition: PanePosition = await glossaryPane.evaluate(measurePanePosition);
+    const referencesPosition: PanePosition = await referencesPane.evaluate(measurePanePosition);
     assert.ok(glossaryPosition.x < referencesPosition.x, 'Glossary should be to the left of References.');
     assert.equal(glossaryPosition.y, referencesPosition.y, 'Both panes should share the same top edge.');
   });

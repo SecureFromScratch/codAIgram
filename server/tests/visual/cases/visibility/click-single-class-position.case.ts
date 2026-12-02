@@ -1,3 +1,4 @@
+import type { ClassDetails } from '@codaigram/shared/class-types';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Locator } from 'playwright';
@@ -5,8 +6,17 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 import { resetOwnershipEditor } from '../../support/editor-support.js';
 
+function extractedServerTestCallback036(item: ClassDetails): ClassDetails { return item.name === 'ClassDiagram' ? {
+  name: 'AClassDiagram',
+  methods: item.methods,
+  relations: item.relations,
+} : item; }
+
+
+
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'keeps a class fixed on screen when showing or hiding it in the editor',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -18,11 +28,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerClickSingleClassPositionCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses(VISUAL_CLASSES.map((item) => item.name === 'ClassDiagram' ? {
-      name: 'AClassDiagram',
-      methods: item.methods,
-      relations: item.relations,
-    } : item));
+    await setVisualClasses(VISUAL_CLASSES.map(extractedServerTestCallback036));
     const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> = await resetOwnershipEditor('AClassDiagram');
     const target: Locator = page.locator('[data-class-name="Class"]');
     const box: Locator = target.locator('rect').first();

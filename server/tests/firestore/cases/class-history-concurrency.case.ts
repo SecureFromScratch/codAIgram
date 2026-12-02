@@ -7,6 +7,7 @@ import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'retains both revision deltas when class updates overlap',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [
@@ -22,27 +23,21 @@ export function registerClassHistoryConcurrencyCase(): void {
     const base: ClassOrigin = { kind: 'scan', name: 'scanner', version: 'v1' };
     const alice: ClassOrigin = { kind: 'user', name: 'alice', version: 'v2' };
     const bob: ClassOrigin = { kind: 'user', name: 'bob', version: 'v3' };
-    const snapshot: (name: string) => ClassUpdate = (name) => ({
-      name: 'Notebook',
-      methods: [{ name, overloads: [{ args: [] }] }],
-      relations: [],
-      
-    });
     try {
       const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
-      await repository.updateClassSnapshots("mock-project", [snapshot('initial')], base);
+      await repository.updateClassSnapshots("mock-project", [classSnapshot('initial')], base);
       await Promise.all([
-        repository.updateClassSnapshots("mock-project", [snapshot('aliceEdit')], alice),
-        repository.updateClassSnapshots("mock-project", [snapshot('bobEdit')], bob),
+        repository.updateClassSnapshots("mock-project", [classSnapshot('aliceEdit')], alice),
+        repository.updateClassSnapshots("mock-project", [classSnapshot('bobEdit')], bob),
       ]);
       const reference: FirebaseFirestore.DocumentReference = database.collection(`projects/mock-project/${collection}_snapshots`).doc('Notebook');
       const revisions: FirebaseFirestore.QuerySnapshot = await reference.collection('revisions').orderBy('ordinal').get();
       assert.equal(revisions.size, 3);
-      assert.deepEqual(new Set(revisions.docs.map((item) => item.data().value.origin.name)), new Set(['scanner', 'alice', 'bob']));
+      assert.deepEqual(new Set(revisions.docs.map((item) : any => item.data().value.origin.name)), new Set(['scanner', 'alice', 'bob']));
       const history: Awaited<ReturnType<FirestoreClassRepository['getClassHistory']>> = await repository.getClassHistory("mock-project", ['Notebook']);
-      assert.ok(history[0]?.methods.some((item) => item.name === 'aliceEdit'));
-      assert.ok(history[0]?.methods.some((item) => item.name === 'bobEdit'));
-      assert.equal(history[0]?.methods.filter((item) => item.status === 'active').length, 1);
+      assert.ok(history[0]?.methods.some((item) : unknown => item.name === 'aliceEdit'));
+      assert.ok(history[0]?.methods.some((item) : unknown => item.name === 'bobEdit'));
+      assert.equal(history[0]?.methods.filter((item) : unknown => item.status === 'active').length, 1);
     } finally {
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_snapshots`));
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_metadata`));
@@ -51,4 +46,12 @@ export function registerClassHistoryConcurrencyCase(): void {
       await database.terminate();
     }
   });
+}
+
+function classSnapshot(name: string): ClassUpdate {
+  return {
+    name: 'Notebook',
+    methods: [{ name, overloads: [{ args: [] }] }],
+    relations: [],
+  };
 }

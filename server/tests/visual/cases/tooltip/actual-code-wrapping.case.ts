@@ -1,3 +1,4 @@
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from "node:assert/strict";
 import type { Locator } from "playwright";
 import { test } from "node:test";
@@ -8,26 +9,99 @@ import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 import { page, setVisualClasses } from "../../test-support.js";
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from "../../support/mock-bridge.js";
 
-type VisualLineT = {
+function measureActualCodeLayout(element: HTMLElement): ActualCodeLayout {
+  const sourceElements: readonly HTMLElement[] = Array.from(element.querySelectorAll<HTMLElement>(".actual-code-line"));
+  const sourceLines: string[] = [];
+  for (const sourceElement of sourceElements) sourceLines.push(sourceElement.textContent ?? "");
+  let bodyIndent: number = 3;
+  for (let index: number = 1; index < sourceLines.length; index += 1) {
+    const line: string = sourceLines[index] ?? "";
+    if (sourceLines[index - 1]?.includes("{") && line.trim().length > 0) {
+      bodyIndent = /^ */u.exec(line)?.[0].length ?? 3;
+      break;
+    }
+  }
+  const measuredLines: WrappedLine[] = [];
+  for (let lineIndex: number = 0; lineIndex < sourceElements.length; lineIndex += 1) {
+    const lineElement: HTMLElement = sourceElements[lineIndex]!;
+    const line: string = sourceLines[lineIndex] ?? "";
+    // UNTRUST-ALLOW-NULLISH: A source line without a text node is the malformed rendering this test must detect, so retain null and report the missing node explicitly.
+    const textNode: ChildNode | null = lineElement.firstChild;
+    if (!textNode || textNode.nodeType !== Node.TEXT_NODE) window.logAndThrow(new Error("Expected each source line to contain one text node."));
+    const rows: MeasuredLineRow[] = [];
+    let firstContentLeft: number = Number.NaN;
+    let spaceWidth: number = Number.NaN;
+    for (let characterIndex: number = 0; characterIndex < line.length; characterIndex += 1) {
+      const range: Range = document.createRange();
+      range.setStart(textNode, characterIndex);
+      range.setEnd(textNode, characterIndex + 1);
+      const rect: DOMRect = range.getBoundingClientRect();
+      const character: string = line[characterIndex] ?? "";
+      const row: MeasuredLineRow | undefined = rows.at(-1);
+      if (row && Math.abs(row.top - rect.top) < 1) {
+        row.text += character;
+        row.endIndex = characterIndex;
+      } else {
+        rows.push({
+          text: character,
+          startIndex: characterIndex,
+          endIndex: characterIndex,
+          left: rect.left,
+          top: rect.top
+        });
+      }
+      if (!Number.isFinite(firstContentLeft) && character.trim().length > 0) firstContentLeft = rect.left;
+      if (!Number.isFinite(spaceWidth) && character === " " && rect.width > 0) spaceWidth = rect.width;
+    }
+    measuredLines.push({ source: line, firstContentLeft, spaceWidth, rows });
+  }
+  return {
+    clientWidth: element.clientWidth,
+    scrollWidth: element.scrollWidth,
+    bodyIndent,
+    lines: measuredLines,
+  };
+}
+
+async function extractedServerTestCallback028(connectionUrl: string): Promise<void> {
+        const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
+          (window as Window & {
+            __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
+        const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
+        if (!connect) window.logAndThrow(new Error("The development bridge connection hook is unavailable."));
+        await connect(connectionUrl);
+      }
+
+
+
+interface VisualLine {
   readonly text: string;
   readonly startIndex: number;
   readonly endIndex: number;
   readonly left: number;
-};
+}
 
-type WrappedLineT = {
+interface MeasuredLineRow {
+  text: string;
+  startIndex: number;
+  endIndex: number;
+  left: number;
+  top: number;
+}
+
+interface WrappedLine {
   readonly source: string;
   readonly firstContentLeft: number;
   readonly spaceWidth: number;
-  readonly rows: readonly VisualLineT[];
-};
+  readonly rows: readonly VisualLine[];
+}
 
-type ActualCodeLayoutT = {
+interface ActualCodeLayout {
   readonly clientWidth: number;
   readonly scrollWidth: number;
   readonly bodyIndent: number;
-  readonly lines: readonly WrappedLineT[];
-};
+  readonly lines: readonly WrappedLine[];
+}
 
 const CLASS_NAME: string = "WrappedSource";
 const WORKSPACE_ROOT: string = resolve("codAIgram-bridge/tests/mock-get-code-project-one");
@@ -48,6 +122,7 @@ const CLASS: ClassDetails = {
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "wraps long fetched source lines and indents continuation lines in the class tooltip",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/25 00:00", text: "add a visual test: if class's fetched code has lines exceeding the tooltips width, those lines are warpped - lines are cut at nearest previous space (word wrapping) or at character if not possible. wrapped lines are indented on more level then the line they are for (indent level can be determined by indent after opening brace, if existing, defaulting to 3 spaces." }],
@@ -62,7 +137,7 @@ export function registerActualCodeWrappingCase(): void {
     const className: Locator = page.locator(`[data-class-name="${CLASS_NAME}"] text[joint-selector="headerText"]`);
     await className.waitFor();
 
-    const mockBridge = await startMockBridgeWithFolders([
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([
       {
         name: "mock-get-code-project-one",
         uri: pathToFileURL(WORKSPACE_ROOT).href,
@@ -76,14 +151,7 @@ export function registerActualCodeWrappingCase(): void {
     }]);
 
     try {
-      await page.evaluate(async (connectionUrl: string) => {
-        const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
-          (window as Window & {
-            __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
-        const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-        if (!connect) window.logAndThrow(new Error("The development bridge connection hook is unavailable."));
-        await connect(connectionUrl);
-      }, mockBridge.connectionUrl);
+      await page.evaluate(extractedServerTestCallback028, mockBridge.connectionUrl);
       await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);
       await className.click({ button: "right" });
       await page.getByRole("menu", { name: "Class actions" })
@@ -97,73 +165,13 @@ export function registerActualCodeWrappingCase(): void {
       await codeBlock.waitFor();
       assert.equal(await codeBlock.textContent(), ACTUAL_SOURCE);
 
-      const layout: ActualCodeLayoutT = await codeBlock.evaluate((element: HTMLElement): ActualCodeLayoutT => {
-        const sourceElements: readonly HTMLElement[] = Array.from(element.querySelectorAll<HTMLElement>(".actual-code-line"));
-        const sourceLines: readonly string[] = sourceElements.map((line: HTMLElement) => line.textContent ?? "");
-        const firstBodyLineIndex: number = sourceLines.findIndex((line: string, index: number) =>
-          index > 0 && sourceLines[index - 1]?.includes("{") && line.trim().length > 0,
-        );
-        const firstBodyLine: string = sourceLines.at(firstBodyLineIndex) ?? "";
-        const bodyIndent: number = /^ */u.exec(firstBodyLine)?.[0].length ?? 3;
-        const measuredLines: WrappedLineT[] = sourceElements.map((lineElement: HTMLElement, lineIndex: number): WrappedLineT => {
-          const line: string = sourceLines[lineIndex] ?? "";
-          const textNode: ChildNode | null = lineElement.firstChild;
-          if (!textNode || textNode.nodeType !== Node.TEXT_NODE) window.logAndThrow(new Error("Expected each source line to contain one text node."));
-          const rows: {
-            text: string;
-            startIndex: number;
-            endIndex: number;
-            left: number;
-            top: number }[] = [];
-          let firstContentLeft: number = Number.NaN;
-          let spaceWidth: number = Number.NaN;
-          for (let characterIndex: number = 0; characterIndex < line.length; characterIndex += 1) {
-            const range: Range = document.createRange();
-            range.setStart(textNode, characterIndex);
-            range.setEnd(textNode, characterIndex + 1);
-            const rect: DOMRect = range.getBoundingClientRect();
-            const character: string = line[characterIndex] ?? "";
-            const row: {
-              text: string;
-              startIndex: number;
-              endIndex: number;
-              left: number;
-              top: number } | undefined = rows.at(-1);
-            if (row && Math.abs(row.top - rect.top) < 1) {
-              row.text += character;
-              row.endIndex = characterIndex;
-            } else {
-              rows.push({
-                text: character,
-                startIndex: characterIndex,
-                endIndex: characterIndex,
-                left: rect.left,
-                top: rect.top });
-            }
-            if (!Number.isFinite(firstContentLeft) && character.trim().length > 0) firstContentLeft = rect.left;
-            if (!Number.isFinite(spaceWidth) && character === " " && rect.width > 0) spaceWidth = rect.width;
-          }
-          return {
-            source: line,
-            firstContentLeft,
-            spaceWidth,
-            rows: rows.map((row) => ({
-              text: row.text,
-              startIndex: row.startIndex,
-              endIndex: row.endIndex,
-              left: row.left })),
-          };
-        });
-        return {
-          clientWidth: element.clientWidth,
-          scrollWidth: element.scrollWidth,
-          bodyIndent,
-          lines: measuredLines,
-        };
-      });
-
-      const descriptionLine: WrappedLineT | undefined = layout.lines.find((line: WrappedLineT) => line.source.includes("description:"));
-      const identifierLine: WrappedLineT | undefined = layout.lines.find((line: WrappedLineT) => line.source.includes("identifier:"));
+      const layout: ActualCodeLayout = await codeBlock.evaluate(measureActualCodeLayout);
+      let descriptionLine: WrappedLine | undefined;
+      let identifierLine: WrappedLine | undefined;
+      for (const line of layout.lines) {
+        if (line.source.includes("description:")) descriptionLine = line;
+        if (line.source.includes("identifier:")) identifierLine = line;
+      }
       assert.ok(descriptionLine);
       assert.ok(identifierLine);
       assert.ok(layout.clientWidth > 0);
@@ -176,22 +184,22 @@ export function registerActualCodeWrappingCase(): void {
       const longIdentifier: string = "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ";
       const longIdentifierStart: number = identifierLine.source.indexOf(longIdentifier);
       const longIdentifierEnd: number = longIdentifierStart + longIdentifier.length - 1;
-      const identifierRows: readonly VisualLineT[] = identifierLine.rows.filter((row: VisualLineT) => row.endIndex >= longIdentifierStart && row.startIndex <= longIdentifierEnd);
+      const identifierRows: readonly VisualLine[] = identifierLine.rows.filter((row: VisualLine) : unknown => row.endIndex >= longIdentifierStart && row.startIndex <= longIdentifierEnd);
       assert.ok(longIdentifierStart >= 0 && identifierRows.length > 1, "the unbroken identifier itself must split at character boundaries");
 
       const continuationIndent: number = layout.bodyIndent * (descriptionLine.spaceWidth || 1);
-      const wrappedLines: readonly WrappedLineT[] = [descriptionLine, identifierLine];
-      wrappedLines.forEach((line: WrappedLineT) => {
-        const firstRow: VisualLineT | undefined = line.rows.at(0);
+      const wrappedLines: readonly WrappedLine[] = [descriptionLine, identifierLine];
+      for (const line of wrappedLines) {
+        const firstRow: VisualLine | undefined = line.rows.at(0);
         assert.ok(firstRow);
-        line.rows.slice(1).forEach((row: VisualLineT) => {
+        for (const row of line.rows.slice(1)) {
           assert.ok(row.left >= line.firstContentLeft + continuationIndent - 1, "wrapped continuation lines must be indented one additional body-indent level");
-        });
-      });
+        }
+      }
 
       for (let rowIndex: number = 1; rowIndex < descriptionLine.rows.length; rowIndex += 1) {
-        const previousRow: VisualLineT | undefined = descriptionLine.rows[rowIndex - 1];
-        const currentRow: VisualLineT | undefined = descriptionLine.rows[rowIndex];
+        const previousRow: VisualLine | undefined = descriptionLine.rows[rowIndex - 1];
+        const currentRow: VisualLine | undefined = descriptionLine.rows[rowIndex];
         assert.ok(previousRow && currentRow);
         const previousCharacter: string = descriptionLine.source[previousRow.endIndex] ?? "";
         const currentCharacter: string = descriptionLine.source[currentRow.startIndex] ?? "";

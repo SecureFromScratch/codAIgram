@@ -4,6 +4,7 @@ import { runWorkspaceAddFolderScenario } from "./vscode-bridge-settings-support.
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "preserves selected VS Code folders when a folder is added in the middle",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

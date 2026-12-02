@@ -1,11 +1,17 @@
+import type { Locator, Page } from 'playwright';
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+type PageGetByRoleMethodT = Page['getByRole'];
+type SettingsGetByRoleMethodT = Locator['getByRole'];
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows an explanation when the VS Code bridge connection fails',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -16,16 +22,16 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerVscodeBridgeConnectionFailureCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const mockBridge = await startMockBridgeWithFolders([]);
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([]);
     try {
       await page.getByRole('combobox', { name: 'Current project' }).hover();
       await page.getByRole('button', { name: 'Project settings' }).click();
-      const settings: ReturnType<typeof page.getByRole> = page.getByRole('dialog', { name: 'VS Code workspaces' });
+      const settings: ReturnType<PageGetByRoleMethodT> = page.getByRole('dialog', { name: 'VS Code workspaces' });
       const invalidTokenLink: string = mockBridge.connectionUrl.replace('visual-test-token', 'invalid-test-token');
       await settings.getByRole('textbox', { name: 'VS Code bridge link' }).fill(invalidTokenLink);
       await settings.getByRole('button', { name: 'Connect' }).click();
 
-      const connectionError: ReturnType<typeof settings.getByRole> = settings.getByRole('alert');
+      const connectionError: ReturnType<SettingsGetByRoleMethodT> = settings.getByRole('alert');
       await connectionError.waitFor({ state: 'visible' });
       const errorText: string = (await connectionError.innerText()).trim();
       assert.match(errorText, /could not complete the WebSocket handshake/u);

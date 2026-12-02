@@ -1,16 +1,25 @@
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 
-const FULL_PATH_WORKSPACE = {
+const FULL_PATH_WORKSPACE: {
+  readonly name: "C:/Users/yariv/Projects/Alpha";
+  readonly uri: "file:///c%3A/Users/yariv/Projects/Alpha";
+  readonly index: 0;
+} = {
   name: 'C:/Users/yariv/Projects/Alpha',
   uri: 'file:///c%3A/Users/yariv/Projects/Alpha',
   index: 0,
 } as const;
 
-const OTHER_WORKSPACE = {
+const OTHER_WORKSPACE: {
+  readonly name: "Beta";
+  readonly uri: "file:///c%3A/Users/yariv/Projects/Beta";
+  readonly index: 1;
+} = {
   name: 'Beta',
   uri: 'file:///c%3A/Users/yariv/Projects/Beta',
   index: 1,
@@ -18,6 +27,7 @@ const OTHER_WORKSPACE = {
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows only the last path element for workspace folders stored with full paths',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'Show workspace folder names using only the final path segment while retaining the complete absolute folder location internally.' }],
@@ -31,15 +41,15 @@ export function registerVscodeBridgeWorkspaceDisplayNameCase(): void {
       window.localStorage.removeItem('codaigram.vscodeBridgeSession');
     });
     await page.reload();
-    const mock = await startMockBridgeWithFolders([FULL_PATH_WORKSPACE, OTHER_WORKSPACE]);
+    const mock: RunningMockBridge = await startMockBridgeWithFolders([FULL_PATH_WORKSPACE, OTHER_WORKSPACE]);
     try {
       await page.getByRole('combobox', { name: 'Current project' }).hover();
       await page.getByRole('button', { name: 'Project settings' }).click();
-      const dialog = page.getByRole('dialog', { name: 'VS Code workspaces' });
+      const dialog: Locator = page.getByRole('dialog', { name: 'VS Code workspaces' });
       await dialog.getByRole('textbox', { name: 'VS Code bridge link' }).fill(mock.connectionUrl);
       await dialog.getByRole('button', { name: 'Connect' }).click();
 
-      const alphaCheckbox = dialog.getByRole('checkbox', { name: 'Alpha', exact: true });
+      const alphaCheckbox: Locator = dialog.getByRole('checkbox', { name: 'Alpha', exact: true });
       await alphaCheckbox.waitFor({ state: 'visible' });
       assert.equal(await dialog.getByRole('button', { name: 'Cycle selection for Alpha' }).innerText(), 'Alpha');
       await alphaCheckbox.check();
@@ -54,3 +64,4 @@ export function registerVscodeBridgeWorkspaceDisplayNameCase(): void {
     }
   });
 }
+import type { Locator } from 'playwright';

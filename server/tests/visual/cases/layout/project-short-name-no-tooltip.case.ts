@@ -6,6 +6,7 @@ import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "does not show a tooltip for a project name that fits in the combobox",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

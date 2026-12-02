@@ -4,6 +4,7 @@ import { runVscodeBridgeWorkspaceRefreshScenario } from "./vscode-bridge-setting
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "reopening bridge settings fetches the workspace list after the bridge restarts",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { logAndThrow } from "../../logging.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -13,6 +14,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "highlights class, methods, parameter types, and ownership while editing",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Define a DSL and syntax highlighting for class declarations, methods, parameters, types, and OWNS declarations.",
@@ -27,12 +29,7 @@ export const TEST_CASE_METADATA: {
 export function registerDslTokensCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const editor: Locator = page.getByRole("textbox", { name: "Diagram text", });
-    await page.evaluate(() => {
-      const app: { selectClass: (name: string) => void } | undefined =
-        (window as Window & { __app?: { selectClass: (name: string) => void } }).__app;
-      if (!app) logAndThrow(new Error("Application command hook is unavailable."));
-      app.selectClass("ClassDiagram");
-    });
+    await page.evaluate(selectClassDiagramInBrowser);
     await page.waitForFunction(
       () => document.querySelector(".cm-content .cm-line")?.textContent === "ClassDiagram",
     );
@@ -45,15 +42,7 @@ export function registerDslTokensCase(): void {
       readonly weight: string;
       readonly style: string;
       readonly decoration: string;
-    } = await heading.evaluate(
-      (
-        element: HTMLElement,
-      ) => ({
-        weight: getComputedStyle(element).fontWeight,
-        style: getComputedStyle(element).fontStyle,
-        decoration: getComputedStyle(element).textDecorationLine,
-      }),
-    );
+    } = await heading.evaluate(readHeadingStyleInBrowser);
     assert.ok(Number(headingStyle.weight) >= 700);
     assert.equal(headingStyle.style, "italic");
     assert.ok(headingStyle.decoration.includes("underline"));
@@ -76,16 +65,7 @@ export function registerDslTokensCase(): void {
       readonly weight: string;
       readonly decoration: string;
       readonly color: string;
-    } = await owns.evaluate(
-      (
-        element: HTMLElement,
-      ) => ({
-        style: getComputedStyle(element).fontStyle,
-        weight: getComputedStyle(element).fontWeight,
-        decoration: getComputedStyle(element).textDecorationLine,
-        color: getComputedStyle(element).color,
-      }),
-    );
+    } = await owns.evaluate(readOwnershipStyleInBrowser);
     assert.equal(ownsStyle.style, "normal");
     assert.ok(Number(ownsStyle.weight) >= 700);
     assert.equal(ownsStyle.decoration, "none");
@@ -135,4 +115,33 @@ export function registerDslTokensCase(): void {
     await page.reload();
     await page.locator(".joint-type-standard-headeredrectangle").waitFor();
   });
+}
+
+function selectClassDiagramInBrowser(): void {
+  const app: { selectClass: (name: string) => void } | undefined =
+    (window as Window & { __app?: { selectClass: (name: string) => void } }).__app;
+  if (!app) logAndThrow(new Error("Application command hook is unavailable."));
+  app.selectClass("ClassDiagram");
+}
+
+function readHeadingStyleInBrowser(element: HTMLElement): { weight: string; style: string; decoration: string } {
+  return {
+    weight: getComputedStyle(element).fontWeight,
+    style: getComputedStyle(element).fontStyle,
+    decoration: getComputedStyle(element).textDecorationLine,
+  };
+}
+
+function readOwnershipStyleInBrowser(element: HTMLElement): {
+  style: string;
+  weight: string;
+  decoration: string;
+  color: string
+} {
+  return {
+    style: getComputedStyle(element).fontStyle,
+    weight: getComputedStyle(element).fontWeight,
+    decoration: getComputedStyle(element).textDecorationLine,
+    color: getComputedStyle(element).color,
+  };
 }

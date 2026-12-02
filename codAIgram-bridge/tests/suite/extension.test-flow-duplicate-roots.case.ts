@@ -7,6 +7,7 @@ import { requestTestFlow } from './extension.test-flow-path.helpers';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'rejects duplicate matching workspace roots',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/29 00:00', text: 'Reject an ambiguous generated-flow request when two selected roots have the same matching workspace name.' }],

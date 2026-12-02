@@ -7,6 +7,7 @@ import type { ClassDetails } from "../../../dist/memory-repository.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -15,6 +16,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "returns every class and its complete details",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     old: "Add a getClasses API route that returns every class with its details, without requiring separate classesDetails lookups."
@@ -56,34 +58,39 @@ export function registerGetClassesCase(): void {
       const actual: readonly ClassDetails[] = result.classes;
       const expected: readonly ClassDetails[] = [...INITIAL_CLASSES, CATALOG].sort((left: ClassDetails, right: ClassDetails) => left.name.localeCompare(right.name));
       assert.deepEqual(actual, expected);
-      assert.equal(actual.find((item: ClassDetails) => item.name === 'Class')?.state, 'partial');
-      assert.ok(actual.every((item: ClassDetails) => !('isPartial' in item)));
+      assert.equal(actual.find((item: ClassDetails) : unknown => item.name === 'Class')?.state, 'partial');
+      assert.ok(actual.every((item: ClassDetails) : unknown => !('isPartial' in item)));
       assert.ok(!('state' in CATALOG));
-      actual.forEach((item: ClassDetails) => {
+      for (const item of actual) {
         assert.ok(!('origin' in item));
         assert.ok(!('changedAt' in item));
-        item.methods.forEach((member) => {
+        for (const member of item.methods) {
           assert.ok(!('origin' in member));
           assert.ok(!('changedAt' in member));
-          member.overloads.forEach((overload) => overload.forEach((field) => {
+          for (const overload of member.overloads) {
+            for (const field of overload) {
             assert.ok(!('origin' in field));
             assert.ok(!('changedAt' in field));
-          }));
-        });
-        item.relations.forEach((relation) => {
+            }
+          }
+        }
+        for (const relation of item.relations) {
           assert.ok(!('origin' in relation));
           assert.ok(!('changedAt' in relation));
-        });
-      });
-    } finally {
-      await new Promise<void>((resolve, reject) => server.close((error?: Error) => {
-        // UNTRUST-ALLOW-NULLISH: Node's Server.close callback uses undefined to represent successful closure; this test must distinguish that documented success sentinel from an Error without treating it as a domain null value.
-        if (error === undefined) {
-          resolve();
-          return;
         }
-        reject(error);
-      }));
+      }
+    } finally {
+      await closeServer(server);
     }
+  });
+}
+
+function closeServer(server: Server): Promise<void> {
+  return new Promise<void>(function closeServerExecutor(resolve, reject): void {
+    server.close(function closeServerCallback(error?: Error): void {
+      // UNTRUST-ALLOW-NULLISH: Node's Server.close callback uses undefined to represent successful closure; this test distinguishes that success sentinel from an Error.
+      if (error === undefined) resolve();
+      else reject(error);
+    });
   });
 }

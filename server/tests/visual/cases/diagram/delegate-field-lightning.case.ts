@@ -30,6 +30,7 @@ const CLASSES: readonly ClassDetails[] = [
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'prefixes delegate-typed member fields with a lightning emoji',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/25 00:00', text: 'Add a visual test: a member field whose type is a delegate displays the lightning emoji before the field name in the classbox members panel.' }],

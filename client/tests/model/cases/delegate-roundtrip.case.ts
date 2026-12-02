@@ -18,6 +18,7 @@ const DELEGATE: ClassDetails = {
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'preserves delegate signature through DSL decompile and parse',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [

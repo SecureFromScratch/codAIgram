@@ -13,6 +13,7 @@ type VisualTestWindowT = Window & {
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'exposes client test hooks in the visual test build',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -23,12 +24,14 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerTestHooksAvailableCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const hooksAvailable: boolean = await page.evaluate(() => {
-      const appWindow: VisualTestWindowT = window as VisualTestWindowT;
-      return typeof appWindow.__app?.getClassChain === 'function' &&
-        typeof appWindow.__app.tryGetModel === 'function' &&
-        typeof appWindow.__app.connectToVscodeBridge === 'function';
-    });
+    const hooksAvailable: boolean = await page.evaluate(areVisualHooksInstalledInBrowser);
     assert.equal(hooksAvailable, true, 'visual test hooks should be installed in the test build');
   });
+}
+
+function areVisualHooksInstalledInBrowser(): boolean {
+  const appWindow: VisualTestWindowT = window as VisualTestWindowT;
+  return typeof appWindow.__app?.getClassChain === 'function' &&
+    typeof appWindow.__app.tryGetModel === 'function' &&
+    typeof appWindow.__app.connectToVscodeBridge === 'function';
 }

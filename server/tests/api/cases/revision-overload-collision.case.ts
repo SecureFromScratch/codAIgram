@@ -1,6 +1,6 @@
 import type { RevisionResult } from "../../../dist/class-revision.js";
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
+import { test } from 'node:test';
 import { rebuildClassHistory, reviseClass } from '../../../dist/class-revision.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 import { parseStoredClassRevision, parseStoredClassSnapshot } from '../../../dist/class-storage-schema.js';
@@ -10,6 +10,7 @@ import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "rejects renaming an overload onto an existing signature",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Track class changes and deletions under one originator per complete update.",
@@ -20,7 +21,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerRevisionOverloadCollisionCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const initial: ClassUpdate = {
       name: 'Notebook',
       methods: [{
@@ -47,6 +48,6 @@ export function registerRevisionOverloadCollisionCase(): void {
       relations: [],
       
     };
-    assert.throws(() => reviseClass(conflicting, current.current, USER), /already exists/);
+    assert.throws(() : unknown => reviseClass(conflicting, current.current, USER), /already exists/);
   });
 }

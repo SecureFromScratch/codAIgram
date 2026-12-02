@@ -6,6 +6,7 @@ import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "canceling new project entry preserves the editor and graph",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 09:35", text: "When New project is selected in the project combobox, show a prompt for a project name. Canceling it closes the prompt and leaves the editor and graph unchanged." }],

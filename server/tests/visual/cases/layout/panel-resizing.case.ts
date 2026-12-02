@@ -4,6 +4,7 @@ import type { Locator } from "playwright";
 import { page } from "../../test-support.js";
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "resizes the workspace panels and hides narrow subtitles without wrapping",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [
@@ -21,13 +23,16 @@ export const TEST_CASE_METADATA: {
   },
 };
 
-type PanelSizesT = {
+interface PanelSizes {
   editorWidth: number;
   diagramWidth: number;
   editorPercent: number;
-};
+}
 type PanelBoundsT = NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
-type SubtitleWaitT = { subtitleSelector: string; expectedOpacity: string };
+interface SubtitleWait {
+  subtitleSelector: string;
+  expectedOpacity: string;
+}
 type OptionalPanelBoundsT = Awaited<ReturnType<Locator["boundingBox"]>>;
 
 async function requiredBounds(locator: Locator): Promise<PanelBoundsT> {
@@ -36,8 +41,11 @@ async function requiredBounds(locator: Locator): Promise<PanelBoundsT> {
   return bounds;
 }
 
-async function panelSizes(): Promise<PanelSizesT> {
-  return page.evaluate(() => {
+async function panelSizes(): Promise<PanelSizes> {
+  return page.evaluate(measurePanelSizesInBrowser);
+}
+
+function measurePanelSizesInBrowser(): PanelSizes {
     // UNTRUST-ALLOW-NULLISH: The test page mounts these two workspace panels before measuring them; querySelector can still return null if the UI failed to render, which should fail the test clearly.
     const editor: HTMLElement | null = document.querySelector(".text-pane");
     // UNTRUST-ALLOW-NULLISH: The diagram panel is created by the same workspace render; keep this DOM boundary explicit so a failed render produces a test diagnostic instead of an unsafe access.
@@ -50,7 +58,6 @@ async function panelSizes(): Promise<PanelSizesT> {
       diagramWidth,
       editorPercent: editorWidth / (editorWidth + diagramWidth) * 100,
     };
-  });
 }
 
 async function dragPanelsToEditorPercent(editorPercent: number): Promise<void> {
@@ -67,22 +74,27 @@ async function dragPanelsToEditorPercent(editorPercent: number): Promise<void> {
 }
 
 async function waitForSubtitleOpacity(selector: string, opacity: "0" | "1"): Promise<void> {
-  await page.waitForFunction(({ subtitleSelector, expectedOpacity }: SubtitleWaitT) => {
+  const wait: SubtitleWait = { subtitleSelector: selector, expectedOpacity: opacity };
+  await page.waitForFunction(isSubtitleAtExpectedOpacity, wait);
+}
+
+function isSubtitleAtExpectedOpacity(wait: SubtitleWait): boolean {
     // UNTRUST-ALLOW-NULLISH: The subtitle can be absent only if the panel failed to mount; return false while waiting so Playwright reports a useful timeout.
-    const subtitle: Element | null = document.querySelector(subtitleSelector);
+    const subtitle: Element | null = document.querySelector(wait.subtitleSelector);
     if (!subtitle) return false;
-    return getComputedStyle(subtitle).opacity === expectedOpacity;
-  }, { subtitleSelector: selector, expectedOpacity: opacity });
+    return getComputedStyle(subtitle).opacity === wait.expectedOpacity;
 }
 
 async function waitForSubtitleFade(selector: string): Promise<void> {
-  await page.waitForFunction((subtitleSelector: string) => {
+  await page.waitForFunction(isSubtitleFadingInBrowser, selector);
+}
+
+function isSubtitleFadingInBrowser(subtitleSelector: string): boolean {
     // UNTRUST-ALLOW-NULLISH: During a resize the panel or subtitle may not yet have mounted; wait for the rendered element before sampling its transition opacity, and report a timeout if it never appears.
     const subtitle: Element | null = document.querySelector(subtitleSelector);
     if (!subtitle) return false;
     const opacity: number = Number(getComputedStyle(subtitle).opacity);
     return opacity > 0 && opacity < 1;
-  }, selector);
 }
 
 export function registerPanelResizingCase(): void {
@@ -94,11 +106,11 @@ export function registerPanelResizingCase(): void {
     await page.mouse.move(splitterBounds.x + splitterBounds.width / 2, dividerY);
     assert.equal(await splitter.evaluate((element: HTMLElement) => getComputedStyle(element).cursor), "ew-resize");
 
-    const before: PanelSizesT = await panelSizes();
+    const before: PanelSizes = await panelSizes();
     await page.mouse.down();
     await page.mouse.move(workspaceBounds.x + workspaceBounds.width * 0.3, dividerY);
     await page.mouse.up();
-    const after: PanelSizesT = await panelSizes();
+    const after: PanelSizes = await panelSizes();
     assert.ok(after.editorPercent < before.editorPercent);
     assert.ok(after.diagramWidth > before.diagramWidth);
 
@@ -136,10 +148,10 @@ export function registerPanelResizingCase(): void {
     assert.ok(Math.abs((await panelSizes()).editorPercent - 80) < 0.5);
 
     await dragPanelsToEditorPercent(63);
-    const beforeReload: PanelSizesT = await panelSizes();
+    const beforeReload: PanelSizes = await panelSizes();
     await page.reload();
     await page.waitForFunction(() => Boolean(document.querySelector(".workspace-resizable")));
-    const afterReload: PanelSizesT = await panelSizes();
+    const afterReload: PanelSizes = await panelSizes();
     assert.ok(Math.abs(afterReload.editorPercent - beforeReload.editorPercent) < 0.5);
   });
 }

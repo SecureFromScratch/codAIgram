@@ -1,12 +1,17 @@
+import type { Page } from 'playwright';
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
-import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponseT } from '../../support/mock-bridge.js';
+import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
+type PageGetByRoleMethodT = Page['getByRole'];
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'logs and receives the bridge request when a test flow is selected',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -21,7 +26,7 @@ const FLOW_FILE: string = 'tests/communication.case.flow.json';
 
 export function registerSelectedFlowCommunicationCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const mockBridge = await startMockBridgeWithFolders([{
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: PROJECT_NAME,
       uri: 'file:///C:/mock-project',
       index: 0,
@@ -32,17 +37,23 @@ export function registerSelectedFlowCommunicationCase(): void {
       filepath: FLOW_FILE,
       group: 'communication',
       testName: 'selected-flow',
-      flow: { testname: 'selected flow', calls: [mockFlowCall('loadFlow')] },
-    } satisfies MockTestFlowResponseT]);
+      flow: {
+        testname: 'selected flow',
+        calls: [mockFlowCall('loadFlow')]
+      },
+    } satisfies MockTestFlowResponse]);
     const browserConsoleMessages: string[] = [];
-    page.on('console', (message) => browserConsoleMessages.push(message.text()));
+    page.on('console', (message) : any => browserConsoleMessages.push(message.text()));
     try {
       await setVisualTests([{
         group: 'communication',
         name: 'selected-flow',
         description: 'proves bridge communication',
         prompt: 'Read its flow.',
-        sourceFile: { workspaceFolder: PROJECT_NAME, path: 'tests/communication.case.ts' },
+        sourceFile: {
+          workspaceFolder: PROJECT_NAME,
+          path: 'tests/communication.case.ts'
+        },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: { workspaceFolder: PROJECT_NAME, path: FLOW_FILE },
       }]);
@@ -52,11 +63,11 @@ export function registerSelectedFlowCommunicationCase(): void {
       await page.getByRole('tab', { name: 'Tests' }).click();
       await page.getByRole('button', { name: /selected-flow/u }).click();
 
-      const sequenceDiagram: ReturnType<typeof page.getByRole> = page.getByRole('figure', { name: 'Sequence diagram for communication.selected-flow' });
+      const sequenceDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for communication.selected-flow' });
       await sequenceDiagram.waitFor({ state: 'visible' });
-      assert.ok(browserConsoleMessages.some((message: string) => message.includes('Requesting generated test flow from VS Code bridge.')));
-      assert.ok(browserConsoleMessages.some((message: string) => message.includes('Sending request to VS Code bridge.')));
-      assert.ok(browserConsoleMessages.some((message: string) => message.includes('VS Code bridge response received.')));
+      assert.ok(browserConsoleMessages.some((message: string) : unknown => message.includes('Requesting generated test flow from VS Code bridge.')));
+      assert.ok(browserConsoleMessages.some((message: string) : unknown => message.includes('Sending request to VS Code bridge.')));
+      assert.ok(browserConsoleMessages.some((message: string) : unknown => message.includes('VS Code bridge response received.')));
       assert.deepEqual(await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents(), ['loadFlow']);
     } finally {
       page.removeAllListeners('console');

@@ -6,6 +6,7 @@ import { requestTestFlow } from './extension.test-flow-path.helpers';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'reports a missing flow file in the selected workspace',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/29 00:00', text: 'Return a stable missing-file error when a selected generated test flow does not exist.' }],

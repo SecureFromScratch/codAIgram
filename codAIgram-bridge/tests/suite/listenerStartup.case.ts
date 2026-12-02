@@ -6,6 +6,7 @@ import { startLoopbackListener } from "../../src/listenerStartup";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "rejects startup when the HTTP listener cannot bind",
+  testType: 'internalApi',
   prompt: {
     availability: "unavailable",
     reason: "The test predates prompt provenance.",

@@ -5,6 +5,7 @@ import type { WaitTimer } from "@codaigram/bridge-protocol";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "expires waits and cancels their timers on completion, cancellation and disposal",
+  testType: 'internalApi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 00:00", text: "Use a fixed server timeout with actual expiration, capacity reuse and timer cleanup." }]

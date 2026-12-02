@@ -12,6 +12,7 @@ import type { BridgeApi, ConnectedWebSocket } from "./extension.helpers";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "regenerates the token and invalidates the previous token",
+  testType: 'vscodeApiMock',
   prompt: {
     availability: "unavailable",
     reason: "The test predates prompt provenance.",

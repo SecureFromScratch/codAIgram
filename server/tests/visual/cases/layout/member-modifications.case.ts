@@ -7,6 +7,7 @@ import { page, setVisualClasses } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'renders latest added or changed members in blue and deleted members with strikethrough',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [

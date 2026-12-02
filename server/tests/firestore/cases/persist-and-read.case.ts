@@ -13,6 +13,7 @@ import type { ClassDetails } from "../../../dist/memory-repository.js";
 import type { ClassUpdate } from "../../../dist/class-revision.js";
 import { classDetailsToUpdate } from "../firestore_case_support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -21,6 +22,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "persists a batch which the details route reads",
+  testType: 'internalApi',
   prompt: {
     availability: "unavailable",
     reason: "Migrated existing Firestore integration coverage.",

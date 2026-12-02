@@ -4,6 +4,7 @@ import { runWorkspaceRemoveSelectedFolderScenario } from "./vscode-bridge-settin
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "drops a removed selected VS Code folder while preserving the remaining selection",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

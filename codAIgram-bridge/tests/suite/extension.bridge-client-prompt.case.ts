@@ -37,6 +37,7 @@ interface CodeRequest {
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "sends a prompt and returns the AI response",
+  testType: 'internalApi',
   prompt: {
     availability: "available",
     reason: "The client prompt API is exercised against a deterministic protocol server.",

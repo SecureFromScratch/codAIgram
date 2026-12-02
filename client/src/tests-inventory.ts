@@ -1,5 +1,5 @@
 import { logAndThrow, loggedFetch } from './client_utils.js';
-import type { TestFlowFileT } from '@codaigram/shared/model/test';
+import type { TestFlowFileT, TestTypeT } from '@codaigram/shared/model/test';
 import { isSafeTestFlowPath } from '@codaigram/bridge-protocol/test-flow';
 
 export interface TestCaseDetails {
@@ -7,6 +7,7 @@ export interface TestCaseDetails {
   name: string;
   description: string;
   lastChangedAt: string;
+  testType?: TestTypeT;
   flowFile?: TestFlowFileT;
 }
 
@@ -21,6 +22,7 @@ export async function loadTestsInventory(signal: AbortSignal, projectName: strin
 export function isTestCaseDetails(value: unknown): value is TestCaseDetails {
   // UNTRUST-ALLOW-NULLISH: JSON from the HTTP boundary may contain null; this guard excludes it before checking properties and admitting a value into the application.
   if (!(typeof value === 'object' && value !== null && 'group' in value && typeof value.group === 'string' && 'name' in value && typeof value.name === 'string' && 'description' in value && typeof value.description === 'string' && 'lastChangedAt' in value && typeof value.lastChangedAt === 'string')) return false;
+  if ('testType' in value && value.testType !== 'webapi' && value.testType !== 'internalApi' && value.testType !== 'playwright' && value.testType !== 'vscodeApiMock' && value.testType !== 'vscodeHostIntegration') return false;
   if (!('flowFile' in value)) return true;
   const flowFile: unknown = value.flowFile;
   return typeof flowFile === 'object' && flowFile !== null && 'workspaceFolder' in flowFile && typeof flowFile.workspaceFolder === 'string' && 'path' in flowFile && isSafeTestFlowPath(flowFile.path);

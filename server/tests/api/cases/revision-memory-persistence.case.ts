@@ -1,6 +1,6 @@
 import type { CurrentClass, ClassHistory } from "../../../dist/class-revision.js";
 import assert from 'node:assert/strict';
-import { it } from 'node:test';
+import { test } from 'node:test';
 import { rebuildClassHistory, reviseClass } from '../../../dist/class-revision.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 import { parseStoredClassRevision, parseStoredClassSnapshot } from '../../../dist/class-storage-schema.js';
@@ -10,6 +10,7 @@ import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "keeps current snapshots and deletion history separately in memory",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Track class changes and deletions under one originator per complete update.",
@@ -21,7 +22,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerRevisionMemoryPersistenceCase(): void {
-  it(TEST_CASE_METADATA.title, async () => {
+  test(TEST_CASE_METADATA.title, async () => {
     const repository: MemoryClassRepository = new MemoryClassRepository([]);
     await repository.updateClassSnapshots("mock-project", [INITIAL], SCAN);
     const first: CurrentClass[] = await repository.getClassSnapshots("mock-project");
@@ -33,6 +34,6 @@ export function registerRevisionMemoryPersistenceCase(): void {
     assert.equal((await repository.getClassSnapshots("mock-project"))[0]?.nonCryptoGuid, first[0]?.nonCryptoGuid);
     assert.equal(history[0]?.methods[0]?.status, 'deleted');
     assert.equal(history[0]?.relations[0]?.status, 'deleted');
-    assert.deepEqual(history[0]?.methods[0]?.history.map((item) => item.origin.name), ['scanner', 'alice']);
+    assert.deepEqual(history[0]?.methods[0]?.history.map((item) : string => item.origin.name), ['scanner', 'alice']);
   });
 }

@@ -6,6 +6,7 @@ import type { TestCaseMetadata } from "../testCaseMetadata";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "persists Codex thread mappings in extension state",
+  testType: 'internalApi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/19 00:00", text: "Persist conversation-to-thread mappings across extension activation." }]

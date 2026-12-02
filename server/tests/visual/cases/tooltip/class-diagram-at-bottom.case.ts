@@ -1,6 +1,7 @@
 import { test } from "node:test";
 import { checkTooltipAtPanelEdge } from "../../support/tooltip-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -9,6 +10,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "fits the method tooltip when ClassDiagram is scrolled to the bottom",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "When ClassDiagram is at the bottom of the graph panel and a method is hovered, the tooltip is not truncated by the screen or graph-panel limits.",

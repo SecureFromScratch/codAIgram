@@ -12,6 +12,7 @@ import { INITIAL_CLASSES } from "../../../dist/memory-class-repository.js";
 import { classDetailsToUpdate } from "../firestore_case_support.js";
 import type { ClassUpdate } from "../../../dist/class-revision.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -20,6 +21,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "preserves requested order and duplicates",
+  testType: 'internalApi',
   prompt: {
     availability: "unavailable",
     reason: "Migrated existing Firestore integration coverage.",
@@ -62,7 +64,7 @@ export function registerRequestedOrderCase(): void {
         );
         const result: readonly { readonly name: string; }[] = (await response.json()) as readonly { readonly name: string; }[];
         assert.deepEqual(
-          result.map((item) => item.name),
+          result.map((item) : string => item.name),
           ["Class", "ClassDiagram", "Class"],
         );
       } finally {

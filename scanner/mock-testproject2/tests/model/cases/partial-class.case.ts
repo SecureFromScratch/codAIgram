@@ -4,6 +4,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'accepts a standalone partial class without members or relationships',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Check that a standalone class name parses without members or relationships.',

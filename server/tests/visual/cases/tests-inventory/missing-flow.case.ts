@@ -1,12 +1,17 @@
+import type { Page } from 'playwright';
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+type PageGetByRoleMethodT = Page['getByRole'];
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'explains when a selected test flow file cannot be found',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -17,7 +22,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerMissingTestFlowCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const mockBridge = await startMockBridgeWithFolders([{
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: 'mock-project',
       uri: 'file:///C:/mock-project',
       index: 0,
@@ -28,9 +33,15 @@ export function registerMissingTestFlowCase(): void {
         name: 'missing-flow',
         description: 'has a generated flow path',
         prompt: 'Missing flow fixture.',
-        sourceFile: { workspaceFolder: 'mock-project', path: 'cases/missing-flow.case.ts' },
+        sourceFile: {
+          workspaceFolder: 'mock-project',
+          path: 'cases/missing-flow.case.ts'
+        },
         modifiedAt: '2026-11-29T00:00:00.000Z',
-        flowFile: { workspaceFolder: 'mock-project', path: 'cases/missing-flow.case.flow.json' },
+        flowFile: {
+          workspaceFolder: 'mock-project',
+          path: 'cases/missing-flow.case.flow.json'
+        },
       }]);
       await page.reload();
       await page.locator('.canvas').first().waitFor({ state: 'visible' });
@@ -38,7 +49,7 @@ export function registerMissingTestFlowCase(): void {
       await page.getByRole('tab', { name: 'Tests' }).click();
       await page.getByRole('button', { name: /missing-flow/u }).click();
 
-      const failure: ReturnType<typeof page.getByRole> = page.getByRole('alert');
+      const failure: ReturnType<PageGetByRoleMethodT> = page.getByRole('alert');
       await failure.waitFor({ state: 'visible' });
       assert.equal(await failure.textContent(), 'Generated flow file was not found in the selected workspace.');
     } finally {

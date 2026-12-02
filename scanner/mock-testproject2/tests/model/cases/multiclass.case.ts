@@ -4,6 +4,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'accepts multiple classes, typed properties, inline enums, type-only arguments and partial classes',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Add a DSL test allowing multiple classes separated by an empty line, partial classes, typed properties, and inline enums.'

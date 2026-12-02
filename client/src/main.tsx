@@ -207,25 +207,25 @@ function workspaceFolderUris(workspaces: readonly VscodeWorkspaceFolderT[]): rea
 }
 
 function workspaceSelectionIcon(mode: WorkspaceSelectionModeT): string {
-  if (mode === 'agent') return 'ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â°ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¤ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“';
-  if (mode === 'folder') return 'ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â°ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â';
-  return 'ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¹ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â';
+  if (mode === 'agent') return '🤖';
+  if (mode === 'folder') return '📁';
+  return '☐';
 }
 
 function fitText(text: string, maxWidth: number, font: string): string {
   // UNTRUST-ALLOW-NULLISH: Browser canvas context creation may fail; the boundary is checked immediately and the display falls back to a safe ellipsis.
   const context: CanvasRenderingContext2D | null = document.createElement('canvas').getContext('2d');
-  if (!context) return 'ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦';
+  if (!context) return '…';
   context.font = font;
   if (context.measureText(text).width <= maxWidth) return text;
   const characters: string[] = Array.from(text);
   let prefix: string = '';
   for (let index: number = 0; index < characters.length; index++) {
     const candidate: string = prefix + (characters.at(index) ?? '');
-    if (context.measureText(`${candidate}ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦`).width > maxWidth) break;
+    if (context.measureText(`${candidate}…`).width > maxWidth) break;
     prefix = candidate;
   }
-  return `${prefix}ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦`;
+  return `${prefix}…`;
 }
 
 // UNTRUST-ALLOW-NULLISH: React initializes DOM refs with null before mounting and resets them when unmounted, so component helpers must accept that framework-managed lifecycle state.
@@ -379,7 +379,7 @@ function ClassTooltipView({ tooltip, onActualCodeMouseDown }: {
       <hr />
       {tooltip.sourceCodeState === 'loaded' && <pre className="actual-code-snippet" onMouseDown={onActualCodeMouseDown}>{actualCodeMarkup(tooltip.sourceCode)}</pre>}
       {tooltip.sourceCodeState === 'unavailable' && <div>Code unavailable</div>}
-      {tooltip.sourceCodeState === 'loading' && <div>Loading codeÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦</div>}
+      {tooltip.sourceCodeState === 'loading' && <div>Loading code…</div>}
     </>}
   </div>;
 }
@@ -542,7 +542,7 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
       const delegate: boolean = state === 'delegate' || details.isOk() && details.value.state === 'delegate';
       const union: boolean = state === 'union' || details.isOk() && details.value.state === 'union';
       if (union) return `\u{1F500}${fitText(name, width - 22, 'bold 17px Arial')}`;
-      return delegate ? `${fitText(name, width - 22, 'bold 17px Arial')}ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡` : fitText(name, width, 'bold 17px Arial');
+      return delegate ? `${fitText(name, width - 22, 'bold 17px Arial')}⚡` : fitText(name, width, 'bold 17px Arial');
     }
     const members: MemberDisplay[] = diagram.members.map((member: string) : MemberDisplay => formatClassMember(member, diagram.title));
     function unionPanelRows(panels: readonly { type: string; aliasExpansion?: string }[]): string[] {
@@ -726,7 +726,7 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
       circle.setAttribute('cx', '10'); circle.setAttribute('cy', '10'); circle.setAttribute('r', '10'); circle.setAttribute('fill', '#a7c7ff');
       const icon: SVGForeignObjectElement = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
       icon.setAttribute('x', '1'); icon.setAttribute('y', '1'); icon.setAttribute('width', '18'); icon.setAttribute('height', '18');
-      const label: HTMLDivElement = document.createElement('div'); label.textContent = 'ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â°ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¹Ãƒâ€¦Ã¢â‚¬Å“ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â'; label.style.fontSize = '13px'; label.style.textAlign = 'center';
+      const label: HTMLDivElement = document.createElement('div'); label.textContent = '👁'; label.style.fontSize = '13px'; label.style.textAlign = 'center';
       icon.appendChild(label); badge.appendChild(circle); badge.appendChild(icon); element.appendChild(badge);
     });
     const classes: Diagram[] = [diagram, ...(diagram.classes ?? [])];
@@ -981,7 +981,7 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
     {tooltip.visible && member && <MethodTooltip member={member} left={tooltip.left} top={tooltip.top} anchorTop={tooltip.anchorTop} />}
     {classTooltip.visible && <ClassTooltipView tooltip={classTooltip} onActualCodeMouseDown={startActualCodeScrollbarDrag} />}
     {contextMenu.status === 'open' && <div ref={contextMenuElement} className="class-context-menu" role="menu" aria-label="Class actions" style={{ left: contextMenu.x, top: contextMenu.y }} onClick={(event: React.MouseEvent<HTMLDivElement>) => event.stopPropagation()}>
-      {bridgeConnectionStatus === 'connected' && contextMenu.showActualCode && <button type="button" role="menuitemcheckbox" aria-checked={showActualCode} onClick={() => setShowActualCode((current: boolean) => !current)}><span aria-hidden="true">{showActualCode ? 'ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¹ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Â¹Ãƒâ€¦Ã¢â‚¬Å“' : 'ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¹ÃƒÆ’Ã¢â‚¬Â¦ÃƒÂ¢Ã¢â€šÂ¬Ã…â€œÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â'}</span> Show actual code</button>}
+      {bridgeConnectionStatus === 'connected' && contextMenu.showActualCode && <button type="button" role="menuitemcheckbox" aria-checked={showActualCode} onClick={() => setShowActualCode((current: boolean) => !current)}><span aria-hidden="true">{showActualCode ? '☑' : '☐'}</span> Show actual code</button>}
       {bridgeConnectionStatus === 'connected' && contextMenu.memberTooltip && <button type="button" role="menuitem" onClick={() => { contextMenuIsOpen.current = false; onAskAbout(contextMenu.className, contextMenu.memberTooltip?.split(/[(:]/)[0]?.trim() ?? ''); setContextMenu({ status: 'closed' }); }}>Ask about...</button>}
       {bridgeConnectionStatus === 'connected' && contextMenu.showActualCode && <button type="button" role="menuitem" onClick={() => { contextMenuIsOpen.current = false; onAskAbout(contextMenu.className, ''); setContextMenu({ status: 'closed' }); }}>Ask about...</button>}
       {bridgeConnectionStatus !== 'connected' && <button type="button" role="menuitem" onClick={() => { contextMenuIsOpen.current = false; onConnect(); setContextMenu({ status: 'closed' }); }}>Connect to VSCode</button>}
@@ -1328,7 +1328,7 @@ type TopbarPropsT = TopbarProps;
 
 function Topbar({ mode, showProjectSettings, onModeChange, chatState, onChatToggle, projectName, projects, onProjectChange, onNewProject, onProjectSettings }: TopbarPropsT) {
   return <header className="topbar">
-    <div className="brand"><span className="mark">ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚ÂÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡</span><strong>cod<span>AI</span>gram</strong></div>
+    <div className="brand"><span className="mark">◇</span><strong>cod<span>AI</span>gram</strong></div>
     <div className="subtitle">Think in text. See the structure.</div>
     <nav className="mode-tabs" aria-label="Workspace mode">
       <button type="button" role="tab" aria-selected={mode === 'classes'} className={mode === 'classes' ? 'mode-tab selected' : 'mode-tab'} onClick={() => onModeChange('classes')}>Classes</button>
@@ -1351,7 +1351,7 @@ function Topbar({ mode, showProjectSettings, onModeChange, chatState, onChatTogg
           <option value={NEW_PROJECT_OPTION}>New project</option>
         </select>
         {projects.length === 0 ? <span className="project-no-project-label">NO PROJECT</span> : ''}
-        {showProjectSettings === 'open' ? <button type="button" className="project-settings-button" aria-label="Project settings" title="Project settings" onClick={onProjectSettings}>ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¡ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¾ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¯ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â</button> : ''}
+        {showProjectSettings === 'open' ? <button type="button" className="project-settings-button" aria-label="Project settings" title="Project settings" onClick={onProjectSettings}>⚙️</button> : ''}
       </div>
       {projectName.length > 40 ? <span className="project-name-tooltip" role="tooltip">{projectName}</span> : ''}
     </div>
@@ -1524,7 +1524,7 @@ function VscodeBridgeSettingsDialog({
             aria-label={`${expanded ? 'Collapse' : 'Expand'} subfolders for ${displayName}`}
             aria-expanded={expanded}
             onClick={() => toggleExpanded(workspace.uri)}
-          >{expanded ? 'ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¾' : 'ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã¢â‚¬Å“ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¸'}</button>}
+          >{expanded ? '▾' : '▸'}</button>}
           {!hasSubfolders && <span className="vscode-workspace-expander-placeholder" aria-hidden="true" />}
           <label><i className="workspace-selection-icon" aria-hidden="true">{workspaceSelectionIcon(mode)}</i><input
             type="checkbox"
@@ -1546,7 +1546,7 @@ function VscodeBridgeSettingsDialog({
     <section className="project-dialog vscode-bridge-dialog" role="dialog" aria-modal="true" aria-labelledby="vscode-bridge-title">
       <div className="vscode-bridge-heading">
         <h2 id="vscode-bridge-title">VS Code workspaces</h2>
-      <button type="button" aria-label="Close VS Code bridge settings" onClick={closeSettings}>ÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Â ÃƒÂ¢Ã¢â€šÂ¬Ã¢â€žÂ¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€šÃ‚Â</button>
+      <button type="button" aria-label="Close VS Code bridge settings" onClick={closeSettings}>×</button>
       </div>
       {connectionStatus === 'connected' && <section aria-label="Available VS Code workspaces">
         {selectionError && <p role="alert" className="vscode-workspace-error">{selectionError}</p>}
@@ -1565,7 +1565,7 @@ function VscodeBridgeSettingsDialog({
         />
         {errorMessage ? <p role="alert">{errorMessage}</p> : ''}
         <div className="project-dialog-actions">
-          <button type="submit" className="project-dialog-create" disabled={requestStatus === 'connecting' || connectionUrl.trim().length === 0}>{requestStatus === 'connecting' ? 'ConnectingÃƒÆ’Ã†â€™Ãƒâ€ Ã¢â‚¬â„¢ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â‚¬Å¡Ã‚Â¬Ãƒâ€¦Ã‚Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã†â€™ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦' : 'Connect'}</button>
+          <button type="submit" className="project-dialog-create" disabled={requestStatus === 'connecting' || connectionUrl.trim().length === 0}>{requestStatus === 'connecting' ? 'Connecting…' : 'Connect'}</button>
           <button type="button" className="project-dialog-cancel" onClick={onCancel}>Close</button>
         </div>
       </form>}
@@ -1595,13 +1595,13 @@ function TestsWorkspace({ tests, flowState, onSelectTest, onConnect }: {
   function renderSelectedFlow(): React.ReactNode {
     if (flowState.status === 'ready' && flowState.identity === selectedIdentity) return <SequenceDiagram flow={flowState.flow} identity={selectedIdentity} />;
     if (selectedTest.status === 'unselected') return <div className="tests-placeholder" role="status">Select a test to view its sequence diagram.</div>;
-    if (flowStateIdentity !== selectedIdentity) return <div className="tests-placeholder" role="status">Loading generated test flowÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦</div>;
+    if (flowStateIdentity !== selectedIdentity) return <div className="tests-placeholder" role="status">Loading generated test flow…</div>;
     if (flowState.status === 'unavailable') {
       const needsBridgeConnection: boolean = flowState.reason === 'Connect to the VS Code bridge and select the workspace containing this test flow.';
       return <div className="tests-placeholder" role="status"><span>{flowState.reason}</span>{needsBridgeConnection && <button type="button" onClick={onConnect}>Enter VS Code bridge link</button>}</div>;
     }
     if (flowState.status === 'error') return <div className="tests-placeholder" role="alert">{flowState.reason}</div>;
-    return <div className="tests-placeholder" role="status">Loading generated test flowÃƒÆ’Ã†â€™Ãƒâ€šÃ‚Â¢ÃƒÆ’Ã‚Â¢ÃƒÂ¢Ã¢â€šÂ¬Ã…Â¡Ãƒâ€šÃ‚Â¬ÃƒÆ’Ã¢â‚¬Å¡Ãƒâ€šÃ‚Â¦</div>;
+    return <div className="tests-placeholder" role="status">Loading generated test flow…</div>;
   }
   return <section className="workspace">
     <section className="pane tests-pane">

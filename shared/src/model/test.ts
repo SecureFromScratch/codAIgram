@@ -2,6 +2,8 @@ export interface PromptHistoryEntry {
   readonly when: string;
   readonly text: string;
 }
+
+export type TestTypeT = 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
 export type PromptHistoryEntryT = PromptHistoryEntry;
 
 export interface WorkspaceRelativeFile {
@@ -18,6 +20,7 @@ export interface ScannedTestCase {
   readonly description: string;
   readonly prompt: string;
   readonly prompts: readonly PromptHistoryEntryT[];
+  readonly testType?: TestTypeT;
   readonly sourceFile?: WorkspaceRelativeFileT;
   readonly modifiedAt?: string;
   readonly flowFile?: TestFlowFileT;

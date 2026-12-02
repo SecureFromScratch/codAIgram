@@ -7,6 +7,7 @@ import { MemoryClassRepository } from '../../../dist/memory-class-repository.js'
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "accepts the optional partial state and validates state values",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     history: [
@@ -15,40 +16,32 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-type ChangeResponseT = {
+interface ChangeResponse {
   classes: { name: string; state?: 'partial' | 'deleted' }[];
   lastChange: { 
     classes: { name: string; status: string; renameOf?: string }[] 
   };
-};
+}
 type StateValidationCaseT = readonly ["partial" | "unknown", 200 | 400];
 
 export function registerClassStateValidationCase(): void {
-  test(TEST_CASE_METADATA.title, async () => runWithServer(async (base: string) => {
+  test(TEST_CASE_METADATA.title, async () => runWithServer(runServerFixtureBody0));
+}
+
+
+async function runServerFixtureBody0(base: string): Promise<void> {
       const stateCases: readonly StateValidationCaseT[] = [['partial', 200], ['unknown', 400]];
-      const validateState: (stateCase: StateValidationCaseT) => Promise<void> = async (stateCase: StateValidationCaseT) => {
-        const [state, expected]: StateValidationCaseT = stateCase;
-        const response: Response = await loggedFetch(`${base}/updateClasses`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            origin: { kind: 'scan', name: 'scanner', version: 'v1' },
-            classes: [{ name: 'Example', methods: [], relations: [], state }],
-          }),
-        });
-        assert.equal(response.status, expected);
-      };
       const stateChecks: Promise<void> = stateCases.reduce<Promise<void>>(
-        async (previous: Promise<void>, stateCase: StateValidationCaseT) => {
+        async (previous: Promise<void>, stateCase: StateValidationCaseT) : Promise<void> => {
           await previous;
-          await validateState(stateCase);
+          await validateState(base, stateCase);
         },
         Promise.resolve(),
       );
       await stateChecks;
-      const current: ChangeResponseT = await (await loggedFetch(`${base}/getClasses`)).json() as ChangeResponseT;
+      const current: ChangeResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ChangeResponse;
       assert.equal(current.classes[0]?.state, 'partial');
-      assert.ok(current.classes.every((item) => !('isPartial' in item)));
+      assert.ok(current.classes.every((item) : unknown => !('isPartial' in item)));
       const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -56,7 +49,7 @@ export function registerClassStateValidationCase(): void {
       });
       const histories: { state?: string }[] = await historyResponse.json() as { state?: string }[];
       assert.equal(histories[0]?.state, 'partial');
-      assert.ok(histories.every((item) => !('isPartial' in item)));
+      assert.ok(histories.every((item) : unknown => !('isPartial' in item)));
       const legacy: Response = await loggedFetch(`${base}/updateClasses`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -66,5 +59,17 @@ export function registerClassStateValidationCase(): void {
         }),
       });
       assert.equal(legacy.status, 400);
-    }));
+    }
+
+async function validateState(base: string, stateCase: StateValidationCaseT): Promise<void> {
+  const [state, expected]: StateValidationCaseT = stateCase;
+  const response: Response = await loggedFetch(`${base}/updateClasses`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      origin: { kind: 'scan', name: 'scanner', version: 'v1' },
+      classes: [{ name: 'Example', methods: [], relations: [], state }],
+    }),
+  });
+  assert.equal(response.status, expected);
 }

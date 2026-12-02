@@ -1,12 +1,17 @@
+import type { Page } from 'playwright';
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
-import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponseT, type TestFlowT } from '../../support/mock-bridge.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type TestFlow } from '../../support/mock-bridge.js';
+type PageGetByRoleMethodT = Page['getByRole'];
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'labels flow participants with their class or module and calls with object.method',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'Render the structured flow object, declaring class and module fields in the sequence diagram.' }],
@@ -16,7 +21,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 const WORKSPACE_NAME: string = 'mock-project';
 const WORKSPACE_PATH: string = 'C:/mock-project';
 const FLOW_FILE: string = 'tests/object-labels.case.flow.json';
-const FLOW: TestFlowT = {
+const FLOW: TestFlow = {
   testname: 'object labels',
   calls: [
     {
@@ -31,6 +36,7 @@ const FLOW: TestFlowT = {
     },
     {
       module: 'node:fs/promises',
+      // UNTRUST-ALLOW-NULLISH: This synthetic module call has no class or interface owner, and the bridge flow schema explicitly uses null to represent that absence.
       classOrInterface: null,
       object: 'fs',
       singleton: true,
@@ -44,7 +50,7 @@ const FLOW: TestFlowT = {
 
 export function registerFlowObjectLabelsCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const response: MockTestFlowResponseT = {
+    const response: MockTestFlowResponse = {
       projectName: WORKSPACE_NAME,
       expectedWorkFolders: [WORKSPACE_PATH],
       workspaceFolder: WORKSPACE_NAME,
@@ -53,7 +59,7 @@ export function registerFlowObjectLabelsCase(): void {
       testName: 'object-labels',
       flow: FLOW,
     };
-    const mockBridge = await startMockBridgeWithFolders([{
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: WORKSPACE_NAME,
       uri: 'file:///C:/mock-project',
       index: 0,
@@ -64,7 +70,10 @@ export function registerFlowObjectLabelsCase(): void {
         name: 'object-labels',
         description: 'shows object and module call labels',
         prompt: 'Render object and module calls.',
-        sourceFile: { workspaceFolder: WORKSPACE_NAME, path: 'tests/object-labels.case.ts' },
+        sourceFile: {
+          workspaceFolder: WORKSPACE_NAME,
+          path: 'tests/object-labels.case.ts'
+        },
         modifiedAt: '2026-11-30T00:00:00.000Z',
         flowFile: { workspaceFolder: WORKSPACE_NAME, path: FLOW_FILE },
       }]);
@@ -74,7 +83,7 @@ export function registerFlowObjectLabelsCase(): void {
       await page.getByRole('tab', { name: 'Tests' }).click();
       await page.getByRole('button', { name: /object-labels/u }).click();
 
-      const diagram: ReturnType<typeof page.getByRole> = page.getByRole('figure', { name: 'Sequence diagram for diagram.object-labels' });
+      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.object-labels' });
       await diagram.waitFor({ state: 'visible' });
       assert.deepEqual(await diagram.locator('.test-sequence-participant strong').allTextContents(), ['Test', 'PlatformPath', 'node:fs/promises']);
       assert.deepEqual(await diagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents(), ['path.join', 'fs.readFile']);

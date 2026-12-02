@@ -4,6 +4,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'accepts blank lines and properly indented multiline signatures',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Allow blank space and multiline methods when continuation lines are indented by at least four spaces.'

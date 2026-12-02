@@ -6,6 +6,7 @@ import { closeWebSocket, connectWebSocket, receiveMessages } from "./extension.h
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "cancels editor waits once without affecting other requests or connections",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 00:00", text: "Cancel pending editor waits with correlated acknowledgment, exactly once and connection isolation." }]

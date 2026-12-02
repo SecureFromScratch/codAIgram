@@ -4,6 +4,7 @@ import { runNextToLastWorkspaceSelectionScenario } from "./vscode-bridge-setting
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "persists only the next-to-last selected VS Code workspace when settings are reopened",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [

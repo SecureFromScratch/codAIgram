@@ -1,10 +1,10 @@
 import type { Locator } from 'playwright';
-import type { MockPromptResponseT, MockWorkspaceT, RunningMockBridgeT } from '../../support/mock-bridge.js';
+import type { MockPromptResponse, MockWorkspace, RunningMockBridge } from '../../support/mock-bridge.js';
 import { page } from '../../test-support.js';
 import { logVisualEvent } from '../../logging.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 
-export const WORKSPACE: MockWorkspaceT = {
+export const WORKSPACE: MockWorkspace = {
   name: 'CodAIgram',
   uri: 'file:///workspace/codaigram',
   index: 0,
@@ -27,7 +27,7 @@ export const WORKSPACE: MockWorkspaceT = {
   ],
 };
 
-export const PROMPT_RESPONSE: MockPromptResponseT = {
+export const PROMPT_RESPONSE: MockPromptResponse = {
   prompt: 'Use selected projects',
   response: 'Selected project paths received.',
   expectedCwd: '/workspace/codaigram/project-one',
@@ -35,14 +35,14 @@ export const PROMPT_RESPONSE: MockPromptResponseT = {
 };
 
 export async function connectProjectWorkspace(): Promise<{
-  readonly mock: RunningMockBridgeT;
+  readonly mock: RunningMockBridge;
   readonly dialog: Locator }> {
   await page.evaluate(() => {
     window.localStorage.removeItem('codaigram.vscodeBridgeWorkspaceUris');
     window.localStorage.removeItem('codaigram.vscodeBridgeSession');
   });
   await page.reload();
-  const mock: RunningMockBridgeT = await startMockBridgeWithFolders([WORKSPACE], 0, [PROMPT_RESPONSE]);
+  const mock: RunningMockBridge = await startMockBridgeWithFolders([WORKSPACE], 0, [PROMPT_RESPONSE]);
   try {
     const selector: Locator = page.getByRole('combobox', { name: 'Current project' });
     await selector.waitFor();
@@ -64,7 +64,7 @@ export async function connectProjectWorkspace(): Promise<{
   }
 }
 
-export async function cleanupProjectWorkspace(mock: RunningMockBridgeT): Promise<void> {
+export async function cleanupProjectWorkspace(mock: RunningMockBridge): Promise<void> {
   await page.evaluate(() => window.localStorage.removeItem('codaigram.vscodeBridgeWorkspaceUris'));
   await page.reload();
   await stopMockBridge(mock.process);

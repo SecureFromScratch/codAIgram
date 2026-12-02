@@ -2,30 +2,31 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { logAndThrow } from "../../logging.js";
-type RectangleT = {
+interface Rectangle {
   readonly left: number;
   readonly top: number;
   readonly right: number;
   readonly bottom: number;
   readonly width: number;
   readonly height: number;
-};
-type TextRowT = {
+}
+interface TextRow {
   readonly text: Node["textContent"];
-  readonly rect: RectangleT;
-};
-type DiagramTextT = {
+  readonly rect: Rectangle;
+}
+interface DiagramText {
   readonly heading: Node["textContent"];
-  readonly headingRect: RectangleT;
-  readonly headerRect: RectangleT;
-  readonly rows: readonly TextRowT[];
-  readonly sourceRect: RectangleT;
+  readonly headingRect: Rectangle;
+  readonly headerRect: Rectangle;
+  readonly rows: readonly TextRow[];
+  readonly sourceRect: Rectangle;
   readonly target: Node["textContent"];
-  readonly targetRect: RectangleT;
-  readonly targetBoxRect: RectangleT;
+  readonly targetRect: Rectangle;
+  readonly targetBoxRect: Rectangle;
   readonly marker: readonly Node["textContent"][];
-};
+}
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -35,6 +36,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "keeps diagram text on one line per item, fitting or ending in an ellipsis",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "All text in the diagram must either fit on one line or end in an ellipsis; it must not wrap.",
@@ -47,14 +49,23 @@ export const TEST_CASE_METADATA: {
 async function inspectDiagramText(
   headingName: string,
   expectedTarget: string,
-): Promise<DiagramTextT> {
-  return page.evaluate(({ heading: expectedClassName, targetName }) => {
+): Promise<DiagramText> {
+  return page.evaluate(inspectDiagramTextInBrowser, { heading: headingName, targetName: expectedTarget });
+}
+
+interface DiagramTextQuery {
+  readonly heading: string;
+  readonly targetName: string;
+}
+
+function inspectDiagramTextInBrowser(query: DiagramTextQuery): DiagramText {
+    const { heading: expectedClassName, targetName }: DiagramTextQuery = query;
     const source: Element | undefined = [...document.querySelectorAll(
       ".joint-type-standard-headeredrectangle",
-    )].find((item: Element) => item.getAttribute("data-class-name") === expectedClassName);
+    )].find((item: Element) : unknown => item.getAttribute("data-class-name") === expectedClassName);
     const target: Element | undefined = [...document.querySelectorAll(
       ".joint-type-standard-rectangle",
-    )].find((item: Element) => item.getAttribute("data-class-name") === targetName);
+    )].find((item: Element) : unknown => item.getAttribute("data-class-name") === targetName);
     if (!source || !target)
       window.logAndThrow(new Error("Expected both class boxes."));
     const heading: SVGTextElement = source.querySelectorAll("text").item(0);
@@ -72,8 +83,8 @@ async function inspectDiagramText(
       !targetBox
     )
       window.logAndThrow(new Error("Diagram text or bounds are missing."));
-    const rows: TextRowT[] = [...body.querySelectorAll(":scope > tspan")].map(
-      (row: Element) => ({
+    const rows: TextRow[] = [...body.querySelectorAll(":scope > tspan")].map(
+      (row: Element) : { text: string; rect: DOMRect; } => ({
         text: row.textContent,
         rect: row.getBoundingClientRect(),
       }),
@@ -88,10 +99,9 @@ async function inspectDiagramText(
       targetRect: targetText.getBoundingClientRect(),
       targetBoxRect: targetBox.getBoundingClientRect(),
       marker: [...document.querySelectorAll(".joint-link text")].map(
-        (text: Element) => text.textContent,
+        (text: Element) : string => text.textContent,
       ),
     };
-  }, { heading: headingName, targetName: expectedTarget });
 }
 function fitsOrIsEllipsized(shown: Node["textContent"], full: string): boolean {
   return (
@@ -104,7 +114,7 @@ async function verifyText(
   expectedMembers: readonly string[],
   expectedTarget: string,
 ): Promise<void> {
-  const actual: DiagramTextT = await inspectDiagramText(
+  const actual: DiagramText = await inspectDiagramText(
     expectedHeading,
     expectedTarget,
   );
@@ -127,7 +137,7 @@ async function verifyText(
       __entryIndex += 1
     ) {
       const [index, expected]: [number, string] = __entryValues[__entryIndex]!;
-      const row: TextRowT | undefined = actual.rows[index];
+      const row: TextRow | undefined = actual.rows[index];
       if (!row) logAndThrow(new Error("Expected text row."));
       assert.ok(
         fitsOrIsEllipsized(row.text, expected),
@@ -178,7 +188,7 @@ export function registerTextEllipsisCase(): void {
     await page.waitForFunction(
       () =>
         [...document.querySelectorAll(".joint-type-standard-headeredrectangle")].some(
-          (element: Element) => element.getAttribute("data-class-name") === "VeryWideClassDiagramNameWithManyCharacters",
+          (element: Element) : unknown => element.getAttribute("data-class-name") === "VeryWideClassDiagramNameWithManyCharacters",
         ),
     );
     assert.ok(

@@ -1,6 +1,6 @@
 import { page } from '../../test-support.js';
 
-export type PanelBoundsT = {
+function extractedServerTestCallback010(element: HTMLElement): {
   left: number;
   top: number;
   right: number;
@@ -9,10 +9,7 @@ export type PanelBoundsT = {
   height: number;
   viewportWidth: number;
   viewportHeight: number;
-};
-
-export async function diagramBounds(): Promise<PanelBoundsT> {
-  return page.locator('.graph-pane').evaluate((element: HTMLElement) => {
+} {
     const bounds: DOMRect = element.getBoundingClientRect();
     return {
       left: bounds.left,
@@ -24,5 +21,21 @@ export async function diagramBounds(): Promise<PanelBoundsT> {
       viewportWidth: window.innerWidth,
       viewportHeight: window.innerHeight,
     };
-  });
+  }
+
+
+
+export interface PanelBounds {
+  left: number;
+  top: number;
+  right: number;
+  bottom: number;
+  width: number;
+  height: number;
+  viewportWidth: number;
+  viewportHeight: number;
+}
+
+export async function diagramBounds(): Promise<PanelBounds> {
+  return page.locator('.graph-pane').evaluate(extractedServerTestCallback010);
 }

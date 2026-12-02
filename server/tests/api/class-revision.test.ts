@@ -9,7 +9,9 @@ import { registerRevisionMemoryPersistenceCase } from './cases/revision-memory-p
 import { registerRevisionStorageValidationCase } from './cases/revision-storage-validation.case.js';
 import { registerRevisionCompositeIdempotenceCase } from './cases/revision-composite-idempotence.case.js';
 
-describe('class revision calculation', () => {
+describe('class revision calculation', registerClassRevisionCases);
+
+function registerClassRevisionCases(): void {
   registerRevisionIdempotenceCase();
   registerRevisionDeletionsCase();
   registerRevisionInvalidReferenceCase();
@@ -19,4 +21,4 @@ describe('class revision calculation', () => {
   registerRevisionStorageValidationCase();
   registerRevisionCompositeIdempotenceCase();
   registerRevisionUsageCase();
-});
+}

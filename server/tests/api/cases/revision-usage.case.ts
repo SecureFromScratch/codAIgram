@@ -8,6 +8,7 @@ import { reviseClass } from '../../../dist/class-revision.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'records exception usage changes in class snapshots and revisions',
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     history: [

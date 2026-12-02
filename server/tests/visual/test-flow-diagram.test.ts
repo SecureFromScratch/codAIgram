@@ -20,7 +20,9 @@ import { registerFlowConnectRequiredActionCase } from './cases/tests-inventory/f
 import { registerFlowBridgeDialogEscapeCase } from './cases/tests-inventory/flow-bridge-dialog-escape.case.js';
 import { registerFlowBridgeDialogEnterConnectCase } from './cases/tests-inventory/flow-bridge-dialog-enter-connect.case.js';
 
-describe('selected test sequence diagram', () => {
+describe('selected test sequence diagram', registerSelectedFlowDiagramCases);
+
+function registerSelectedFlowDiagramCases(): void {
   registerVisualLifecycle();
   registerSelectedFlowDiagramCase();
   registerEmptyTestFlowCase();
@@ -41,4 +43,4 @@ describe('selected test sequence diagram', () => {
   registerFlowConnectRequiredActionCase();
   registerFlowBridgeDialogEscapeCase();
   registerFlowBridgeDialogEnterConnectCase();
-});
+}

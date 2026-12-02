@@ -6,6 +6,7 @@ import { cleanupProjectWorkspace, connectProjectWorkspace } from './vscode-bridg
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows a ghosted folder emoji when only some subfolders are selected',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'When a workspace folder has subfolders and only a subset is selected, show a ghosted folder emoji beside its name.' }],
@@ -14,7 +15,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerVscodeBridgePartialSubfolderSelectionCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const { mock, dialog } = await connectProjectWorkspace();
+    const { mock, dialog }: Awaited<ReturnType<typeof connectProjectWorkspace>> = await connectProjectWorkspace();
     try {
       await dialog.getByRole('button', { name: 'Expand subfolders for CodAIgram' }).click();
       await dialog.getByRole('checkbox', { name: 'Project Two' }).check();

@@ -7,7 +7,9 @@ import { registerClassStorageRejectsRemovedShapeCase } from "./cases/class-stora
 import { registerClassRenameDeleteCase } from "./cases/class-rename-delete.case.js";
 import { registerClassUnversionedStorageCase } from "./cases/class-unversioned-storage.case.js";
 import { registerProjectIsolationCase } from "./cases/project-isolation.case.js";
-describe("Firestore class repository", () => {
+describe("Firestore class repository", registerFirestoreRepositoryCases);
+
+function registerFirestoreRepositoryCases(): void {
   registerPersistAndReadCase();
   registerRequestedOrderCase();
   registerClassHistoryCase();
@@ -16,4 +18,4 @@ describe("Firestore class repository", () => {
   registerClassRenameDeleteCase();
   registerClassUnversionedStorageCase();
   registerProjectIsolationCase();
-});
+}

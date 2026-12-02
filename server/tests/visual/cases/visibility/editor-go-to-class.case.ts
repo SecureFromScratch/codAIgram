@@ -4,43 +4,46 @@ import { test } from "node:test";
 import { page, setVisualClasses } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 
-export const TEST_CASE_METADATA: {
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string; }[];
-  };
-} = {
-  title: "Ctrl+G centers the class under the editor cursor in the graph",
-  prompt: {
-    availability: "available",
-    history: [
-      { when: "2026/11/18 09:35", text: "add a test: standing on a class in the text editor and pressing ctrl+g scrolls the graph so that class is visibl, in the most centered position possible (thagt means centerred unless that cannot be acjeieved due to scroll edge)", },
-    ],
-  },
-};
+function extractedServerTestCallback037(): void {
+      const app: { selectClass: (name: string) => void } | undefined =
+        (window as Window & { __app?: { selectClass: (name: string) => void } }).__app;
+      if (!app) window.logAndThrow(new Error("Application command hook is unavailable."));
+      app.selectClass("ClassDiagram");
+    }
 
-type CenteringStateT = "centered" | "at-scroll-edge";
-type VisibilityStateT = "fully-visible" | "clipped";
+function extractedServerTestCallback038(_unused: unknown, index: number): {
+  name: string;
+  methods: {
+    name: string;
+    overloads: { arg: string; t: string; }[][];
+  }[];
+  relations: [];
+} { return ({
+  name: `FarClass${String(index + 1).padStart(2, "0")}`,
+  methods: [
+        { 
+          name: "value", 
+          overloads: [[{ arg: "+RO", t: "string" }]] 
+        },
+      ],
+  relations: [],
+}); }
 
-type GraphPositionT = {
+function extractedServerTestCallback039(targetName: string): {
   scrollLeft: number;
   scrollTop: number;
   expectedLeft: number;
   expectedTop: number;
   maxLeft: number;
   maxTop: number;
-  centeredHorizontally: CenteringStateT;
-  centeredVertically: CenteringStateT;
-  fullyVisible: VisibilityStateT;
-};
-
-async function graphPosition(className: string): Promise<GraphPositionT> {
-  return page.evaluate((targetName: string) => {
+  centeredHorizontally: "centered" | "at-scroll-edge";
+  centeredVertically: "centered" | "at-scroll-edge";
+  fullyVisible: "fully-visible" | "clipped";
+} {
     const canvas: HTMLElement = document.querySelector<HTMLElement>(".canvas") ?? window.logAndThrow(new Error("Expected the diagram canvas."));
     const target: Element = Array.from(
       document.querySelectorAll(".canvas [data-class-name]"),
-    ).find((element: Element) => element.getAttribute("data-class-name") === targetName) ?? window.logAndThrow(new Error("Expected the target class in the graph."));
+    ).find((element: Element) : unknown => element.getAttribute("data-class-name") === targetName) ?? window.logAndThrow(new Error("Expected the target class in the graph."));
     const canvasBounds: DOMRect = canvas.getBoundingClientRect();
     const targetBounds: DOMRect = target.getBoundingClientRect();
     const maxLeft: number = Math.max(0, canvas.scrollWidth - canvas.clientWidth);
@@ -60,7 +63,45 @@ async function graphPosition(className: string): Promise<GraphPositionT> {
       centeredVertically: expectedTop > 0 && expectedTop < maxTop ? "centered" : "at-scroll-edge",
       fullyVisible: targetBounds.left >= canvasBounds.left && targetBounds.right <= canvasBounds.right && targetBounds.top >= canvasBounds.top && targetBounds.bottom <= canvasBounds.bottom ? "fully-visible" : "clipped",
     };
-  }, className);
+  }
+
+
+
+export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
+  title: string;
+  prompt: {
+    availability: string;
+    history: { when: string; text: string; }[];
+  };
+} = {
+  title: "Ctrl+G centers the class under the editor cursor in the graph",
+  testType: 'playwright',
+  prompt: {
+    availability: "available",
+    history: [
+      { when: "2026/11/18 09:35", text: "add a test: standing on a class in the text editor and pressing ctrl+g scrolls the graph so that class is visibl, in the most centered position possible (thagt means centerred unless that cannot be acjeieved due to scroll edge)", },
+    ],
+  },
+};
+
+type CenteringStateT = "centered" | "at-scroll-edge";
+type VisibilityStateT = "fully-visible" | "clipped";
+
+interface GraphPosition {
+  scrollLeft: number;
+  scrollTop: number;
+  expectedLeft: number;
+  expectedTop: number;
+  maxLeft: number;
+  maxTop: number;
+  centeredHorizontally: CenteringStateT;
+  centeredVertically: CenteringStateT;
+  fullyVisible: VisibilityStateT;
+}
+
+async function graphPosition(className: string): Promise<GraphPosition> {
+  return page.evaluate(extractedServerTestCallback039, className);
 }
 
 export function registerEditorGoToClassCase(): void {
@@ -69,16 +110,7 @@ export function registerEditorGoToClassCase(): void {
       name: string;
       methods: { name: string; overloads: { arg: string; t: string }[][] }[];
       relations: [];
-    }[] = Array.from({ length: 14 }, (_unused: unknown, index: number) => ({
-      name: `FarClass${String(index + 1).padStart(2, "0")}`,
-      methods: [
-        { 
-          name: "value", 
-          overloads: [[{ arg: "+RO", t: "string" }]] 
-        },
-      ],
-      relations: [],
-    }));
+    }[] = Array.from({ length: 14 }, extractedServerTestCallback038);
     await setVisualClasses([
       { name: "ClassDiagram", methods: [], relations: [] },
       ...additionalClasses,
@@ -92,26 +124,21 @@ export function registerEditorGoToClassCase(): void {
     await classHeading.click();
     await editor.press("Control+g");
 
-    const farClassPosition: GraphPositionT = await graphPosition("FarClass13");
+    const farClassPosition: GraphPosition = await graphPosition("FarClass13");
     assert.equal(farClassPosition.centeredHorizontally, "centered");
     assert.equal(farClassPosition.centeredVertically, "centered");
     assert.equal(farClassPosition.fullyVisible, "fully-visible", JSON.stringify(farClassPosition));
     assert.ok(Math.abs(farClassPosition.scrollLeft - farClassPosition.expectedLeft) <= 1);
     assert.ok(Math.abs(farClassPosition.scrollTop - farClassPosition.expectedTop) <= 1);
 
-    await page.evaluate(() => {
-      const app: { selectClass: (name: string) => void } | undefined =
-        (window as Window & { __app?: { selectClass: (name: string) => void } }).__app;
-      if (!app) window.logAndThrow(new Error("Application command hook is unavailable."));
-      app.selectClass("ClassDiagram");
-    });
+    await page.evaluate(extractedServerTestCallback037);
     await page.waitForFunction(() =>
       document.querySelector(".cm-content .cm-line")?.textContent === "ClassDiagram",
     );
     const firstHeading: Locator = editor.locator(".cm-line").first();
     await firstHeading.click();
     await editor.press("Control+g");
-    const firstClassPosition: GraphPositionT = await graphPosition("ClassDiagram");
+    const firstClassPosition: GraphPosition = await graphPosition("ClassDiagram");
     assert.equal(firstClassPosition.centeredHorizontally, "at-scroll-edge");
     assert.equal(firstClassPosition.centeredVertically, "at-scroll-edge");
     assert.equal(firstClassPosition.scrollLeft, 0);

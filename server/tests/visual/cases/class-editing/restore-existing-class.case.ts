@@ -3,7 +3,15 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
+
+function extractedServerTestCallback003(element: HTMLElement): { style: string; color: string; } { return ({
+  style: getComputedStyle(element).textDecorationStyle,
+  color: getComputedStyle(element).textDecorationColor,
+}); }
+
+
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -13,6 +21,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "reports a hidden existing class conflict until @ restores its saved definition",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Starting a class using an existing name is a conflict; adding @ removes it and restores the existing class definition for editing.",
@@ -33,7 +42,7 @@ export function registerRestoreExistingClassCase(): void {
     await page.waitForFunction(
       (expected: string) =>
         [...document.querySelectorAll(".cm-content .cm-line")]
-          .map((line: Element) => line.textContent)
+          .map((line: Element) : string => line.textContent)
           .join("\n") === expected,
       text,
     );
@@ -43,12 +52,7 @@ export function registerRestoreExistingClassCase(): void {
       .filter({ hasText: "ExistingClass" });
     await conflict.first().waitFor();
     const style: { readonly style: string; readonly color: string; } = await conflict.first().evaluate(
-      (
-        element: HTMLElement,
-      ) => ({
-        style: getComputedStyle(element).textDecorationStyle,
-        color: getComputedStyle(element).textDecorationColor,
-      }),
+      extractedServerTestCallback003,
     );
     assert.equal(style.style, "wavy");
     assert.equal(style.color, "rgb(220, 38, 38)");
@@ -57,7 +61,7 @@ export function registerRestoreExistingClassCase(): void {
     await page.waitForFunction(
       (expected: string) =>
         [...document.querySelectorAll(".cm-content .cm-line")]
-          .map((line: Element) => line.textContent)
+          .map((line: Element) : string => line.textContent)
           .join("\n") === expected,
       `${text}\n\n${existing}`,
     );

@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { page, setVisualClasses } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: { 
     availability: string; 
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: 'class shape follows its members when the selected class changes',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [

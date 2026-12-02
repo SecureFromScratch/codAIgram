@@ -29,6 +29,7 @@ const CLASSES: readonly ClassDetails[] = [
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows an expanded type below an aliased method argument in its tooltip',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/25 00:00', text: 'Add a visual test: a method tooltip shows the real type of an aliased argument on an indented line below its name and alias type, wrapped in parentheses and prefixed by the mask emoji.' }],

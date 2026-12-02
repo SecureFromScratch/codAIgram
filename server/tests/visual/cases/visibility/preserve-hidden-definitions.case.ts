@@ -3,7 +3,16 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
+
+function extractedServerTestCallback042(): boolean { return [
+        ...document.querySelectorAll(".joint-type-standard-headeredrectangle"),
+      ].some((item: Element) : unknown =>
+        (item.textContent ?? "").includes("isComplete"),
+      ); }
+
+
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -12,6 +21,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "preserves hidden class definitions while editing a displayed class",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "With an in-memory class model as source of truth, editing a displayed class preserves hidden class definitions.",
@@ -32,12 +42,7 @@ export function registerPreserveHiddenDefinitionsCase(): void {
           ?.textContent?.includes("isPartial") === true,
     );
     await editor.fill("Class\n  isComplete: bool");
-    await page.waitForFunction(() =>
-      [
-        ...document.querySelectorAll(".joint-type-standard-headeredrectangle"),
-      ].some((item: Element) =>
-        (item.textContent ?? "").includes("isComplete"),
-      ),
+    await page.waitForFunction(extractedServerTestCallback042,
     );
     const hidden: Locator = page.locator(
       '[data-class-name="ClassDiagram"]',

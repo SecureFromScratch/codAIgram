@@ -27,6 +27,7 @@ const PROJECTS: readonly WorkspaceProjectNode[] = [
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'returns tsconfig project folders recursively from a workspace folder',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/26 00:00', text: 'Return WorkspaceFolderInfo with recursively nested project folders for directories containing tsconfig.json.' }],

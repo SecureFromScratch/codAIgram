@@ -1,12 +1,14 @@
+import type { Change, Overload } from '../support/class-history-support.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { AI, SCAN, USER, classData, initial, runWithServer, update } from '../support/class-history-support.js';
-import type { ClassDtoT, ClassHistoryT } from '../support/class-history-support.js';
+import type { ClassDto, ClassHistory } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "attributes deletion of every member and relationship to the update origin",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Test idempotent class updates and per-member provenance history.",
@@ -17,7 +19,11 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerClassHistoryDeletionCase(): void {
-  test(TEST_CASE_METADATA.title, async () => runWithServer(async (base) => {
+  test(TEST_CASE_METADATA.title, async () => runWithServer(runServerFixtureBody0));
+}
+
+
+async function runServerFixtureBody0(base: string): Promise<void> {
     await update(base, initial(), SCAN);
     await update(base, { name: 'Notebook', methods: [], relations: [], }, { kind: 'user', name: 'alice', version: USER.version });
     const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
@@ -26,11 +32,10 @@ export function registerClassHistoryDeletionCase(): void {
       body: JSON.stringify({ classNames: ['Notebook'] }),
     });
     assert.equal(response.status, 200);
-    const classes: ClassHistoryT[] = await response.json() as ClassHistoryT[];
-    const history: ClassHistoryT | undefined = classes[0];
+    const classes: ClassHistory[] = await response.json() as ClassHistory[];
+    const history: ClassHistory | undefined = classes[0];
     assert.ok(history);
-    assert.ok(history.methods.every((item) => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv'));
-    assert.ok(history.relations.every((item) => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv'));
-    assert.ok(history.methods.flatMap((item) => item.overloads).every((item) => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv'));
-  }));
-}
+    assert.ok(history.methods.every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv'));
+    assert.ok(history.relations.every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv'));
+    assert.ok(history.methods.flatMap((item) : (Overload & { status: "active" | "deleted"; history: Change[]; }) | readonly (Overload & { status: "active" | "deleted"; history: Change[]; })[] => item.overloads).every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv'));
+  }

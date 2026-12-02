@@ -29,6 +29,7 @@ const THIRD_WORKSPACE_URI: string = 'file:///C:/work/three';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'sends the selected AI folder as cwd and all selected folders as work folders',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/23 09:35', text: 'When calling the bridge prompt method, send cwd and workFolders. Prefer the sole selected AI-supporting folder as cwd; if multiple are selected use the first AI-supporting folder; if none are selected use the first selected folder, or the first available folder as fallback.' }],

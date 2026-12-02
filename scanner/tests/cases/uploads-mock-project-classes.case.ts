@@ -13,6 +13,7 @@ import { JsonMap } from '@codaigram/shared/json-map';
 
 export const TEST_CASE_METADATA = {
   title: 'uploads every scanned member and unknown reference relationship',
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: 'Scan mock TypeScript declarations with fields, accessors, single and overloaded methods, upload them, and assert classesDetails returns every member and UNK reference relationship.'

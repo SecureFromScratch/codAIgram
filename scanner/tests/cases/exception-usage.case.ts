@@ -11,6 +11,7 @@ import { MemoryClassRepository } from '../../../server/dist/memory-class-reposit
 
 export const TEST_CASE_METADATA = {
   title: 'marks thrown and logAndThrow error classes as exception usage',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [

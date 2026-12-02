@@ -5,6 +5,7 @@ import { createLocalFirestore, FirestoreClassRepository } from "../../../dist/fi
 import type { ClassOrigin, ClassUpdate, CurrentClass } from "../../../dist/class-revision.js";
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -12,6 +13,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "stores Firestore class snapshots in separate project collections",
+  testType: 'internalApi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 09:35", text: "Firestore stores each project's class snapshots and history in a tenant collection; verify matching class names stay isolated." }],
@@ -48,8 +50,8 @@ export function registerProjectIsolationCase(): void {
       const projectNames: string[] = await repository.getProjects();
       assert.ok(projectNames.includes("mock-project"));
       assert.ok(projectNames.includes("another"));
-      assert.deepEqual(mockProjectClasses.map((item) => item.name), ["SharedTask"]);
-      assert.deepEqual(anotherProjectClasses.map((item) => item.name), ["SharedTask"]);
+      assert.deepEqual(mockProjectClasses.map((item) : string => item.name), ["SharedTask"]);
+      assert.deepEqual(anotherProjectClasses.map((item) : string => item.name), ["SharedTask"]);
       assert.equal(mockProjectClasses[0]?.methods[0]?.name, "complete");
       assert.equal(anotherProjectClasses[0]?.methods[0]?.name, "archive");
       assert.equal((await repository.getClassHistory("mock-project", ["SharedTask"]))[0]?.methods[0]?.name, "complete");
@@ -63,7 +65,7 @@ export function registerProjectIsolationCase(): void {
         `${collection}_revision_ids`,
         `${collection}_class_guids`,
       ];
-      const cleanupTasks: Promise<void>[] = projectNames.flatMap((projectName: string) => collectionNames.map(async (suffix: string) => {
+      const cleanupTasks: Promise<void>[] = projectNames.flatMap((projectName: string) : Promise<void> | readonly Promise<void>[] => collectionNames.map(async (suffix: string) : Promise<void> => {
         await database.recursiveDelete(database.collection(`projects/${projectName}/${suffix}`));
       }));
       await Promise.all(cleanupTasks);

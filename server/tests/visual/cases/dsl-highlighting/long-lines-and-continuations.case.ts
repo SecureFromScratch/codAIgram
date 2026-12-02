@@ -2,7 +2,27 @@ import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
+
+function extractedServerTestCallback008(line: HTMLElement): {
+  width: number;
+  height: number;
+  whiteSpace: string;
+  viewport: number;
+} {
+          const scroller: ReturnType<HTMLElement["closest"]> =
+            line.closest<HTMLElement>(".cm-scroller");
+          if (!scroller) window.logAndThrow(new Error("Expected editor scroller."));
+          return {
+            width: line.getBoundingClientRect().width,
+            height: line.getBoundingClientRect().height,
+            whiteSpace: getComputedStyle(line).whiteSpace,
+            viewport: scroller.clientWidth,
+          };
+        }
+
+
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -12,6 +32,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "keeps long editor lines unwrapped and accepts indented multiline methods",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Newlines do not change the DSL meaning; method continuation lines need at least four spaces and source lines never wrap.",
@@ -51,19 +72,7 @@ export function registerLongLinesAndContinuationsCase(): void {
       .locator(".cm-line")
       .filter({ hasText: longName })
       .evaluate(
-        (
-          line: HTMLElement,
-        ) => {
-          const scroller: ReturnType<HTMLElement["closest"]> =
-            line.closest<HTMLElement>(".cm-scroller");
-          if (!scroller) window.logAndThrow(new Error("Expected editor scroller."));
-          return {
-            width: line.getBoundingClientRect().width,
-            height: line.getBoundingClientRect().height,
-            whiteSpace: getComputedStyle(line).whiteSpace,
-            viewport: scroller.clientWidth,
-          };
-        },
+        extractedServerTestCallback008,
       );
     assert.ok(
       dimensions.width > dimensions.viewport,

@@ -6,19 +6,24 @@ import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'refreshes a scanned file timestamp without creating a class change',
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/17 09:35', text: 'updateClasses marks interfaces/classes as changed even if they did not and the only change is to their file timestamp. add a server api test - updateClasses + getClasses. make sure that sending an UNCHANGED class except for the timestamp of its file is not considered a change and not returned as a change. also add tests to existing tests using getClasses - getClasses and getClassesHistory to NOT report on a change that is only to the timestamp of a file. the goal of using file-timestamp is to be able to later create a "git status" like behaviour - so the timestamp should be updated but not considered a change.' }],
   },
 };
 
-type ClassesResponseT = {
+interface ClassesResponse {
   classes: { name: string; modifiedAt?: string; }[];
   lastChange?: { origin: { version: string; }; };
-};
+}
 
 export function registerFileTimestampCase(): void {
-  test(TEST_CASE_METADATA.title, async () => runWithServer(async (base: string) => {
+  test(TEST_CASE_METADATA.title, async () => runWithServer(runServerFixtureBody0));
+}
+
+
+async function runServerFixtureBody0(base: string): Promise<void> {
     async function update(version: string, modifiedAt: string): Promise<void> {
       const response: Response = await loggedFetch(`${base}/updateClasses`, {
         method: 'POST',
@@ -38,10 +43,10 @@ export function registerFileTimestampCase(): void {
     }
 
     await update('first', '2026-11-17T09:30:00.000Z');
-    const first: ClassesResponseT = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponseT;
+    const first: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
     assert.equal(first.lastChange?.origin.version, 'first');
     await update('timestamp-only', '2026-11-17T09:31:00.000Z');
-    const afterTimestamp: ClassesResponseT = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponseT;
+    const afterTimestamp: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
     assert.equal(afterTimestamp.classes[0]?.modifiedAt, '2026-11-17T09:31:00.000Z');
     assert.deepEqual(afterTimestamp.lastChange, first.lastChange);
     const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
@@ -59,5 +64,4 @@ export function registerFileTimestampCase(): void {
     });
     assert.equal(revisionsResponse.status, 200);
     assert.deepEqual(await revisionsResponse.json(), ['first']);
-  }));
-}
+  }

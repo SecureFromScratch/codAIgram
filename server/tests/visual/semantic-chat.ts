@@ -3,16 +3,37 @@ import { page } from './test-support.js';
 import { logAndThrow } from './logging.js';
 
 type BridgeConnectionOutcomeT = 'connected' | 'auto-finished' | 'failed';
-type BridgeWorkspaceForTestT = {
+interface BridgeWorkspaceForTest {
   readonly name: string;
   readonly uri: string;
-  readonly subfolders?: readonly BridgeWorkspaceForTestT[];
-};
+  readonly subfolders?: readonly BridgeWorkspaceForTest[];
+}
 
-export type ChatWorkspaceSelectionT = {
+interface WorkspaceSelectionState {
+  workspaceUris: readonly string[];
+  aiSupportingUris: readonly string[];
+}
+
+interface WorkspaceLocation {
+  readonly name: string;
+  readonly uri: string;
+}
+
+interface CodaigramAppTestHooks {
+  getVscodeWorkspaces?: () => readonly BridgeWorkspaceForTest[];
+  connectToVscodeBridge?: (url: string) => Promise<void>;
+  isVscodeBridgeConnected?: () => boolean;
+  setVscodeWorkspaceSelection?: (workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => void;
+}
+
+interface TestWindow extends Window {
+  __app?: CodaigramAppTestHooks;
+}
+
+interface ChatWorkspaceSelection {
   readonly aiSupportingFolderNames: readonly string[];
   readonly workFolderNames: readonly string[];
-};
+}
 
 export async function openChatPanel(): Promise<Locator> {
   await page.getByRole('button', { name: 'Toggle chat panel' }).click();
@@ -21,7 +42,7 @@ export async function openChatPanel(): Promise<Locator> {
   return chat;
 }
 
-export async function connectToBridgeFromSettings(connectionUrl: string, selection?: ChatWorkspaceSelectionT): Promise<readonly string[]> {
+export async function connectToBridgeFromSettings(connectionUrl: string, selection?: ChatWorkspaceSelection): Promise<readonly string[]> {
   const projectSelector: Locator = page.getByRole('combobox', { name: 'Current project' });
   await projectSelector.hover();
   await page.getByRole('button', { name: 'Project settings' }).click();
@@ -41,11 +62,7 @@ export async function connectToBridgeFromSettings(connectionUrl: string, selecti
   }
   const workspaceNames: string[] = connectionOutcome === 'connected'
     ? await settings.locator('.vscode-workspace-list li strong').allTextContents()
-    : await page.evaluate(() => {
-      const flatten = (items: readonly BridgeWorkspaceForTestT[]): string[] => items.flatMap((item: BridgeWorkspaceForTestT) => [item.name, ...flatten(item.subfolders ?? [])]);
-      const folders: readonly BridgeWorkspaceForTestT[] = (window as Window & { __app?: { getVscodeWorkspaces?: () => readonly BridgeWorkspaceForTestT[] } }).__app?.getVscodeWorkspaces?.() ?? [];
-      return flatten(folders);
-    });
+    : await page.evaluate(flattenWorkspaceNamesInBrowser);
   if (selection && connectionOutcome === 'connected') {
     for (let index: number = 0; index < selection.aiSupportingFolderNames.length; index++) {
       const folderName: string = selection.aiSupportingFolderNames[index] as string;
@@ -65,39 +82,62 @@ export async function connectToBridgeFromSettings(connectionUrl: string, selecti
   return workspaceNames;
 }
 
-export async function connectToBridgeViaTestHook(connectionUrl: string, selection?: ChatWorkspaceSelectionT): Promise<readonly string[]> {
-  await page.waitForFunction(() => typeof (window as Window & { __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app?.connectToVscodeBridge === 'function');
-  await page.evaluate(async (url: string) => {
-    const connect: ((link: string) => Promise<void>) | undefined = (window as Window & { __app?: { connectToVscodeBridge?: (link: string) => Promise<void> } }).__app?.connectToVscodeBridge;
-    if (!connect) throw new Error('The test bridge connection hook is unavailable.');
-    await connect(url);
-  }, connectionUrl);
-  await page.waitForFunction(() => (window as Window & { __app?: { isVscodeBridgeConnected?: () => boolean } }).__app?.isVscodeBridgeConnected?.() === true);
-  const workspaces: { name: string; uri: string }[] = await page.evaluate(() => {
-    const folders: readonly BridgeWorkspaceForTestT[] = (window as Window & { __app?: { getVscodeWorkspaces?: () => readonly BridgeWorkspaceForTestT[] } }).__app?.getVscodeWorkspaces?.() ?? [];
-    const flattened: { name: string; uri: string }[] = [];
-    const collect: (items: readonly BridgeWorkspaceForTestT[]) => void = (items: readonly BridgeWorkspaceForTestT[]): void => {
-      items.forEach((item) => {
-        flattened.push({ name: item.name, uri: item.uri });
-        collect(item.subfolders ?? []);
-      });
-    };
-    collect(folders);
-    return flattened;
-  });
+export async function connectToBridgeViaTestHook(connectionUrl: string, selection?: ChatWorkspaceSelection): Promise<readonly string[]> {
+  await page.waitForFunction(() => typeof (window as TestWindow).__app?.connectToVscodeBridge === 'function');
+  const connectionSucceeded: boolean = await page.evaluate(connectToVscodeBridgeInBrowser, connectionUrl);
+  if (!connectionSucceeded) logAndThrow(new Error('The test bridge connection hook is unavailable.'));
+  await page.waitForFunction(() => (window as TestWindow).__app?.isVscodeBridgeConnected?.() === true);
+  const workspaces: readonly WorkspaceLocation[] = await page.evaluate(flattenWorkspacesInBrowser);
   if (selection) {
-    const findUri: (folderName: string) => string = (folderName: string): string => {
-      const folder: { name: string; uri: string } | undefined = workspaces.find((item: { name: string; uri: string }) => item.name === folderName);
-      if (!folder) return logAndThrow(new Error(`Workspace folder ${folderName} was not returned by the VS Code bridge.`));
-      return folder.uri;
-    };
-    const workspaceUris: string[] = selection.workFolderNames.map(findUri);
-    const aiSupportingUris: string[] = selection.aiSupportingFolderNames.map(findUri);
-    await page.evaluate((selectionState: { workspaceUris: string[]; aiSupportingUris: string[] }) => {
-      const setSelection: ((workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => void) | undefined = (window as Window & { __app?: { setVscodeWorkspaceSelection?: (workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => void } }).__app?.setVscodeWorkspaceSelection;
-      if (!setSelection) throw new Error('The test workspace-selection hook is unavailable.');
-      setSelection(selectionState.workspaceUris, selectionState.aiSupportingUris);
-    }, { workspaceUris, aiSupportingUris });
+    const workspaceUris: string[] = selection.workFolderNames.map((folderName: string): string => findWorkspaceUri(workspaces, folderName));
+    const aiSupportingUris: string[] = selection.aiSupportingFolderNames.map((folderName: string): string => findWorkspaceUri(workspaces, folderName));
+    const selectionState: WorkspaceSelectionState = { workspaceUris, aiSupportingUris };
+    const selectionSucceeded: boolean = await page.evaluate(setWorkspaceSelectionInBrowser, selectionState);
+    if (!selectionSucceeded) logAndThrow(new Error('The test workspace-selection hook is unavailable.'));
   }
-  return workspaces.map((workspace: { name: string; uri: string }) => workspace.name);
+  return workspaces.map((workspace: WorkspaceLocation): string => workspace.name);
+}
+
+function findWorkspaceUri(workspaces: readonly WorkspaceLocation[], folderName: string): string {
+  const folder: WorkspaceLocation | undefined = workspaces.find((item: WorkspaceLocation): boolean => item.name === folderName);
+  if (!folder) return logAndThrow(new Error(`Workspace folder ${folderName} was not returned by the VS Code bridge.`));
+  return folder.uri;
+}
+
+function flattenWorkspaceNamesInBrowser(): string[] {
+  function flatten(items: readonly BridgeWorkspaceForTest[]): string[] {
+    return items.flatMap((item: BridgeWorkspaceForTest): readonly string[] => [
+      item.name,
+      ...flatten(item.subfolders ?? []),
+    ]);
+  }
+  const folders: readonly BridgeWorkspaceForTest[] = (window as TestWindow).__app?.getVscodeWorkspaces?.() ?? [];
+  return flatten(folders);
+}
+
+async function connectToVscodeBridgeInBrowser(url: string): Promise<boolean> {
+  const connect: ((connectionUrl: string) => Promise<void>) | undefined = (window as TestWindow).__app?.connectToVscodeBridge;
+  if (!connect) return false;
+  await connect(url);
+  return true;
+}
+
+function flattenWorkspacesInBrowser(): WorkspaceLocation[] {
+  const folders: readonly BridgeWorkspaceForTest[] = (window as TestWindow).__app?.getVscodeWorkspaces?.() ?? [];
+  const flattened: WorkspaceLocation[] = [];
+  function collect(items: readonly BridgeWorkspaceForTest[]): void {
+    items.forEach((item: BridgeWorkspaceForTest): void => {
+      flattened.push({ name: item.name, uri: item.uri });
+      collect(item.subfolders ?? []);
+    });
+  }
+  collect(folders);
+  return flattened;
+}
+
+function setWorkspaceSelectionInBrowser(selectionState: WorkspaceSelectionState): boolean {
+  const setSelection: ((workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => void) | undefined = (window as TestWindow).__app?.setVscodeWorkspaceSelection;
+  if (!setSelection) return false;
+  setSelection(selectionState.workspaceUris, selectionState.aiSupportingUris);
+  return true;
 }

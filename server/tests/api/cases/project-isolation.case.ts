@@ -4,9 +4,11 @@ import { test } from "node:test";
 import { createApp } from "../../../dist/app.js";
 import { MemoryClassRepository } from "../../../dist/memory-class-repository.js";
 import type { ClassDetails } from "../../../dist/memory-repository.js";
+import { classDetailsToUpdate } from "../../firestore/firestore_case_support.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -14,6 +16,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "stores and returns class inventories separately for each project",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 09:35", text: "All server API calls use a project name first. Seed mock-project and another, then verify each gets only its own classes in separate Firestore tenant collections." }],
@@ -80,14 +83,7 @@ export function registerProjectIsolationCase(): void {
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               origin: { kind: "scan", name: "test-scanner", version: "v1" },
-              classes: classes.map((item: ClassDetails) => ({
-                name: item.name,
-                methods: item.methods.map((member) => ({
-                  name: member.name,
-                  overloads: member.overloads.map((args) => ({ args })),
-                })),
-                relations: item.relations,
-              })),
+              classes: classes.map(classDetailsToUpdate),
             }),
           },
         );

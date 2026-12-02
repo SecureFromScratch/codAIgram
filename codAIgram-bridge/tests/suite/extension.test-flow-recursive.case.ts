@@ -6,6 +6,7 @@ import { requestTestFlow } from './extension.test-flow-path.helpers';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'rejects a generated flow with an unresolved recursive route',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/29 00:00', text: 'Reject a generated flow whose recursive call route does not point to any call in its call tree.' }],

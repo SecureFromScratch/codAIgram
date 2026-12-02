@@ -8,6 +8,7 @@ const CLASS_A: ClassDetails = { name: 'A', methods: [], relations: [] };
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'looks up a class model from the current model by class name',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Verify tryGetModel returns a Result from Model.current for the requested class.',

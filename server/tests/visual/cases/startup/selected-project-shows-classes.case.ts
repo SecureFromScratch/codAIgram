@@ -1,16 +1,18 @@
 import assert from "node:assert/strict";
-import type { Locator, Response, Route } from "playwright";
+import type { Locator, Response } from "playwright";
 import { test } from "node:test";
 import { logAndThrow } from "../../logging.js";
 import { page, setVisualClasses } from "../../test-support.js";
 import type { ClassDetails } from "../../../../dist/memory-repository.js";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
+import { jsonRoute } from '../../support/json-route.js';
 
 const PROJECT_NAME: string = "mock-project";
 const STARTUP_CLASS: ClassDetails = { name: "StartupVisibleClass", methods: [], relations: [], };
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "shows a class on startup when the selected project has classes",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/19 09:35", text: "Add a startup visual test: when getProjects returns at least one project and the first project is selected, if getClasses returns a non-empty collection, verify that at least one class appears in the graph." }],
@@ -20,13 +22,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerSelectedProjectShowsClassesCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await setVisualClasses([STARTUP_CLASS]);
-    await page.route("**/api/getProjects", async (route: Route) => {
-      await route.fulfill({
-        status: 200,
-        contentType: "application/json",
-        body: JSON.stringify([PROJECT_NAME]),
-      });
-    });
+    await page.route("**/api/getProjects", jsonRoute([PROJECT_NAME]));
     try {
       const projectsResponse: Promise<Response> = page.waitForResponse(
         (response: Response) => response.url().endsWith("/api/getProjects") && response.status() === 200,

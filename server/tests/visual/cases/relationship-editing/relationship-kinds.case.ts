@@ -3,11 +3,25 @@ import { test } from "node:test";
 import type { Locator } from "playwright";
 import { page } from "../../test-support.js";
 
-type ModelLookupResultT = { isOk: () => boolean; value?: unknown; };
-type ModelHookT = { tryGetModel: (name: string) => ModelLookupResultT; };
-type WindowWithModelHookT = Window & { __app?: ModelHookT; };
+function extractedServerTestCallback016(): unknown {
+      const app: ModelHook | undefined = (window as WindowWithModelHookT).__app;
+      const result: ModelLookupResult | undefined = app?.tryGetModel("Source");
+      return result?.isOk() ? result.value : { error: "Source model was not available." };
+    }
+
+
+
+interface ModelLookupResult {
+  isOk: () => boolean;
+  value?: unknown;
+}
+interface ModelHook {
+  tryGetModel: (name: string) => ModelLookupResult;
+}
+type WindowWithModelHookT = Window & { __app?: ModelHook; };
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -16,6 +30,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "edits OWNS, REF, and UNK connections in the class editor",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Expand class editing so its DSL supports OWNS, REF, and UNK connections between classes.",
@@ -32,11 +47,7 @@ export function registerRelationshipKindsCase(): void {
     const editor: Locator = page.getByRole("textbox", { name: "Diagram text" });
     await editor.fill(source);
     await page.locator('.canvas [data-class-name="Source"]').waitFor();
-    const sourceModel: unknown = await page.evaluate(() => {
-      const app: ModelHookT | undefined = (window as WindowWithModelHookT).__app;
-      const result: ModelLookupResultT | undefined = app?.tryGetModel("Source");
-      return result?.isOk() ? result.value : { error: "Source model was not available." };
-    });
+    const sourceModel: unknown = await page.evaluate(extractedServerTestCallback016);
     assert.deepEqual(sourceModel, {
       name: "Source",
       methods: [],

@@ -4,19 +4,38 @@ import { test } from "node:test";
 import { createApp } from "../../../dist/app.js";
 import { MemoryClassRepository } from "../../../dist/memory-class-repository.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
+import type { TestCaseMetadata } from "../../test-case-metadata.js";
 
-export const TEST_CASE_METADATA: {
-  title: string;
-  prompt: { availability: string; history: { when: string; text: string }[] };
-} = {
+interface ScannerSourceFile {
+  workspaceFolder: string;
+  path: string;
+}
+
+interface ScannerTestMetadata {
+  group: string;
+  name: string;
+  description: string;
+  prompt: string;
+  testType: 'playwright';
+  sourceFile: ScannerSourceFile;
+  modifiedAt: string;
+}
+
+interface TestInventoryEntry {
+  group: string;
+  name: string;
+  testType?: string;
+  sourceFile?: ScannerSourceFile;
+  modifiedAt?: string;
+}
+
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "returns a test source file and its last scanner-recorded modification time",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     history: [
-      {
-        when: "2026/11/29 00:00",
-        text: "Add an API test proving getTests returns the test definition file and the file modification time recorded by the latest scanner metadata update.",
-      },
+      { when: "2026/11/29 00:00", text: "Add an API test proving getTests returns the test definition file and the file modification time recorded by the latest scanner metadata update." },
     ],
   },
 };
@@ -30,18 +49,12 @@ export function registerTestSourceMetadataCase(): void {
       const address: ReturnType<Server["address"]> = server.address();
       assert.ok(address && typeof address !== "string");
       const baseUrl: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
-      const scannerMetadata: {
-        group: string;
-        name: string;
-        description: string;
-        prompt: string;
-        sourceFile: { workspaceFolder: string; path: string };
-        modifiedAt: string;
-      } = {
+      const scannerMetadata: ScannerTestMetadata = {
         group: "model",
         name: "parse",
         description: "parses a model",
         prompt: "Verify source metadata.",
+        testType: 'playwright',
         sourceFile: {
           workspaceFolder: "mock-project",
           path: "tests/model/parse.case.ts",
@@ -58,20 +71,11 @@ export function registerTestSourceMetadataCase(): void {
 
       const read: Response = await loggedFetch(`${baseUrl}/getTests`);
       assert.equal(read.status, 200);
-      const entries: {
-        group: string;
-        name: string;
-        sourceFile?: { workspaceFolder: string; path: string };
-        modifiedAt?: string;
-      }[] = await read.json() as {
-        group: string;
-        name: string;
-        sourceFile?: { workspaceFolder: string; path: string };
-        modifiedAt?: string;
-      }[];
-      const entry = entries.find((item) => item.group === scannerMetadata.group && item.name === scannerMetadata.name);
+      const entries: TestInventoryEntry[] = await read.json() as TestInventoryEntry[];
+      const entry: TestInventoryEntry | undefined = entries.find((item: TestInventoryEntry): boolean => item.group === scannerMetadata.group && item.name === scannerMetadata.name);
 
       assert.ok(entry, "getTests should include the scanned test");
+      assert.equal(entry.testType, scannerMetadata.testType);
       assert.deepEqual(entry.sourceFile, scannerMetadata.sourceFile);
       assert.equal(entry.modifiedAt, scannerMetadata.modifiedAt);
     } finally {

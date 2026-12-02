@@ -6,6 +6,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'projects provenance-bearing API overload objects into the editor',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Keep the editor compatible with structured class overloads and provenance.',

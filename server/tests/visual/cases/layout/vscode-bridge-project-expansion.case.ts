@@ -5,6 +5,7 @@ import { cleanupProjectWorkspace, connectProjectWorkspace } from './vscode-bridg
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'expands and collapses a workspace project-folder list',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/26 00:00', text: 'Verify a workspace containing tsconfig projects has a working expand and collapse button.' }],
@@ -13,7 +14,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerVscodeBridgeProjectExpansionCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const { mock, dialog } = await connectProjectWorkspace();
+    const { mock, dialog }: Awaited<ReturnType<typeof connectProjectWorkspace>> = await connectProjectWorkspace();
     try {
       const expand: Locator = dialog.getByRole('button', { name: 'Expand subfolders for CodAIgram' });
       await expand.waitFor({ state: 'visible' });

@@ -6,6 +6,7 @@ import { createApp } from "../../../dist/app.js";
 import { MemoryClassRepository } from "../../../dist/memory-class-repository.js";
 import type { ClassDetails } from "../../../dist/memory-repository.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -13,6 +14,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "returns requested class details",
+  testType: 'webapi',
   prompt: {
     availability: "available",
   
@@ -70,10 +72,10 @@ export function registerClassDetailsCase(): void {
       );
       assert.equal(response.status, 200);
       const result: readonly ClassDetails[] = await response.json() as readonly ClassDetails[];
-      assert.deepEqual(result.map((item) => item.name), ["ClassDiagram", "Class", "RelationshipSource"]);
-      assert.equal(result.find((item: ClassDetails) => item.name === 'Class')?.state, 'partial');
-      assert.ok(result.every((item: ClassDetails) => !('isPartial' in item)));
-      const relationshipSource: ClassDetails | undefined = result.find((item: ClassDetails) => item.name === "RelationshipSource");
+      assert.deepEqual(result.map((item) : string => item.name), ["ClassDiagram", "Class", "RelationshipSource"]);
+      assert.equal(result.find((item: ClassDetails) : unknown => item.name === 'Class')?.state, 'partial');
+      assert.ok(result.every((item: ClassDetails) : unknown => !('isPartial' in item)));
+      const relationshipSource: ClassDetails | undefined = result.find((item: ClassDetails) : unknown => item.name === "RelationshipSource");
       assert.deepEqual(relationshipSource?.relations, connections.relations);
     } finally {
       await new Promise<void>((resolve, reject) =>

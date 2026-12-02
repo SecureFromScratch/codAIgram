@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -12,6 +13,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "leaves an empty editor and keeps the graph when the last displayed class is hidden",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Hiding the final visible class leaves an empty editor while retaining the class graph.",
@@ -39,7 +41,7 @@ export function registerHideLastClassCase(): void {
     await page.waitForFunction(
       (expected: string) =>
         [...document.querySelectorAll(".cm-content .cm-line")]
-          .map((line: Element) => line.textContent)
+          .map((line: Element) : string => line.textContent)
           .join("\n") === expected,
       text,
     );

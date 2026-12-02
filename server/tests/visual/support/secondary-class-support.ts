@@ -2,16 +2,16 @@ import type { Locator } from "playwright";
 import { page } from "../test-support.js";
 import { logAndThrow } from "../logging.js";
 import { resetOwnershipEditor } from "./editor-support.js";
-export type SecondaryClassFixtureT = {
+export interface SecondaryClassFixture {
   readonly name: string;
   readonly source: string;
   readonly members: readonly string[];
-};
-export type SecondaryClassIsolationT = {
+}
+interface SecondaryClassIsolation {
   readonly editor: Locator;
-  readonly selected: SecondaryClassFixtureT;
-};
-export const SECONDARY_CLASSES: readonly SecondaryClassFixtureT[] = [
+  readonly selected: SecondaryClassFixture;
+}
+export const SECONDARY_CLASSES: readonly SecondaryClassFixture[] = [
   {
     name: "Modification",
     source: "Modification\n  by: string\n  at: datetime",
@@ -24,9 +24,9 @@ export const SECONDARY_CLASSES: readonly SecondaryClassFixtureT[] = [
     members: ["modifications: Modification[]", "push()", "compact()"],
   },
 ];
-export function getSecondaryClassFixture(name: string): SecondaryClassFixtureT {
-  const fixture: SecondaryClassFixtureT | undefined = SECONDARY_CLASSES.find(
-    (item: SecondaryClassFixtureT) => item.name === name,
+export function getSecondaryClassFixture(name: string): SecondaryClassFixture {
+  const fixture: SecondaryClassFixture | undefined = SECONDARY_CLASSES.find(
+    (item: SecondaryClassFixture) : unknown => item.name === name,
   );
   if (!fixture)
     logAndThrow(new Error(`No secondary class fixture named ${name}.`));
@@ -34,22 +34,22 @@ export function getSecondaryClassFixture(name: string): SecondaryClassFixtureT {
 }
 export async function isolateSecondaryClass(
   name: string,
-): Promise<SecondaryClassIsolationT> {
+): Promise<SecondaryClassIsolation> {
   const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
     await resetOwnershipEditor();
   await editor.fill(
-    `${text}\n\n${SECONDARY_CLASSES.map((item: SecondaryClassFixtureT) => item.source).join("\n\n")}`,
+    `${text}\n\n${SECONDARY_CLASSES.map((item: SecondaryClassFixture) : string => item.source).join("\n\n")}`,
   );
   const target: Locator = page.locator(
     `[data-class-name="${name}"]`,
   );
   await target.waitFor();
   await target.dblclick();
-  const selected: SecondaryClassFixtureT = getSecondaryClassFixture(name);
+  const selected: SecondaryClassFixture = getSecondaryClassFixture(name);
   await page.waitForFunction(
     (expected: string) =>
       [...document.querySelectorAll(".cm-content .cm-line")]
-        .map((line: Element) => line.textContent)
+        .map((line: Element) : string => line.textContent)
         .join("\n") === expected,
     selected.source,
   );

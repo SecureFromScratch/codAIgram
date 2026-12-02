@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { AI, SCAN, USER, classData, initial, runWithServer, update } from '../support/class-history-support.js';
-import type { ClassDtoT, ClassHistoryT } from '../support/class-history-support.js';
+import type { ClassDto, ClassHistory } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "rejects missing origin, duplicate classes and invalid modifications without partially updating data",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Test idempotent class updates and per-member provenance history.",
@@ -17,7 +18,11 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerClassHistoryValidationCase(): void {
-  test(TEST_CASE_METADATA.title, async () => runWithServer(async (base) => {
+  test(TEST_CASE_METADATA.title, async () => runWithServer(runServerFixtureBody0));
+}
+
+
+async function runServerFixtureBody0(base: string): Promise<void> {
     await update(base, initial(), SCAN);
     const before: unknown = await (await loggedFetch(`${base}/getClasses`)).json();
     const invalidBatches: unknown[] = [
@@ -39,22 +44,15 @@ export function registerClassHistoryValidationCase(): void {
           }]
       },
     ];
-    const checkInvalidBatch: (body: unknown) => Promise<void> = async (body: unknown) => {
-      const response: Response = await loggedFetch(`${base}/updateClasses`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
-      });
-      assert.equal(response.status, 400);
-      assert.deepEqual(await (await loggedFetch(`${base}/getClasses`)).json(), before);
-    };
-    const invalidBatchChecks: Promise<void> = invalidBatches.reduce<Promise<void>>(
-      async (previous: Promise<void>, body: unknown) => {
-        await previous;
-        await checkInvalidBatch(body);
-      },
-      Promise.resolve(),
-    );
-    await invalidBatchChecks;
-  }));
+    for (const body of invalidBatches) await checkInvalidBatch(base, before, body);
+  }
+
+async function checkInvalidBatch(base: string, before: unknown, body: unknown): Promise<void> {
+  const response: Response = await loggedFetch(`${base}/updateClasses`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+  assert.equal(response.status, 400);
+  assert.deepEqual(await (await loggedFetch(`${base}/getClasses`)).json(), before);
 }

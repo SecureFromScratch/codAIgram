@@ -14,6 +14,7 @@ import { supportsHttpsFixture } from "../httpsSupport";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "connects from a trusted HTTPS page to ws localhost",
+  testType: 'playwright',
   prompt: {
     availability: "unavailable",
     reason: "The test predates prompt provenance.",

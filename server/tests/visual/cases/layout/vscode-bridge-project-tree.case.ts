@@ -5,6 +5,7 @@ import { cleanupProjectWorkspace, connectProjectWorkspace } from './vscode-bridg
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'displays all nested project folders when their workspace branches are expanded',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/26 00:00', text: 'Verify nested tsconfig project folders appear recursively and hide with their collapsed parent.' }],
@@ -13,7 +14,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerVscodeBridgeProjectTreeCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const { mock, dialog } = await connectProjectWorkspace();
+    const { mock, dialog }: Awaited<ReturnType<typeof connectProjectWorkspace>> = await connectProjectWorkspace();
     try {
       await dialog.getByRole('button', { name: 'Expand subfolders for CodAIgram' }).click();
       await dialog.getByRole('button', { name: 'Expand subfolders for Project One' }).click();

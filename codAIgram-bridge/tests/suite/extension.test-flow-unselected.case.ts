@@ -7,6 +7,7 @@ import { requestTestFlow } from './extension.test-flow-path.helpers';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'rejects a workspace root that is not selected or configured',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/29 00:00', text: 'Reject requests for generated flow files under a folder that is not selected or configured as a workspace root.' }],

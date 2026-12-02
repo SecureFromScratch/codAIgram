@@ -5,6 +5,7 @@ import { closeWebSocket, connectWebSocket, receiveMessages } from "./extension.h
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "processes consecutive requests in arrival order after invalid frames",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 00:00", text: "Preserve arrival order through asynchronous validation and dispatch." }]

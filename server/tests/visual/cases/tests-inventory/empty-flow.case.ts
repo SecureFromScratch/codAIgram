@@ -1,12 +1,17 @@
+import type { Page } from 'playwright';
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
-import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponseT } from '../../support/mock-bridge.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
+type PageGetByTextMethodT = Page['getByText'];
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows a clear empty state for a selected test with no recorded calls',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -22,7 +27,7 @@ const FLOW_FILE: string = 'server/tests/visual/cases/tests-inventory/empty-flow.
 
 export function registerEmptyTestFlowCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const testFlowResponse: MockTestFlowResponseT = {
+    const testFlowResponse: MockTestFlowResponse = {
       projectName: PROJECT_NAME,
       expectedWorkFolders: [WORKSPACE_PATH],
       workspaceFolder: WORKSPACE_NAME,
@@ -31,7 +36,7 @@ export function registerEmptyTestFlowCase(): void {
       testName: 'empty-flow',
       flow: { testname: 'empty flow', calls: [] },
     };
-    const mockBridge = await startMockBridgeWithFolders([{
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: WORKSPACE_NAME,
       uri: 'file:///C:/mock-project',
       index: 0,
@@ -42,7 +47,10 @@ export function registerEmptyTestFlowCase(): void {
         name: 'empty-flow',
         description: 'has an empty flow',
         prompt: 'No calls.',
-        sourceFile: { workspaceFolder: WORKSPACE_NAME, path: 'server/tests/visual/cases/tests-inventory/empty-flow.case.ts' },
+        sourceFile: {
+          workspaceFolder: WORKSPACE_NAME,
+          path: 'server/tests/visual/cases/tests-inventory/empty-flow.case.ts'
+        },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: { workspaceFolder: WORKSPACE_NAME, path: FLOW_FILE },
       }]);
@@ -52,7 +60,7 @@ export function registerEmptyTestFlowCase(): void {
       await page.getByRole('tab', { name: 'Tests' }).click();
       await page.getByRole('button', { name: /empty-flow/u }).click();
 
-      const emptyState: ReturnType<typeof page.getByText> = page.getByText('No calls were recorded for this test.', { exact: true });
+      const emptyState: ReturnType<PageGetByTextMethodT> = page.getByText('No calls were recorded for this test.', { exact: true });
       await emptyState.waitFor({ state: 'visible' });
       assert.equal(await page.getByRole('img', { name: 'Sequence diagram for diagram.empty-flow' }).count(), 0);
     } finally {

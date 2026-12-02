@@ -15,6 +15,7 @@ const CLASS_A: ClassDetails = {
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'decompiles and retrieves a class through the current model API',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Verify Model.decompile and current.tryGetModel work with a stored class model.',

@@ -1,6 +1,8 @@
+import type { ClassHistory, CurrentClass } from '../../dist/class-revision.js';
+import type { TestHistory, TestRecord } from '../../dist/memory-repository.js';
 import assert from "node:assert/strict";
 import type { Server } from "node:net";
-import { after, before, beforeEach } from "node:test";
+import { after, before, beforeEach, type SuiteContext, type TestContext } from "node:test";
 import { chromium, type Browser, type Page } from "playwright";
 import { build, preview, type PreviewServer } from "vite";
 import { createApp } from "../../dist/app.js";
@@ -58,7 +60,7 @@ class VisualMemoryRepository extends MemoryClassRepository {
 
   constructor(classes: readonly ClassDetails[], lastChange?: DatabaseClassChange) {
     super([]);
-    this.#classOrder = classes.map((item: ClassDetails) => item.name);
+    this.#classOrder = classes.map((item: ClassDetails) : string => item.name);
     this.#lastChange = lastChange;
   }
 
@@ -108,33 +110,38 @@ export function visualApiBaseUrl(): string {
 }
 
 const visualRepository: ClassRepository & TestInventoryRepository = {
-  getProjects: () => repository.getProjects(),
-  createProject: (projectName) => repository.createProject(projectName),
-  getDetails: (projectName, names) => repository.getDetails(projectName, names),
-  getClasses: (projectName) => repository.getClasses(projectName),
-  getClassSnapshots: (projectName) => repository.getClassSnapshots(projectName),
-  getClassHistory: (projectName, names) => repository.getClassHistory(projectName, names),
-  getRevisionIds: (projectName, howFarBack) => repository.getRevisionIds(projectName, howFarBack),
-  getLastClassChange: (projectName) => repository.getLastClassChange(projectName),
-  updateClassSnapshots: (projectName, classes, origin) => repository.updateClassSnapshots(projectName, classes, origin),
-  getTests: (projectName) => repository.getTests(projectName),
-  getHistory: (projectName, identifiers) => repository.getHistory(projectName, identifiers),
-  updateTests: (projectName, tests) => repository.updateTests(projectName, tests),
+  getProjects: () : Promise<string[]> => repository.getProjects(),
+  createProject: (projectName) : Promise<void> => repository.createProject(projectName),
+  getDetails: (projectName, names) : Promise<ClassDetails[]> => repository.getDetails(projectName, names),
+  getClasses: (projectName) : Promise<ClassDetails[]> => repository.getClasses(projectName),
+  getClassSnapshots: (projectName) : Promise<CurrentClass[]> => repository.getClassSnapshots(projectName),
+  getClassHistory: (projectName, names) : Promise<ClassHistory[]> => repository.getClassHistory(projectName, names),
+  getRevisionIds: (projectName, howFarBack) : Promise<string[]> => repository.getRevisionIds(projectName, howFarBack),
+  getLastClassChange: (projectName) : Promise<DatabaseClassChange | undefined> => repository.getLastClassChange(projectName),
+  updateClassSnapshots: (projectName, classes, origin) : Promise<void> => repository.updateClassSnapshots(projectName, classes, origin),
+  getTests: (projectName) : Promise<TestRecord[]> => repository.getTests(projectName),
+  getHistory: (projectName, identifiers) : Promise<TestHistory[]> => repository.getHistory(projectName, identifiers),
+  updateTests: (projectName, tests) : Promise<void> => repository.updateTests(projectName, tests),
 };
 
 export const VISUAL_FIXTURE_METADATA: { prompt: { history: { when: string; text: string; }[]; }; } = {
   prompt: {
     history: [
-      { 
-        when: "2026/11/15 09:35", 
-        text: "for the current test suite use this definition of ClassDiagvram:\nClassDiagram\n  addClass(name: string, publicMethods: string[])\n  addPartialClass(name: string)\n  connectClasses(from: string, to: string, connectionType: ConnectionType, arity: integer)\n  recalcLayout()\nOWNS classes: Class[]\n\nalso - Class is a partial class.\n\nall tests should be agains the in-memory storage so we control the content." 
+      {
+        when: "2026/11/15 09:35",
+        text: "for the current test suite use this definition of ClassDiagvram:\nClassDiagram\n  addClass(name: string, publicMethods: string[])\n  addPartialClass(name: string)\n  connectClasses(from: string, to: string, connectionType: ConnectionType, arity: integer)\n  recalcLayout()\nOWNS classes: Class[]\n\nalso - Class is a partial class.\n\nall tests should be agains the in-memory storage so we control the content."
       },
     ],
   },
 };
 
 export function registerVisualLifecycle(): void {
-  before(async () => {
+  before(startVisualSuite);
+  beforeEach(resetVisualTest);
+  after(stopVisualSuite);
+}
+
+async function startVisualSuite(): Promise<void> {
     initializeVisualLog();
     logVisualEvent("INFO", "Starting visual test suite");
     await setVisualClasses(VISUAL_CLASSES);
@@ -167,32 +174,40 @@ export function registerVisualLifecycle(): void {
     assert.ok(address && typeof address !== "string");
     browser = await chromium.launch({ headless: true });
     page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
-    page.on("console", (message) => logVisualEvent(message.type().toUpperCase(), message.text()));
-    page.on("pageerror", (error: Error) => logVisualEvent("ERROR", error.stack ?? error.message));
+    page.on("console", (message) : any => logVisualEvent(message.type().toUpperCase(), message.text()));
+    page.on("pageerror", (error: Error) : any => logVisualEvent("ERROR", error.stack ?? error.message));
     page.setDefaultTimeout(5000);
     await page.goto(`http://127.0.0.1:${String(address.port)}/`);
     await page.locator(".canvas").first().waitFor({ timeout: 10000 });
-  });
-  beforeEach(async (context) => {
-    logVisualEvent("INFO", `Starting test: ${context.name}`);
-    await page.evaluate(() => {
-      window.localStorage.removeItem("codaigram.editorPercent");
-      window.localStorage.removeItem("codaigram.selectedProject");
-      window.localStorage.removeItem("codaigram.vscodeBridgeSession");
-    });
-    await setVisualClasses(VISUAL_CLASSES);
-    await page.reload();
-    await page.locator(".canvas").first().waitFor({ timeout: 10000 });
-  });
-  after(async () => {
+}
+
+async function resetVisualTest(context: TestContext | SuiteContext): Promise<void> {
+  logVisualEvent("INFO", `Starting test: ${context.name}`);
+  await page.evaluate(clearVisualStorageInBrowser);
+  await setVisualClasses(VISUAL_CLASSES);
+  await page.reload();
+  await page.locator(".canvas").first().waitFor({ timeout: 10000 });
+}
+
+function clearVisualStorageInBrowser(): void {
+  window.localStorage.removeItem("codaigram.editorPercent");
+  window.localStorage.removeItem("codaigram.selectedProject");
+  window.localStorage.removeItem("codaigram.vscodeBridgeSession");
+}
+
+async function stopVisualSuite(): Promise<void> {
     logVisualEvent("INFO", "Closing visual test suite");
     if (browser) await browser.close();
     if (server) await server.close();
     if (api)
-      await new Promise<void>((resolve, reject) =>
-        api?.close((error?: Error) =>
-          error ? reject(error) : resolve(),
-        ),
-      );
+      await closeVisualApi();
+}
+
+async function closeVisualApi(): Promise<void> {
+  await new Promise<void>(function closeApiExecutor(resolve, reject): void {
+    api?.close(function closeApiCallback(error?: Error): void {
+      if (error) reject(error);
+      else resolve();
+    });
   });
 }

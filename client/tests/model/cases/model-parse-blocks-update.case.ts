@@ -12,6 +12,7 @@ const CLASS_TEXTS: readonly string[] = [
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'parses each valid editor class block and updates them together',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Check that valid multi-class DSL text is parsed into ClassDetails and applied to the current model.',

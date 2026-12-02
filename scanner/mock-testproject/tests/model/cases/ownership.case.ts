@@ -4,6 +4,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'parses single, many, unnamed, and incomplete ownership',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Test OWNS changes for singular and many arity, missing relation names, and incomplete referenced types.'

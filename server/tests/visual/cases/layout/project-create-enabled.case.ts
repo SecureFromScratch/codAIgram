@@ -6,6 +6,7 @@ import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "enables Create after a project name is entered",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 09:35", text: "Add a visual test verifying that entering a non-empty project name enables the Create button." }],

@@ -8,6 +8,7 @@ import type { TestCaseMetadata } from "../testCaseMetadata";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "reports configured coding agents for workspace folders",
+  testType: 'internalApi',
   prompt: {
     availability: "unavailable",
     reason: "Workspace agent configuration metadata does not require a prompt.",

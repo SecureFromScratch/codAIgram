@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 import { assertRedWavyError } from "../../support/method-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -11,6 +12,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "marks incorrect method indentation with a red wavy underline",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Wrong method indentation produces a red-wavy underline.",

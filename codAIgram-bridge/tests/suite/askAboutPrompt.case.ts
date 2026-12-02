@@ -5,6 +5,7 @@ import type { TestCaseMetadata } from "../testCaseMetadata";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "composes analysis-only prompts with project and related source context",
+  testType: 'internalApi',
   prompt: {
     availability: "available",
     reason: "Prompt composition is deterministic and tested without invoking Codex.",

@@ -6,6 +6,7 @@ import {
   waitForLinkLabels,
 } from "../../support/editor-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -15,6 +16,7 @@ export const TEST_CASE_METADATA: {
 } = {
   title:
     "shows a question mark and removes a partial target when its owned type is missing",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "If Class[] is removed completely, replace the partial Class box with a question mark and restore it after correction.",
@@ -32,7 +34,7 @@ export function registerMissingOwnedTypeCase(): void {
     await page.waitForFunction(() =>
       [
         ...document.querySelectorAll(".joint-type-standard-rectangle text"),
-      ].some((item: Element) => item.textContent === "?"),
+      ].some((item: Element) : unknown => item.textContent === "?"),
     );
     const targets: string[] = await page
       .locator(".joint-type-standard-rectangle text")

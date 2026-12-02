@@ -6,6 +6,7 @@ import { requestTestFlow } from './extension.test-flow-path.helpers';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'rejects generated test-flow files reached through a workspace symlink',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/29 00:00', text: 'Reject generated test-flow paths that resolve through a symlink outside the selected workspace.' }],

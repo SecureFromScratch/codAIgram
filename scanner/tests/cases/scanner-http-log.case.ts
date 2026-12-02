@@ -8,6 +8,7 @@ import { test } from 'node:test';
 
 export const TEST_CASE_METADATA = {
   title: 'logs the exact scanner upload payload, destination and response status',
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: 'Log the attempted fetch URL and payload, including an unsuccessful HTTP response.'

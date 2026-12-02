@@ -5,38 +5,38 @@ import { MemoryClassRepository } from '../../../dist/memory-class-repository.js'
 import { loggedFetch } from '../../../dist/server_utils.js';
 import type { ClassUpdate, MemberUpdate, OverloadUpdate, RelationUpdate } from '../../../dist/class-revision.js';
 
-export type OriginT = {
+export interface Origin {
   kind: 'scan' | 'ai' | 'user';
   name: string;
   version: string
-};
-export type OverloadT = {
+}
+export interface Overload {
   args: { arg: string; t: string }[];
-  origin: OriginT;
+  origin: Origin;
   modifies?: string
-};
-export type MemberT = {
+}
+interface Member {
   name: string;
-  overloads: OverloadT[];
-  origin: OriginT;
+  overloads: Overload[];
+  origin: Origin;
   modifies?: string
-};
-export type RelationT = {
+}
+interface Relation {
   kind: 'OWNS' | 'REF';
   name: string;
   target: string;
   // UNTRUST-ALLOW-BOOLEAN: The tested relationship DTO intentionally preserves the established boolean multiplicity at the API boundary instead of changing the client contract.
   many: boolean;
-  origin: OriginT;
+  origin: Origin;
   modifies?: string
-};
-export type ClassDtoT = {
+}
+export interface ClassDto {
   name: string;
-  methods: MemberT[];
-  relations: RelationT[];
+  methods: Member[];
+  relations: Relation[];
   state?: 'partial' | 'deleted';
-};
-export type CurrentClassDtoT = {
+}
+export interface CurrentClassDto {
   name: string;
   methods: { name: string; overloads: { arg: string; t: string }[][]; }[];
   relations: {
@@ -47,27 +47,30 @@ export type CurrentClassDtoT = {
     many: boolean;
   }[];
   state?: 'partial' | 'deleted';
-};
-export type ChangeT = { origin: OriginT; when: string };
-export type HistoryMemberT = Omit<MemberT, 'overloads'> & {
+}
+export interface Change {
+  origin: Origin;
+  when: string;
+}
+export type HistoryMemberT = Omit<Member, 'overloads'> & {
   status: 'active' | 'deleted';
-  history: ChangeT[];
-  overloads: (OverloadT & { status: 'active' | 'deleted'; history: ChangeT[] })[]
+  history: Change[];
+  overloads: (Overload & { status: 'active' | 'deleted'; history: Change[] })[]
 };
-export type HistoryRelationT = RelationT & { status: 'active' | 'deleted'; history: ChangeT[] };
-export type ClassHistoryT = {
+export type HistoryRelationT = Relation & { status: 'active' | 'deleted'; history: Change[] };
+export interface ClassHistory {
   name: string;
   methods: HistoryMemberT[];
   relations: HistoryRelationT[]
-};
+}
 
-export const SCAN: OriginT = {
+export const SCAN: Origin = {
   kind: 'scan',
   name: 'scanner-os-user',
   version: 'scan-v1'
 };
-export const AI: OriginT = { kind: 'ai', name: 'assistant', version: 'ai-v2' };
-export const USER: OriginT = {
+export const AI: Origin = { kind: 'ai', name: 'assistant', version: 'ai-v2' };
+export const USER: Origin = {
   kind: 'user',
   name: 'yariv',
   version: '2026-11-15T09:35:00Z'
@@ -82,26 +85,11 @@ export async function runWithServer(run: (base: string) => Promise<void>): Promi
   finally { await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve())); }
 }
 
-export async function update(base: string, value: ClassDtoT, origin: OriginT): Promise<void> {
+export async function update(base: string, value: ClassDto, origin: Origin): Promise<void> {
   const snapshot: ClassUpdate = {
     name: value.name,
-    methods: value.methods.map(({ name, overloads, modifies }) => {
-      const member: MemberUpdate = {
-        name,
-        overloads: overloads.map(({ args, modifies: previous }) => {
-          const overload: OverloadUpdate = { args };
-          if (typeof previous === 'string') overload.modifies = previous;
-          return overload;
-        }),
-      };
-      if (typeof modifies === 'string') member.modifies = modifies;
-      return member;
-    }),
-    relations: value.relations.map(({ kind, name, target, many, modifies }) => {
-      const relation: RelationUpdate = { kind, name, target, many };
-      if (typeof modifies === 'string') relation.modifies = modifies;
-      return relation;
-    }),
+    methods: value.methods.map(toMemberUpdate),
+    relations: value.relations.map(toRelationUpdate),
   };
   const wire: { 
     name: string; 
@@ -122,7 +110,7 @@ export async function update(base: string, value: ClassDtoT, origin: OriginT): P
   assert.equal(response.status, 200);
 }
 
-export function initial(): ClassDtoT {
+export function initial(): ClassDto {
   return {
     name: 'Notebook',
     methods: [
@@ -147,19 +135,57 @@ export function initial(): ClassDtoT {
   };
 }
 
-export function classData(value: ClassDtoT): CurrentClassDtoT {
+export function classData(value: ClassDto): CurrentClassDto {
   return {
     name: value.name,
-    methods: value.methods.map((member) => ({
-      name: member.name,
-      overloads: member.overloads.map((overload) => overload.args),
-    })),
-    relations: value.relations.map((relation) => ({
-      kind: relation.kind,
-      name: relation.name,
-      target: relation.target,
-      many: relation.many,
-    })),
+    methods: value.methods.map(toCurrentMember),
+    relations: value.relations.map(toCurrentRelation),
+  };
+}
+
+function toMemberUpdate(member: Member): MemberUpdate {
+  const update: MemberUpdate = {
+    name: member.name,
+    overloads: member.overloads.map(toOverloadUpdate),
+  };
+  if (typeof member.modifies === 'string') update.modifies = member.modifies;
+  return update;
+}
+
+function toOverloadUpdate(overload: Overload): OverloadUpdate {
+  const update: OverloadUpdate = { args: overload.args };
+  if (typeof overload.modifies === 'string') update.modifies = overload.modifies;
+  return update;
+}
+
+function toRelationUpdate(relation: Relation): RelationUpdate {
+  const update: RelationUpdate = {
+    kind: relation.kind,
+    name: relation.name,
+    target: relation.target,
+    many: relation.many,
+  };
+  if (typeof relation.modifies === 'string') update.modifies = relation.modifies;
+  return update;
+}
+
+function toCurrentMember(member: Member): CurrentClassDto['methods'][number] {
+  return {
+    name: member.name,
+    overloads: member.overloads.map(toCurrentOverload),
+  };
+}
+
+function toCurrentOverload(overload: Overload): { arg: string; t: string }[] {
+  return overload.args;
+}
+
+function toCurrentRelation(relation: Relation): CurrentClassDto['relations'][number] {
+  return {
+    kind: relation.kind,
+    name: relation.name,
+    target: relation.target,
+    many: relation.many,
   };
 }
 

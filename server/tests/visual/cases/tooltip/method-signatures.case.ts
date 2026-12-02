@@ -2,7 +2,48 @@ import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
+
+function extractedServerTestCallback033(element: HTMLElement): {
+  weight: string;
+  parentheses: string;
+  names: string[];
+  details: string[];
+  text: string;
+} {
+        const signature: ReturnType<HTMLElement["querySelector"]> =
+          element.querySelector<HTMLElement>(".tooltip-signature");
+        if (!signature)
+          window.logAndThrow(new Error("Expected a tooltip signature."));
+        const parentheses: ReturnType<HTMLElement["querySelector"]> =
+          signature.querySelector<HTMLElement>(".tooltip-paren");
+        if (!parentheses)
+          window.logAndThrow(new Error("Expected tooltip parentheses."));
+        const signatureNames: HTMLElement[] = [
+          ...signature.querySelectorAll<HTMLElement>(
+            '[class^="argument-color-"]',
+          ),
+        ];
+        const detailNames: HTMLElement[] = [
+          ...element.querySelectorAll<HTMLElement>(
+            '.tooltip-parameter [class^="argument-color-"]',
+          ),
+        ];
+        return {
+          weight: getComputedStyle(signature).fontWeight,
+          parentheses: getComputedStyle(parentheses).color,
+          names: signatureNames.map(
+            (name: HTMLElement) : string => getComputedStyle(name).color,
+          ),
+          details: detailNames.map(
+            (name: HTMLElement) : string => getComputedStyle(name).color,
+          ),
+          text: element.innerText,
+        };
+      }
+
+
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -11,6 +52,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "exposes method signatures and parameter types on hover",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Class-box method lines show names only, while a styled tooltip presents parameter names, types, and consistent per-parameter colors.",
@@ -70,39 +112,7 @@ export function registerMethodSignaturesCase(): void {
       readonly details: readonly string[];
       readonly text: string;
     } = await page.getByRole("tooltip").evaluate(
-      (
-        element: HTMLElement,
-      ) => {
-        const signature: ReturnType<HTMLElement["querySelector"]> =
-          element.querySelector<HTMLElement>(".tooltip-signature");
-        if (!signature)
-          window.logAndThrow(new Error("Expected a tooltip signature."));
-        const parentheses: ReturnType<HTMLElement["querySelector"]> =
-          signature.querySelector<HTMLElement>(".tooltip-paren");
-        if (!parentheses)
-          window.logAndThrow(new Error("Expected tooltip parentheses."));
-        const signatureNames: HTMLElement[] = [
-          ...signature.querySelectorAll<HTMLElement>(
-            '[class^="argument-color-"]',
-          ),
-        ];
-        const detailNames: HTMLElement[] = [
-          ...element.querySelectorAll<HTMLElement>(
-            '.tooltip-parameter [class^="argument-color-"]',
-          ),
-        ];
-        return {
-          weight: getComputedStyle(signature).fontWeight,
-          parentheses: getComputedStyle(parentheses).color,
-          names: signatureNames.map(
-            (name: HTMLElement) => getComputedStyle(name).color,
-          ),
-          details: detailNames.map(
-            (name: HTMLElement) => getComputedStyle(name).color,
-          ),
-          text: element.innerText,
-        };
-      },
+      extractedServerTestCallback033,
     );
     assert.ok(Number(styles.weight) >= 700, "signature is bold");
     assert.notEqual(
@@ -142,7 +152,7 @@ export function registerMethodSignaturesCase(): void {
     );
     const seven: string = Array.from(
       { length: 7 },
-      (_, index) => `arg${index}: string`,
+      (_, index) : string => `arg${index}: string`,
     ).join(", ");
     await page
       .getByRole("textbox", { name: "Diagram text" })
@@ -159,7 +169,7 @@ export function registerMethodSignaturesCase(): void {
       .locator('.tooltip-signature [class^="argument-color-"]')
       .evaluateAll((elements: readonly HTMLElement[]) =>
         elements.map(
-          (element: HTMLElement) => getComputedStyle(element).color,
+          (element: HTMLElement) : string => getComputedStyle(element).color,
         ),
       );
     assert.equal(

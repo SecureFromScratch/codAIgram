@@ -1,20 +1,28 @@
 import type { Locator } from 'playwright';
 import { page } from '../../test-support.js';
-import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type RunningMockBridgeT } from '../../support/mock-bridge.js';
+import { logAndThrow } from '../../logging.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type RunningMockBridge } from '../../support/mock-bridge.js';
 
-export const SINGLE_WORKSPACE = {
+export const SINGLE_WORKSPACE: {
+  readonly name: "Only Project";
+  readonly uri: "file:///workspace/only-project";
+  readonly index: 0;
+} = {
   name: 'Only Project',
   uri: 'file:///workspace/only-project',
   index: 0,
 } as const;
 
-export async function openSingleWorkspaceBridgeSettings(): Promise<{ readonly mock: RunningMockBridgeT; readonly dialog: Locator }> {
+export async function openSingleWorkspaceBridgeSettings(): Promise<{
+  readonly mock: RunningMockBridge;
+  readonly dialog: Locator
+}> {
   await page.evaluate(() => {
     window.localStorage.removeItem('codaigram.vscodeBridgeWorkspaceUris');
     window.localStorage.removeItem('codaigram.vscodeBridgeSession');
   });
   await page.reload();
-  const mock: RunningMockBridgeT = await startMockBridgeWithFolders([SINGLE_WORKSPACE]);
+  const mock: RunningMockBridge = await startMockBridgeWithFolders([SINGLE_WORKSPACE]);
   try {
     await page.getByRole('combobox', { name: 'Current project' }).hover();
     await page.getByRole('button', { name: 'Project settings' }).click();
@@ -23,13 +31,14 @@ export async function openSingleWorkspaceBridgeSettings(): Promise<{ readonly mo
     await dialog.getByRole('button', { name: 'Connect' }).click();
     return { mock, dialog };
   } catch (error: unknown) {
+    console.error(error);
     await stopMockBridge(mock.process);
     removeMockBridgeConfig(mock.configPath);
-    throw error;
+    logAndThrow(error instanceof Error ? error : new Error(String(error)));
   }
 }
 
-export async function closeSingleWorkspaceBridge(mock: RunningMockBridgeT): Promise<void> {
+export async function closeSingleWorkspaceBridge(mock: RunningMockBridge): Promise<void> {
   await page.evaluate(() => {
     window.localStorage.removeItem('codaigram.vscodeBridgeWorkspaceUris');
     window.localStorage.removeItem('codaigram.vscodeBridgeSession');

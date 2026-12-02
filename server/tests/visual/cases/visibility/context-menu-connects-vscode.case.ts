@@ -3,10 +3,15 @@ import { test } from 'node:test';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
-  prompt: { availability: string; history: { when: string; text: string }[] };
+  prompt: {
+    availability: string;
+    history: { when: string; text: string }[]
+  };
 } = {
   title: 'opens bridge pairing from a disconnected class context menu',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'When disconnected, a class box context menu offers Connect to VSCode and opens the bridge link dialog when chosen.' }],

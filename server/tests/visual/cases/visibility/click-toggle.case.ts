@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -12,6 +13,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "toggles a graph class markup and eye badge when clicked",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "Clicking a graph class adds its markup and eye badge; clicking it again removes both.",

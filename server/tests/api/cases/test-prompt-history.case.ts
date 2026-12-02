@@ -8,6 +8,7 @@ import { loggedFetch } from '../../../dist/server_utils.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'stores source prompt history without replacing its timestamps or duplicating entries',
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     history: [

@@ -1,12 +1,14 @@
+import type { Origin } from '../support/class-history-support.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { AI, SCAN, USER, classData, initial, runWithServer, update } from '../support/class-history-support.js';
-import type { ClassDtoT, ClassHistoryT } from '../support/class-history-support.js';
+import type { ClassDto, ClassHistory } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "modifies a zero-argument overload and an unnamed relationship",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     old: "Test idempotent class updates and per-member provenance history.",
@@ -17,8 +19,12 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerClassHistoryEmptyModifiesCase(): void {
-  test(TEST_CASE_METADATA.title, async () => runWithServer(async (base) => {
-    const original: ClassDtoT = {
+  test(TEST_CASE_METADATA.title, async () => runWithServer(runServerFixtureBody0));
+}
+
+
+async function runServerFixtureBody0(base: string): Promise<void> {
+    const original: ClassDto = {
       name: 'Notebook',
       methods: [{
         name: 'find',
@@ -34,7 +40,7 @@ export function registerClassHistoryEmptyModifiesCase(): void {
       }],
       
     };
-    const changed: ClassDtoT = {
+    const changed: ClassDto = {
       name: 'Notebook',
       methods: [{
         name: 'find',
@@ -63,10 +69,9 @@ export function registerClassHistoryEmptyModifiesCase(): void {
       body: JSON.stringify({ classNames: ['Notebook'] }),
     });
     assert.equal(response.status, 200);
-    const classes: ClassHistoryT[] = await response.json() as ClassHistoryT[];
+    const classes: ClassHistory[] = await response.json() as ClassHistory[];
     assert.equal(classes[0]?.methods[0]?.overloads.length, 1);
-    assert.deepEqual(classes[0]?.methods[0]?.overloads[0]?.history.map((item) => item.origin), [SCAN, USER]);
-    assert.deepEqual(classes[0]?.relations[0]?.history.map((item) => item.origin), [SCAN, USER]);
+    assert.deepEqual(classes[0]?.methods[0]?.overloads[0]?.history.map((item) : Origin => item.origin), [SCAN, USER]);
+    assert.deepEqual(classes[0]?.relations[0]?.history.map((item) : Origin => item.origin), [SCAN, USER]);
     assert.equal(classes[0]?.relations[0]?.name, 'pages');
-  }));
-}
+  }

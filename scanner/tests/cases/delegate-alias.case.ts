@@ -11,6 +11,7 @@ import { MemoryClassRepository } from '../../../server/dist/memory-class-reposit
 
 export const TEST_CASE_METADATA = {
   title: 'scans function type aliases as delegates with arguments and return type',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [

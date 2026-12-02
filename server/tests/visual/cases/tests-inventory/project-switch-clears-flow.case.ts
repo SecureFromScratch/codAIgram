@@ -1,12 +1,14 @@
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
-import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponseT } from '../../support/mock-bridge.js';
+import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'clears a selected flow when switching projects',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
@@ -22,16 +24,19 @@ const FLOW_FILE: string = 'tests/project.case.flow.json';
 
 export function registerProjectSwitchClearsFlowCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const testFlowResponse: MockTestFlowResponseT = {
+    const testFlowResponse: MockTestFlowResponse = {
       projectName: PROJECT_NAME,
       expectedWorkFolders: [WORKSPACE_PATH],
       workspaceFolder: WORKSPACE_NAME,
       filepath: FLOW_FILE,
       group: 'diagram',
       testName: 'project-flow',
-      flow: { testname: 'project flow', calls: [mockFlowCall('projectResult')] },
+      flow: {
+        testname: 'project flow',
+        calls: [mockFlowCall('projectResult')]
+      },
     };
-    const mockBridge = await startMockBridgeWithFolders([{
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: WORKSPACE_NAME,
       uri: 'file:///C:/mock-project',
       index: 0,
@@ -42,7 +47,10 @@ export function registerProjectSwitchClearsFlowCase(): void {
         name: 'project-flow',
         description: 'belongs to the current project',
         prompt: 'Show this project flow.',
-        sourceFile: { workspaceFolder: WORKSPACE_NAME, path: 'tests/project.case.ts' },
+        sourceFile: {
+          workspaceFolder: WORKSPACE_NAME,
+          path: 'tests/project.case.ts'
+        },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: { workspaceFolder: WORKSPACE_NAME, path: FLOW_FILE },
       }]);

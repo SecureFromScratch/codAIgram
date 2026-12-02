@@ -5,6 +5,7 @@ import { closeWebSocket, connectWebSocket, receiveMessages } from "./extension.h
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "times out an editor wait and allows its ID to be reused",
+  testType: 'webapi',
   prompt: {
     availability: "available",
     history: [{ when: "2026/11/18 00:00", text: "Verify the actual server wait timeout and reuse of an expired request ID." }]

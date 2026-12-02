@@ -13,6 +13,7 @@ type ExecuteCommandT = typeof vscode.commands.executeCommand;
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "provides a Copy button that copies the active pairing URL",
+  testType: 'vscodeApiMock',
   prompt: {
     availability: "unavailable",
     reason: "The test predates prompt provenance.",

@@ -3,10 +3,11 @@ import type { Locator } from "playwright";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
-import { diagramBounds, type PanelBoundsT } from "./diagram-fullscreen-support.js";
+import { diagramBounds, type PanelBounds } from "./diagram-fullscreen-support.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "expands the diagram panel to fill the screen",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     history: [
@@ -24,7 +25,7 @@ export function registerDiagramFullscreenCase(): void {
       .getByRole("button", { name: "Exit full screen diagram" })
       .waitFor();
 
-    const bounds: PanelBoundsT = await diagramBounds();
+    const bounds: PanelBounds = await diagramBounds();
     assert.ok(Math.abs(bounds.left) <= 1);
     assert.ok(Math.abs(bounds.top) <= 1);
     assert.ok(Math.abs(bounds.width - bounds.viewportWidth) <= 1);

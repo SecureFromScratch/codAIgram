@@ -3,10 +3,12 @@ import { test } from 'node:test';
 import { isSafeTestFlowPath, isTestFlow } from '../dist/testFlow.js';
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: { availability: string; history: { when: string; text: string }[] };
 } = {
   title: 'validates a workspace-scoped request to read a test flow',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [

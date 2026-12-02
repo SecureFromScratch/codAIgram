@@ -4,6 +4,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'rejects incomplete relationships and headings',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Show syntax errors for a missing class name and for an incomplete OWNS type.'

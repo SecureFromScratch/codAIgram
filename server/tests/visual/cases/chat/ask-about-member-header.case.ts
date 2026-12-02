@@ -1,3 +1,4 @@
+import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
@@ -6,10 +7,15 @@ import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
-  prompt: { availability: string; history: { when: string; text: string }[] };
+  prompt: {
+    availability: string;
+    history: { when: string; text: string }[]
+  };
 } = {
   title: 'opens chat with the selected member and class in its heading',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'Verify Ask about from a class-box member is available after connecting and carries the selected class and member into chat.' }],
@@ -24,7 +30,11 @@ export function registerAskAboutMemberHeaderCase(): void {
       relations: [],
     }]);
     await page.reload();
-    const mockBridge = await startMockBridgeWithFolders([{ name: 'mock-project', uri: 'file:///C:/mock-project', index: 0 }]);
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
+      name: 'mock-project',
+      uri: 'file:///C:/mock-project',
+      index: 0
+    }]);
     try {
       await connectToBridgeViaTestHook(mockBridge.connectionUrl);
       const method: Locator = page.locator('[data-class-name="AskHeaderClass"] [data-method-index="0"]');

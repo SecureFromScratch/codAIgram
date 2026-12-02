@@ -8,42 +8,12 @@ export async function checkTooltipAtPanelEdge(
   await page.setViewportSize({ width: 1600, height: 440 });
   try {
     const canvas: Locator = page.locator(".canvas");
-    await canvas.evaluate(
-      (element: Element, edgeName: TooltipPanelEdgeT) => {
-        const box: ReturnType<Element["querySelector"]> = element.querySelector(
-          '[data-class-name="ClassDiagram"]',
-        );
-        const viewport: DOMRect = element.getBoundingClientRect();
-        if (!box) window.logAndThrow(new Error("Expected the ClassDiagram box."));
-        const rectangle: DOMRect = box.getBoundingClientRect();
-        element.scrollTop +=
-          edgeName === "top"
-            ? rectangle.top - viewport.top - 2
-            : rectangle.bottom - viewport.bottom + 2;
-      },
-      edge,
-    );
+    await canvas.evaluate(scrollDiagramToEdgeInBrowser, edge);
     const placement: {
       readonly topGap: number;
       readonly bottomGap: number;
       readonly scrollTop: number;
-    } = await canvas.evaluate(
-      (
-        element: Element,
-      ) => {
-        const box: ReturnType<Element["querySelector"]> = element.querySelector(
-          '[data-class-name="ClassDiagram"]',
-        );
-        if (!box) window.logAndThrow(new Error("Expected the ClassDiagram box."));
-        const rectangle: DOMRect = box.getBoundingClientRect();
-        const panel: DOMRect = element.getBoundingClientRect();
-        return {
-          topGap: rectangle.top - panel.top,
-          bottomGap: panel.bottom - rectangle.bottom,
-          scrollTop: element.scrollTop,
-        };
-      },
-    );
+    } = await canvas.evaluate(readTooltipPlacementInBrowser);
     assert.ok(placement.scrollTop > 0, "the graph scrollbar was used");
     assert.ok(
       Math.abs(edge === "top" ? placement.topGap : placement.bottomGap) <= 4,
@@ -62,23 +32,7 @@ export async function checkTooltipAtPanelEdge(
       readonly scrollHeight: number;
       readonly clientHeight: number;
       readonly text: string;
-    } = await tooltip.evaluate(
-      (
-        element: HTMLElement,
-      ) => {
-        const panel: ReturnType<Element["closest"]> = element.closest(".graph-pane");
-        if (!panel) window.logAndThrow(new Error("Expected the graph pane."));
-        return {
-          tip: element.getBoundingClientRect(),
-          panel: panel.getBoundingClientRect(),
-          width: window.innerWidth,
-          height: window.innerHeight,
-          scrollHeight: element.scrollHeight,
-          clientHeight: element.clientHeight,
-          text: element.innerText,
-        };
-      },
-    );
+  } = await tooltip.evaluate(readTooltipBoundsInBrowser);
     assert.ok(
       bounds.text.includes("publicMethods") && bounds.text.includes("string[]"),
       "full signature and type details are visible",
@@ -106,9 +60,63 @@ export async function checkTooltipAtPanelEdge(
     );
   } finally {
     await page.setViewportSize({ width: 1600, height: 1000 });
-    await page.locator(".canvas").evaluate((element: Element) => {
-      element.scrollTop = 0;
-    });
+    await page.locator(".canvas").evaluate(resetCanvasScrollInBrowser);
     await page.mouse.move(2, 2);
   }
+}
+
+function scrollDiagramToEdgeInBrowser(element: Element, edgeName: TooltipPanelEdgeT): void {
+  const box: ReturnType<Element["querySelector"]> = element.querySelector('[data-class-name="ClassDiagram"]');
+  const viewport: DOMRect = element.getBoundingClientRect();
+  if (!box) window.logAndThrow(new Error("Expected the ClassDiagram box."));
+  const rectangle: DOMRect = box.getBoundingClientRect();
+  element.scrollTop += edgeName === "top"
+    ? rectangle.top - viewport.top - 2
+    : rectangle.bottom - viewport.bottom + 2;
+}
+
+function readTooltipPlacementInBrowser(element: Element): TooltipPlacement {
+  const box: ReturnType<Element["querySelector"]> = element.querySelector('[data-class-name="ClassDiagram"]');
+  if (!box) window.logAndThrow(new Error("Expected the ClassDiagram box."));
+  const rectangle: DOMRect = box.getBoundingClientRect();
+  const panel: DOMRect = element.getBoundingClientRect();
+  return {
+    topGap: rectangle.top - panel.top,
+    bottomGap: panel.bottom - rectangle.bottom,
+    scrollTop: element.scrollTop,
+  };
+}
+
+interface TooltipPlacement {
+  readonly topGap: number;
+  readonly bottomGap: number;
+  readonly scrollTop: number;
+}
+
+interface TooltipBounds {
+  readonly tip: DOMRect;
+  readonly panel: DOMRect;
+  readonly width: number;
+  readonly height: number;
+  readonly scrollHeight: number;
+  readonly clientHeight: number;
+  readonly text: string;
+}
+
+function readTooltipBoundsInBrowser(element: HTMLElement): TooltipBounds {
+  const panel: ReturnType<Element["closest"]> = element.closest(".graph-pane");
+  if (!panel) window.logAndThrow(new Error("Expected the graph pane."));
+  return {
+    tip: element.getBoundingClientRect(),
+    panel: panel.getBoundingClientRect(),
+    width: window.innerWidth,
+    height: window.innerHeight,
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
+    text: element.innerText,
+  };
+}
+
+function resetCanvasScrollInBrowser(element: Element): void {
+  element.scrollTop = 0;
 }

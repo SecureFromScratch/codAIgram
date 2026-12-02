@@ -4,6 +4,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'rejects malformed method parameters and unknown declarations while accepting generic types',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     old: 'Report invalid method syntax but allow typed generic parameter types in the diagram DSL.'

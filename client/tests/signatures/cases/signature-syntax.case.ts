@@ -6,6 +6,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'has valid TypeScript syntax before Vite transforms it',
+  testType: 'internalApi',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/26 00:00', text: 'Check that the signature formatter source parses as TypeScript before Vite transforms it.' }],

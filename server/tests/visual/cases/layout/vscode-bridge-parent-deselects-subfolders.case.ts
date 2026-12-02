@@ -6,6 +6,7 @@ import { cleanupProjectWorkspace, connectProjectWorkspace } from './vscode-bridg
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'deselecting a workspace folder deselects its subfolders',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [{ when: '2026/11/30 00:00', text: 'Unchecking a workspace folder with nested folders should uncheck all descendants while retaining unrelated folder selections.' }],
@@ -14,7 +15,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerVscodeBridgeParentDeselectsSubfoldersCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const { mock, dialog } = await connectProjectWorkspace();
+    const { mock, dialog }: Awaited<ReturnType<typeof connectProjectWorkspace>> = await connectProjectWorkspace();
     try {
       await dialog.getByRole('button', { name: 'Expand subfolders for CodAIgram' }).click();
       const projectOne: Locator = dialog.getByRole('checkbox', { name: 'Project One' });

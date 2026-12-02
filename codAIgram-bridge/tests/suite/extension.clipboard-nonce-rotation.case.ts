@@ -6,6 +6,7 @@ import type { TestCaseMetadata } from "../testCaseMetadata";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "copies a new nonce after connection and rejects both used nonces",
+  testType: 'webapi',
   prompt: {
     availability: "unavailable",
     reason: "Nonce rotation coverage does not require a prompt.",

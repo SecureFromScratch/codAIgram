@@ -8,6 +8,7 @@ import { MemoryClassRepository } from '../../../dist/memory-class-repository.js'
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "records an explicitly unknown legacy baseline for an older class",
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     history: [
@@ -16,12 +17,12 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-type ChangeResponseT = {
+interface ChangeResponse {
   classes: { name: string; state?: 'partial' | 'deleted' }[];
   lastChange: { 
     classes: { name: string; status: string; renameOf?: string }[] 
   };
-};
+}
 
 export function registerClassLegacyBaselineCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
@@ -45,7 +46,7 @@ export function registerClassLegacyBaselineCase(): void {
       const history: ClassHistory[] = await repository.getClassHistory("mock-project", ['New']);
       assert.equal(history[0]?.methods[0]?.history[0]?.origin.kind, 'legacy');
       assert.equal(history[0]?.methods[0]?.history[0]?.origin.name, 'unknown');
-      assert.deepEqual(history[0]?.renames.map((item) => [item.from, item.to]), [['Old', 'New']]);
+      assert.deepEqual(history[0]?.renames.map((item) : string[] => [item.from, item.to]), [['Old', 'New']]);
       assert.deepEqual(await repository.getDetails("mock-project", ['Old']), []);
     });
 }

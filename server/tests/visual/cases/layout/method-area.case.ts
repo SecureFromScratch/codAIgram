@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { inspectDiagram } from "../../support/diagram-inspection.js";
 export const TEST_CASE_METADATA: {
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
   title: string;
   prompt: {
     availability: string;
@@ -10,6 +11,7 @@ export const TEST_CASE_METADATA: {
   };
 } = {
   title: "keeps method text below the header and within class borders",
+  testType: 'playwright',
   prompt: {
     availability: "available",
     old: "The text box with the methods text does not overflow into the class name area or outside the class borders.",

@@ -2,11 +2,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { AI, SCAN, initial, runWithServer, update } from '../support/class-history-support.js';
-import type { ClassDtoT, OriginT } from '../support/class-history-support.js';
+import type { ClassDto, Origin } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'getClasses reports the latest class change within its project',
+  testType: 'webapi',
   prompt: {
     availability: 'available',
     history: [
@@ -15,31 +16,35 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-type ClassesResponseT = {
-  classes: ClassDtoT[];
-  lastChange?: { origin: OriginT; changedAt: string };
-};
+interface ClassesResponse {
+  classes: ClassDto[];
+  lastChange?: { origin: Origin; changedAt: string };
+}
 
 export function registerClassGlobalLastChangeCase(): void {
-  test(TEST_CASE_METADATA.title, async () => runWithServer(async (base: string) => {
-    const empty: ClassesResponseT = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponseT;
+  test(TEST_CASE_METADATA.title, async () => runWithServer(runServerFixtureBody0));
+}
+
+
+async function runServerFixtureBody0(base: string): Promise<void> {
+    const empty: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
     assert.deepEqual(empty.classes, []);
     assert.ok(!('lastChange' in empty));
-    const first: ClassDtoT = initial();
+    const first: ClassDto = initial();
     await update(base, first, SCAN);
     const before: number = Date.now();
-    const second: ClassDtoT = { name: 'Other', methods: [], relations: [], };
+    const second: ClassDto = { name: 'Other', methods: [], relations: [], };
     await update(base, second, AI);
     const after: number = Date.now();
-    const result: ClassesResponseT = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponseT;
-    assert.deepEqual(result.classes.map((item: ClassDtoT) => item.name), ['Notebook', 'Other']);
-    assert.ok(result.classes.every((item: ClassDtoT) => !('nonCryptoGuid' in item)));
+    const result: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
+    assert.deepEqual(result.classes.map((item: ClassDto) : string => item.name), ['Notebook', 'Other']);
+    assert.ok(result.classes.every((item: ClassDto) : unknown => !('nonCryptoGuid' in item)));
     assert.ok(result.lastChange);
     assert.deepEqual(result.lastChange.origin, AI);
     const changedAt: number = Date.parse(result.lastChange.changedAt);
     assert.ok(changedAt >= before && changedAt <= after);
     await update(base, second, SCAN);
-    const unchanged: ClassesResponseT = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponseT;
+    const unchanged: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
     assert.deepEqual(unchanged.lastChange, result.lastChange);
     const testsUpdate: Response = await loggedFetch(`${base}/updateTests`, {
       method: 'POST',
@@ -52,7 +57,6 @@ export function registerClassGlobalLastChangeCase(): void {
       }]),
     });
     assert.equal(testsUpdate.status, 200);
-    const afterTests: ClassesResponseT = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponseT;
+    const afterTests: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
     assert.deepEqual(afterTests.lastChange, result.lastChange);
-  }));
-}
+  }

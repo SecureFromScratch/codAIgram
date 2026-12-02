@@ -5,6 +5,7 @@ import { runLiveChatResponseScenario } from './chat-bridge-support.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'gets the ClassDetails methods type from a live VS Code bridge',
+  testType: 'playwright',
   prompt: {
     availability: 'available',
     history: [
