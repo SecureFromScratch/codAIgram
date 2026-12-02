@@ -4,12 +4,9 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
 import { cleanupActualCode, showActualCode, LONG_SOURCE } from './actual-code-scroll.support.js';
+import type { ActualCodeScrollMetrics } from '../../support/visual-test-types.js';
 
-function extractedServerTestCallback024(element: HTMLElement): {
-  clientHeight: number;
-  scrollHeight: number;
-  scrollTop: number;
-} { return ({
+function extractedServerTestCallback024(element: HTMLElement): ActualCodeScrollMetrics { return ({
   clientHeight: element.clientHeight,
   scrollHeight: element.scrollHeight,
   scrollTop: element.scrollTop,
@@ -33,11 +30,7 @@ export function registerActualCodeScrollbarDragCase(): void {
       // UNTRUST-ALLOW-NULLISH: Playwright returns no bounds when the code area is not visible; preserve that state for the assertion to report this visual failure.
       const bounds: { x: number; y: number; width: number; height: number; } | null = await fixture.codeBlock.boundingBox();
       assert.ok(bounds, 'the code area has visible bounds');
-      const metrics: {
-        clientHeight: number;
-        scrollHeight: number;
-        scrollTop: number;
-      } = await fixture.codeBlock.evaluate(extractedServerTestCallback024);
+      const metrics: ActualCodeScrollMetrics = await fixture.codeBlock.evaluate(extractedServerTestCallback024);
       assert.ok(metrics.scrollHeight > metrics.clientHeight, 'the code area has a scrollbar');
       const thumbHeight: number = Math.max(12, metrics.clientHeight * metrics.clientHeight / metrics.scrollHeight);
       const scrollbarX: number = bounds.x + bounds.width - 4;

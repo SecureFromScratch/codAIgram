@@ -170,7 +170,7 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
             assert.deepStrictEqual(testsScan.groups, ["model"]);
             const classesScan: readonly ScanClassResult[] = await client.scanForClasses("mock-project", ["C:\\workspace-main"]);
             assert.deepStrictEqual(classesScan, []);
-            const classCode: GetCodeResult = await client.getCode("mock-project", [path.resolve(__dirname, "../../../../scanner/mock-testproject")], "src/class-details.ts", "ClassDetails");
+            const classCode: GetCodeResult = await client.getCode("mock-project", [path.resolve(__dirname, "../../../../scanner/tests/test-fixtures/mock-testproject")], "src/class-details.ts", "ClassDetails");
             assert.equal(typeof classCode, "string");
             assert.match(classCode as string, /class\s+ClassDetails|interface\s+ClassDetails/);
             const projectNameRoots: readonly string[] = [
@@ -195,7 +195,7 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
             assert.ok(Array.isArray(matchingCode));
             assert.strictEqual(matchingCode.length, 2);
             assert.ok(matchingCode.every((snippet: string): boolean => /class\s+SharedType/u.test(snippet)));
-            const mockProjectRoot: string = path.resolve(__dirname, "../../../../scanner/mock-testproject");
+            const mockProjectRoot: string = path.resolve(__dirname, "../../../../scanner/tests/test-fixtures/mock-testproject");
             await assert.rejects(() => client.getCode("missing-project", [mockProjectRoot], "src/class-details.ts", "ClassDetails"), /unknown_project/);
             await assert.rejects(() => client.getCode("mock-project", [], "src/class-details.ts", "ClassDetails"), /workFolders must be a non-empty list/);
             await assert.rejects(() => client.getCode("mock-project", [mockProjectRoot], "", "ClassDetails"), /filepath must not be empty/);

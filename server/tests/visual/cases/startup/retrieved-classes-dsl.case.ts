@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Locator } from "playwright";
@@ -5,20 +6,11 @@ import { page, setVisualClasses } from "../../test-support.js";
 import { logAndThrow, logVisualEvent } from "../../logging.js";
 import type { ClassDetails } from "../../../../dist/memory-repository.js";
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "selects every retrieved class and renders its exact DSL in the editor",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "For every class retrieved by the Classes page, select its graph box and verify the editor contains its expected DSL; log the actual editor text as ERROR before a mismatch fails.",
   
     history: [
       { when: "2026/11/15 09:35", text: "add a client/visual test - each retrieved class is selected and the text editor is inspected for the expected textual representation.\nif the textual representation does not match the expected dsl format - the test fails (log actual text in editor as an ERROR log line)" },

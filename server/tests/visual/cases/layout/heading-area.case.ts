@@ -1,20 +1,12 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "keeps the class heading area free of artifacts",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "Verify that only ClassDiagram appears within its header area.",
   
     history: [
       { when: "2026/11/15 09:35", text: "first test: the generated ClassDiagram box has only the header/name in the area for the name - no other artifiacts." },

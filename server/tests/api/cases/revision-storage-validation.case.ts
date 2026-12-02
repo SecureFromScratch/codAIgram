@@ -10,12 +10,22 @@ import type { ClassRevision, ClassUpdate } from '../../../dist/class-revision.js
 import { INITIAL, SCAN, USER } from '../support/class-revision-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
+interface StorageValidationIssue {
+  path: (string | number)[];
+  code: string;
+  keys?: string[];
+}
+
+interface StorageValidationDetails {
+  documentId: string;
+  issues: StorageValidationIssue[];
+}
+
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "rejects malformed persisted snapshots and revisions instead of exposing their fields",
   testType: 'webapi',
   prompt: {
     availability: 'available',
-    old: "Track class changes and deletions under one originator per complete update.",
     history: [
       { when: "2026/11/15 09:35", text: "calling updateClasses is with a SINGLE originatoor type, name, version tag (usually a timestamp).\nall changes in that updated are attributed to them - including the deletion.\nin fact - a good storage structure will hold the current state in one document type and the history in another, where history only has the originators name etc once. this is a bit like git - current version on top and deltas going back" },
       { when: "2026/11/16 09:35", text: "fix that discarded logging info issue - change the logging to log all validation info available" },
@@ -57,10 +67,7 @@ export function registerRevisionStorageValidationCase(): void {
     }
     const entry: { message?: string } | undefined = entries.reverse().find((item: { message?: string }) : unknown => item.message?.includes('logging-validation-test'));
     assert.ok(entry?.message);
-    const details: { 
-      documentId: string; 
-      issues: { path: (string | number)[]; code: string; keys?: string[] }[]
-    } = JSON.parse(entry.message.slice('Storage validation failed: '.length));
+    const details: StorageValidationDetails = JSON.parse(entry.message.slice('Storage validation failed: '.length));
     assert.equal(details.documentId, 'logging-validation-test');
     assert.ok(details.issues.some((issue) : unknown => issue.code === 'unrecognized_keys' && issue.keys?.includes('isPartial')));
     assert.ok(!entry.message.includes('must not leak'));

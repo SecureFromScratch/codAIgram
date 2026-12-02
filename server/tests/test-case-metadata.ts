@@ -3,12 +3,14 @@ export interface PromptHistoryEntry {
   text: string;
 }
 
+export interface TestPromptMetadata {
+  availability: string;
+  history: PromptHistoryEntry[];
+  reason?: string;
+}
+
 export interface TestCaseMetadata {
   title: string;
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  prompt: {
-    availability: 'available';
-    history: PromptHistoryEntry[];
-    [archivedField: string]: unknown;
-  };
+  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
+  prompt: TestPromptMetadata;
 }

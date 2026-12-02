@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { post, withServer } from '../support/inventory-history-support.js';
+import type { TestDetails } from '../../../dist/memory-repository.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'updates a test file timestamp without adding a history change',
@@ -40,14 +41,7 @@ export function registerTestFileTimestampHistoryCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-    const original: {
-      group: string;
-      name: string;
-      description: string;
-      prompt: string;
-      sourceFile: { workspaceFolder: string; path: string };
-      modifiedAt: string;
-    } = {
+    const original: TestDetails = {
       group: 'model',
       name: 'parse',
       description: 'parses a model',

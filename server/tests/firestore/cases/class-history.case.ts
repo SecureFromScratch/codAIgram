@@ -13,7 +13,6 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   testType: 'internalApi',
   prompt: {
     availability: 'available',
-    old: 'Verify Firestore class history remains available after repository recreation.',
     history: [
       { when: '2026/11/15 09:35', text: 'calling updateClasses is with a SINGLE originatoor type, name, version tag (usually a timestamp).\nall changes in that updated are attributed to them - including the deletion.\nin fact - a good storage structure will hold the current state in one document type and the history in another, where history only has the originators name etc once. this is a bit like git - current version on top and deltas going back' },
       { when: '2026/11/16 09:35', text: 'add a server api test: getClasses returns correct LAST CHANGE originator, versiontag, actual change time on server (added by server in updateClasses or metadata from firestore (if available). LAST CHANGE here means actual whole database last change - not per class.' },

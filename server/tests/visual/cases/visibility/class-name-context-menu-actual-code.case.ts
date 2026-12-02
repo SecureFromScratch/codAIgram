@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
@@ -6,14 +7,7 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows the Show actual code checkbox when the class name is right-clicked while connected',
   testType: 'playwright',
   prompt: {

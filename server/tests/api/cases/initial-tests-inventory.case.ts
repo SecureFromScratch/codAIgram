@@ -1,23 +1,17 @@
+import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { loggedFetch } from "../../../dist/server_utils.js";
 import type { Server } from "node:net";
 import { test } from "node:test";
 import { createApp } from "../../../dist/app.js";
 import { MemoryClassRepository } from "../../../dist/memory-class-repository.js";
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+import type { TestDetails } from "../../../dist/memory-repository.js";
+import type { TestSummary } from "../support/inventory-history-support.js";
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "stores an initial tests inventory",
   testType: 'webapi',
   prompt: {
     availability: "available",
-    old: "Store two tests and return them unchanged.",
   
     history: [
       { when: "2026/11/15 09:35", text: "add an in-memory codaigram test: start with an empty in-memory db. call updateTests route with 2 mock tests info, call getTests route and check that returned tests are the same as initially pushed." },
@@ -35,12 +29,7 @@ export function registerInitialTestsInventoryCase(): void {
       const address: ReturnType<Server["address"]> = server.address();
       assert.ok(address && typeof address !== "string");
       const baseUrl: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
-      const tests: {
-        group: string;
-        name: string;
-        description: string;
-        prompt: string;
-      }[] = [
+      const tests: TestDetails[] = [
         {
           group: "model",
           name: "parse",
@@ -62,17 +51,7 @@ export function registerInitialTestsInventoryCase(): void {
       assert.equal(update.status, 200);
       const read: Response = await loggedFetch(`${baseUrl}/getTests`);
       assert.equal(read.status, 200);
-      const entries: { 
-        group: string; 
-        name: string; 
-        description: string; 
-        lastChangedAt: string; 
-      }[] = await read.json() as { 
-        group: string; 
-        name: string; 
-        description: string; 
-        lastChangedAt: string 
-      }[];
+      const entries: TestSummary[] = await read.json() as TestSummary[];
       assert.deepEqual(entries.map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description })), tests.map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description })));
       entries.forEach((entry) => { assert.ok(!('prompt' in entry)); assert.ok(!Number.isNaN(Date.parse(entry.lastChangedAt))); });
     } finally {

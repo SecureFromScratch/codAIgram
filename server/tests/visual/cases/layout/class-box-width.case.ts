@@ -1,20 +1,12 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "keeps class boxes within 200 pixels",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "Add a visual test that class boxes are no wider than 200 pixels.",
   
     history: [
       { when: "2026/11/15 09:35", text: "third test - class box is no more than 200px wide." },

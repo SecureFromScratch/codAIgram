@@ -1,23 +1,15 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title:
     "renders a filled circular eye badge at the top left of editor-visible classes",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "Classes currently displayed in the text area have an open-eye emoji badge at the top left, within a small filled circle.",
   
     history: [
       { when: "2026/11/15 09:35", text: "add a test: classes currently displayed in the text area have an open-eye emoji at the top left corner, as a badge (the eye emoji is within a small filled circle)." },

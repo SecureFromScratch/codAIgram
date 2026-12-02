@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { runWithServer } from '../support/class-history-support.js';
+import type { ClassResponse } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
+import type { ClassHistory, ClassUpdate } from '../../../dist/class-revision.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'renames and deletes a class while retaining its history',
@@ -15,13 +17,6 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
     ],
   },
 };
-
-interface ChangeResponse {
-  classes: { name: string; state?: 'partial' | 'deleted' }[];
-  lastChange: { 
-    classes: { name: string; status: string; renameOf?: string }[] 
-  };
-}
 
 export function registerClassRenameDeleteCase(): void {
   test(TEST_CASE_METADATA.title, async () => runWithServer(runServerFixtureBody0));
@@ -40,10 +35,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
         });
         assert.equal(response.status, 200);
       }
-      const methods: { 
-        name: string; 
-        overloads: { args: { arg: string; t: string; }[]; }[]; 
-      }[] = [{ 
+      const methods: ClassUpdate['methods'] = [{ 
         name: 'find', 
         overloads: [{ args: [{ arg: 'name', t: 'string' }] }] 
       }];
@@ -59,7 +51,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
         methods, 
         relations: [] 
       }, 'v2');
-      let current: ChangeResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ChangeResponse;
+      let current: ClassResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassResponse;
       assert.deepEqual(current.classes.map((item) : string => item.name), ['Renamed']);
       assert.equal(current.classes[0] && "state" in current.classes[0], false);
       assert.equal(current.lastChange.classes[0]?.renameOf, 'Original');
@@ -69,7 +61,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
         relations: [], 
         state: 'deleted' 
       }, 'v3');
-      current = await (await loggedFetch(`${base}/getClasses`)).json() as ChangeResponse;
+      current = await (await loggedFetch(`${base}/getClasses`)).json() as ClassResponse;
       assert.equal(current.classes[0]?.state, 'deleted');
       assert.equal(current.lastChange.classes[0]?.status, 'deleted');
       const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
@@ -78,15 +70,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
         body: JSON.stringify({ classNames: ['Renamed'] }),
       });
       assert.equal(response.status, 200);
-      const history: { 
-        name: string; 
-        renames: { from: string; to: string; origin: { version: string } }[]; 
-        methods: { name: string; history: { origin: { version: string } }[] }[] 
-      }[] = await response.json() as { 
-        name: string; 
-        renames: { from: string; to: string; origin: { version: string } }[]; 
-        methods: { name: string; history: { origin: { version: string } }[] }[] 
-      }[];
+      const history: ClassHistory[] = await response.json() as ClassHistory[];
       assert.equal(history[0]?.name, 'Renamed');
       assert.deepEqual(history[0]?.renames.map((item) : string[] => [item.from, item.to, item.origin.version]), [['Original', 'Renamed', 'v2']]);
       assert.deepEqual(history[0]?.methods.find((item) : unknown => item.name === 'find')?.history.map((item) : string => item.origin.version), ['v1', 'v3']);

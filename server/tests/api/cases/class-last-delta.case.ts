@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import type { ClassChangeT, ClassOrigin, ClassUpdate } from '../../../dist/class-revision.js';
 import { runWithServer } from '../support/class-history-support.js';
+import type { ClassResponseLastChange } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -17,11 +18,8 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-interface ChangeResponse {
-  lastChange: {
-    origin: { kind: string; name: string; version: string };
-    classes: { name: string; status: string; changes: ClassChangeT[] }[];
-  };
+interface ClassChangeResponse {
+  lastChange: ClassResponseLastChange;
 }
 
 export function registerClassLastDeltaCase(): void {
@@ -70,7 +68,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
       relations: [{ kind: 'REF', name: 'owner', target: 'Team', many: false }],
       
     }, { name: 'NewClass', methods: [], relations: [], }], 'second');
-    const result: ChangeResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ChangeResponse;
+    const result: ClassChangeResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassChangeResponse;
     assert.equal(result.lastChange.origin.version, 'second');
     assert.deepEqual(result.lastChange.classes.map((item) : string[] => [item.name, item.status]), [['Task', 'modified'], ['NewClass', 'added']]);
     const task: { name: string; status: string; changes: ClassChangeT[]; } | undefined = result.lastChange.classes[0];
@@ -84,10 +82,10 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     assert.ok(task.changes.some((item) : unknown => item.kind === 'member' && item.before === 'absent' && item.after !== 'absent' && item.after.name === 'created'));
     assert.ok(task.changes.some((item) : unknown => item.kind === 'relation' && item.before !== 'absent' && item.after !== 'absent' && item.before.target === 'User' && item.after.target === 'Team'));
     await update([{ name: 'NewClass', methods: [], relations: [], }], 'noop');
-    const unchanged: ChangeResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ChangeResponse;
+    const unchanged: ClassChangeResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassChangeResponse;
     assert.deepEqual(unchanged.lastChange, result.lastChange);
     await update([{ name: 'Third', methods: [], relations: [], }], 'third');
-    const latest: ChangeResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ChangeResponse;
+    const latest: ClassChangeResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassChangeResponse;
     assert.equal(latest.lastChange.origin.version, 'third');
     assert.deepEqual(latest.lastChange.classes.map((item) : string[] => [item.name, item.status]), [['Third', 'added']]);
   }

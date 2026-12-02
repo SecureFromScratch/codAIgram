@@ -1,7 +1,9 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
+import type { EditorDecorationStyle } from "../../support/visual-test-types.js";
 import {
   resetOwnershipEditor,
   waitForLinkLabels,
@@ -14,21 +16,12 @@ function extractedServerTestCallback013(element: HTMLElement): { line: string; s
 }); }
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title:
     "removes an invalid ownership link, marks its declaration, and recovers when retyped",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "If OWNS is removed or mangled, remove the connector and mark the declaration with a red wavy syntax error; restore it when OWNS is retyped correctly.",
   
     history: [
       { when: "2026/11/15 09:35", text: "let's start updating dynamically from text to graph.\nadd a test - if OWNS keyword is removed/mangled - the line connecting to Class classbox is removed, classes:Class[] should be wavy-red-underlines to show syntax error." },
@@ -61,11 +54,7 @@ export function registerInvalidOwnershipCase(): void {
         assert.ok(
           (await error.allTextContents()).join("").includes("classes: Class[]"),
         );
-        const style: {
-          readonly line: string;
-          readonly style: string;
-          readonly color: string;
-        } = await error.first().evaluate(
+        const style: EditorDecorationStyle = await error.first().evaluate(
           extractedServerTestCallback013,
         );
         assert.ok(style.line.includes("underline"));

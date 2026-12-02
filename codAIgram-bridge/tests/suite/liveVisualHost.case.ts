@@ -12,7 +12,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   prompt: {
     availability: "available",
     history: [
-      { when: "2026/11/22 09:35", text: "Run the live chat visual test with a newly started isolated VS Code instance and scanner/mock-testproject. Get the dynamic bridge pairing URL from the bridge extension activation API and publish it to the browser test; do not depend on an environment-supplied URL or the user's running VS Code." }
+      { when: "2026/11/22 09:35", text: "Run the live chat visual test with a newly started isolated VS Code instance and scanner/tests/test-fixtures/mock-testproject. Get the dynamic bridge pairing URL from the bridge extension activation API and publish it to the browser test; do not depend on an environment-supplied URL or the user's running VS Code." }
     ]
   }
 };

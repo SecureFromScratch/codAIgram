@@ -4,22 +4,15 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+import type { MockWorkspace } from '../../support/mock-bridge.js';
 
-const FULL_PATH_WORKSPACE: {
-  readonly name: "C:/Users/yariv/Projects/Alpha";
-  readonly uri: "file:///c%3A/Users/yariv/Projects/Alpha";
-  readonly index: 0;
-} = {
+const FULL_PATH_WORKSPACE: MockWorkspace = {
   name: 'C:/Users/yariv/Projects/Alpha',
   uri: 'file:///c%3A/Users/yariv/Projects/Alpha',
   index: 0,
 } as const;
 
-const OTHER_WORKSPACE: {
-  readonly name: "Beta";
-  readonly uri: "file:///c%3A/Users/yariv/Projects/Beta";
-  readonly index: 1;
-} = {
+const OTHER_WORKSPACE: MockWorkspace = {
   name: 'Beta',
   uri: 'file:///c%3A/Users/yariv/Projects/Beta',
   index: 1,

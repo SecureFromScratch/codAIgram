@@ -6,13 +6,9 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
+import type { ScrollContainerMetrics } from '../../support/visual-test-types.js';
 
-function extractedServerTestCallback019(element: HTMLElement): {
-  clientWidth: number;
-  scrollWidth: number;
-  clientHeight: number;
-  scrollHeight: number;
-} { return ({
+function extractedServerTestCallback019(element: HTMLElement): ScrollContainerMetrics { return ({
   clientWidth: element.clientWidth,
   scrollWidth: element.scrollWidth,
   clientHeight: element.clientHeight,
@@ -78,12 +74,7 @@ export function registerLargeFlowScrollCase(): void {
 
       const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.large-flow' });
       await diagram.waitFor({ state: 'visible' });
-      const initialDimensions: {
-        readonly clientWidth: number;
-        readonly scrollWidth: number;
-        readonly clientHeight: number;
-        readonly scrollHeight: number
-      } = await diagram.evaluate(extractedServerTestCallback019);
+      const initialDimensions: ScrollContainerMetrics = await diagram.evaluate(extractedServerTestCallback019);
       assert.ok(initialDimensions.scrollWidth > initialDimensions.clientWidth, 'many participants require horizontal scrolling');
       assert.ok(initialDimensions.scrollHeight > initialDimensions.clientHeight, 'many calls require vertical scrolling');
       await diagram.evaluate((element: HTMLElement) => {

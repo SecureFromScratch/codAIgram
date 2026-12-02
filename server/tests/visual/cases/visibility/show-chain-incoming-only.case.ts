@@ -1,39 +1,26 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Locator } from 'playwright';
 import { page, setVisualClasses } from '../../test-support.js';
+import type { ClassDetails } from '../../../../dist/memory-repository.js';
+
+interface ClassChainApplication {
+  readonly getClassChain?: (name: string) => readonly ClassDetails[];
+}
+
+interface ClassChainWindow extends Window {
+  readonly __app?: ClassChainApplication;
+}
 
 function extractedServerTestCallback043(): string[] {
-      const app: {
-        getClassChain?: (name: string) => readonly { name: string }[] } | undefined =
-        (window as Window & {
-          __app?: {
-            getClassChain?: (name: string) => readonly { name: string }[] } }).__app;
+      const app: ClassChainApplication | undefined = (window as ClassChainWindow).__app;
       return app?.getClassChain?.('AssigneeContract').map((details) : string => details.name) ?? [];
     }
 
 
 
-const MOCK_PROJECT_CLASSES: {
-  name: string;
-  methods: never[];
-  relations: (
-    | {
-        kind: "REF";
-        name: string;
-        target: string;
-        // UNTRUST-ALLOW-BOOLEAN: This mocked relation follows the server relationship DTO, where many remains a boolean until that public contract is versioned to an enum.
-        many: boolean;
-      }
-    | {
-        kind: "OWNS";
-        name: string;
-        target: string;
-        // UNTRUST-ALLOW-BOOLEAN: This mocked relation follows the server relationship DTO, where many remains a boolean until that public contract is versioned to an enum.
-        many: boolean;
-      }
-  )[];
-}[] = [
+const MOCK_PROJECT_CLASSES: ClassDetails[] = [
   {
     name: 'Task',
     methods: [],
@@ -69,13 +56,7 @@ const MOCK_PROJECT_CLASSES: {
   { name: 'Unrelated', methods: [], relations: [] },
 ];
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string }[] };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows the full connected chain when the selected class has only incoming relations',
   testType: 'playwright',
   prompt: {

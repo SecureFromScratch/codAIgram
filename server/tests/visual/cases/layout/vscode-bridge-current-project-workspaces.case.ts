@@ -3,22 +3,15 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
 import { closeProjectFoldersPopup, connectAndOpenProjectFolders, type ConnectedWorkspacePopup } from '../../semantic-project-folders.js';
+import type { MockWorkspace } from '../../support/mock-bridge.js';
 
-const CURRENT_PROJECT_FOLDER: {
-  readonly name: "mock-project";
-  readonly uri: "file:///workspace/mock-project";
-  readonly index: 0;
-} = {
+const CURRENT_PROJECT_FOLDER: MockWorkspace = {
   name: 'mock-project',
   uri: 'file:///workspace/mock-project',
   index: 0,
 } as const;
 
-const UNRELATED_PROJECT_FOLDER: {
-  readonly name: "another";
-  readonly uri: "file:///workspace/another";
-  readonly index: 1;
-} = {
+const UNRELATED_PROJECT_FOLDER: MockWorkspace = {
   name: 'another',
   uri: 'file:///workspace/another',
   index: 1,

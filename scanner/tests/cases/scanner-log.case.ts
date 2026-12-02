@@ -22,7 +22,7 @@ export function registerScannerLogCase(): void {
   test(TEST_CASE_METADATA.title, () => {
     const directory: string = mkdtempSync(path.join(os.tmpdir(), 'codaigram-scanner-log-'));
     const cli: string = path.resolve('scanner/dist/index.js');
-    const fixture: string = path.resolve('scanner/mock-testproject');
+    const fixture: string = path.resolve('scanner/tests/test-fixtures/mock-testproject');
     const logPath: string = path.join(directory, 'selected.log');
     try {
       writeFileSync(logPath, 'previous run\n', 'utf8');

@@ -9,6 +9,7 @@ import { createApp } from '../../../dist/app.js';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import type { ClassOrigin, ClassUpdate } from '../../../dist/class-revision.js';
 import type { Server } from 'node:net';
+import type { ClassResponse } from '../../api/support/class-history-support.js';
 
 type ServerAddressT = ReturnType<Server["address"]>;
 
@@ -88,13 +89,7 @@ export function registerClassRenameDeleteCase(): void {
           assert.ok(address && typeof address !== 'string');
         const response: Response = await loggedFetch(`http://127.0.0.1:${address.port}/api/mock-project/getClasses`);
           assert.equal(response.status, 200);
-          const body: { 
-            classes: { name: string; state?: string }[]; 
-            lastChange: { classes: { status: string }[] } 
-          } = await response.json() as { 
-            classes: { name: string; state?: string }[]; 
-            lastChange: { classes: { status: string }[] } 
-          };
+          const body: ClassResponse = await response.json() as ClassResponse;
           assert.deepEqual(body.classes.map((item) : (string | undefined)[] => [item.name, item.state]), [['Final', 'deleted']]);
           assert.equal(body.lastChange.classes[0]?.status, 'deleted');
         } finally {

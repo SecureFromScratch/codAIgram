@@ -3,12 +3,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { cleanupActualCode, showActualCode, LONG_SOURCE } from './actual-code-scroll.support.js';
+import type { ActualCodeScrollbarMetrics } from '../../support/visual-test-types.js';
 
-function extractedServerTestCallback025(element: HTMLElement): {
-  overflowY: string;
-  scrollHeight: number;
-  clientHeight: number;
-} { return ({
+function extractedServerTestCallback025(element: HTMLElement): ActualCodeScrollbarMetrics { return ({
   overflowY: getComputedStyle(element).overflowY,
   scrollHeight: element.scrollHeight,
   clientHeight: element.clientHeight,
@@ -29,11 +26,7 @@ export function registerActualCodeScrollbarVisibleCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const fixture: ActualCodeFixture = await showActualCode(LONG_SOURCE);
     try {
-      const scrollState: {
-        overflowY: string;
-        scrollHeight: number;
-        clientHeight: number;
-      } = await fixture.codeBlock.evaluate(extractedServerTestCallback025);
+      const scrollState: ActualCodeScrollbarMetrics = await fixture.codeBlock.evaluate(extractedServerTestCallback025);
       assert.ok(scrollState.overflowY === 'auto' || scrollState.overflowY === 'scroll', `code area has vertical scrolling enabled (overflow-y=${scrollState.overflowY})`);
       assert.ok(scrollState.scrollHeight > scrollState.clientHeight, 'long code overflows the visible code area and exposes its scrollbar');
     } finally {

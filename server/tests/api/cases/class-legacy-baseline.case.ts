@@ -17,13 +17,6 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-interface ChangeResponse {
-  classes: { name: string; state?: 'partial' | 'deleted' }[];
-  lastChange: { 
-    classes: { name: string; status: string; renameOf?: string }[] 
-  };
-}
-
 export function registerClassLegacyBaselineCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
       const repository: MemoryClassRepository = new MemoryClassRepository([{

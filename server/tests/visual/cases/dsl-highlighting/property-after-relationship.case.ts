@@ -1,6 +1,8 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { EditorDecorationStyle } from "../../support/visual-test-types.js";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 
@@ -12,14 +14,7 @@ function extractedServerTestCallback009(element: HTMLElement): { line: string; s
 
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "marks a property after a relationship as a DSL syntax error",
   testType: 'playwright',
   prompt: {
@@ -46,11 +41,7 @@ export function registerPropertyAfterRelationshipCase(): void {
       .locator(".dsl-error")
       .filter({ hasText: invalidProperty });
     await diagnostic.waitFor();
-    const style: {
-      readonly line: string;
-      readonly style: string;
-      readonly color: string;
-    } = await diagnostic.evaluate(extractedServerTestCallback009);
+    const style: EditorDecorationStyle = await diagnostic.evaluate(extractedServerTestCallback009);
     assert.ok(style.line.includes("underline"));
     assert.equal(style.style, "wavy");
     assert.equal(style.color, "rgb(220, 38, 38)");

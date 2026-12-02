@@ -47,14 +47,32 @@ function extractedServerTestCallback046(): boolean { return [...document.querySe
           .join("|") === "entries",
     ); }
 
-function extractedServerTestCallback047(element: Element): {
-  body: any;
-  header: any;
-  title: any;
-  contents: any;
-  titleText: string;
-  rows: { text: string; rect: any; }[];
-} {
+interface SecondaryClassBoxRect {
+  readonly x: number;
+  readonly y: number;
+  readonly width: number;
+  readonly height: number;
+  readonly top: number;
+  readonly right: number;
+  readonly bottom: number;
+  readonly left: number;
+}
+
+interface SecondaryClassMemberRow {
+  readonly text: string;
+  readonly rect: SecondaryClassBoxRect;
+}
+
+interface SecondaryClassBoxGeometry {
+  readonly body: SecondaryClassBoxRect;
+  readonly header: SecondaryClassBoxRect;
+  readonly title: SecondaryClassBoxRect;
+  readonly contents: SecondaryClassBoxRect;
+  readonly titleText: string;
+  readonly rows: SecondaryClassMemberRow[];
+}
+
+function extractedServerTestCallback047(element: Element): SecondaryClassBoxGeometry {
       const body: SVGRectElement = element.querySelectorAll("rect").item(0);
       const header: SVGRectElement = element.querySelectorAll("rect").item(1);
       const title: SVGTextElement = element.querySelectorAll("text").item(0);
@@ -71,10 +89,10 @@ function extractedServerTestCallback047(element: Element): {
         header: header.getBoundingClientRect().toJSON(),
         title: title.getBoundingClientRect().toJSON(),
         contents: contents.getBoundingClientRect().toJSON(),
-        titleText: title.textContent,
+        titleText: title.textContent ?? "",
         rows: [...contents.querySelectorAll(":scope > tspan")].map(
-          (row: Element) : { text: string; rect: any; } => ({
-            text: row.textContent,
+          (row: Element): SecondaryClassMemberRow => ({
+            text: row.textContent ?? "",
             rect: row.getBoundingClientRect().toJSON(),
           }),
         ),
@@ -96,14 +114,7 @@ export async function verifySecondaryClassStructure(
     fixture.name,
   );
   assert.equal(await page.locator("[data-eye-badge]").count(), 1);
-  const geometry: {
-    body: any;
-    header: any;
-    title: any;
-    contents: any;
-    titleText: string;
-    rows: { text: string; rect: any; }[];
-  } = await page
+  const geometry: SecondaryClassBoxGeometry = await page
     .locator(`[data-class-name="${fixture.name}"]`)
     .evaluate(extractedServerTestCallback047);
   assert.equal(geometry.titleText, fixture.name);

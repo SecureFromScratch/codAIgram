@@ -1,25 +1,13 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title:
     "leaves an empty editor and keeps the graph when the last displayed class is hidden",
   testType: 'playwright',
-  prompt: {
-    availability: "available",
-    old: "Hiding the final visible class leaves an empty editor while retaining the class graph.",
-  
-    history: [],
-  },
+  prompt: { availability: "available", history: [] },
 };
 export function registerHideLastClassCase(): void {
   test(TEST_CASE_METADATA.title, async () => {

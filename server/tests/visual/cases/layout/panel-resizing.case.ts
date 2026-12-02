@@ -1,16 +1,10 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Locator } from "playwright";
 import { page } from "../../test-support.js";
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "resizes the workspace panels and hides narrow subtitles without wrapping",
   testType: 'playwright',
   prompt: {

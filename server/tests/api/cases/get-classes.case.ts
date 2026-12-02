@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import type { Server } from "node:net";
 import { test } from "node:test";
@@ -6,21 +7,11 @@ import { INITIAL_CLASSES, MemoryClassRepository } from "../../../dist/memory-cla
 import type { ClassDetails } from "../../../dist/memory-repository.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "returns every class and its complete details",
   testType: 'webapi',
   prompt: {
     availability: "available",
-    old: "Add a getClasses API route that returns every class with its details, without requiring separate classesDetails lookups."
-  ,
     history: [
       { when: "2026/11/16 11:45", text: "this is the server's response to getClasses. obviously not in the new format - there's an isPartial field there... this could be starting from the tests - check server api tests that they expect a state field and not isPartial. this will propagate to all tests relying on isPartial - change to state field" },
       { when: "2026/11/15 09:35", text: "add a server api test: the route getClasses returns all classes and their details (no separate classesDetails call is needed)" },

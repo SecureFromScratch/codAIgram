@@ -1,23 +1,15 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title:
     "updates multiple classes and reconnects ownership when a target is renamed",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "Multiple classes are separated by a blank line; editing the second class updates the graph, renaming ownership targets reconnects the relation, and duplicate names or missing separators report diagnostics.",
   
     history: [
       { when: "2026/11/15 09:35", text: "add a test of the dsl - multiple classes are allowedd, separated by an empty line\npartial classes (the class name only) are also allowed.\nremoving the empty line between classes generates a syntax error\nperforming changes on the second classes affects the visual graph:\nadd as the second class (in the test):\nClass\n  isPartial : bool\n  modifications: ModificationRecord[]\n  addModification(ModificationRecord)\n\nand a third class:\nModificationRecord\n  by: [AI, Human, Scan]\n  at: datetime\n\nlines where there are no parantheses on the action - it is a property (defaults to readonly)\na type field specified as [X, Y, Z] - this is a discrete enum. if you know for a more standard way to specify it inline please advise." },

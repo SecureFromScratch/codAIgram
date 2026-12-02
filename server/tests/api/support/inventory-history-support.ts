@@ -5,6 +5,13 @@ import { MemoryClassRepository } from '../../../dist/memory-class-repository.js'
 import { loggedFetch } from '../../../dist/server_utils.js';
 import type { TestDetails } from '../../../dist/memory-repository.js';
 
+export interface TestSummary {
+  group: string;
+  name: string;
+  description: string;
+  lastChangedAt: string;
+}
+
 export const INITIAL_TESTS: TestDetails[] = [
     {
       group: 'model',

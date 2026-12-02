@@ -8,14 +8,9 @@ import type { ClassDetails } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+import type { ActualCodeEdgeBounds, ActualCodeTooltipBounds } from '../../support/visual-test-types.js';
 
-function extractedServerTestCallback029(element: HTMLElement): {
-  top: number;
-  bottom: number;
-  viewportHeight: number;
-  scrollHeight: number;
-  clientHeight: number;
-} {
+function extractedServerTestCallback029(element: HTMLElement): ActualCodeEdgeBounds {
             const rectangle: DOMRect = element.getBoundingClientRect();
             return {
               top: rectangle.top,
@@ -26,16 +21,7 @@ function extractedServerTestCallback029(element: HTMLElement): {
             };
           }
 
-function extractedServerTestCallback030(element: HTMLElement): {
-  top: number;
-  bottom: number;
-  viewportHeight: number;
-  panelTop: number;
-  panelBottom: number;
-  scrollHeight: number;
-  clientHeight: number;
-  text: string;
-} {
+function extractedServerTestCallback030(element: HTMLElement): ActualCodeTooltipBounds {
           const rectangle: DOMRect = element.getBoundingClientRect();
           // UNTRUST-ALLOW-NULLISH: The tooltip can lack its expected graph-panel ancestor; preserve null so the following test assertion identifies this layout failure.
           const panel: Element | null = element.closest('.graph-pane');
@@ -152,27 +138,13 @@ export function registerClassSourceAtBottomCase(): void {
         const codeBlock: Locator = tooltip.locator('pre.actual-code-snippet');
         await codeBlock.waitFor();
         assert.equal(await codeBlock.textContent(), ACTUAL_SOURCE);
-        const bounds: {
-          readonly top: number;
-          readonly bottom: number;
-          readonly viewportHeight: number;
-          readonly panelTop: number;
-          readonly panelBottom: number;
-          readonly scrollHeight: number;
-          readonly clientHeight: number;
-          readonly text: string;
-        } = await tooltip.evaluate(extractedServerTestCallback030);
+        const bounds: ActualCodeTooltipBounds = await tooltip.evaluate(extractedServerTestCallback030);
         assert.ok(bounds.text.includes(CLASS_NAME) && bounds.text.includes(SOURCE_FILE));
         assert.ok(bounds.top >= bounds.panelTop, 'tooltip starts inside the graph panel');
         assert.ok(bounds.bottom <= bounds.panelBottom, 'tooltip ends inside the graph panel');
         assert.ok(bounds.top >= 0 && bounds.bottom <= bounds.viewportHeight, 'tooltip fits inside the screen');
         assert.ok(bounds.scrollHeight <= bounds.clientHeight + 1, 'tooltip content is not clipped');
-        const codeBounds: {
-          readonly top: number;
-          readonly bottom: number;
-          readonly viewportHeight: number;
-          readonly scrollHeight: number;
-          readonly clientHeight: number } =
+        const codeBounds: ActualCodeEdgeBounds =
           await codeBlock.evaluate(extractedServerTestCallback029);
         assert.ok(codeBounds.top >= 0 && codeBounds.bottom <= codeBounds.viewportHeight, 'actual code is visible inside the screen');
         assert.ok(codeBounds.scrollHeight <= codeBounds.clientHeight + 1, 'actual code is not clipped');

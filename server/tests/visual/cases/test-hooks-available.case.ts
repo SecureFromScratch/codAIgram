@@ -3,13 +3,15 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import { page } from '../test-support.js';
 
-type VisualTestWindowT = Window & {
-  readonly __app?: {
-    readonly getClassChain?: unknown;
-    readonly tryGetModel?: unknown;
-    readonly connectToVscodeBridge?: unknown;
-  };
-};
+interface VisualTestApplicationHooks {
+  readonly getClassChain?: unknown;
+  readonly tryGetModel?: unknown;
+  readonly connectToVscodeBridge?: unknown;
+}
+
+interface VisualTestWindow extends Window {
+  readonly __app?: VisualTestApplicationHooks;
+}
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'exposes client test hooks in the visual test build',
@@ -30,7 +32,7 @@ export function registerTestHooksAvailableCase(): void {
 }
 
 function areVisualHooksInstalledInBrowser(): boolean {
-  const appWindow: VisualTestWindowT = window as VisualTestWindowT;
+  const appWindow: VisualTestWindow = window as VisualTestWindow;
   return typeof appWindow.__app?.getClassChain === 'function' &&
     typeof appWindow.__app.tryGetModel === 'function' &&
     typeof appWindow.__app.connectToVscodeBridge === 'function';

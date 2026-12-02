@@ -9,11 +9,7 @@ export async function checkTooltipAtPanelEdge(
   try {
     const canvas: Locator = page.locator(".canvas");
     await canvas.evaluate(scrollDiagramToEdgeInBrowser, edge);
-    const placement: {
-      readonly topGap: number;
-      readonly bottomGap: number;
-      readonly scrollTop: number;
-    } = await canvas.evaluate(readTooltipPlacementInBrowser);
+    const placement: TooltipPlacement = await canvas.evaluate(readTooltipPlacementInBrowser);
     assert.ok(placement.scrollTop > 0, "the graph scrollbar was used");
     assert.ok(
       Math.abs(edge === "top" ? placement.topGap : placement.bottomGap) <= 4,
@@ -24,15 +20,7 @@ export async function checkTooltipAtPanelEdge(
       .hover();
     const tooltip: Locator = page.getByRole("tooltip");
     await tooltip.waitFor();
-    const bounds: {
-      readonly tip: DOMRect;
-      readonly panel: DOMRect;
-      readonly width: number;
-      readonly height: number;
-      readonly scrollHeight: number;
-      readonly clientHeight: number;
-      readonly text: string;
-  } = await tooltip.evaluate(readTooltipBoundsInBrowser);
+    const bounds: TooltipBounds = await tooltip.evaluate(readTooltipBoundsInBrowser);
     assert.ok(
       bounds.text.includes("publicMethods") && bounds.text.includes("string[]"),
       "full signature and type details are visible",

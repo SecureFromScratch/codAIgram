@@ -1,6 +1,8 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import type { EditorDecorationStyle } from "../../support/visual-test-types.js";
 import { logAndThrow } from "../../logging.js";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
@@ -13,14 +15,7 @@ function extractedServerTestCallback007(element: HTMLElement): { line: string; s
 
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "marks incomplete generic property types as DSL syntax errors",
   testType: 'playwright',
   prompt: {
@@ -55,11 +50,7 @@ export function registerGenericPropertyTypeCase(): void {
         .locator(".dsl-error")
         .filter({ hasText: invalidField });
       await diagnostic.waitFor();
-      const decoration: {
-        readonly line: string;
-        readonly style: string;
-        readonly color: string;
-      } = await diagnostic.evaluate(extractedServerTestCallback007);
+      const decoration: EditorDecorationStyle = await diagnostic.evaluate(extractedServerTestCallback007);
       assert.ok(decoration.line.includes("underline"));
       assert.equal(decoration.style, "wavy");
       assert.equal(decoration.color, "rgb(220, 38, 38)");

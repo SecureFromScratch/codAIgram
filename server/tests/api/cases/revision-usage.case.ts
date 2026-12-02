@@ -1,5 +1,5 @@
 import type { TestCaseMetadata } from "../../test-case-metadata.js";
-import type { RevisionResult } from "../../../dist/class-revision.js";
+import type { ClassOrigin, ClassUpdate, RevisionResult } from "../../../dist/class-revision.js";
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
@@ -19,20 +19,13 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerRevisionUsageCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const origin: { kind: "scan"; name: string; version: string; } = { kind: 'scan' as const, name: 'scanner', version: 'v1' };
-    const initial: { name: string; methods: never[]; relations: never[]; } = { name: 'Problem', methods: [], relations: [], };
-    const marked: { 
-      name: string; 
-      methods: never[]; 
-      relations: never[]; 
-      usage: "ex"; 
-      sourceFile: string; 
-      modifiedAt: string; 
-    } = { 
+    const origin: ClassOrigin = { kind: 'scan', name: 'scanner', version: 'v1' };
+    const initial: ClassUpdate = { name: 'Problem', methods: [], relations: [] };
+    const marked: ClassUpdate = {
       name: 'Problem', 
       methods: [], 
       relations: [],  
-      usage: 'ex' as const, 
+      usage: 'ex', 
       sourceFile: 'src/problem.ts', 
       modifiedAt: '2026-11-15T09:35:00.000Z' 
     };

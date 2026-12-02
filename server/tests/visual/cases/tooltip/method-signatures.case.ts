@@ -1,15 +1,11 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
+import type { MethodTooltipStyle } from "../../support/visual-test-types.js";
 
-function extractedServerTestCallback033(element: HTMLElement): {
-  weight: string;
-  parentheses: string;
-  names: string[];
-  details: string[];
-  text: string;
-} {
+function extractedServerTestCallback033(element: HTMLElement): MethodTooltipStyle {
         const signature: ReturnType<HTMLElement["querySelector"]> =
           element.querySelector<HTMLElement>(".tooltip-signature");
         if (!signature)
@@ -42,20 +38,11 @@ function extractedServerTestCallback033(element: HTMLElement): {
       }
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "exposes method signatures and parameter types on hover",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "Class-box method lines show names only, while a styled tooltip presents parameter names, types, and consistent per-parameter colors.",
   
     history: [
       { when: "2026/11/15 09:35", text: "in the class diagram - method's text is NOT displayed as is. instead only the name of parameters is displayed and the type is displayed when hovering over the name (tooltip style)." },
@@ -105,13 +92,7 @@ export function registerMethodSignaturesCase(): void {
       '[data-class-name="Diagram"] [data-method-tooltip^="f("]',
     );
     await first.hover();
-    const styles: {
-      readonly weight: string;
-      readonly parentheses: string;
-      readonly names: readonly string[];
-      readonly details: readonly string[];
-      readonly text: string;
-    } = await page.getByRole("tooltip").evaluate(
+    const styles: MethodTooltipStyle = await page.getByRole("tooltip").evaluate(
       extractedServerTestCallback033,
     );
     assert.ok(Number(styles.weight) >= 700, "signature is bold");

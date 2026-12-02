@@ -143,7 +143,7 @@ const SECOND_CLASS_DETAILS: ClassDetails = {
 
 function executeScanner(serverUrl: string): Promise<string> {
   const scannerPath: string = path.resolve('scanner/dist/index.js');
-  const fixturePath: string = path.resolve('scanner/mock-testproject');
+  const fixturePath: string = path.resolve('scanner/tests/test-fixtures/mock-testproject');
   const logDirectory: string = mkdtempSync(path.join(os.tmpdir(), 'codaigram-scanner-classes-upload-'));
   const logPath: string = path.join(logDirectory, 'scanner.log');
   return new Promise<string>((resolve, reject) => {
@@ -203,7 +203,7 @@ export function registerUploadsMockProjectClassesCase(): void {
       assert.equal(protectedRelation.member, 'hiddenChildren');
       received.forEach((item: ClassDetails) => {
         assert.ok(item.sourceFile);
-        assert.equal(item.modifiedAt, statSync(path.resolve('scanner/mock-testproject', item.sourceFile)).mtime.toISOString());
+        assert.equal(item.modifiedAt, statSync(path.resolve('scanner/tests/test-fixtures/mock-testproject', item.sourceFile)).mtime.toISOString());
         delete item.sourceFile;
         delete item.modifiedAt;
       });
@@ -229,7 +229,7 @@ export function registerUploadsMockProjectClassesCase(): void {
       });
       assert.equal(revisions.status, 200);
       assert.deepEqual(await revisions.json(), [actor.version]);
-      const secondFixturePath: string = path.resolve('scanner/mock-testproject2');
+      const secondFixturePath: string = path.resolve('scanner/tests/test-fixtures/mock-testproject2');
       const secondLogDirectory: string = mkdtempSync(path.join(os.tmpdir(), 'codaigram-scanner-classes-deletion-'));
       const secondLogPath: string = path.join(secondLogDirectory, 'scanner.log');
       try {
@@ -280,7 +280,7 @@ export function registerUploadsMockProjectClassesCase(): void {
       const classDetails: ClassDetails | undefined = afterSecondScan.classes.find((candidate: ClassDetails) => candidate.name === 'ClassDetails');
       assert.ok(classDetails);
       assert.equal(classDetails.sourceFile, 'src/class-details.ts');
-      assert.equal(classDetails.modifiedAt, statSync(path.resolve('scanner/mock-testproject2', 'src/class-details.ts')).mtime.toISOString());
+      assert.equal(classDetails.modifiedAt, statSync(path.resolve('scanner/tests/test-fixtures/mock-testproject2', 'src/class-details.ts')).mtime.toISOString());
       delete classDetails.sourceFile;
       delete classDetails.modifiedAt;
       assert.deepEqual(classDetails, SECOND_CLASS_DETAILS);

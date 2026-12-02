@@ -1,24 +1,16 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 import { waitForMethodNames } from "../../support/method-support.js";
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title:
     "restores a selected and deleted method with undo in its original graph position",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "Delete the first method using selection and Backspace, then Ctrl+Z; verify editor text, method order, and its full tooltip signature are restored.",
   
     history: [
       { when: "2026/11/15 09:35", text: "add test: in the text area - remove the first method by selecting it and clicking backspace. then undo using ctrl-z." },

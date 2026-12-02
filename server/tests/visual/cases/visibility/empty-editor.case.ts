@@ -1,25 +1,13 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title:
     "retains in-memory classes after the editor is emptied and reopens them",
   testType: 'playwright',
-  prompt: {
-    availability: "available",
-    old: "Changing the editor does not erase the in-memory representation; an empty editor keeps the graph and lets classes reopen.",
-  
-    history: [],
-  },
+  prompt: { availability: "available", history: [] },
 };
 export function registerEmptyEditorCase(): void {
   test(TEST_CASE_METADATA.title, async () => {

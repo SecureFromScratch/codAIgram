@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -24,21 +25,11 @@ function extractedServerTestCallback017(element: Element, names: { source: strin
 
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows every supplied class, member, relationship, and selected editor definition',
   testType: 'playwright',
   prompt: {
     availability: 'available',
-    old: 'Using the supplied class inventory, find each class in the visual, check its methods and relationship connectors, and double-click it to check its textual representation.'
-  ,
     history: [
       { when: "2026/11/15 09:35", text: "a new test with this content.\nfor each class in the content - find it in the visual.\ncheck that the visual displays its \"methods\" and a connectors for relationships.\ndouble-click it - check that it's textual representation matches." },
     ],

@@ -1,24 +1,12 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "displays persisted tests as a grouped tree without an editor",
   testType: 'playwright',
-  prompt: {
-    availability: "available",
-    old: "Add a Tests mode whose left pane displays test groups and cases from the persisted tests inventory, without a text editor.",
-  
-    history: [],
-  },
+  prompt: { availability: "available", history: [] },
 };
 
 export function registerTestsInventoryTreeCase(): void {

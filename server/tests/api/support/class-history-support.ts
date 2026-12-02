@@ -4,6 +4,24 @@ import { createApp } from '../../../dist/app.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import type { ClassUpdate, MemberUpdate, OverloadUpdate, RelationUpdate } from '../../../dist/class-revision.js';
+import type { ClassDetails, DatabaseClassChange, DatabaseClassDelta } from '../../../dist/memory-repository.js';
+
+export interface ClassResponseLastChange extends DatabaseClassChange {
+  classes: DatabaseClassDelta[];
+}
+
+export interface ClassResponse {
+  classes: ClassDetails[];
+  lastChange: ClassResponseLastChange;
+}
+
+export interface CurrentRelationDto {
+  kind: 'OWNS' | 'REF';
+  name: string;
+  target: string;
+  // UNTRUST-ALLOW-BOOLEAN: The current class DTO API persists boolean multiplicity; keep this test fixture aligned with that legacy wire shape until the API contract changes.
+  many: boolean;
+}
 
 export interface Origin {
   kind: 'scan' | 'ai' | 'user';
@@ -39,13 +57,7 @@ export interface ClassDto {
 export interface CurrentClassDto {
   name: string;
   methods: { name: string; overloads: { arg: string; t: string }[][]; }[];
-  relations: {
-    kind: 'OWNS' | 'REF';
-    name: string;
-    target: string;
-    // UNTRUST-ALLOW-BOOLEAN: The current class DTO API persists boolean multiplicity; keep this test fixture aligned with that legacy wire shape until the API contract changes.
-    many: boolean;
-  }[];
+  relations: CurrentRelationDto[];
   state?: 'partial' | 'deleted';
 }
 export interface Change {
@@ -91,12 +103,7 @@ export async function update(base: string, value: ClassDto, origin: Origin): Pro
     methods: value.methods.map(toMemberUpdate),
     relations: value.relations.map(toRelationUpdate),
   };
-  const wire: { 
-    name: string; 
-    methods: MemberUpdate[]; 
-    relations: RelationUpdate[]; 
-    state?: 'partial' | 'deleted' 
-  } = {
+  const wire: ClassUpdate = {
     name: snapshot.name,
     methods: snapshot.methods,
     relations: snapshot.relations,

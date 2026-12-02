@@ -46,7 +46,7 @@ const EXPECTED_TESTS: readonly ExpectedTestT[] = [
 
 function executeScanner(serverUrl: string): Promise<void> {
   const scannerPath: string = path.resolve('scanner/dist/index.js');
-  const fixturePath: string = path.resolve('scanner/mock-testproject');
+  const fixturePath: string = path.resolve('scanner/tests/test-fixtures/mock-testproject');
   const logDirectory: string = mkdtempSync(path.join(os.tmpdir(), 'codaigram-scanner-tests-upload-'));
   const logPath: string = path.join(logDirectory, 'scanner.log');
   return new Promise<void>((resolve, reject) => {

@@ -33,7 +33,7 @@ type ClassDetailsItemT = {
 
 function executeScanner(serverUrl: string): Promise<string> {
   const scannerPath: string = path.resolve('scanner/dist/index.js');
-  const fixturePath: string = path.resolve('scanner/mock-testproject');
+  const fixturePath: string = path.resolve('scanner/tests/test-fixtures/mock-testproject');
   const logDirectory: string = mkdtempSync(path.join(os.tmpdir(), 'codaigram-scanner-combined-upload-'));
   const logPath: string = path.join(logDirectory, 'scanner.log');
   return new Promise<string>((resolve, reject) => {

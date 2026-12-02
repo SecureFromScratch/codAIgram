@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -10,20 +11,11 @@ function extractedServerTestCallback012(): boolean { return document
         "addClass(label, option, items)\n-label: number\n-option: boolean\n-items: ✏️Item[]"; }
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "updates method tooltip argument names, types, and count",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "Changing method argument names, types, and amount reflects in the tooltip.",
   
     history: [
       { when: "2026/11/15 09:35", text: "more tests:\n\n- removing a method line removes it from the method area in the classbox.\n- adding a method adds it to the method area.\n- syntax error wavy-red-underline appears for invalid method syntax\n- changing name of method reflects in classbox\n- changing method args - name, type, amount - reflects in tooltip" },

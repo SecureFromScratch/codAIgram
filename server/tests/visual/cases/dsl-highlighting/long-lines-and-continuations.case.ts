@@ -1,14 +1,11 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
+import type { EditorLineMetrics } from "../../support/visual-test-types.js";
 
-function extractedServerTestCallback008(line: HTMLElement): {
-  width: number;
-  height: number;
-  whiteSpace: string;
-  viewport: number;
-} {
+function extractedServerTestCallback008(line: HTMLElement): EditorLineMetrics {
           const scroller: ReturnType<HTMLElement["closest"]> =
             line.closest<HTMLElement>(".cm-scroller");
           if (!scroller) window.logAndThrow(new Error("Expected editor scroller."));
@@ -21,21 +18,12 @@ function extractedServerTestCallback008(line: HTMLElement): {
         }
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title:
     "keeps long editor lines unwrapped and accepts indented multiline methods",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "Newlines do not change the DSL meaning; method continuation lines need at least four spaces and source lines never wrap.",
   
     history: [
       { when: "2026/11/15 09:35", text: "text editor: start without empty new line separators, but newlines are allowed and do not change meaning. empty space in general is allowed, but methods must be indented 2 spaces and there should be no line wrap. instead - methods can be split between lines like in java/python but indent of continuation lines must be at least 4 spaces." },
@@ -63,12 +51,7 @@ export function registerLongLinesAndContinuationsCase(): void {
       await method.getAttribute("data-method-tooltip"),
       "f(name, count)\n-name: string\n-count: integer",
     );
-    const dimensions: {
-      readonly width: number;
-      readonly height: number;
-      readonly whiteSpace: string;
-      readonly viewport: number;
-    } = await page
+    const dimensions: EditorLineMetrics = await page
       .locator(".cm-line")
       .filter({ hasText: longName })
       .evaluate(

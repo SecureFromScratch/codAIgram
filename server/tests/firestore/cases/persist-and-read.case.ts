@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { loggedFetch } from "../../../dist/server_utils.js";
 import type { Server } from "node:net";
@@ -12,15 +13,7 @@ import { INITIAL_CLASSES } from "../../../dist/memory-class-repository.js";
 import type { ClassDetails } from "../../../dist/memory-repository.js";
 import type { ClassUpdate } from "../../../dist/class-revision.js";
 import { classDetailsToUpdate } from "../firestore_case_support.js";
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    reason: string;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "persists a batch which the details route reads",
   testType: 'internalApi',
   prompt: {

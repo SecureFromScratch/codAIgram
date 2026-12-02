@@ -24,7 +24,7 @@ interface ScannerStateT {
 test('scans regular test files that are not split into case modules', async () => {
   const temporaryDirectory: string = mkdtempSync(path.join(os.tmpdir(), 'codaigram-regular-test-files-'));
   const mockProjectPath: string = path.join(temporaryDirectory, 'mock-regular-tests');
-  const fixturePath: string = path.resolve('mock-regular-tests');
+  const fixturePath: string = path.resolve('scanner/tests/test-fixtures/mock-regular-tests');
   const state: ScannerStateT = { payload: undefined };
   cpSync(fixturePath, mockProjectPath, { recursive: true });
 

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import type { Locator } from "playwright";
 import { page } from "../test-support.js";
+import type { EditorDecorationStyle } from "./visual-test-types.js";
 export async function waitForMethodNames(
   className: string,
   names: readonly string[],
@@ -25,11 +26,7 @@ export async function assertRedWavyError(
   const errors: Locator = editor.locator(".dsl-error");
   await errors.first().waitFor();
   assert.ok((await errors.allTextContents()).join("").includes(expected));
-  const style: {
-    readonly line: string;
-    readonly style: string;
-    readonly color: string;
-  } = await errors.first().evaluate(readErrorUnderlineStyle);
+  const style: EditorDecorationStyle = await errors.first().evaluate(readErrorUnderlineStyle);
   assert.ok(style.line.includes("underline"));
   assert.equal(style.style, "wavy");
   assert.equal(style.color, "rgb(220, 38, 38)");

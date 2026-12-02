@@ -1,23 +1,16 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import { logAndThrow } from "../../logging.js";
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+import type { HeaderTokenStyle, OwnershipTokenStyle } from "../../support/visual-test-types.js";
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title:
     "highlights class, methods, parameter types, and ownership while editing",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "Define a DSL and syntax highlighting for class declarations, methods, parameters, types, and OWNS declarations.",
   
     history: [
       { when: "2026/11/15 09:35", text: "define a dsl for the textual representation of the class diagrams.\nadd syntax highlighting for class name line (bold+italic+underline), method name + params in ts syntax highlighting, OWNS in italic+underline with arg name and type in ts syntax highlighting style" },
@@ -38,11 +31,7 @@ export function registerDslTokensCase(): void {
       .first()
       .locator(".dsl-class-name");
     assert.equal(await heading.innerText(), "ClassDiagram");
-    const headingStyle: {
-      readonly weight: string;
-      readonly style: string;
-      readonly decoration: string;
-    } = await heading.evaluate(readHeadingStyleInBrowser);
+    const headingStyle: HeaderTokenStyle = await heading.evaluate(readHeadingStyleInBrowser);
     assert.ok(Number(headingStyle.weight) >= 700);
     assert.equal(headingStyle.style, "italic");
     assert.ok(headingStyle.decoration.includes("underline"));
@@ -60,12 +49,7 @@ export function registerDslTokensCase(): void {
     );
     const owns: Locator = editor.locator(".dsl-ownership");
     assert.equal(await owns.innerText(), "OWNS");
-    const ownsStyle: {
-      readonly style: string;
-      readonly weight: string;
-      readonly decoration: string;
-      readonly color: string;
-    } = await owns.evaluate(readOwnershipStyleInBrowser);
+    const ownsStyle: OwnershipTokenStyle = await owns.evaluate(readOwnershipStyleInBrowser);
     assert.equal(ownsStyle.style, "normal");
     assert.ok(Number(ownsStyle.weight) >= 700);
     assert.equal(ownsStyle.decoration, "none");
@@ -124,7 +108,7 @@ function selectClassDiagramInBrowser(): void {
   app.selectClass("ClassDiagram");
 }
 
-function readHeadingStyleInBrowser(element: HTMLElement): { weight: string; style: string; decoration: string } {
+function readHeadingStyleInBrowser(element: HTMLElement): HeaderTokenStyle {
   return {
     weight: getComputedStyle(element).fontWeight,
     style: getComputedStyle(element).fontStyle,
@@ -132,12 +116,7 @@ function readHeadingStyleInBrowser(element: HTMLElement): { weight: string; styl
   };
 }
 
-function readOwnershipStyleInBrowser(element: HTMLElement): {
-  style: string;
-  weight: string;
-  decoration: string;
-  color: string
-} {
+function readOwnershipStyleInBrowser(element: HTMLElement): OwnershipTokenStyle {
   return {
     style: getComputedStyle(element).fontStyle,
     weight: getComputedStyle(element).fontWeight,

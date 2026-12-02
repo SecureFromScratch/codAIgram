@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator, Request } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -12,20 +13,11 @@ function extractedServerTestCallback018(): void {
       }
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "loads every class when the Classes page is selected",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "When Classes is selected, fetch every class through getClasses and render all returned class boxes rather than requesting only ClassDiagram and Class.",
   
     history: [
       { when: "2026/11/15 09:35", text: "change client tests for classes - they should choose the classes page and see that ALL classes are fetched, not just specific classes (now it's only \"Class\", \"ClassDiagram\")" },

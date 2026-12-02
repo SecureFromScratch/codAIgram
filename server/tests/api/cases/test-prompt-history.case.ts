@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { createApp } from '../../../dist/app.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 import { loggedFetch } from '../../../dist/server_utils.js';
+import type { TestDetails, TestHistory, TestChange } from '../../../dist/memory-repository.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'stores source prompt history without replacing its timestamps or duplicating entries',
@@ -24,20 +25,14 @@ export function registerTestPromptHistoryCase(): void {
     const address: ReturnType<Server["address"]> = server.address();
     assert.ok(address && typeof address !== 'string');
     const base: string = `http://127.0.0.1:${address.port}/api/mock-project`;
-    const prompts: { when: string; text: string; }[] = [
+    const prompts: TestChange[] = [
       { when: '2026/11/15 09:35', text: 'First original prompt.' },
       {
         when: '2026/11/15 09:36',
         text: 'Second original prompt.'
       },
     ];
-    const entry: { 
-      group: string; 
-      name: string; 
-      description: string; 
-      prompt: string; 
-      prompts: { when: string; text: string; }[]; 
-    } = {
+    const entry: TestDetails = {
       group: 'model',
       name: 'example',
       description: 'preserves prompts',
@@ -59,7 +54,7 @@ export function registerTestPromptHistoryCase(): void {
         body: JSON.stringify([{ group: 'model', name: 'example' }]),
       });
       assert.equal(response.status, 200);
-      const result: { prompts: { when: string; text: string; }[]; }[] = await response.json() as { prompts: { when: string; text: string }[] }[];
+      const result: TestHistory[] = await response.json() as TestHistory[];
       assert.deepEqual(result[0]?.prompts, prompts);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve()));

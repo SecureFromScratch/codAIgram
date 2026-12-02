@@ -1,16 +1,10 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'hides bridge-required actions from a class context menu while disconnected',
   testType: 'playwright',
   prompt: {

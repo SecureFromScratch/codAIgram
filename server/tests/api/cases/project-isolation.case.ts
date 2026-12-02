@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import type { Server } from "node:net";
 import { test } from "node:test";
@@ -7,14 +8,7 @@ import type { ClassDetails } from "../../../dist/memory-repository.js";
 import { classDetailsToUpdate } from "../../firestore/firestore_case_support.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "stores and returns class inventories separately for each project",
   testType: 'webapi',
   prompt: {

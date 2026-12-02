@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
@@ -17,13 +18,7 @@ function extractedServerTestCallback041(): string[] {
 
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string }[] };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'closes the class context menu on an outside click without selecting the clicked class',
   testType: 'playwright',
   prompt: {

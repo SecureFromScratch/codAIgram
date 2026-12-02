@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -11,23 +12,10 @@ function extractedServerTestCallback042(): boolean { return [
       ); }
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "preserves hidden class definitions while editing a displayed class",
   testType: 'playwright',
-  prompt: {
-    availability: "available",
-    old: "With an in-memory class model as source of truth, editing a displayed class preserves hidden class definitions.",
-  
-    history: [],
-  },
+  prompt: { availability: "available", history: [] },
 };
 export function registerPreserveHiddenDefinitionsCase(): void {
   test(TEST_CASE_METADATA.title, async () => {

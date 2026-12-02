@@ -9,7 +9,6 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   testType: 'webapi',
   prompt: {
     availability: 'available',
-    old: "Verify inventory updates and the separate history API.",
     history: [
       { when: "2026/11/15 09:35", text: "add a test: when updateTests is called - existing tests remain and are not duplicated, new tests are added, updated tests are updated and the last change data can be viewed when performing getTests. getTests will NOT return the prompts.\nanother test makes sure that he change/history can be viewed whe nusing getHistory.\nget history will recieve a list of test identifiers (names?) and for each test returns: prompts history, test description change history.\nNOTE that you will need different dto then the actual storage type.\nDTO should use vv's new schema ux." },
     ],

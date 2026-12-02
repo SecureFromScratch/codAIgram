@@ -3,6 +3,7 @@ import type { MockPromptResponse, MockWorkspace, RunningMockBridge } from '../..
 import { page } from '../../test-support.js';
 import { logVisualEvent } from '../../logging.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+import type { ConnectedWorkspacePopup } from '../../semantic-project-folders.js';
 
 export const WORKSPACE: MockWorkspace = {
   name: 'CodAIgram',
@@ -34,9 +35,7 @@ export const PROMPT_RESPONSE: MockPromptResponse = {
   expectedWorkFolders: ['/workspace/codaigram/project-one/nested-project', '/workspace/codaigram/project-two'],
 };
 
-export async function connectProjectWorkspace(): Promise<{
-  readonly mock: RunningMockBridge;
-  readonly dialog: Locator }> {
+export async function connectProjectWorkspace(): Promise<ConnectedWorkspacePopup> {
   await page.evaluate(() => {
     window.localStorage.removeItem('codaigram.vscodeBridgeWorkspaceUris');
     window.localStorage.removeItem('codaigram.vscodeBridgeSession');

@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Locator } from "playwright";
@@ -20,20 +21,11 @@ interface ModelHook {
 }
 type WindowWithModelHookT = Window & { __app?: ModelHook; };
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "edits OWNS, REF, and UNK connections in the class editor",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "Expand class editing so its DSL supports OWNS, REF, and UNK connections between classes.",
   
     history: [
       { when: "2026/11/15 09:35", text: "in server api test - expand classesDetails/updateClasses test to test for the following connection type between classes:\nOWNS\nREF\nUNK\nalso expand these tests to code editor in classes editing page. and the supported dsl." },

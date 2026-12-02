@@ -8,12 +8,9 @@ import type { ClassDetails } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+import type { ActualCodeLayout } from '../../support/visual-test-types.js';
 
-function extractedServerTestCallback020(element: HTMLElement): {
-  clientHeight: number;
-  lineHeight: number;
-  renderedLineCount: number;
-} { return ({
+function extractedServerTestCallback020(element: HTMLElement): ActualCodeLayout { return ({
   clientHeight: element.clientHeight,
   lineHeight: Number.parseFloat(getComputedStyle(element).lineHeight),
   renderedLineCount: element.querySelectorAll('.actual-code-line').length,
@@ -86,10 +83,7 @@ export function registerActualCodeNoExtraLinesCase(): void {
       const codeBlock: Locator = page.getByRole('tooltip').locator('pre.actual-code-snippet');
       await codeBlock.waitFor();
       assert.equal(await codeBlock.textContent(), ACTUAL_SOURCE);
-      const layout: {
-        readonly clientHeight: number;
-        readonly lineHeight: number;
-        readonly renderedLineCount: number } =
+      const layout: ActualCodeLayout =
         await codeBlock.evaluate(extractedServerTestCallback020);
       assert.equal(layout.renderedLineCount, ACTUAL_SOURCE.split('\n').length);
       assert.ok(Number.isFinite(layout.lineHeight) && layout.lineHeight > 0);

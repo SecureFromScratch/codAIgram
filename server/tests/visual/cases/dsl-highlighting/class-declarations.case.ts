@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
@@ -31,20 +32,11 @@ interface HighlightedClassDeclaration {
   readonly decoration: string | undefined;
 }
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "styles every class declaration in the editor",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "Find every class name in the text editor and verify its color, bold, italic, and underline styles.",
   
     history: [
       { when: "2026/11/15 09:35", text: "write a test for the text editor:\nfind all class names. for each one verify the style (color, bold, italic, underline) is correct" },

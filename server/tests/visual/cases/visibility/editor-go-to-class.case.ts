@@ -1,8 +1,10 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page, setVisualClasses } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
+import type { ClassDetails } from "../../../../dist/memory-repository.js";
 
 function extractedServerTestCallback037(): void {
       const app: { selectClass: (name: string) => void } | undefined =
@@ -11,14 +13,7 @@ function extractedServerTestCallback037(): void {
       app.selectClass("ClassDiagram");
     }
 
-function extractedServerTestCallback038(_unused: unknown, index: number): {
-  name: string;
-  methods: {
-    name: string;
-    overloads: { arg: string; t: string; }[][];
-  }[];
-  relations: [];
-} { return ({
+function extractedServerTestCallback038(_unused: unknown, index: number): ClassDetails { return ({
   name: `FarClass${String(index + 1).padStart(2, "0")}`,
   methods: [
         { 
@@ -29,17 +24,7 @@ function extractedServerTestCallback038(_unused: unknown, index: number): {
   relations: [],
 }); }
 
-function extractedServerTestCallback039(targetName: string): {
-  scrollLeft: number;
-  scrollTop: number;
-  expectedLeft: number;
-  expectedTop: number;
-  maxLeft: number;
-  maxTop: number;
-  centeredHorizontally: "centered" | "at-scroll-edge";
-  centeredVertically: "centered" | "at-scroll-edge";
-  fullyVisible: "fully-visible" | "clipped";
-} {
+function extractedServerTestCallback039(targetName: string): GraphPosition {
     const canvas: HTMLElement = document.querySelector<HTMLElement>(".canvas") ?? window.logAndThrow(new Error("Expected the diagram canvas."));
     const target: Element = Array.from(
       document.querySelectorAll(".canvas [data-class-name]"),
@@ -67,14 +52,7 @@ function extractedServerTestCallback039(targetName: string): {
 
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "Ctrl+G centers the class under the editor cursor in the graph",
   testType: 'playwright',
   prompt: {
@@ -106,11 +84,7 @@ async function graphPosition(className: string): Promise<GraphPosition> {
 
 export function registerEditorGoToClassCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const additionalClasses: readonly {
-      name: string;
-      methods: { name: string; overloads: { arg: string; t: string }[][] }[];
-      relations: [];
-    }[] = Array.from({ length: 14 }, extractedServerTestCallback038);
+    const additionalClasses: readonly ClassDetails[] = Array.from({ length: 14 }, extractedServerTestCallback038);
     await setVisualClasses([
       { name: "ClassDiagram", methods: [], relations: [] },
       ...additionalClasses,

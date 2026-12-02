@@ -1,15 +1,9 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string }[]
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'opens bridge pairing from a disconnected class context menu',
   testType: 'playwright',
   prompt: {

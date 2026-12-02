@@ -24,6 +24,10 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 const PROJECT_NAME: string = 'mock-project';
 const CASE_NAME: string = 'generated';
 const FLOW_PATH: string = 'cases/generated.case.flow.json';
+interface MockBridgeProcessState {
+  process?: ChildProcessWithoutNullStreams;
+  configPath?: string;
+}
 async function runScanner(argumentsList: readonly string[]): Promise<void> {
   await new Promise<void>((resolve, reject): void => attachScannerProcess(argumentsList, resolve, reject));
 }
@@ -81,10 +85,7 @@ export function registerScannerUploadedFlowCase(): void {
       'test(TEST_CASE_METADATA.title, () => { loadClasses(); });',
     ].join(String.fromCharCode(10)), 'utf8');
 
-    const mockBridgeCleanup: {
-      process?: ChildProcessWithoutNullStreams;
-      configPath?: string
-    } = {};
+    const mockBridgeCleanup: MockBridgeProcessState = {};
     try {
       await runScanner([
         path.resolve('scanner/dist/index.js'),

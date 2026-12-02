@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
@@ -26,13 +27,7 @@ async function extractedServerTestCallback035(connectionUrl: string): Promise<vo
 
 
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    history: { when: string; text: string }[] };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shares the Show actual code setting across classboxes',
   testType: 'playwright',
   prompt: {

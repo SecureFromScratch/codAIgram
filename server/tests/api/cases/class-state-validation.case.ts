@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { runWithServer } from '../support/class-history-support.js';
+import type { ClassResponse } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 
@@ -16,12 +17,6 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-interface ChangeResponse {
-  classes: { name: string; state?: 'partial' | 'deleted' }[];
-  lastChange: { 
-    classes: { name: string; status: string; renameOf?: string }[] 
-  };
-}
 type StateValidationCaseT = readonly ["partial" | "unknown", 200 | 400];
 
 export function registerClassStateValidationCase(): void {
@@ -39,7 +34,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
         Promise.resolve(),
       );
       await stateChecks;
-      const current: ChangeResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ChangeResponse;
+      const current: ClassResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassResponse;
       assert.equal(current.classes[0]?.state, 'partial');
       assert.ok(current.classes.every((item) : unknown => !('isPartial' in item)));
       const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {

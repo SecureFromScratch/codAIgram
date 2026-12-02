@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
@@ -25,21 +26,12 @@ interface DiagramText {
   readonly targetBoxRect: Rectangle;
   readonly marker: readonly Node["textContent"][];
 }
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title:
     "keeps diagram text on one line per item, fitting or ending in an ellipsis",
   testType: 'playwright',
   prompt: {
     availability: "available",
-    old: "All text in the diagram must either fit on one line or end in an ellipsis; it must not wrap.",
   
     history: [
       { when: "2026/11/15 09:35", text: "add a test on all the text in the diagram - no text line wraps - they either fit or have an elipsis" },

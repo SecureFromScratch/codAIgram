@@ -13,7 +13,6 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   testType: 'webapi',
   prompt: {
     availability: 'available',
-    old: "Track class changes and deletions under one originator per complete update.",
     history: [
       { when: "2026/11/15 09:35", text: "calling updateClasses is with a SINGLE originatoor type, name, version tag (usually a timestamp).\nall changes in that updated are attributed to them - including the deletion.\nin fact - a good storage structure will hold the current state in one document type and the history in another, where history only has the originators name etc once. this is a bit like git - current version on top and deltas going back" },
     ],

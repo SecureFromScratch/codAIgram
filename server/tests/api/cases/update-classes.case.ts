@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { loggedFetch } from "../../../dist/server_utils.js";
 import type { Server } from "node:net";
@@ -7,20 +8,11 @@ import { MemoryClassRepository } from "../../../dist/memory-class-repository.js"
 import type { ClassDetails } from "../../../dist/memory-repository.js";
 import { JsonMap } from "@codaigram/shared/json-map";
 import type { ArgsListT } from "@codaigram/shared/class-types";
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: {
-    availability: string;
-    [archivedField: string]: unknown;
-    history: { when: string; text: string; }[];
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "updates classes with every structured member form",
   testType: 'webapi',
   prompt: {
     availability: "available",
-    old: "Update classes with a single-overload method, overloaded method, readonly field, mutable field, and getter/setter property; then read back all details.",
   
     history: [
       { when: "2026/11/15 09:35", text: "in server api test - expand classesDetails/updateClasses test to test for the following connection type between classes:\nOWNS\nREF\nUNK\nalso expand these tests to code editor in classes editing page. and the supported dsl." },

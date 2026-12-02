@@ -2,21 +2,16 @@ import type { Locator } from 'playwright';
 import { page } from '../../test-support.js';
 import { logAndThrow } from '../../logging.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type RunningMockBridge } from '../../support/mock-bridge.js';
+import type { ConnectedWorkspacePopup } from '../../semantic-project-folders.js';
+import type { MockWorkspace } from '../../support/mock-bridge.js';
 
-export const SINGLE_WORKSPACE: {
-  readonly name: "Only Project";
-  readonly uri: "file:///workspace/only-project";
-  readonly index: 0;
-} = {
+export const SINGLE_WORKSPACE: MockWorkspace = {
   name: 'Only Project',
   uri: 'file:///workspace/only-project',
   index: 0,
 } as const;
 
-export async function openSingleWorkspaceBridgeSettings(): Promise<{
-  readonly mock: RunningMockBridge;
-  readonly dialog: Locator
-}> {
+export async function openSingleWorkspaceBridgeSettings(): Promise<ConnectedWorkspacePopup> {
   await page.evaluate(() => {
     window.localStorage.removeItem('codaigram.vscodeBridgeWorkspaceUris');
     window.localStorage.removeItem('codaigram.vscodeBridgeSession');

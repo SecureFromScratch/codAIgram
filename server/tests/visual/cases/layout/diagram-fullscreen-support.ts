@@ -1,15 +1,6 @@
 import { page } from '../../test-support.js';
 
-function extractedServerTestCallback010(element: HTMLElement): {
-  left: number;
-  top: number;
-  right: number;
-  bottom: number;
-  width: number;
-  height: number;
-  viewportWidth: number;
-  viewportHeight: number;
-} {
+function extractedServerTestCallback010(element: HTMLElement): PanelBounds {
     const bounds: DOMRect = element.getBoundingClientRect();
     return {
       left: bounds.left,

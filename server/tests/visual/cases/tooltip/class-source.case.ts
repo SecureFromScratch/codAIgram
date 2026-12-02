@@ -1,3 +1,4 @@
+import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import type { Locator } from 'playwright';
 import assert from 'node:assert/strict';
@@ -8,14 +9,7 @@ import type { ClassDetails } from '../../../../dist/memory-repository.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 
-export const TEST_CASE_METADATA: {
-  testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  title: string;
-  prompt: { 
-    availability: string; 
-    history: { when: string; text: string }[] 
-  };
-} = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows each class source file and modification date when hovering its name',
   testType: 'playwright',
   prompt: {
