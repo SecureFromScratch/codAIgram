@@ -59,7 +59,8 @@ export function registerProjectSwitchModelCase(): void {
     await page.locator('[data-class-name="ClassDiagram"]').waitFor({ state: "detached" });
 
     const selectedModel: ProjectModelProbe = await readProjectModel();
-    assert.equal(await selector.inputValue(), "another");
+        const assertionValue1: unknown = await selector.inputValue();
+assert.equal(assertionValue1, "another");
     assert.equal(selectedModel.hookStatus, "ready");
     assert.equal(selectedModel.selectedProjectClass, "present");
     assert.equal(selectedModel.previousProjectClass, "absent");

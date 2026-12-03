@@ -52,8 +52,10 @@ export function registerClassHistoryCase(): void {
       await repository.updateClassSnapshots("mock-project", [initial], scan);
       const storedPartial: FirebaseFirestore.DocumentData | undefined = (await database.collection(`projects/mock-project/${collection}_snapshots`).doc('Notebook').get()).data();
       assert.equal(storedPartial?.value.state, 'partial');
-      assert.ok(!('isPartial' in storedPartial!.value));
-      assert.equal((await repository.getClassSnapshots("mock-project"))[0]?.state, 'partial');
+            const assertionValue1: unknown = !('isPartial' in storedPartial!.value);
+assert.ok(assertionValue1);
+            const assertionValue2: unknown = (await repository.getClassSnapshots("mock-project"))[0]?.state;
+assert.equal(assertionValue2, 'partial');
       const timestampLastChange: DatabaseClassChange | undefined = await repository.getLastClassChange("mock-project");
       const timestampRevisionCount: number = storedPartial!.revisionCount as number;
       const timestampOnlyUpdate: ClassUpdate = {
@@ -68,7 +70,8 @@ export function registerClassHistoryCase(): void {
       const refreshedSnapshot: FirebaseFirestore.DocumentData | undefined = (await database.collection(`projects/mock-project/${collection}_snapshots`).doc('Notebook').get()).data();
       assert.equal(refreshedSnapshot?.value.modifiedAt, '2026-11-17T09:31:00.000Z');
       assert.equal(refreshedSnapshot?.revisionCount, timestampRevisionCount);
-      assert.deepEqual(await repository.getLastClassChange("mock-project"), timestampLastChange);
+            const assertionValue3: unknown = await repository.getLastClassChange("mock-project");
+assert.deepEqual(assertionValue3, timestampLastChange);
       await repository.updateClassSnapshots("mock-project", [initial], user);
       const before: number = Date.now();
       await repository.updateClassSnapshots("mock-project", [{ name: 'Notebook', methods: [], relations: [], }], user);
@@ -77,33 +80,49 @@ export function registerClassHistoryCase(): void {
       const lastChange: DatabaseClassChange | undefined = await reopened.getLastClassChange("mock-project");
       assert.ok(lastChange);
       assert.deepEqual(lastChange.origin, user);
-      assert.deepEqual(lastChange.classes?.map((item) : string[] => [item.name, item.status]), [['Notebook', 'modified']]);
-      assert.ok(lastChange.classes?.[0]?.changes.some((change) : unknown => change.kind === 'member' && change.after === 'absent'));
-      assert.ok(lastChange.classes?.[0]?.changes.some((change) : unknown => change.kind === 'relation' && change.after === 'absent'));
-      assert.ok(Date.parse(lastChange.changedAt) >= before && Date.parse(lastChange.changedAt) <= after);
+            const assertionValue4: unknown = lastChange.classes?.map((item) : string[] => [item.name, item.status]);
+const assertionValue5: unknown = [['Notebook', 'modified']];
+assert.deepEqual(assertionValue4, assertionValue5);
+            const assertionValue6: unknown = lastChange.classes?.[0]?.changes.some((change) : unknown => change.kind === 'member' && change.after === 'absent');
+assert.ok(assertionValue6);
+            const assertionValue7: unknown = lastChange.classes?.[0]?.changes.some((change) : unknown => change.kind === 'relation' && change.after === 'absent');
+assert.ok(assertionValue7);
+            const assertionValue8: unknown = Date.parse(lastChange.changedAt) >= before && Date.parse(lastChange.changedAt) <= after;
+assert.ok(assertionValue8);
       const current: CurrentClass[] = await reopened.getClassSnapshots("mock-project");
       assert.equal(current.length, 1);
-      assert.deepEqual(current[0]?.methods, []);
-      assert.deepEqual(current[0]?.relations, []);
+            const assertionValue9: unknown = [];
+assert.deepEqual(current[0]?.methods, assertionValue9);
+            const assertionValue10: unknown = [];
+assert.deepEqual(current[0]?.relations, assertionValue10);
       const history: ClassHistory[] = await reopened.getClassHistory("mock-project", ['Notebook']);
       assert.equal(history[0]?.methods[0]?.status, 'deleted');
       assert.equal(history[0]?.relations[0]?.status, 'deleted');
-      assert.deepEqual(history[0]?.methods[0]?.history.map((item) : string => item.origin.name), ['test-scanner', 'test-user']);
-      assert.ok(history[0]?.methods[0]?.history.every((item) : unknown => !Number.isNaN(Date.parse(item.when))));
+            const assertionValue11: unknown = history[0]?.methods[0]?.history.map((item) : string => item.origin.name);
+const assertionValue12: unknown = ['test-scanner', 'test-user'];
+assert.deepEqual(assertionValue11, assertionValue12);
+            const assertionValue13: unknown = history[0]?.methods[0]?.history.every((item) : unknown => !Number.isNaN(Date.parse(item.when)));
+assert.ok(assertionValue13);
       const revisions: FirebaseFirestore.QuerySnapshot<FirebaseFirestore.DocumentData, FirebaseFirestore.DocumentData> = await database.collection(`projects/mock-project/${collection}_snapshots`).doc('Notebook').collection('revisions').get();
       assert.equal(revisions.size, 2);
       const guid: string | undefined = current[0]?.nonCryptoGuid;
       assert.ok(guid);
       assert.equal(guid, legacyGuid);
-      assert.match(guid, /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
-      assert.ok(revisions.docs.every((item) : unknown => item.data().value.nonCryptoGuid === guid));
+            const assertionValue14: unknown = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+assert.match(guid, assertionValue14);
+            const assertionValue15: unknown = revisions.docs.every((item) : unknown => item.data().value.nonCryptoGuid === guid);
+assert.ok(assertionValue15);
       await repository.updateClassSnapshots("mock-project", [{ name: 'Other', methods: [], relations: [], }], scan);
       const classes: CurrentClass[] = await reopened.getClassSnapshots("mock-project");
-      assert.equal(classes.find((item) : unknown => item.name === 'Notebook')?.nonCryptoGuid, guid);
-      assert.notEqual(classes.find((item) : unknown => item.name === 'Other')?.nonCryptoGuid, guid);
+            const assertionValue16: unknown = classes.find((item) : unknown => item.name === 'Notebook')?.nonCryptoGuid;
+assert.equal(assertionValue16, guid);
+            const assertionValue17: unknown = classes.find((item) : unknown => item.name === 'Other')?.nonCryptoGuid;
+assert.notEqual(assertionValue17, guid);
       const snapshotReference: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData, FirebaseFirestore.DocumentData> = database.collection(`projects/mock-project/${collection}_snapshots`).doc('Notebook');
       await snapshotReference.update({ revisionCount: 3 });
-      await assert.rejects(reopened.getClassHistory("mock-project", ['Notebook']), { code: ERROR_CODES.CLASS_HISTORY_INCOMPLETE });
+            const assertionValue18: unknown = reopened.getClassHistory("mock-project", ['Notebook']);
+const assertionValue19: unknown = { code: ERROR_CODES.CLASS_HISTORY_INCOMPLETE };
+await assert.rejects(assertionValue18, assertionValue19);
       await snapshotReference.update({ revisionCount: 2 });
       const revisionReference: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData, FirebaseFirestore.DocumentData> = snapshotReference.collection('revisions').doc('000000000001');
       await revisionReference.update({
@@ -114,7 +133,9 @@ export function registerClassHistoryCase(): void {
           unexpectedSecret: 'not a response field'
         },
       });
-      await assert.rejects(reopened.getClassHistory("mock-project", ['Notebook']), { code: ERROR_CODES.CLASS_REVISION_INVALID });
+            const assertionValue20: unknown = reopened.getClassHistory("mock-project", ['Notebook']);
+const assertionValue21: unknown = { code: ERROR_CODES.CLASS_REVISION_INVALID };
+await assert.rejects(assertionValue20, assertionValue21);
     } finally {
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_snapshots`));
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_metadata`));

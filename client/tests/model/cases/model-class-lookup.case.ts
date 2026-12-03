@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { Model } from '../../../src/workspace-model';
 import type { Result } from 'neverthrow';
 import type { ClassDetails } from '@codaigram/shared/class-types';
@@ -17,13 +17,16 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerModelClassLookupCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const model: Model = new Model();
     model.current.initClasses([CLASS_A]);
 
     const found: Result<ClassDetails, Error> = model.current.tryGetModel('A');
     expect(found.isOk()).toBe(true);
-    if (found.isOk()) expect(found.value).toBe(model.current.current.get('A'));
-    expect(model.current.tryGetModel('Missing').isErr()).toBe(true);
+    const storedClass: ClassDetails | undefined = model.current.current.get('A');
+    if (found.isOk()) expect(found.value).toBe(storedClass);
+    const missingClassResult: Result<ClassDetails, Error> = model.current.tryGetModel('Missing');
+    const missingClassIsError: boolean = missingClassResult.isErr();
+    expect(missingClassIsError).toBe(true);
   });
 }

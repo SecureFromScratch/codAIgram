@@ -9,19 +9,28 @@ export interface TestFlowCall {
   // UNTRUST-ALLOW-NULLISH: This mock represents free-function calls without a declaring type, so the flow contract must retain null as the explicit unknown-type value for these fixtures.
   readonly classOrInterface: string | null;
   // UNTRUST-ALLOW-NULLISH: Synthetic calls have no receiver object, so null records the absent object value required by their structured flow metadata.
-  readonly object: string | null;
+  readonly object: string | null | TestFlowCall;
   // UNTRUST-ALLOW-BOOLEAN: The flow wire contract explicitly requires singleton to represent the two meaningful states true and false, so a boolean preserves this specified metadata field.
   readonly singleton: boolean;
   readonly calltype: 'static' | 'this' | 'object' | 'module' | 'indirect' | 'function';
   readonly call: string;
-  readonly parameters: readonly { readonly name: string; readonly type: string }[];
+  readonly line: number;
+  readonly parameters: readonly TestFlowParameter[];
   readonly 'return-type': string;
-  readonly subcalls?: readonly TestFlowCall[];
   readonly recursiveCall?: readonly string[];
+}
+
+interface TestFlowParameter {
+  readonly name: string;
+  readonly type: string;
+  // UNTRUST-ALLOW-NULLISH: Generated flow fixtures preserve literal null values from test inputs and use nested calls in this same tagged value field.
+  readonly value: string | number | boolean | null | TestFlowCall | readonly TestFlowCall[];
 }
 
 export interface TestFlow {
   readonly testname: string;
+  // UNTRUST-ALLOW-NULLISH: The test-flow schema always carries this field; null explicitly means the scanner found no metadata category, and these fixtures exercise that wire-contract case.
+  readonly testType: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | null;
   readonly calls: readonly TestFlowCall[];
 }
 
@@ -46,6 +55,12 @@ interface MockCodeResponse {
   readonly filepath: string;
   readonly typeName: string;
   readonly code: string | readonly string[];
+}
+
+interface MockFlowCallOptions {
+  readonly parameters?: TestFlowCall['parameters'];
+  readonly recursiveCall?: readonly string[];
+  readonly line?: number;
 }
 
 export interface MockTestFlowResponse {
@@ -89,29 +104,19 @@ const mockFlowObject: string | null = null;
 
 export function mockFlowCall(
   call: string,
-  nested: Pick<TestFlowCall, 'subcalls' | 'recursiveCall'> = {},
+  nested: MockFlowCallOptions = {},
 ): TestFlowCall {
   // UNTRUST-ALLOW-NULLISH: Synthetic free-function fixtures have no module or declaring type, so protocol null values accurately represent metadata absent from their fabricated source calls.
-  const metadata: Omit<TestFlowCall, 'subcalls' | 'recursiveCall'> = {
+  const metadata: Omit<TestFlowCall, 'recursiveCall'> = {
     module: mockFlowModule,
     classOrInterface: mockFlowClass,
     object: mockFlowObject,
     singleton: false,
     calltype: 'function',
     call,
-    parameters: [],
+    line: nested.line ?? 1,
+    parameters: nested.parameters ?? [],
     'return-type': 'unknown',
-  };
-  if (nested.subcalls) return {
-    module: metadata.module,
-    classOrInterface: metadata.classOrInterface,
-    object: metadata.object,
-    singleton: metadata.singleton,
-    calltype: metadata.calltype,
-    call: metadata.call,
-    parameters: metadata.parameters,
-    'return-type': metadata['return-type'],
-    subcalls: nested.subcalls,
   };
   if (nested.recursiveCall) return {
     module: metadata.module,
@@ -120,6 +125,7 @@ export function mockFlowCall(
     singleton: metadata.singleton,
     calltype: metadata.calltype,
     call: metadata.call,
+    line: metadata.line,
     parameters: metadata.parameters,
     'return-type': metadata['return-type'],
     recursiveCall: nested.recursiveCall,
@@ -131,6 +137,7 @@ export function mockFlowCall(
     singleton: metadata.singleton,
     calltype: metadata.calltype,
     call: metadata.call,
+    line: metadata.line,
     parameters: metadata.parameters,
     'return-type': metadata['return-type'],
   };

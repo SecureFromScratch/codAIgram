@@ -24,8 +24,9 @@ export function registerUnnamedOwnershipCase(): void {
       await resetOwnershipEditor();
     await editor.fill(text.replace("OWNS classes: Class[]", "OWNS Class[]"));
     await waitForLinkLabels(["*"]);
-    assert.equal(
-      await page.locator(".joint-type-standard-rectangle text").textContent(),
+        const assertionValue1: unknown = await page.locator(".joint-type-standard-rectangle text").textContent();
+assert.equal(
+      assertionValue1,
       "Class",
     );
     await editor.fill(text);

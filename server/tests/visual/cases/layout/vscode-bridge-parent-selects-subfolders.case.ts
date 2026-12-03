@@ -22,10 +22,14 @@ export function registerVscodeBridgeParentSelectsSubfoldersCase(): void {
       await dialog.getByRole('button', { name: 'Expand subfolders for CodAIgram' }).click();
       await dialog.getByRole('button', { name: 'Expand subfolders for Project One' }).click();
 
-      assert.equal(await parent.isChecked(), true);
-      assert.equal(await dialog.getByRole('checkbox', { name: 'Project One' }).isChecked(), true);
-      assert.equal(await dialog.getByRole('checkbox', { name: 'Nested Project' }).isChecked(), true);
-      assert.equal(await dialog.getByRole('checkbox', { name: 'Project Two' }).isChecked(), true);
+            const assertionValue1: unknown = await parent.isChecked();
+assert.equal(assertionValue1, true);
+            const assertionValue2: unknown = await dialog.getByRole('checkbox', { name: 'Project One' }).isChecked();
+assert.equal(assertionValue2, true);
+            const assertionValue3: unknown = await dialog.getByRole('checkbox', { name: 'Nested Project' }).isChecked();
+assert.equal(assertionValue3, true);
+            const assertionValue4: unknown = await dialog.getByRole('checkbox', { name: 'Project Two' }).isChecked();
+assert.equal(assertionValue4, true);
     } finally {
       await cleanupProjectWorkspace(mock);
     }

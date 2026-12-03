@@ -24,13 +24,19 @@ export function registerRejectInvalidHostCase(getApi: () => BridgeApi): void {
     test(TEST_CASE_METADATA.title, async () => {
             const api: BridgeApi = getApi();
             const token: string = api.token;
-            assert.strictEqual(await rejectUpgrade(api.port, `/${token}`, ""), 401);
-            assert.strictEqual(await rejectUpgrade(api.port, `/${token}`, `localhost:${api.port + 1}`), 401);
-            assert.strictEqual(await rejectUpgrade(api.port, `/${token}`, `attacker.example:${api.port}`), 401);
-            assert.strictEqual(await rejectUpgrade(api.port, `/${token}`, `127.0.0.1.evil.example:${api.port}`), 401);
+                        const assertionValue1: unknown = await rejectUpgrade(api.port, `/${token}`, "");
+assert.strictEqual(assertionValue1, 401);
+                        const assertionValue2: unknown = await rejectUpgrade(api.port, `/${token}`, `localhost:${api.port + 1}`);
+assert.strictEqual(assertionValue2, 401);
+                        const assertionValue3: unknown = await rejectUpgrade(api.port, `/${token}`, `attacker.example:${api.port}`);
+assert.strictEqual(assertionValue3, 401);
+                        const assertionValue4: unknown = await rejectUpgrade(api.port, `/${token}`, `127.0.0.1.evil.example:${api.port}`);
+assert.strictEqual(assertionValue4, 401);
             const connection: ConnectedWebSocket = await connectWebSocket(api.port, token);
             try {
-                assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
+                                const assertionValue5: unknown = JSON.parse(await connection.firstMessage);
+const assertionValue6: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue5, assertionValue6);
             } finally {
                 await closeWebSocket(connection.socket);
             }

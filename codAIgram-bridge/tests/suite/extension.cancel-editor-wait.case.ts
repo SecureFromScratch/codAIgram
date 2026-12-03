@@ -27,7 +27,9 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
         const api: BridgeApi = getApi();
         const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
         try {
-            assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
+                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
             const invalidBarrier: Promise<string[]> = receiveMessages(connection.socket, 1);
             connection.socket.send(JSON.stringify({ version: 1, type: "cancel", id: "bad" }));
             connection.socket.send(JSON.stringify({ version: 1, type: "cancel", id: "bad", targetId: "" }));
@@ -49,7 +51,9 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
               extra: true
             }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "invalid-barrier" }));
-            assert.deepStrictEqual(JSON.parse((await invalidBarrier)[0]), { version: 1, type: "pong", id: "invalid-barrier" });
+                        const assertionValue3: unknown = JSON.parse((await invalidBarrier)[0]);
+const assertionValue4: unknown = { version: 1, type: "pong", id: "invalid-barrier" };
+assert.deepStrictEqual(assertionValue3, assertionValue4);
             const registrationBarrier: Promise<string[]> = receiveMessages(connection.socket, 1);
             connection.socket.send(JSON.stringify({
               version: 1,
@@ -60,14 +64,17 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
               type: "wait_for_active_editor_change",
               id: "second" }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "registered" }));
-            assert.deepStrictEqual(JSON.parse((await registrationBarrier)[0]), { version: 1, type: "pong", id: "registered" });
+                        const assertionValue5: unknown = JSON.parse((await registrationBarrier)[0]);
+const assertionValue6: unknown = { version: 1, type: "pong", id: "registered" };
+assert.deepStrictEqual(assertionValue5, assertionValue6);
             const cancellation: Promise<string[]> = receiveMessages(connection.socket, 2);
             connection.socket.send(JSON.stringify({
               version: 1,
               type: "cancel",
               id: "cancel-one",
               targetId: "first" }));
-            assert.deepStrictEqual((await cancellation).map((message: string): unknown => JSON.parse(message)), [
+                        const assertionValue7: unknown = (await cancellation).map((message: string): unknown => JSON.parse(message));
+const assertionValue8: unknown = [
                 {
                   version: 1,
                   type: "cancelled",
@@ -78,7 +85,8 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
                   type: "error",
                   id: "first",
                   code: "request_cancelled" }
-            ]);
+            ];
+assert.deepStrictEqual(assertionValue7, assertionValue8);
             const errors: Promise<string[]> = receiveMessages(connection.socket, 2);
             connection.socket.send(JSON.stringify({
               version: 1,
@@ -86,18 +94,21 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
               id: "missing",
               targetId: "first" }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "still-open" }));
-            assert.deepStrictEqual(responsesById(await errors), [
+                        const assertionValue9: unknown = responsesById(await errors);
+const assertionValue10: unknown = [
                 {
                   version: 1,
                   type: "error",
                   id: "missing",
                   code: "request_not_pending" },
                 { version: 1, type: "pong", id: "still-open" }
-            ]);
+            ];
+assert.deepStrictEqual(assertionValue9, assertionValue10);
             const editorResponses: Promise<string[]> = receiveMessages(connection.socket, 2);
             const document: vscode.TextDocument = await vscode.workspace.openTextDocument({ language: "plaintext" });
             await vscode.window.showTextDocument(document);
-            assert.deepStrictEqual((await editorResponses).map((message: string): unknown => JSON.parse(message)), [
+                        const assertionValue11: unknown = (await editorResponses).map((message: string): unknown => JSON.parse(message));
+const assertionValue12: unknown = [
                 {
                   version: 1,
                   type: "active_editor_changed",
@@ -107,7 +118,8 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
                   type: "active_editor_change",
                   id: "second",
                   hasActiveEditor: true }
-            ]);
+            ];
+assert.deepStrictEqual(assertionValue11, assertionValue12););
             const completed: Promise<string[]> = receiveMessages(connection.socket, 2);
             connection.socket.send(JSON.stringify({
               version: 1,
@@ -115,14 +127,16 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
               id: "late",
               targetId: "second" }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "after-event" }));
-            assert.deepStrictEqual(responsesById(await completed), [
+                        const assertionValue13: unknown = responsesById(await completed);
+const assertionValue14: unknown = [
                 { version: 1, type: "pong", id: "after-event" },
                 {
                   version: 1,
                   type: "error",
                   id: "late",
                   code: "request_not_pending" }
-            ]);
+            ];
+assert.deepStrictEqual(assertionValue13, assertionValue14););
             const oldToken: string = api.token;
             const oldBarrier: Promise<string[]> = receiveMessages(connection.socket, 1);
             connection.socket.send(JSON.stringify({
@@ -130,7 +144,9 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
               type: "wait_for_active_editor_change",
               id: "orphan" }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "before-close" }));
-            assert.deepStrictEqual(JSON.parse((await oldBarrier)[0]), { version: 1, type: "pong", id: "before-close" });
+                        const assertionValue15: unknown = JSON.parse((await oldBarrier)[0]);
+const assertionValue16: unknown = { version: 1, type: "pong", id: "before-close" };
+assert.deepStrictEqual(assertionValue15, assertionValue16););
             await closeWebSocket(connection.socket);
             for (let attempt: number = 0; attempt < 40 && api.token === oldToken; attempt += 1) {
                 await new Promise((resolve) => setTimeout(resolve, 25));
@@ -138,7 +154,9 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
             assert.notStrictEqual(api.token, oldToken);
             const next: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
             try {
-                assert.deepStrictEqual(JSON.parse(await next.firstMessage), { version: 1, type: "welcome" });
+                                const assertionValue17: unknown = JSON.parse(await next.firstMessage);
+const assertionValue18: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue17, assertionValue18););
                 const isolation: Promise<string[]> = receiveMessages(next.socket, 2);
                 next.socket.send(JSON.stringify({
                   version: 1,
@@ -146,14 +164,16 @@ export function registerCancelEditorWaitCase(getApi: () => BridgeApi): void {
                   id: "new-connection",
                   targetId: "orphan" }));
                 next.socket.send(JSON.stringify({ version: 1, type: "ping", id: "isolation" }));
-                assert.deepStrictEqual(responsesById(await isolation), [
+                                const assertionValue19: unknown = responsesById(await isolation);
+const assertionValue20: unknown = [
                     { version: 1, type: "pong", id: "isolation" },
                     {
                       version: 1,
                       type: "error",
                       id: "new-connection",
                       code: "request_not_pending" }
-                ]);
+                ];
+assert.deepStrictEqual(assertionValue19, assertionValue20);
             } finally {
                 await closeWebSocket(next.socket);
             }

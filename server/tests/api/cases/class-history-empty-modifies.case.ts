@@ -70,7 +70,11 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     assert.equal(response.status, 200);
     const classes: ClassHistory[] = await response.json() as ClassHistory[];
     assert.equal(classes[0]?.methods[0]?.overloads.length, 1);
-    assert.deepEqual(classes[0]?.methods[0]?.overloads[0]?.history.map((item) : Origin => item.origin), [SCAN, USER]);
-    assert.deepEqual(classes[0]?.relations[0]?.history.map((item) : Origin => item.origin), [SCAN, USER]);
+        const assertionValue1: unknown = classes[0]?.methods[0]?.overloads[0]?.history.map((item) : Origin => item.origin);
+const assertionValue2: unknown = [SCAN, USER];
+assert.deepEqual(assertionValue1, assertionValue2);
+        const assertionValue3: unknown = classes[0]?.relations[0]?.history.map((item) : Origin => item.origin);
+const assertionValue4: unknown = [SCAN, USER];
+assert.deepEqual(assertionValue3, assertionValue4);
     assert.equal(classes[0]?.relations[0]?.name, 'pages');
   }

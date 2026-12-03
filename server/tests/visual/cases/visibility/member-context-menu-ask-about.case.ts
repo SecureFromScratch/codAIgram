@@ -35,7 +35,8 @@ export function registerMemberContextMenuAskAboutCase(): void {
       await menu.waitFor();
       const askAbout: Locator = menu.getByRole('menuitem', { name: 'Ask about...' });
       await askAbout.waitFor();
-      assert.equal(await askAbout.innerText(), 'Ask about...');
+            const assertionValue1: unknown = await askAbout.innerText();
+assert.equal(assertionValue1, 'Ask about...');
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

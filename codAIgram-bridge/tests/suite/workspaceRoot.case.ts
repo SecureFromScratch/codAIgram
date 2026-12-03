@@ -21,9 +21,13 @@ export function registerWorkspaceRootCase(): void {
         } else {
             assert.strictEqual(resolveWorkspaceRoot()._unsafeUnwrapErr(), "no_workspace");
         }
-        assert.deepStrictEqual(resolveWorkspaceFolders([])._unsafeUnwrapErr(), "no_workspace");
-        assert.strictEqual(resolveWorkspaceFolders([{ uri: first }])._unsafeUnwrap(), first.fsPath);
-        assert.strictEqual(resolveWorkspaceFolders([{ uri: first }, { uri: second }])._unsafeUnwrapErr(), "ambiguous_workspace");
-        assert.strictEqual(resolveWorkspaceFolders([{ uri: vscode.Uri.parse("vscode-remote://host/workspace") }])._unsafeUnwrapErr(), "unsupported_workspace_uri");
+                const assertionValue1: unknown = resolveWorkspaceFolders([])._unsafeUnwrapErr();
+assert.deepStrictEqual(assertionValue1, "no_workspace");
+                const assertionValue2: unknown = resolveWorkspaceFolders([{ uri: first }])._unsafeUnwrap();
+assert.strictEqual(assertionValue2, first.fsPath);
+                const assertionValue3: unknown = resolveWorkspaceFolders([{ uri: first }, { uri: second }])._unsafeUnwrapErr();
+assert.strictEqual(assertionValue3, "ambiguous_workspace");
+                const assertionValue4: unknown = resolveWorkspaceFolders([{ uri: vscode.Uri.parse("vscode-remote://host/workspace") }])._unsafeUnwrapErr();
+assert.strictEqual(assertionValue4, "unsupported_workspace_uri");
     });
 }

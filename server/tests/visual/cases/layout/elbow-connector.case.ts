@@ -23,11 +23,13 @@ export function registerElbowConnectorCase(): void {
     const line: Locator = page.locator('.joint-link path[joint-selector="line"]');
     await line.waitFor();
     const points: ConnectorPoint[] = await line.evaluate(readConnectorPointsInBrowser);
-    assert.ok(points.length >= 3, "the connector should have at least one elbow");
+        const assertionValue1: unknown = points.length >= 3;
+assert.ok(assertionValue1, "the connector should have at least one elbow");
     for (let index: number = 1; index < points.length; index += 1) {
       const previous: { x: number; y: number } = points[index - 1]!;
       const current: { x: number; y: number } = points[index]!;
-      assert.ok(previous.x === current.x || previous.y === current.y, "every connector segment should be horizontal or vertical");
+            const assertionValue2: unknown = previous.x === current.x || previous.y === current.y;
+assert.ok(assertionValue2, "every connector segment should be horizontal or vertical");
     }
   });
 }

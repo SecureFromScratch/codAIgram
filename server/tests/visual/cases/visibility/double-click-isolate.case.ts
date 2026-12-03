@@ -30,10 +30,13 @@ export function registerDoubleClickIsolateCase(): void {
           .map((line: Element) : string => line.textContent)
           .join("\n") === "Class\n  isPartial: bool",
     );
-    assert.equal(await page.locator("[data-eye-badge]").count(), 1);
-    assert.equal(await target.locator("[data-eye-badge]").count(), 1);
-    assert.equal(
-      await page.locator(".joint-type-standard-headeredrectangle").count(),
+        const assertionValue1: unknown = await page.locator("[data-eye-badge]").count();
+assert.equal(assertionValue1, 1);
+        const assertionValue2: unknown = await target.locator("[data-eye-badge]").count();
+assert.equal(assertionValue2, 1);
+        const assertionValue3: unknown = await page.locator(".joint-type-standard-headeredrectangle").count();
+assert.equal(
+      assertionValue3,
       2,
       "hidden source classes remain on the graph",
     );

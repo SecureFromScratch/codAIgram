@@ -27,22 +27,28 @@ export function registerActiveEditorNotificationCase(getApi: () => BridgeApi): v
         const api: BridgeApi = getApi();
         const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
         try {
-            assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
+                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
             const opened: Promise<string> = nextNotification(connection);
             const document: vscode.TextDocument = await vscode.workspace.openTextDocument({ language: "plaintext" });
             await vscode.window.showTextDocument(document);
-            assert.deepStrictEqual(JSON.parse(await opened), {
-              version: 1,
-              type: "active_editor_changed",
-              hasActiveEditor: true
-            });
+                        const assertionValue3: unknown = JSON.parse(await opened);
+const assertionValue4: unknown = {
+  version: 1,
+  type: "active_editor_changed",
+  hasActiveEditor: true
+            };
+assert.deepStrictEqual(assertionValue3, assertionValue4);
             const closed: Promise<string> = nextNotification(connection);
             await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-            assert.deepStrictEqual(JSON.parse(await closed), {
-              version: 1,
-              type: "active_editor_changed",
-              hasActiveEditor: false
-            });
+                        const assertionValue5: unknown = JSON.parse(await closed);
+const assertionValue6: unknown = {
+  version: 1,
+  type: "active_editor_changed",
+  hasActiveEditor: false
+            };
+assert.deepStrictEqual(assertionValue5, assertionValue6);
         } finally {
             await closeWebSocket(connection.socket);
             await vscode.commands.executeCommand("workbench.action.closeAllEditors");

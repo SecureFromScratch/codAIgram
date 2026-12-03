@@ -61,7 +61,9 @@ export function registerAddPropertyCase(): void {
     const classText: string = await page
       .locator('[data-class-name="ClassDiagram"]')
       .textContent() ?? "";
-    assert.ok(classText.includes("description: string"));
-    assert.ok(classText.includes("createdAt: datetime"));
+        const assertionValue1: unknown = classText.includes("description: string");
+assert.ok(assertionValue1);
+        const assertionValue2: unknown = classText.includes("createdAt: datetime");
+assert.ok(assertionValue2);
   });
 }

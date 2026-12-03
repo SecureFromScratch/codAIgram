@@ -22,21 +22,25 @@ export function registerClickToggleCase(): void {
     const target: Locator = page.locator(
       '[data-class-name="Class"]',
     );
-    assert.equal(await target.locator("[data-eye-badge]").count(), 0);
+        const assertionValue1: unknown = await target.locator("[data-eye-badge]").count();
+assert.equal(assertionValue1, 0);
     await target.click();
     await page.waitForFunction(
       () => document.querySelectorAll("[data-eye-badge]").length === 2,
     );
-    assert.equal(
-      (await editor.locator(".cm-line").allTextContents()).join("\n"),
-      `${text}\n\nClass`,
+        const assertionValue2: unknown = (await editor.locator(".cm-line").allTextContents()).join("\n");
+const assertionValue3: unknown = `${text}\n\nClass`;
+assert.equal(
+      assertionValue2,
+      assertionValue3,
     );
     await page.locator('[data-class-name="Class"]').click();
     await page.waitForFunction(
       () => document.querySelectorAll("[data-eye-badge]").length === 1,
     );
-    assert.equal(
-      (await editor.locator(".cm-line").allTextContents()).join("\n"),
+        const assertionValue4: unknown = (await editor.locator(".cm-line").allTextContents()).join("\n");
+assert.equal(
+      assertionValue4,
       text,
     );
   });

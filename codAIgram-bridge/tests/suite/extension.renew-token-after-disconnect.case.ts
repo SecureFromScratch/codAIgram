@@ -26,7 +26,9 @@ export function registerRenewTokenAfterDisconnectCase(getApi: () => BridgeApi): 
             await vscode.commands.executeCommand("codaigram-bridge.regenerateToken");
             const disconnectedToken: string = api.token;
             const firstSession: ConnectedWebSocket = await connectWebSocket(api.port, disconnectedToken);
-            assert.deepStrictEqual(JSON.parse(await firstSession.firstMessage), { version: 1, type: "welcome" });
+                        const assertionValue1: unknown = JSON.parse(await firstSession.firstMessage);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
             await closeWebSocket(firstSession.socket);
 
             for (let attempt: number = 0; attempt < 20 && api.token === disconnectedToken; attempt += 1) {
@@ -34,11 +36,14 @@ export function registerRenewTokenAfterDisconnectCase(getApi: () => BridgeApi): 
             }
             const renewedToken: string = api.token;
             assert.notStrictEqual(renewedToken, disconnectedToken);
-            assert.strictEqual(await rejectUpgrade(api.port, `/${disconnectedToken}`), 401);
+                        const assertionValue3: unknown = await rejectUpgrade(api.port, `/${disconnectedToken}`);
+assert.strictEqual(assertionValue3, 401);
 
             const secondSession: ConnectedWebSocket = await connectWebSocket(api.port, renewedToken);
             try {
-                assert.deepStrictEqual(JSON.parse(await secondSession.firstMessage), { version: 1, type: "welcome" });
+                                const assertionValue4: unknown = JSON.parse(await secondSession.firstMessage);
+const assertionValue5: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue4, assertionValue5);
             } finally {
                 await closeWebSocket(secondSession.socket);
             }

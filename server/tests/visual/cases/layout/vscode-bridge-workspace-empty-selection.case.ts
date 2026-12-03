@@ -27,13 +27,17 @@ export function registerVscodeBridgeWorkspaceEmptySelectionCase(): void {
       }
 
       for (const folder of MANY_PROJECT_FOLDERS) {
-        assert.equal(await setup.dialog.getByRole('checkbox', { name: folder.name, exact: true }).isChecked(), false, `${folder.name} is deselected`);
+                const assertionValue1: unknown = await setup.dialog.getByRole('checkbox', { name: folder.name, exact: true }).isChecked();
+const assertionValue2: unknown = `${folder.name} is deselected`;
+assert.equal(assertionValue1, false, assertionValue2);
       }
 
       await setup.dialog.getByRole('button', { name: 'Close VS Code bridge settings' }).click();
       const selectionError: ReturnType<SetupDialogGetByRoleMethodT> = setup.dialog.getByRole('alert');
       await selectionError.waitFor({ state: 'visible' });
-      assert.match(await selectionError.innerText(), /select at least one workspace folder/i);
+            const assertionValue3: unknown = await selectionError.innerText();
+const assertionValue4: unknown = /select at least one workspace folder/i;
+assert.match(assertionValue3, assertionValue4);
       await setup.dialog.waitFor({ state: 'visible' });
     } finally {
       await closeProjectFoldersPopup(setup.mock);

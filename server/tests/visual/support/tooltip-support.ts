@@ -10,10 +10,13 @@ export async function checkTooltipAtPanelEdge(
     const canvas: Locator = page.locator(".canvas");
     await canvas.evaluate(scrollDiagramToEdgeInBrowser, edge);
     const placement: TooltipPlacement = await canvas.evaluate(readTooltipPlacementInBrowser);
-    assert.ok(placement.scrollTop > 0, "the graph scrollbar was used");
-    assert.ok(
-      Math.abs(edge === "top" ? placement.topGap : placement.bottomGap) <= 4,
-      `class box is at the ${edge} of the graph panel`,
+        const assertionValue1: unknown = placement.scrollTop > 0;
+assert.ok(assertionValue1, "the graph scrollbar was used");
+        const assertionValue2: unknown = Math.abs(edge === "top" ? placement.topGap : placement.bottomGap) <= 4;
+const assertionValue1: unknown = `class box is at the ${edge} of the graph panel`;
+assert.ok(
+      assertionValue2,
+      assertionValue1,
     );
     await page
       .locator('[data-class-name="ClassDiagram"] [data-method-index="0"]')
@@ -21,29 +24,34 @@ export async function checkTooltipAtPanelEdge(
     const tooltip: Locator = page.getByRole("tooltip");
     await tooltip.waitFor();
     const bounds: TooltipBounds = await tooltip.evaluate(readTooltipBoundsInBrowser);
-    assert.ok(
-      bounds.text.includes("publicMethods") && bounds.text.includes("string[]"),
+        const assertionValue3: unknown = bounds.text.includes("publicMethods") && bounds.text.includes("string[]");
+assert.ok(
+      assertionValue3,
       "full signature and type details are visible",
     );
-    assert.ok(
-      bounds.tip.top >= bounds.panel.top &&
-        bounds.tip.bottom <= bounds.panel.bottom,
+        const assertionValue4: unknown = bounds.tip.top >= bounds.panel.top &&
+        bounds.tip.bottom <= bounds.panel.bottom;
+assert.ok(
+      assertionValue4,
       "tooltip fits vertically in the graph panel",
     );
-    assert.ok(
-      bounds.tip.left >= bounds.panel.left &&
-        bounds.tip.right <= bounds.panel.right,
+        const assertionValue5: unknown = bounds.tip.left >= bounds.panel.left &&
+        bounds.tip.right <= bounds.panel.right;
+assert.ok(
+      assertionValue5,
       "tooltip fits horizontally in the graph panel",
     );
-    assert.ok(
-      bounds.tip.top >= 0 &&
+        const assertionValue6: unknown = bounds.tip.top >= 0 &&
         bounds.tip.bottom <= bounds.height &&
         bounds.tip.left >= 0 &&
-        bounds.tip.right <= bounds.width,
+        bounds.tip.right <= bounds.width;
+assert.ok(
+      assertionValue6,
       "tooltip fits inside the screen",
     );
-    assert.ok(
-      bounds.scrollHeight <= bounds.clientHeight + 1,
+        const assertionValue7: unknown = bounds.scrollHeight <= bounds.clientHeight + 1;
+assert.ok(
+      assertionValue7,
       "tooltip content is not clipped",
     );
   } finally {

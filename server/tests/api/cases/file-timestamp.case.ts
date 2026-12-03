@@ -63,5 +63,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
       body: JSON.stringify({ howFarBack: 1 }),
     });
     assert.equal(revisionsResponse.status, 200);
-    assert.deepEqual(await revisionsResponse.json(), ['first']);
+        const assertionValue1: unknown = await revisionsResponse.json();
+const assertionValue2: unknown = ['first'];
+assert.deepEqual(assertionValue1, assertionValue2);
   }

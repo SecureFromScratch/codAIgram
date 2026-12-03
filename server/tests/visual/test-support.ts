@@ -105,7 +105,8 @@ export async function setVisualTests(tests: Parameters<MemoryClassRepository['up
 export function visualApiBaseUrl(): string {
   assert.ok(api, 'the visual API server has started');
   const address: ReturnType<NonNullable<typeof api>['address']> = api.address();
-  assert.ok(address && typeof address !== 'string');
+    const assertionValue1: unknown = address && typeof address !== 'string';
+assert.ok(assertionValue1);
   return `http://127.0.0.1:${String(address.port)}`;
 }
 
@@ -149,7 +150,8 @@ async function startVisualSuite(): Promise<void> {
     await new Promise<void>((resolve) => api?.once("listening", resolve));
     const apiAddress: ReturnType<NonNullable<typeof api>["address"]> =
       api.address();
-    assert.ok(apiAddress && typeof apiAddress !== "string");
+        const assertionValue2: unknown = apiAddress && typeof apiAddress !== "string";
+assert.ok(assertionValue2);
     await build({
       configFile: "client/vite.config.ts",
       configLoader: "runner",
@@ -171,7 +173,8 @@ async function startVisualSuite(): Promise<void> {
     const httpServer: PreviewServer["httpServer"] = server.httpServer;
     assert.ok(httpServer);
     const address: ReturnType<Server["address"]> = httpServer.address();
-    assert.ok(address && typeof address !== "string");
+        const assertionValue3: unknown = address && typeof address !== "string";
+assert.ok(assertionValue3);
     browser = await chromium.launch({ headless: true });
     page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
     page.on("console", (message) : any => logVisualEvent(message.type().toUpperCase(), message.text()));

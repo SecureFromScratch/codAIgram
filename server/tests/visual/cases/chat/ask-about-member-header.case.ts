@@ -43,11 +43,15 @@ export function registerAskAboutMemberHeaderCase(): void {
       await chat.waitFor();
       const heading: Locator = chat.getByRole('heading', { name: 'Ask about execute in AskHeaderClass' });
       await heading.waitFor();
-      assert.equal(await heading.innerText(), 'Ask about execute in AskHeaderClass');
+            const assertionValue1: unknown = await heading.innerText();
+assert.equal(assertionValue1, 'Ask about execute in AskHeaderClass');
       const italicizedNames: Locator = heading.locator('em');
-      assert.equal(await italicizedNames.count(), 2);
-      assert.equal(await italicizedNames.nth(0).innerText(), 'execute');
-      assert.equal(await italicizedNames.nth(1).innerText(), 'AskHeaderClass');
+            const assertionValue2: unknown = await italicizedNames.count();
+assert.equal(assertionValue2, 2);
+            const assertionValue3: unknown = await italicizedNames.nth(0).innerText();
+assert.equal(assertionValue3, 'execute');
+            const assertionValue4: unknown = await italicizedNames.nth(1).innerText();
+assert.equal(assertionValue4, 'AskHeaderClass');
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

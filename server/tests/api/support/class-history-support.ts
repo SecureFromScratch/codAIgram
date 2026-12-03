@@ -92,7 +92,8 @@ export async function runWithServer(run: (base: string) => Promise<void>): Promi
   const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(new MemoryClassRepository([])).listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const address: ReturnType<Server['address']> = server.address();
-  assert.ok(address && typeof address !== 'string');
+    const assertionValue1: unknown = address && typeof address !== 'string';
+assert.ok(assertionValue1);
   try { await run(`http://127.0.0.1:${address.port}/api/mock-project`); }
   finally { await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve())); }
 }

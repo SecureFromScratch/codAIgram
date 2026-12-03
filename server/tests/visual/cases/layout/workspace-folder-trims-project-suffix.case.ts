@@ -26,10 +26,14 @@ export function registerWorkspaceFolderTrimsProjectSuffixCase(): void {
     {
       const setup: { readonly mock: RunningMockBridge; readonly uri: string; } = await connectSingleProjectFolder(SAMPLE_PROJECT_FOLDER);
       try {
-        assert.equal(await page.getByRole('dialog', { name: 'VS Code workspaces' }).count(), 0);
+                const assertionValue1: unknown = await page.getByRole('dialog', { name: 'VS Code workspaces' }).count();
+assert.equal(assertionValue1, 0);
         const selectedUris: string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
-        assert.deepEqual(selectedUris, [setup.uri]);
-        assert.match(selectedUris[0] ?? '', /codAIgram\/codAIgram$/i);
+                const assertionValue2: unknown = [setup.uri];
+assert.deepEqual(selectedUris, assertionValue2);
+                const assertionValue3: unknown = selectedUris[0] ?? '';
+const assertionValue4: unknown = /codAIgram\/codAIgram$/i;
+assert.match(assertionValue3, assertionValue4);
       } finally {
         await closeProjectFoldersPopup(setup.mock);
       }

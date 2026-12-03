@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { parseDiagram } from '../../../src/model';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -16,8 +16,9 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerOwnershipCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
-    expect(parseDiagram('Diagram\nOWNS item: Item')).toMatchObject({
+  test(TEST_CASE_METADATA.title, () => {
+    const ownsSingleResult: ReturnType<typeof parseDiagram> = parseDiagram('Diagram\nOWNS item: Item');
+    const expectedOwnsSingle: object = {
       ok: true,
       diagram: {
         targets: [{
@@ -27,8 +28,10 @@ export function registerOwnershipCase(): void {
           multiplicity: 'one'
         }]
       }
-    });
-    expect(parseDiagram('Diagram\nOWNS Item[]')).toMatchObject({
+    };
+    expect(ownsSingleResult).toMatchObject(expectedOwnsSingle);
+    const ownsManyResult: ReturnType<typeof parseDiagram> = parseDiagram('Diagram\nOWNS Item[]');
+    const expectedOwnsMany: object = {
       ok: true,
       diagram: {
         targets: [{
@@ -38,8 +41,10 @@ export function registerOwnershipCase(): void {
           multiplicity: 'many'
         }]
       }
-    });
-    expect(parseDiagram('Diagram\nREF reference: Referenced')).toMatchObject({
+    };
+    expect(ownsManyResult).toMatchObject(expectedOwnsMany);
+    const referenceResult: ReturnType<typeof parseDiagram> = parseDiagram('Diagram\nREF reference: Referenced');
+    const expectedReference: object = {
       ok: true,
       diagram: {
         targets: [{
@@ -49,8 +54,10 @@ export function registerOwnershipCase(): void {
           multiplicity: 'one'
         }]
       }
-    });
-    expect(parseDiagram('Diagram\nUNK unknown: Unknown[]')).toMatchObject({
+    };
+    expect(referenceResult).toMatchObject(expectedReference);
+    const unknownManyResult: ReturnType<typeof parseDiagram> = parseDiagram('Diagram\nUNK unknown: Unknown[]');
+    const expectedUnknownMany: object = {
       ok: true,
       diagram: {
         targets: [{
@@ -60,8 +67,10 @@ export function registerOwnershipCase(): void {
           multiplicity: 'many'
         }]
       }
-    });
-    expect(parseDiagram('Diagram\nOWNS item:')).toMatchObject({
+    };
+    expect(unknownManyResult).toMatchObject(expectedUnknownMany);
+    const incompleteOwnsResult: ReturnType<typeof parseDiagram> = parseDiagram('Diagram\nOWNS item:');
+    const expectedIncompleteOwns: object = {
       ok: false,
       diagram: {
         targets: [{
@@ -71,11 +80,14 @@ export function registerOwnershipCase(): void {
           multiplicity: 'one'
         }]
       }
-    });
-    expect(parseDiagram('Diagram\nitem: Item[]')).toMatchObject({
+    };
+    expect(incompleteOwnsResult).toMatchObject(expectedIncompleteOwns);
+    const unnamedReferenceResult: ReturnType<typeof parseDiagram> = parseDiagram('Diagram\nitem: Item[]');
+    const expectedUnnamedReference: object = {
       ok: false,
       partialRetention: 'retain',
       diagram: { targets: [] }
-    });
+    };
+    expect(unnamedReferenceResult).toMatchObject(expectedUnnamedReference);
   });
 }

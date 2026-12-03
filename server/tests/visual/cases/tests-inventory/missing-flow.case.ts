@@ -51,10 +51,12 @@ export function registerMissingTestFlowCase(): void {
 
       const failure: ReturnType<PageGetByRoleMethodT> = page.getByRole('alert');
       await failure.waitFor({ state: 'visible' });
-      assert.equal(await failure.textContent(), 'Generated flow file was not found in the selected workspace.');
+            const assertionValue1: unknown = await failure.textContent();
+assert.equal(assertionValue1, 'Generated flow file was not found in the selected workspace.');
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+

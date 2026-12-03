@@ -45,10 +45,13 @@ export function registerRejectDnsRebindingCase(getApi: () => BridgeApi): void {
                 await page.goto(httpUrl);
                 const rebindRejected: boolean = await page.evaluate(runDnsRebindingProbe, { port: api.port, token: api.token });
                 assert.strictEqual(rebindRejected, true, "The fictitious hostname resolving to loopback must be rejected.");
-                assert.strictEqual(suppliedHost, `codaigram-rebind.test:${api.port}`, "Chromium must send the fictitious URL hostname in its Host header.");
+                                const assertionValue1: unknown = `codaigram-rebind.test:${api.port}`;
+assert.strictEqual(suppliedHost, assertionValue1, "Chromium must send the fictitious URL hostname in its Host header.");
 
                 const message: string = await page.evaluate(runAuthenticatedLocalWebSocketProbe, { port: api.port, token: api.token });
-                assert.deepStrictEqual(JSON.parse(message), { version: 1, type: "welcome" });
+                                const assertionValue2: unknown = JSON.parse(message);
+const assertionValue3: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue2, assertionValue3);
             } finally {
                 await browser.close();
             }

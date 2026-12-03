@@ -20,14 +20,16 @@ export function registerCodexHealthCase(): void {
     const health: CodexProcessHealth = new CodexProcessHealth(child, (event) => { events.push(event); });
     child.emit("exit", 1);
     child.emit("close", 1);
-    assert.deepStrictEqual(events, ["unexpected_exit"]);
+        const assertionValue1: unknown = ["unexpected_exit"];
+assert.deepStrictEqual(events, assertionValue1);
     health.dispose();
     const intentionalChild: ChildProcess = new EventEmitter() as ChildProcess;
     const intentionalEvents: string[] = [];
     const intentional: CodexProcessHealth = new CodexProcessHealth(intentionalChild, (event) => { intentionalEvents.push(event); });
     intentional.markIntentionalShutdown();
     intentionalChild.emit("exit", 0);
-    assert.deepStrictEqual(intentionalEvents, []);
+        const assertionValue2: unknown = [];
+assert.deepStrictEqual(intentionalEvents, assertionValue2);
     intentional.dispose();
   });
 }

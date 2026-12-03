@@ -1,10 +1,10 @@
-import * as assert from "node:assert";
+﻿import * as assert from "node:assert";
 import * as path from "node:path";
 import { WebSocket, WebSocketServer } from "ws";
 import type { RawData } from "ws";
 import NodeWebSocket from "ws";
 import { BridgeClient } from "@codaigram/bridge-protocol";
-import type { BridgeSocket, GetCodeResult, ScanClassResult, ScanTestsResult } from "@codaigram/bridge-protocol";
+import type { BridgeSocket, GetCodeResultT, ScanClassResult, ScanTestsResult } from "@codaigram/bridge-protocol";
 import type { BridgeApi } from "./extension.helpers";
 import type { TestCaseMetadata } from "../testCaseMetadata";
 import { getTypeCodes } from "@codaigram/scan-shared";
@@ -51,7 +51,8 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
         const promptRequests: PromptRequestSnapshot[] = [];
         await new Promise<void>((resolve) => server.once("listening", () => resolve()));
         const address: ReturnType<WebSocketServer["address"]> = server.address();
-        assert.ok(address && typeof address !== "string");
+                const assertionValue1: unknown = address && typeof address !== "string";
+assert.ok(assertionValue1);
         function handlePromptConnection(socket: WebSocket): void {
             socket.send(JSON.stringify({ version: 1, type: "welcome" }));
             function handlePromptMessage(data: RawData): void {
@@ -167,43 +168,66 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
             });
             assert.strictEqual(configuredResponse, "Lincoln");
             const testsScan: ScanTestsResult = await client.scanForTests("mock-project", ["C:\\workspace-main"]);
-            assert.deepStrictEqual(testsScan.groups, ["model"]);
+                        const assertionValue2: unknown = ["model"];
+assert.deepStrictEqual(testsScan.groups, assertionValue2);
             const classesScan: readonly ScanClassResult[] = await client.scanForClasses("mock-project", ["C:\\workspace-main"]);
-            assert.deepStrictEqual(classesScan, []);
-            const classCode: GetCodeResult = await client.getCode("mock-project", [path.resolve(__dirname, "../../../../scanner/tests/test-fixtures/mock-testproject")], "src/class-details.ts", "ClassDetails");
-            assert.equal(typeof classCode, "string");
-            assert.match(classCode as string, /class\s+ClassDetails|interface\s+ClassDetails/);
+                        const assertionValue3: unknown = [];
+assert.deepStrictEqual(classesScan, assertionValue3);
+            const classCode: GetCodeResultT = await client.getCode("mock-project", [path.resolve(__dirname, "../../../../scanner/tests/test-fixtures/mock-testproject")], "src/class-details.ts", "ClassDetails");
+                        const assertionValue4: unknown = typeof classCode;
+assert.equal(assertionValue4, "string");
+                        const assertionValue5: unknown = /class\s+ClassDetails|interface\s+ClassDetails/;
+assert.match(classCode as string, assertionValue5);
             const projectNameRoots: readonly string[] = [
               path.resolve(__dirname, "../../../../codAIgram-bridge/tests/mock-get-code-project-root"),
               path.resolve(__dirname, "../../../../codAIgram-bridge/tests/mock-get-code-project-lower"),
               path.resolve(__dirname, "../../../../codAIgram-bridge/tests/mock-get-code-project-title"),
               path.resolve(__dirname, "../../../../codAIgram-bridge/tests/mock-get-code-project-mixed")
             ];
-            const projectNameMatches: GetCodeResult = await client.getCode("bbb", projectNameRoots, "cases/ccc.ts", "ProjectNamedType");
-            assert.ok(Array.isArray(projectNameMatches));
+            const projectNameMatches: GetCodeResultT = await client.getCode("bbb", projectNameRoots, "cases/ccc.ts", "ProjectNamedType");
+                        const assertionValue6: unknown = Array.isArray(projectNameMatches);
+assert.ok(assertionValue6);
             assert.strictEqual(projectNameMatches.length, 4);
-            assert.deepStrictEqual(
-              projectNameMatches.map((snippet: string): string | undefined => snippet.match(/marker:\s*"([^"]+)"/u)?.[1]).sort(),
-              ["BbB", "Bbb", "bbb", "root"]
+                        const assertionValue7: unknown = projectNameMatches.map((snippet: string): string | undefined => snippet.match(/marker:\s*"([^"]+)"/u)?.[1]).sort();
+const assertionValue8: unknown = ["BbB", "Bbb", "bbb", "root"];
+assert.deepStrictEqual(
+              assertionValue7,
+              assertionValue8
             );
             const multiRoots: readonly string[] = [
               path.resolve(__dirname, "../../../../codAIgram-bridge/tests/mock-get-code-project-one"),
               path.resolve(__dirname, "../../../../codAIgram-bridge/tests/mock-get-code-project-two"),
               path.resolve(__dirname, "../../../../codAIgram-bridge/tests/mock-get-code-project-three")
             ];
-            const matchingCode: GetCodeResult = await client.getCode("mock-project", multiRoots, "src/shared-type.ts", "SharedType");
-            assert.ok(Array.isArray(matchingCode));
+            const matchingCode: GetCodeResultT = await client.getCode("mock-project", multiRoots, "src/shared-type.ts", "SharedType");
+                        const assertionValue9: unknown = Array.isArray(matchingCode);
+assert.ok(assertionValue9);
             assert.strictEqual(matchingCode.length, 2);
-            assert.ok(matchingCode.every((snippet: string): boolean => /class\s+SharedType/u.test(snippet)));
+                        const assertionValue10: unknown = matchingCode.every((snippet: string): boolean => /class\s+SharedType/u.test(snippet));
+assert.ok(assertionValue10);
             const mockProjectRoot: string = path.resolve(__dirname, "../../../../scanner/tests/test-fixtures/mock-testproject");
-            await assert.rejects(() => client.getCode("missing-project", [mockProjectRoot], "src/class-details.ts", "ClassDetails"), /unknown_project/);
-            await assert.rejects(() => client.getCode("mock-project", [], "src/class-details.ts", "ClassDetails"), /workFolders must be a non-empty list/);
-            await assert.rejects(() => client.getCode("mock-project", [mockProjectRoot], "", "ClassDetails"), /filepath must not be empty/);
-            await assert.rejects(() => client.getCode("mock-project", [mockProjectRoot], "../mock-testproject/src/class-details.ts", "ClassDetails"), /relative traversal/);
-            await assert.rejects(() => client.getCode("", [mockProjectRoot], "src/class-details.ts", "ClassDetails"), /projectName must not be empty/);
-            await assert.rejects(() => client.getCode("mock-project", [mockProjectRoot], "src/class-details.ts", "NoSuchType"), /type_not_found/);
-            await assert.rejects(() => client.getCode("mock-project", [path.join(mockProjectRoot, "src")], "src/class-details.ts", "ClassDetails"), /type_not_found/);
-            assert.deepStrictEqual(promptRequests, [
+            const assertionValue11 = (): Promise<unknown> => client.getCode("missing-project", [mockProjectRoot], "src/class-details.ts", "ClassDetails");
+const assertionValue12: unknown = /unknown_project/;
+await assert.rejects(assertionValue11, assertionValue12);
+            const assertionValue13 = (): Promise<unknown> => client.getCode("mock-project", [], "src/class-details.ts", "ClassDetails");
+const assertionValue14: unknown = /workFolders must be a non-empty list/;
+await assert.rejects(assertionValue13, assertionValue14);
+            const assertionValue15 = (): Promise<unknown> => client.getCode("mock-project", [mockProjectRoot], "", "ClassDetails");
+const assertionValue16: unknown = /filepath must not be empty/;
+await assert.rejects(assertionValue15, assertionValue16);
+            const assertionValue17 = (): Promise<unknown> => client.getCode("mock-project", [mockProjectRoot], "../mock-testproject/src/class-details.ts", "ClassDetails");
+const assertionValue18: unknown = /relative traversal/;
+await assert.rejects(assertionValue17, assertionValue18);
+            const assertionValue19 = (): Promise<unknown> => client.getCode("", [mockProjectRoot], "src/class-details.ts", "ClassDetails");
+const assertionValue20: unknown = /projectName must not be empty/;
+await assert.rejects(assertionValue19, assertionValue20);
+            const assertionValue21 = (): Promise<unknown> => client.getCode("mock-project", [mockProjectRoot], "src/class-details.ts", "NoSuchType");
+const assertionValue22: unknown = /type_not_found/;
+await assert.rejects(assertionValue21, assertionValue22);
+            const assertionValue23 = (): Promise<unknown> => client.getCode("mock-project", [path.join(mockProjectRoot, "src")], "src/class-details.ts", "ClassDetails");
+const assertionValue24: unknown = /type_not_found/;
+await assert.rejects(assertionValue23, assertionValue24);
+                        const assertionValue25: unknown = [
               {
                 cwd: "C:\\workspace",
                 workFolders: [],
@@ -220,26 +244,33 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
                 relatedClass: "",
                 relatedMember: ""
               }
-            ]);
-            await assert.rejects(client.promptAi("Inspect", {
-              cwd: "",
-              workFolders: [],
-              projectName: "mock-project",
-              relatedFile: "",
-              relatedClass: "",
-              relatedMember: ""
-            }), /cwd must not be empty/);
-            await assert.rejects(client.promptAi("Inspect", {
-              cwd: "C:\\workspace",
-              workFolders: [""],
-              projectName: "mock-project",
-              relatedFile: "",
-              relatedClass: "",
-              relatedMember: ""
-            }), /workFolders must be a list of non-empty paths/);
+            ];
+assert.deepStrictEqual(promptRequests, assertionValue25);
+                        const assertionValue26: unknown = client.promptAi("Inspect", {
+                          cwd: "",
+                          workFolders: [],
+                          projectName: "mock-project",
+                          relatedFile: "",
+                          relatedClass: "",
+                          relatedMember: ""
+            });
+const assertionValue27: unknown = /cwd must not be empty/;
+await assert.rejects(assertionValue26, assertionValue27);
+                        const assertionValue28: unknown = client.promptAi("Inspect", {
+                          cwd: "C:\\workspace",
+                          workFolders: [""],
+                          projectName: "mock-project",
+                          relatedFile: "",
+                          relatedClass: "",
+                          relatedMember: ""
+            });
+const assertionValue29: unknown = /workFolders must be a list of non-empty paths/;
+await assert.rejects(assertionValue28, assertionValue29);
         } finally {
             await client.close();
             await new Promise<void>((resolve) => server.close(() => resolve()));
         }
     });
 }
+
+

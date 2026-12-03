@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { Model } from '../../../src/workspace-model';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
@@ -28,7 +28,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerDelegateRoundtripCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const parsed: ClassDetails | Error = Model.parse(Model.decompile(DELEGATE));
     expect(parsed).toEqual(DELEGATE);
   });

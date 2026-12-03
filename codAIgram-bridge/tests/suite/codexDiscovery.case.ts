@@ -28,25 +28,35 @@ export function registerCodexDiscoveryCase(): void {
             await fs.mkdir(path.join(first, windows ? "codex.EXE" : "codex"));
             await fs.writeFile(executable, "executable fixture", { mode: 0o755 });
             const platform: DiscoveryPlatformT = windows ? "windows" : "posix";
-            assert.deepStrictEqual((await discoverCodexInPath([first, second].join(path.delimiter), platform, ".EXE", probeExecutable))._unsafeUnwrap(), { path: executable, kind: "native" });
-            assert.strictEqual((await discoverCodexInPath("relative::.", "posix", "", probeExecutable))._unsafeUnwrapErr(), "invalid_path");
-            assert.strictEqual((await discoverCodexInPath(first, platform, ".EXE", probeExecutable))._unsafeUnwrapErr(), "not_found");
-            assert.deepStrictEqual(
-              (await discoverCodexInPath(first, platform, windows ? ".EXE" : "", probeExecutable, [second]))._unsafeUnwrap(),
-              { path: executable, kind: "native" }
+                        const assertionValue1: unknown = (await discoverCodexInPath([first, second].join(path.delimiter), platform, ".EXE", probeExecutable))._unsafeUnwrap();
+const assertionValue2: unknown = { path: executable, kind: "native" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
+                        const assertionValue3: unknown = (await discoverCodexInPath("relative::.", "posix", "", probeExecutable))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue3, "invalid_path");
+                        const assertionValue4: unknown = (await discoverCodexInPath(first, platform, ".EXE", probeExecutable))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue4, "not_found");
+                        const assertionValue5: unknown = (await discoverCodexInPath(first, platform, windows ? ".EXE" : "", probeExecutable, [second]))._unsafeUnwrap();
+const assertionValue6: unknown = { path: executable, kind: "native" };
+assert.deepStrictEqual(
+              assertionValue5,
+              assertionValue6
             );
             const orderedProbe = async (candidate: string): Promise<boolean> => candidate === executable;
-            assert.deepStrictEqual((await discoverCodexInPath([first, second].join(path.delimiter), platform, ".EXE", orderedProbe))._unsafeUnwrap(), { path: executable, kind: "native" });
+                        const assertionValue7: unknown = (await discoverCodexInPath([first, second].join(path.delimiter), platform, ".EXE", orderedProbe))._unsafeUnwrap();
+const assertionValue8: unknown = { path: executable, kind: "native" };
+assert.deepStrictEqual(assertionValue7, assertionValue8);
             if (!windows) {
                 const nonExecutable: string = path.join(temporaryRoot, "non-executable");
                 await fs.writeFile(nonExecutable, "fixture", { mode: 0o644 });
                 const status: Stats = await fs.stat(nonExecutable);
-                if ((status.mode & 0o111) === 0) assert.strictEqual(await probeExecutable(nonExecutable, true), false);
+                if ((status.mode & 0o111) === 0) const assertionValue6: unknown = await probeExecutable(nonExecutable, true); assert.strictEqual(assertionValue6, false);
             }
             const windowsProbe = async (candidate: string): Promise<boolean> => candidate.toLowerCase() === "c:\\tools\\codex.cmd";
-            assert.deepStrictEqual((await discoverCodexInPath(".;C:\\tools", "windows", ".EXE;.CMD;.BAT", windowsProbe))._unsafeUnwrap(), { path: "C:\\tools\\codex.CMD", kind: "command_script" });
+                        const assertionValue9: unknown = (await discoverCodexInPath(".;C:\\tools", "windows", ".EXE;.CMD;.BAT", windowsProbe))._unsafeUnwrap();
+const assertionValue10: unknown = { path: "C:\\tools\\codex.CMD", kind: "command_script" };
+assert.deepStrictEqual(assertionValue9, assertionValue10);
             const actual: Awaited<ReturnType<typeof discoverCodexExecutable>> = await discoverCodexExecutable();
-            if (actual.isOk()) assert.ok(await probeExecutable(actual.value.path, !windows));
+            if (actual.isOk()) const assertionValue8: unknown = await probeExecutable(actual.value.path, !windows); assert.ok(assertionValue8);
         } finally {
             await fs.rm(temporaryRoot, { recursive: true, force: true });
         }

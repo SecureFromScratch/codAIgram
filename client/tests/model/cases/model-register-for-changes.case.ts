@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { ClassWorkspaceModel, Model, type ModelChangeT } from '../../../src/workspace-model';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
@@ -18,7 +18,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerModelRegisterForChangesCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     Model.current = new ClassWorkspaceModel();
     Model.current.initClasses([CLASS_A]);
     const changes: ModelChangeT[] = [];
@@ -27,8 +27,11 @@ export function registerModelRegisterForChangesCase(): void {
     Model.current.updateClasses([CLASS_A_UPDATED, CLASS_B]);
     Model.current.initClasses([CLASS_A_UPDATED]);
 
-    expect(changes.some((change: ModelChangeT) => change.classId === 'A' && change.attribute === 'usage')).toBe(true);
-    expect(changes.some((change: ModelChangeT) => change.classId === 'B' && change.attribute === 'name')).toBe(true);
-    expect(changes.some((change: ModelChangeT) => change.classId === 'B' && change.attribute === 'removed')).toBe(true);
+    const hasClassAUsageChange: boolean = changes.some((change: ModelChangeT): boolean => change.classId === 'A' && change.attribute === 'usage');
+    const hasClassBAddition: boolean = changes.some((change: ModelChangeT): boolean => change.classId === 'B' && change.attribute === 'name');
+    const hasClassBRemoval: boolean = changes.some((change: ModelChangeT): boolean => change.classId === 'B' && change.attribute === 'removed');
+    expect(hasClassAUsageChange).toBe(true);
+    expect(hasClassBAddition).toBe(true);
+    expect(hasClassBRemoval).toBe(true);
   });
 }

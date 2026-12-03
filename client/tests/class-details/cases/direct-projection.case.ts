@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { classDetailsToDiagramSet, type ClassDetails } from '../../../src/class-details';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 import type { Diagram } from '../../../src/model';
@@ -36,9 +36,9 @@ const DETAILS: readonly ClassDetails[] = [
 ];
 
 export function registerDirectProjectionCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const diagram: Diagram | undefined = classDetailsToDiagramSet(DETAILS);
-    expect(diagram).toEqual({
+    const expectedDiagram: object = {
       title: 'StandardSchemaV1',
       members: ['  ~standard: unknown'],
       targets: [],
@@ -52,6 +52,7 @@ export function registerDirectProjectionCase(): void {
           multiplicity: 'many'
         }]
       }]
-    });
+    };
+    expect(diagram).toEqual(expectedDiagram);
   });
 }

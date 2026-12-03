@@ -32,10 +32,13 @@ export function registerSessionReconnectCase(getApi: () => BridgeApi, trustedOri
             initial.on("message", collectSessionMessage);
             initial.once("error", reject);
         });
-        assert.deepStrictEqual(JSON.parse(messages[0]), { version: 1, type: "welcome" });
+                const assertionValue1: unknown = JSON.parse(messages[0]);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
         const sessionMessage: SessionMessage = JSON.parse(messages[1]) as SessionMessage;
         assert.strictEqual(sessionMessage.type, "session");
-        assert.ok(sessionMessage.sessionId.length > 0);
+                const assertionValue3: unknown = sessionMessage.sessionId.length > 0;
+assert.ok(assertionValue3);
         await new Promise<void>((resolve) => {
             initial.once("close", () => resolve());
             initial.close();
@@ -48,7 +51,9 @@ export function registerSessionReconnectCase(getApi: () => BridgeApi, trustedOri
                 reconnect.once("message", (data) => resolve(data.toString()));
                 reconnect.once("error", reject);
             });
-            assert.deepStrictEqual(JSON.parse(welcome), { version: 1, type: "welcome" });
+                        const assertionValue4: unknown = JSON.parse(welcome);
+const assertionValue5: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue4, assertionValue5);
         } finally {
             await new Promise<void>((resolve) => {
                 reconnect.once("close", () => resolve());

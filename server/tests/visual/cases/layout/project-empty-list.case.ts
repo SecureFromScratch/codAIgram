@@ -23,8 +23,11 @@ export function registerProjectEmptyListCase(): void {
       const selector: Locator = page.getByRole("combobox", { name: "Current project" });
       const noProjectLabel: Locator = page.locator(".project-no-project-label");
       await noProjectLabel.waitFor({ state: "visible" });
-      assert.equal(await noProjectLabel.textContent(), "NO PROJECT");
-      assert.deepEqual(await selector.locator("option").allTextContents(), ["New project"]);
+            const assertionValue1: unknown = await noProjectLabel.textContent();
+assert.equal(assertionValue1, "NO PROJECT");
+            const assertionValue2: unknown = await selector.locator("option").allTextContents();
+const assertionValue3: unknown = ["New project"];
+assert.deepEqual(assertionValue2, assertionValue3);
 
       await selector.click();
       await selector.selectOption({ label: "New project" });

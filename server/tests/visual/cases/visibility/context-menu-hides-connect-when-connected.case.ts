@@ -33,7 +33,8 @@ export function registerContextMenuHidesConnectWhenConnectedCase(): void {
 
       const menu: Locator = page.getByRole('menu', { name: 'Class actions' });
       await menu.waitFor();
-      assert.equal(await menu.getByRole('menuitem', { name: 'Connect to VSCode' }).count(), 0);
+            const assertionValue1: unknown = await menu.getByRole('menuitem', { name: 'Connect to VSCode' }).count();
+assert.equal(assertionValue1, 0);
       await menu.getByRole('menuitemcheckbox', { name: 'Show actual code' }).waitFor();
       await menu.getByRole('menuitem', { name: 'Ask about...' }).waitFor();
     } finally {

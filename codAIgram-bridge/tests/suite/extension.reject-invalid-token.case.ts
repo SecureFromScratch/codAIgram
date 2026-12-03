@@ -23,7 +23,9 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerRejectInvalidTokenCase(getApi: () => BridgeApi): void {
     test(TEST_CASE_METADATA.title, async () => {
             const api: BridgeApi = getApi();
-            assert.strictEqual(await rejectUpgrade(api.port, "/"), 401);
-            assert.strictEqual(await rejectUpgrade(api.port, "/incorrect-token"), 401);
+                        const assertionValue1: unknown = await rejectUpgrade(api.port, "/");
+assert.strictEqual(assertionValue1, 401);
+                        const assertionValue2: unknown = await rejectUpgrade(api.port, "/incorrect-token");
+assert.strictEqual(assertionValue2, 401);
         });
 }

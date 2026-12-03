@@ -14,9 +14,11 @@ export function registerEmptyEditorCase(): void {
     const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
       await resetOwnershipEditor();
     await editor.fill("");
-    assert.equal(await page.locator("[data-eye-badge]").count(), 0);
-    assert.equal(
-      await page.locator(".joint-type-standard-headeredrectangle").count(),
+        const assertionValue1: unknown = await page.locator("[data-eye-badge]").count();
+assert.equal(assertionValue1, 0);
+        const assertionValue2: unknown = await page.locator(".joint-type-standard-headeredrectangle").count();
+assert.equal(
+      assertionValue2,
       1,
     );
     await page.locator('[data-class-name="ClassDiagram"]').click();
@@ -27,6 +29,7 @@ export function registerEmptyEditorCase(): void {
           .join("\n") === expected,
       text,
     );
-    assert.equal(await page.locator("[data-eye-badge]").count(), 1);
+        const assertionValue3: unknown = await page.locator("[data-eye-badge]").count();
+assert.equal(assertionValue3, 1);
   });
 }

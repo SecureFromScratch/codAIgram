@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { parseDiagram } from '../../../src/model';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -14,8 +14,9 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerSemanticUpdateCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
-    expect(parseDiagram('Package\n  ship()\nOWNS items: Item[]')).toEqual({
+  test(TEST_CASE_METADATA.title, () => {
+    const parsedDiagram: ReturnType<typeof parseDiagram> = parseDiagram('Package\n  ship()\nOWNS items: Item[]');
+    const expectedDiagram: object = {
       ok: true,
       diagram: {
         title: 'Package',
@@ -27,6 +28,7 @@ export function registerSemanticUpdateCase(): void {
           multiplicity: 'many'
         }]
       }
-    });
+    };
+    expect(parsedDiagram).toEqual(expectedDiagram);
   });
 }

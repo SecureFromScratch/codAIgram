@@ -88,8 +88,11 @@ async function verifyClassVisibility(name: string, visible: boolean, box: Locato
   await page.waitForFunction(({ className, expected }) => Boolean(document.querySelector(`[data-class-name="${className}"] [data-eye-badge]`)) === expected, { className: name, expected: visible });
   const current: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
   assert.ok(current);
-  assert.ok(Math.abs(current.x - original.x) < 1 && Math.abs(current.y - original.y) < 1, `${name} moved after visibility toggle`);
-  assert.deepEqual(await page.locator('.canvas').evaluate((element: HTMLElement) => ({ left: element.scrollLeft, top: element.scrollTop })), scroll);
+    const assertionValue1: unknown = Math.abs(current.x - original.x) < 1 && Math.abs(current.y - original.y) < 1;
+const assertionValue2: unknown = `${name} moved after visibility toggle`;
+assert.ok(assertionValue1, assertionValue2);
+    const assertionValue3: unknown = await page.locator('.canvas').evaluate((element: HTMLElement) => ({ left: element.scrollLeft, top: element.scrollTop }));
+assert.deepEqual(assertionValue3, scroll);
 }
 
 async function verifyClassPosition(name: string): Promise<void> {
@@ -107,8 +110,10 @@ export function registerClickPositionCase(): void {
     await setVisualClasses(LARGE_CLASSES);
     await page.reload();
     await page.locator('[data-class-name="Task"]').waitFor();
-    assert.equal(await page.locator('[data-class-name]').count(), LARGE_CLASSES.length);
-    assert.ok(await page.locator('.joint-link').count() >= 4);
+        const assertionValue4: unknown = await page.locator('[data-class-name]').count();
+assert.equal(assertionValue4, LARGE_CLASSES.length);
+        const assertionValue5: unknown = await page.locator('.joint-link').count() >= 4;
+assert.ok(assertionValue5);
     const classNames: readonly string[] = ['Task', 'TaskContract', 'ThrownValue'];
     for (const name of classNames) await verifyClassPosition(name);
   });

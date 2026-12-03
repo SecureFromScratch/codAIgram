@@ -33,7 +33,9 @@ export function registerTestFlowResponseCase(getApi: () => BridgeApi): void {
     assert.ok(workspaceRoot, 'the generated test-flow workspace is configured');
     const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
     try {
-      assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: 'welcome' });
+            const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
+const assertionValue2: unknown = { version: 1, type: 'welcome' };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
       const responseText: Promise<string> = nextMessage(connection);
       connection.socket.send(JSON.stringify({
         version: 1,
@@ -47,16 +49,18 @@ export function registerTestFlowResponseCase(getApi: () => BridgeApi): void {
         testName: 'scanner-generated-flow',
       }));
 
-      assert.deepStrictEqual(JSON.parse(await responseText), {
-        version: 1,
-        type: 'test_flow_response',
-        id: 'sample-flow',
-        projectName: 'mock-project',
-        group: 'scanner',
-        testName: 'scanner-generated-flow',
-        flow: {
-          testname: 'scanner-generated-flow',
-          calls: [
+            const assertionValue3: unknown = JSON.parse(await responseText);
+const assertionValue4: unknown = {
+  version: 1,
+  type: 'test_flow_response',
+  id: 'sample-flow',
+  projectName: 'mock-project',
+  group: 'scanner',
+  testName: 'scanner-generated-flow',
+  flow: {
+    testname: 'scanner-generated-flow',
+    testType: 'internalApi',
+    calls: [
             {
               module: unknownFlowModule,
               classOrInterface: unknownFlowClass,
@@ -64,24 +68,28 @@ export function registerTestFlowResponseCase(getApi: () => BridgeApi): void {
               singleton: false,
               calltype: 'function',
               call: 'parseDiagram',
-              parameters: [],
-              'return-type': 'void',
-              subcalls: [
+              parameters: [
                 {
-                  module: unknownFlowModule,
-                  classOrInterface: unknownFlowClass,
-                  object: unknownFlowObject,
-                  singleton: false,
-                  calltype: 'function',
-                  call: 'readClassDetails',
-                  parameters: [],
-                  'return-type': 'void',
+                  name: 'input',
+                  type: 'string',
+                  value: {
+                    module: unknownFlowModule,
+                    classOrInterface: unknownFlowClass,
+                    object: unknownFlowObject,
+                    singleton: false,
+                    calltype: 'function',
+                    call: 'readClassDetails',
+                    parameters: [],
+                    'return-type': 'void',
+                  },
                 },
               ],
+              'return-type': 'void',
             },
           ],
         },
-      });
+      };
+assert.deepStrictEqual(assertionValue3, assertionValue4);
     } finally {
       await closeWebSocket(connection.socket);
     }

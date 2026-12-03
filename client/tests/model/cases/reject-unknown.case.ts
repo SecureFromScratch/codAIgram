@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { parseDiagram } from '../../../src/model';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -14,10 +14,16 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerRejectUnknownCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
-    expect(parseDiagram('Diagram\n  calculate(value)')).toMatchObject({ ok: false });
-    expect(parseDiagram('Diagram\n  calculate(value:)')).toMatchObject({ ok: false });
-    expect(parseDiagram('Diagram\n  arbitrary text')).toMatchObject({ ok: false });
-    expect(parseDiagram('Diagram\n  f(value: Map<string, number>)')).toMatchObject({ ok: true });
+  test(TEST_CASE_METADATA.title, () => {
+    const malformedMethod: ReturnType<typeof parseDiagram> = parseDiagram('Diagram\n  calculate(value)');
+    const missingArgumentType: ReturnType<typeof parseDiagram> = parseDiagram('Diagram\n  calculate(value:)');
+    const unknownDeclaration: ReturnType<typeof parseDiagram> = parseDiagram('Diagram\n  arbitrary text');
+    const genericArgumentType: ReturnType<typeof parseDiagram> = parseDiagram('Diagram\n  f(value: Map<string, number>)');
+    const expectedInvalidResult: object = { ok: false };
+    const expectedValidResult: object = { ok: true };
+    expect(malformedMethod).toMatchObject(expectedInvalidResult);
+    expect(missingArgumentType).toMatchObject(expectedInvalidResult);
+    expect(unknownDeclaration).toMatchObject(expectedInvalidResult);
+    expect(genericArgumentType).toMatchObject(expectedValidResult);
   });
 }

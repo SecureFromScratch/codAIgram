@@ -30,11 +30,13 @@ export function registerMultipleClassesCase(): void {
     const source: string = text + extra;
     await editor.fill(source);
     await page.locator('[data-class-name="ModificationRecord"]').waitFor();
-    assert.equal(await editor.locator(".dsl-error").count(), 0);
+        const assertionValue1: unknown = await editor.locator(".dsl-error").count();
+assert.equal(assertionValue1, 0);
     const classBox: Locator = page.locator(
       '[data-class-name="Class"]',
     );
-    assert.ok(((await classBox.textContent()) ?? "").includes("modifications"));
+        const assertionValue2: unknown = ((await classBox.textContent()) ?? "").includes("modifications");
+assert.ok(assertionValue2);
     await editor.fill(source.replace("isPartial : bool", "isComplete : bool"));
     await page.waitForFunction(() =>
       (document.querySelector('[data-class-name="Class"]')?.textContent ?? "")
@@ -45,7 +47,8 @@ export function registerMultipleClassesCase(): void {
     await page
       .locator('[data-class-name="Class"].joint-type-standard-rectangle')
       .waitFor();
-    assert.equal(await page.locator('[data-class-name="Class1"]').count(), 1);
+        const assertionValue3: unknown = await page.locator('[data-class-name="Class1"]').count();
+assert.equal(assertionValue3, 1);
     await editor.fill(source);
     await page
       .locator('[data-class-name="Class"].joint-type-standard-headeredrectangle')
@@ -55,9 +58,11 @@ export function registerMultipleClassesCase(): void {
       .locator(".dsl-error")
       .filter({ hasText: "ClassDiagram" });
     await conflict.first().waitFor();
-    assert.match(
-      (await conflict.first().getAttribute("title")) ?? "",
-      /Duplicate class name/,
+        const assertionValue4: unknown = (await conflict.first().getAttribute("title")) ?? "";
+const assertionValue5: unknown = /Duplicate class name/;
+assert.match(
+      assertionValue4,
+      assertionValue5,
     );
     await conflict.first().hover();
     await page
@@ -69,9 +74,11 @@ export function registerMultipleClassesCase(): void {
       .locator(".dsl-error")
       .filter({ hasText: "Class" });
     await separator.first().waitFor();
-    assert.match(
-      (await separator.first().getAttribute("title")) ?? "",
-      /blank line/,
+        const assertionValue6: unknown = (await separator.first().getAttribute("title")) ?? "";
+const assertionValue7: unknown = /blank line/;
+assert.match(
+      assertionValue6,
+      assertionValue7,
     );
   });
 }

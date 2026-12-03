@@ -45,8 +45,10 @@ type LivePromptOutcomeT = 'response' | 'error';
 export async function runDisconnectedChatScenario(): Promise<void> {
   const chat: Locator = await openChatPanel();
   await chat.getByRole('textbox', { name: 'Message' }).fill(CHAT_PROMPT);
-  assert.equal(await chat.getByRole('button', { name: 'Send' }).isDisabled(), true);
-  assert.ok(await chat.getByText('You must connect to vscode first', { exact: true }).isVisible());
+    const assertionValue1: unknown = await chat.getByRole('button', { name: 'Send' }).isDisabled();
+assert.equal(assertionValue1, true);
+    const assertionValue2: unknown = await chat.getByText('You must connect to vscode first', { exact: true }).isVisible();
+assert.ok(assertionValue2);
   await chat.getByRole('button', { name: 'Connect' }).click();
   await page.getByRole('dialog', { name: 'VS Code workspaces' }).waitFor({ state: 'visible' });
 }
@@ -57,7 +59,8 @@ export async function runConnectedChatScenario(): Promise<void> {
     await connectToBridgeFromSettings(mock.connectionUrl);
     const chat: Locator = await openChatPanel();
     await chat.getByRole('textbox', { name: 'Message' }).fill(CHAT_PROMPT);
-    assert.equal(await chat.getByRole('button', { name: 'Send' }).isEnabled(), true);
+        const assertionValue3: unknown = await chat.getByRole('button', { name: 'Send' }).isEnabled();
+assert.equal(assertionValue3, true);
   } finally {
     await page.reload();
     await stopMockBridge(mock.process);
@@ -89,7 +92,8 @@ export async function runMockChatResponseScenario(): Promise<void> {
     await chat.getByRole('textbox', { name: 'Message' }).fill(CHAT_PROMPT);
     await chat.getByRole('button', { name: 'Send' }).click();
     await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).waitFor({ state: 'visible' });
-    assert.equal(await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).textContent(), EXPECTED_CHAT_RESPONSE);
+        const assertionValue4: unknown = await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).textContent();
+assert.equal(assertionValue4, EXPECTED_CHAT_RESPONSE);
   } finally {
     await page.reload();
     await stopMockBridge(mock.process);
@@ -117,7 +121,8 @@ export async function runProjectScopedMockChatScenario(): Promise<void> {
     await chat.getByRole('textbox', { name: 'Message' }).fill(CHAT_PROMPT);
     await chat.getByRole('button', { name: 'Send' }).click();
     await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).waitFor({ state: 'visible' });
-    assert.equal(await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).textContent(), EXPECTED_CHAT_RESPONSE);
+        const assertionValue5: unknown = await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).textContent();
+assert.equal(assertionValue5, EXPECTED_CHAT_RESPONSE);
   } finally {
     await page.reload();
     await stopMockBridge(mock.process);
@@ -132,7 +137,8 @@ export async function runLiveChatResponseScenario(): Promise<void> {
       aiSupportingFolderNames: ['mock-testproject'],
       workFolderNames: [],
     });
-    assert.ok(workspaces.includes('mock-testproject'), 'The isolated VS Code host must have mock-testproject open.');
+        const assertionValue6: unknown = workspaces.includes('mock-testproject');
+assert.ok(assertionValue6, 'The isolated VS Code host must have mock-testproject open.');
     const chat: Locator = await openChatPanel();
     await chat.getByRole('textbox', { name: 'Message' }).fill(CHAT_PROMPT);
     await chat.getByRole('button', { name: 'Send' }).click();

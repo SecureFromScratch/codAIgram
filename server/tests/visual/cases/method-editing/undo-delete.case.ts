@@ -29,10 +29,11 @@ export function registerUndoDeleteMethodCase(): void {
     await methodLine.click();
     await page.keyboard.press("Home");
     await page.keyboard.press("Shift+End");
-    assert.equal(
-      await page.evaluate(
+        const assertionValue1: unknown = await page.evaluate(
         () => window.getSelection()?.toString() ?? "",
-      ),
+      );
+assert.equal(
+      assertionValue1,
       "  addClass(name: string, publicMethods: string[])",
     );
     await page.keyboard.press("Backspace");
@@ -58,8 +59,9 @@ export function registerUndoDeleteMethodCase(): void {
     const restored: Locator = page.locator(
       '[data-class-name="ClassDiagram"] [data-method-index="0"]',
     );
-    assert.equal(
-      await restored.getAttribute("data-method-tooltip"),
+        const assertionValue2: unknown = await restored.getAttribute("data-method-tooltip");
+assert.equal(
+      assertionValue2,
       "addClass(name, publicMethods)\n-name: string\n-publicMethods: ✏️string[]",
     );
     await restored.hover();
@@ -81,7 +83,8 @@ export function registerUndoDeleteMethodCase(): void {
         __partIndex += 1
       ) {
         const part: string = __partValues[__partIndex]!;
-        assert.ok(content.includes(part), part);
+                const assertionValue3: unknown = content.includes(part);
+assert.ok(assertionValue3, part);
       }
     }
   });

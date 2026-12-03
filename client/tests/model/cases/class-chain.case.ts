@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { Model } from '../../../src/workspace-model';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
@@ -45,15 +45,17 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerClassChainCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const model: Model = new Model();
     model.current.initClasses(MOCK_PROJECT_CLASSES);
     const chain: readonly ClassDetails[] = model.current.getClassChain('AssigneeContract');
-    expect(chain.map((details: ClassDetails) => details.name)).toEqual([
+    const chainNames: readonly string[] = chain.map((details: ClassDetails): string => details.name);
+    const expectedChainNames: readonly string[] = [
       'AssigneeContract',
       'Task',
       'TaskContract',
       'ChildTask',
-    ]);
+    ];
+    expect(chainNames).toEqual(expectedChainNames);
   });
 }

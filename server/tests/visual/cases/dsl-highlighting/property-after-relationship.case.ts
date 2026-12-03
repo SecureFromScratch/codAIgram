@@ -42,16 +42,20 @@ export function registerPropertyAfterRelationshipCase(): void {
       .filter({ hasText: invalidProperty });
     await diagnostic.waitFor();
     const style: EditorDecorationStyle = await diagnostic.evaluate(extractedServerTestCallback009);
-    assert.ok(style.line.includes("underline"));
+        const assertionValue1: unknown = style.line.includes("underline");
+assert.ok(assertionValue1);
     assert.equal(style.style, "wavy");
     assert.equal(style.color, "rgb(220, 38, 38)");
-    assert.equal(
-      await diagnostic.getAttribute("title"),
+        const assertionValue2: unknown = await diagnostic.getAttribute("title");
+assert.equal(
+      assertionValue2,
       "Properties and methods must precede relationships.",
     );
     const relationshipPosition: number = source.indexOf("OWNS classes: Class[]");
     const propertyPosition: number = source.indexOf(invalidProperty);
-    assert.ok(relationshipPosition >= 0 && propertyPosition > relationshipPosition);
-    assert.ok(!source.slice(relationshipPosition, propertyPosition).includes("\n\n"));
+        const assertionValue3: unknown = relationshipPosition >= 0 && propertyPosition > relationshipPosition;
+assert.ok(assertionValue3);
+        const assertionValue4: unknown = !source.slice(relationshipPosition, propertyPosition).includes("\n\n");
+assert.ok(assertionValue4);
   });
 }

@@ -42,8 +42,11 @@ export function registerRevisionCompositeIdempotenceCase(): void {
     };
     const created: RevisionResult = createInitialRevision(first, SCAN);
     const repeated: RevisionResult = reviseClass(second, created.current, USER);
-    assert.deepEqual(repeated.changes, []);
+        const assertionValue1: unknown = [];
+assert.deepEqual(repeated.changes, assertionValue1);
     assert.deepEqual(repeated.current, created.current);
-    assert.equal(JSON.stringify(repeated.current), JSON.stringify(created.current));
+        const assertionValue2: unknown = JSON.stringify(repeated.current);
+const assertionValue3: unknown = JSON.stringify(created.current);
+assert.equal(assertionValue2, assertionValue3);
   });
 }

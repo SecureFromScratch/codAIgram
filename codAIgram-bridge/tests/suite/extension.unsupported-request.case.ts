@@ -18,7 +18,9 @@ export function registerUnsupportedRequestCase(getApi: () => BridgeApi): void {
         const api: BridgeApi = getApi();
         const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
         try {
-            assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
+                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
             const replies: Promise<string[]> = new Promise(function awaitReplies(resolve: (value: string[]) => void, reject: (reason?: unknown) => void): void {
                 const received: string[] = [];
                 function rejectOnTimeout(): void { reject(new Error("Timed out waiting for responses.")); }
@@ -39,13 +41,17 @@ export function registerUnsupportedRequestCase(getApi: () => BridgeApi): void {
             }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "request-8" }));
             const responses: string[] = await replies;
-            assert.deepStrictEqual(JSON.parse(responses[0]), {
-              version: 1,
-              type: "error",
-              id: "request-7",
-              code: "unsupported_request"
-            });
-            assert.deepStrictEqual(JSON.parse(responses[1]), { version: 1, type: "pong", id: "request-8" });
+                        const assertionValue3: unknown = JSON.parse(responses[0]);
+const assertionValue4: unknown = {
+  version: 1,
+  type: "error",
+  id: "request-7",
+  code: "unsupported_request"
+            };
+assert.deepStrictEqual(assertionValue3, assertionValue4);
+                        const assertionValue5: unknown = JSON.parse(responses[1]);
+const assertionValue6: unknown = { version: 1, type: "pong", id: "request-8" };
+assert.deepStrictEqual(assertionValue5, assertionValue6);
         } finally {
             await closeWebSocket(connection.socket);
         }

@@ -52,8 +52,11 @@ async function runServerFixtureBody0(base: string): Promise<void> {
         relations: [] 
       }, 'v2');
       let current: ClassResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassResponse;
-      assert.deepEqual(current.classes.map((item) : string => item.name), ['Renamed']);
-      assert.equal(current.classes[0] && "state" in current.classes[0], false);
+            const assertionValue1: unknown = current.classes.map((item) : string => item.name);
+const assertionValue2: unknown = ['Renamed'];
+assert.deepEqual(assertionValue1, assertionValue2);
+            const assertionValue3: unknown = current.classes[0] && "state" in current.classes[0];
+assert.equal(assertionValue3, false);
       assert.equal(current.lastChange.classes[0]?.renameOf, 'Original');
       await update({ 
         name: 'Renamed', 
@@ -72,6 +75,10 @@ async function runServerFixtureBody0(base: string): Promise<void> {
       assert.equal(response.status, 200);
       const history: ClassHistory[] = await response.json() as ClassHistory[];
       assert.equal(history[0]?.name, 'Renamed');
-      assert.deepEqual(history[0]?.renames.map((item) : string[] => [item.from, item.to, item.origin.version]), [['Original', 'Renamed', 'v2']]);
-      assert.deepEqual(history[0]?.methods.find((item) : unknown => item.name === 'find')?.history.map((item) : string => item.origin.version), ['v1', 'v3']);
+            const assertionValue4: unknown = history[0]?.renames.map((item) : string[] => [item.from, item.to, item.origin.version]);
+const assertionValue5: unknown = [['Original', 'Renamed', 'v2']];
+assert.deepEqual(assertionValue4, assertionValue5);
+            const assertionValue6: unknown = history[0]?.methods.find((item) : unknown => item.name === 'find')?.history.map((item) : string => item.origin.version);
+const assertionValue7: unknown = ['v1', 'v3'];
+assert.deepEqual(assertionValue6, assertionValue7);
     }

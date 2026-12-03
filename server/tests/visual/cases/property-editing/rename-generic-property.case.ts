@@ -80,7 +80,9 @@ export function registerRenameGenericPropertyCase(): void {
         .querySelector('[data-class-name="Archetype"]')
         ?.textContent?.includes("desc1: ValueDescription") === true,
     );
-    assert.ok((await classBox.textContent())?.includes("desc1: ValueDescription"));
-    assert.equal(await editor.locator(".dsl-error").count(), 0);
+        const assertionValue1: unknown = (await classBox.textContent())?.includes("desc1: ValueDescription");
+assert.ok(assertionValue1);
+        const assertionValue2: unknown = await editor.locator(".dsl-error").count();
+assert.equal(assertionValue2, 0);
   });
 }

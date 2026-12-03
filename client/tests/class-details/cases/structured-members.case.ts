@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { classDetailsToText, type ClassDetails } from '../../../src/class-details';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -39,7 +39,7 @@ const DETAILS: ClassDetails = {
   };
 
 export function registerStructuredMembersCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const text: string = classDetailsToText(DETAILS);
     expect(text).toBe('Task\n  assign(assignee: User, urgent: boolean)\n  identifier: TaskId\n  status: Status\n  count: number');
     expect(text).not.toContain('identifier(');

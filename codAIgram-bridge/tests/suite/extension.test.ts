@@ -64,14 +64,17 @@ if (scenario === "shutdown") {
             const extension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
             assert.ok(extension, "CodAIgram Bridge must be installed in the Extension Development Host.");
             const api: BridgeApi = await extension.activate();
-            assert.ok(api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535);
-            assert.strictEqual(typeof api.token, "string");
+                        const assertionValue1: unknown = api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535;
+assert.ok(assertionValue1);
+                        const assertionValue2: unknown = typeof api.token;
+assert.strictEqual(assertionValue2, "string");
 
             const scriptPath: string | undefined = process.env.CODAIGRAM_BRIDGE_SHUTDOWN_CLIENT_PATH;
             const openedPath: string | undefined = process.env.CODAIGRAM_BRIDGE_SHUTDOWN_CLIENT_OPENED;
             const closedPath: string | undefined = process.env.CODAIGRAM_BRIDGE_SHUTDOWN_CLIENT_CLOSED;
             const nodeExecutable: string | undefined = process.env.CODAIGRAM_BRIDGE_NODE_EXECUTABLE;
-            assert.ok(scriptPath && openedPath && closedPath && nodeExecutable);
+                        const assertionValue3: unknown = scriptPath && openedPath && closedPath && nodeExecutable;
+assert.ok(assertionValue3);
 
             const client: ChildProcess = spawn(nodeExecutable, [scriptPath, String(api.port), api.token, openedPath, closedPath], { detached: true, stdio: "ignore", windowsHide: true });
             client.unref();
@@ -97,8 +100,10 @@ if (scenario === "shutdown") {
             const extension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
             assert.ok(extension, "CodAIgram Bridge must be installed in the Extension Development Host.");
             api = await extension.activate();
-            assert.ok(api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535);
-            assert.strictEqual(typeof api.token, "string");
+                        const assertionValue4: unknown = api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535;
+assert.ok(assertionValue4);
+                        const assertionValue5: unknown = typeof api.token;
+assert.strictEqual(assertionValue5, "string");
         });
 
         registerConcurrentTokenConnectionsCase((): BridgeApi => api);
@@ -116,7 +121,8 @@ if (scenario === "shutdown") {
             const installedExtension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
             assert.ok(installedExtension, "CodAIgram Bridge must be installed in the Extension Development Host.");
             api = await installedExtension.activate();
-            assert.ok(api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535);
+                        const assertionValue6: unknown = api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535;
+assert.ok(assertionValue6);
         });
 
         registerTestFlowSymlinkCase((): BridgeApi => api);
@@ -139,7 +145,8 @@ if (scenario === "shutdown") {
             const installedExtension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
             assert.ok(installedExtension, "CodAIgram Bridge must be installed in the Extension Development Host.");
             api = await installedExtension.activate();
-            assert.ok(api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535);
+                        const assertionValue7: unknown = api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535;
+assert.ok(assertionValue7);
         });
 
         registerWorkspaceProjectsCase((): BridgeApi => api, trustedOrigin);
@@ -160,7 +167,8 @@ if (scenario === "shutdown") {
             assert.ok(installedExtension, "CodAIgram Bridge must be installed in the Extension Development Host.");
             extension = installedExtension;
             api = await extension.activate();
-            assert.ok(api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535);
+                        const assertionValue8: unknown = api && Number.isInteger(api.port) && api.port >= 1 && api.port <= 65_535;
+assert.ok(assertionValue8);
         });
 
         registerRequestOrderCase((): BridgeApi => api);

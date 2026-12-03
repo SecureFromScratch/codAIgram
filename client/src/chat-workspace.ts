@@ -1,26 +1,26 @@
-import type { PromptOptions, WorkspaceFolder } from '@codaigram/bridge-protocol/client';
+import type { PromptOptions, WorkspaceFolderT } from '@codaigram/bridge-protocol/client';
 import { logAndThrow } from './client_utils';
 
 export function buildChatPromptOptions(
-  workspaces: readonly WorkspaceFolder[],
+  workspaces: readonly WorkspaceFolderT[],
   selectedWorkspaceUris: readonly string[],
   selectedAgentUris: readonly string[],
   projectName: string,
 ): Required<PromptOptions> {
-  const allWorkspaces: readonly WorkspaceFolder[] = flattenWorkspaceFolders(workspaces);
-  const selectedWorkspaces: readonly WorkspaceFolder[] = allWorkspaces.filter((workspace: WorkspaceFolder) : boolean =>
+  const allWorkspaces: readonly WorkspaceFolderT[] = flattenWorkspaceFolders(workspaces);
+  const selectedWorkspaces: readonly WorkspaceFolderT[] = allWorkspaces.filter((workspace: WorkspaceFolderT) : boolean =>
     selectedWorkspaceUris.includes(workspace.uri) || selectedAgentUris.includes(workspace.uri),
   );
-  const activeWorkspaces: readonly WorkspaceFolder[] = selectedWorkspaces.length > 0 ? selectedWorkspaces : allWorkspaces;
-  const selectedAiSupportingWorkspaces: readonly WorkspaceFolder[] = activeWorkspaces.filter((workspace: WorkspaceFolder) : boolean =>
+  const activeWorkspaces: readonly WorkspaceFolderT[] = selectedWorkspaces.length > 0 ? selectedWorkspaces : allWorkspaces;
+  const selectedAiSupportingWorkspaces: readonly WorkspaceFolderT[] = activeWorkspaces.filter((workspace: WorkspaceFolderT) : boolean =>
     selectedAgentUris.includes(workspace.uri) && workspace.configuredAgents.includes('codex'),
   );
-  const cwdWorkspace: WorkspaceFolder | undefined = selectedAiSupportingWorkspaces.at(0) ?? activeWorkspaces.at(0);
+  const cwdWorkspace: WorkspaceFolderT | undefined = selectedAiSupportingWorkspaces.at(0) ?? activeWorkspaces.at(0);
   if (!cwdWorkspace) return logAndThrow(new Error('No VS Code workspace folder is available for chat.'));
 
   const cwd: string = workspaceUriToPath(cwdWorkspace.uri);
   const workFolders: readonly string[] = activeWorkspaces
-    .map((workspace: WorkspaceFolder) : string => workspaceUriToPath(workspace.uri))
+    .map((workspace: WorkspaceFolderT) : string => workspaceUriToPath(workspace.uri))
     .filter((folderPath: string) : boolean => folderPath !== cwd);
   return {
     cwd,
@@ -32,8 +32,8 @@ export function buildChatPromptOptions(
   };
 }
 
-function flattenWorkspaceFolders(workspaces: readonly WorkspaceFolder[]): readonly WorkspaceFolder[] {
-  return workspaces.flatMap((workspace: WorkspaceFolder) : WorkspaceFolder | readonly WorkspaceFolder[] => [
+function flattenWorkspaceFolders(workspaces: readonly WorkspaceFolderT[]): readonly WorkspaceFolderT[] {
+  return workspaces.flatMap((workspace: WorkspaceFolderT) : WorkspaceFolderT | readonly WorkspaceFolderT[] => [
     workspace,
     ...flattenWorkspaceFolders(workspace.subfolders ?? []),
   ]);

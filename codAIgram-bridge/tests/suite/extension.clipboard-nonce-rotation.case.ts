@@ -18,7 +18,8 @@ export function registerClipboardNonceRotationCase(getApi: () => BridgeApi): voi
     test(TEST_CASE_METADATA.title, async () => {
         const api: BridgeApi = getApi();
         const firstUrl: string = await vscode.commands.executeCommand("codaigram-bridge.copyConnectionUrl") as string;
-        assert.strictEqual(await vscode.env.clipboard.readText(), firstUrl);
+                const assertionValue1: unknown = await vscode.env.clipboard.readText();
+assert.strictEqual(assertionValue1, firstUrl);
         const firstNonce: string = new URL(firstUrl).pathname.slice(1);
         const firstSession: ConnectedWebSocket = await connectWebSocket(api.port, firstNonce, trustedOrigin);
         await closeWebSocket(firstSession.socket);
@@ -28,13 +29,16 @@ export function registerClipboardNonceRotationCase(getApi: () => BridgeApi): voi
         }
 
         const secondUrl: string = await vscode.commands.executeCommand("codaigram-bridge.copyConnectionUrl") as string;
-        assert.strictEqual(await vscode.env.clipboard.readText(), secondUrl);
+                const assertionValue2: unknown = await vscode.env.clipboard.readText();
+assert.strictEqual(assertionValue2, secondUrl);
         const secondNonce: string = new URL(secondUrl).pathname.slice(1);
         assert.notStrictEqual(secondNonce, firstNonce);
         const secondSession: ConnectedWebSocket = await connectWebSocket(api.port, secondNonce, trustedOrigin);
         await closeWebSocket(secondSession.socket);
 
-        assert.strictEqual(await rejectUpgrade(api.port, `/${secondNonce}`, `127.0.0.1:${api.port}`, trustedOrigin), 401);
-        assert.strictEqual(await rejectUpgrade(api.port, `/${firstNonce}`, `127.0.0.1:${api.port}`, trustedOrigin), 401);
+                const assertionValue3: unknown = await rejectUpgrade(api.port, `/${secondNonce}`, `127.0.0.1:${api.port}`, trustedOrigin);
+assert.strictEqual(assertionValue3, 401);
+                const assertionValue4: unknown = await rejectUpgrade(api.port, `/${firstNonce}`, `127.0.0.1:${api.port}`, trustedOrigin);
+assert.strictEqual(assertionValue4, 401);
     });
 }

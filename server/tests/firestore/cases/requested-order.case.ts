@@ -44,7 +44,8 @@ export function registerRequestedOrderCase(): void {
           server.once("listening", resolve),
         );
         const address: ReturnType<Server["address"]> = server.address();
-        assert.ok(address && typeof address !== "string");
+                const assertionValue1: unknown = address && typeof address !== "string";
+assert.ok(assertionValue1);
         const response: Response = await loggedFetch(
           `http://127.0.0.1:${String(address.port)}/api/mock-project/classesDetails`,
           {
@@ -56,9 +57,11 @@ export function registerRequestedOrderCase(): void {
           },
         );
         const result: readonly { readonly name: string; }[] = (await response.json()) as readonly { readonly name: string; }[];
-        assert.deepEqual(
-          result.map((item) : string => item.name),
-          ["Class", "ClassDiagram", "Class"],
+                const assertionValue2: unknown = result.map((item) : string => item.name);
+const assertionValue3: unknown = ["Class", "ClassDiagram", "Class"];
+assert.deepEqual(
+          assertionValue2,
+          assertionValue3,
         );
       } finally {
         await new Promise<void>((resolve, reject) =>

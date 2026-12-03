@@ -25,9 +25,12 @@ export function registerStopCase(): void {
         assert.strictEqual(settled, false);
         assert.strictEqual(kills, 1);
         child.emit("exit", 0);
-        assert.strictEqual(await first, true);
-        assert.strictEqual(await second, true);
-        assert.strictEqual(await stopCodexAppServer(child), true);
+                const assertionValue1: unknown = await first;
+assert.strictEqual(assertionValue1, true);
+                const assertionValue2: unknown = await second;
+assert.strictEqual(assertionValue2, true);
+                const assertionValue3: unknown = await stopCodexAppServer(child);
+assert.strictEqual(assertionValue3, true);
         assert.strictEqual(kills, 1);
     });
 }

@@ -125,9 +125,11 @@ export function registerClassSourceAtBottomCase(): void {
         await box.locator('text[joint-selector="headerText"], text[joint-selector="label"]').click({ button: 'right' });
         const showActualCode: Locator = page.getByRole('menu', { name: 'Class actions' })
           .getByRole('menuitemcheckbox', { name: 'Show actual code' });
-        assert.equal(await showActualCode.getAttribute('aria-checked'), 'false');
+                const assertionValue1: unknown = await showActualCode.getAttribute('aria-checked');
+assert.equal(assertionValue1, 'false');
         await showActualCode.click();
-        assert.equal(await showActualCode.getAttribute('aria-checked'), 'true');
+                const assertionValue2: unknown = await showActualCode.getAttribute('aria-checked');
+assert.equal(assertionValue2, 'true');
 
         await canvas.evaluate(extractedServerTestCallback031);
 
@@ -137,17 +139,25 @@ export function registerClassSourceAtBottomCase(): void {
         const tooltip: Locator = page.getByRole('tooltip');
         const codeBlock: Locator = tooltip.locator('pre.actual-code-snippet');
         await codeBlock.waitFor();
-        assert.equal(await codeBlock.textContent(), ACTUAL_SOURCE);
+                const assertionValue3: unknown = await codeBlock.textContent();
+assert.equal(assertionValue3, ACTUAL_SOURCE);
         const bounds: ActualCodeTooltipBounds = await tooltip.evaluate(extractedServerTestCallback030);
-        assert.ok(bounds.text.includes(CLASS_NAME) && bounds.text.includes(SOURCE_FILE));
-        assert.ok(bounds.top >= bounds.panelTop, 'tooltip starts inside the graph panel');
-        assert.ok(bounds.bottom <= bounds.panelBottom, 'tooltip ends inside the graph panel');
-        assert.ok(bounds.top >= 0 && bounds.bottom <= bounds.viewportHeight, 'tooltip fits inside the screen');
-        assert.ok(bounds.scrollHeight <= bounds.clientHeight + 1, 'tooltip content is not clipped');
+                const assertionValue4: unknown = bounds.text.includes(CLASS_NAME) && bounds.text.includes(SOURCE_FILE);
+assert.ok(assertionValue4);
+                const assertionValue5: unknown = bounds.top >= bounds.panelTop;
+assert.ok(assertionValue5, 'tooltip starts inside the graph panel');
+                const assertionValue6: unknown = bounds.bottom <= bounds.panelBottom;
+assert.ok(assertionValue6, 'tooltip ends inside the graph panel');
+                const assertionValue7: unknown = bounds.top >= 0 && bounds.bottom <= bounds.viewportHeight;
+assert.ok(assertionValue7, 'tooltip fits inside the screen');
+                const assertionValue8: unknown = bounds.scrollHeight <= bounds.clientHeight + 1;
+assert.ok(assertionValue8, 'tooltip content is not clipped');
         const codeBounds: ActualCodeEdgeBounds =
           await codeBlock.evaluate(extractedServerTestCallback029);
-        assert.ok(codeBounds.top >= 0 && codeBounds.bottom <= codeBounds.viewportHeight, 'actual code is visible inside the screen');
-        assert.ok(codeBounds.scrollHeight <= codeBounds.clientHeight + 1, 'actual code is not clipped');
+                const assertionValue9: unknown = codeBounds.top >= 0 && codeBounds.bottom <= codeBounds.viewportHeight;
+assert.ok(assertionValue9, 'actual code is visible inside the screen');
+                const assertionValue10: unknown = codeBounds.scrollHeight <= codeBounds.clientHeight + 1;
+assert.ok(assertionValue10, 'actual code is not clipped');
       } finally {
         await page.reload();
         await stopMockBridge(mockBridge.process);

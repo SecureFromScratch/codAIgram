@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { Model } from '../../../src/workspace-model';
 import type { Result } from 'neverthrow';
 import { logAndThrow } from '../../../src/client_utils';
@@ -9,6 +9,12 @@ const CLASS_TEXTS: readonly string[] = [
   'Root\n  add(value: string)\nOWNS children: Child[]',
   'Child\n  name: string',
 ];
+
+function parseClassDescription(text: string): ClassDetails {
+  const parsed: ClassDetails | Error = Model.parse(text);
+  if (parsed instanceof Error) logAndThrow(parsed);
+  return parsed;
+}
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'parses each valid editor class block and updates them together',
@@ -21,17 +27,15 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerModelParseBlocksUpdateCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const model: Model = new Model();
-    const parsedClasses: ClassDetails[] = CLASS_TEXTS.map((text: string) => {
-      const parsed: ClassDetails | Error = Model.parse(text);
-      if (parsed instanceof Error) logAndThrow(parsed);
-      return parsed;
-    });
+    const parsedClasses: ClassDetails[] = CLASS_TEXTS.map(parseClassDescription);
 
     model.current.updateClasses(parsedClasses);
 
-    expect(Array.from(model.current.current.keys())).toEqual(['Root', 'Child']);
+    const currentClassNames: string[] = Array.from(model.current.current.keys());
+    const expectedClassNames: readonly string[] = ['Root', 'Child'];
+    expect(currentClassNames).toEqual(expectedClassNames);
     const root: Result<ClassDetails, Error> = model.current.tryGetModel('Root');
     const child: Result<ClassDetails, Error> = model.current.tryGetModel('Child');
     expect(root.isOk()).toBe(true);

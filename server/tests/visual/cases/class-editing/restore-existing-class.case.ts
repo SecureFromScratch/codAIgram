@@ -57,9 +57,11 @@ export function registerRestoreExistingClassCase(): void {
           .join("\n") === expected,
       `${text}\n\n${existing}`,
     );
-    assert.equal(await editor.locator(".dsl-error").count(), 0);
-    assert.equal(
-      await page.locator('[data-class-name="ExistingClass"]').count(),
+        const assertionValue1: unknown = await editor.locator(".dsl-error").count();
+assert.equal(assertionValue1, 0);
+        const assertionValue2: unknown = await page.locator('[data-class-name="ExistingClass"]').count();
+assert.equal(
+      assertionValue2,
       1,
     );
     await editor.fill(

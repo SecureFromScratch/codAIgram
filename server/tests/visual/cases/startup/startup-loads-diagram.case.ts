@@ -80,7 +80,8 @@ export function registerStartupLoadsDiagramCase(): void {
       const editorText: Awaited<ReturnType<Locator["textContent"]>> = await page
         .getByRole("textbox", { name: "Diagram text" })
         .textContent();
-      assert.ok(editorText?.includes("recalcLayout()"));
+            const assertionValue1: unknown = editorText?.includes("recalcLayout()");
+assert.ok(assertionValue1);
     } finally {
       page.off("request", countRequest);
     }

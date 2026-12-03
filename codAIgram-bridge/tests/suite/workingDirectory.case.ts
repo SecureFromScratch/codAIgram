@@ -34,24 +34,38 @@ export function registerWorkingDirectoryCase(): void {
                 console.warn("Symlink creation unavailable for this test host.", error);
                 const code: string | undefined = (error as { code?: string }).code;
                 if (code !== "EPERM" && code !== "EACCES") {
-                    assert.fail(`Unexpected symlink creation failure: ${String(error)}`);
+                                        const assertionValue1: unknown = `Unexpected symlink creation failure: ${String(error)}`;
+assert.fail(assertionValue1);
                 }
                 symlinksAvailable = false;
             }
-            assert.strictEqual((await validateWorkingDirectory(root, root))._unsafeUnwrap(), await fs.realpath(root));
-            assert.strictEqual((await validateWorkingDirectory(root, child))._unsafeUnwrap(), await fs.realpath(child));
+                        const assertionValue2: unknown = (await validateWorkingDirectory(root, root))._unsafeUnwrap();
+const assertionValue3: unknown = await fs.realpath(root);
+assert.strictEqual(assertionValue2, assertionValue3);
+                        const assertionValue4: unknown = (await validateWorkingDirectory(root, child))._unsafeUnwrap();
+const assertionValue5: unknown = await fs.realpath(child);
+assert.strictEqual(assertionValue4, assertionValue5);
             if (symlinksAvailable) {
-                assert.strictEqual((await validateWorkingDirectory(root, insideLink))._unsafeUnwrap(), await fs.realpath(child));
+                                const assertionValue6: unknown = (await validateWorkingDirectory(root, insideLink))._unsafeUnwrap();
+const assertionValue7: unknown = await fs.realpath(child);
+assert.strictEqual(assertionValue6, assertionValue7);
             }
-            assert.strictEqual((await validateWorkingDirectory(root, outside))._unsafeUnwrapErr(), "outside_workspace");
-            assert.strictEqual((await validateWorkingDirectory(root, path.join(root, "..", "workspace-other")))._unsafeUnwrapErr(), "outside_workspace");
+                        const assertionValue8: unknown = (await validateWorkingDirectory(root, outside))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue8, "outside_workspace");
+                        const assertionValue9: unknown = (await validateWorkingDirectory(root, path.join(root, "..", "workspace-other")))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue9, "outside_workspace");
             if (symlinksAvailable) {
-                assert.strictEqual((await validateWorkingDirectory(root, escape))._unsafeUnwrapErr(), "outside_workspace");
+                                const assertionValue10: unknown = (await validateWorkingDirectory(root, escape))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue10, "outside_workspace");
             }
-            assert.strictEqual((await validateWorkingDirectory(root, file))._unsafeUnwrapErr(), "invalid_candidate");
-            assert.strictEqual((await validateWorkingDirectory(root, path.join(root, "missing")))._unsafeUnwrapErr(), "invalid_candidate");
-            assert.strictEqual((await validateWorkingDirectory(root, "relative"))._unsafeUnwrapErr(), "invalid_candidate");
-            assert.strictEqual((await validateWorkingDirectory(file, child))._unsafeUnwrapErr(), "invalid_workspace_root");
+                        const assertionValue11: unknown = (await validateWorkingDirectory(root, file))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue11, "invalid_candidate");
+                        const assertionValue12: unknown = (await validateWorkingDirectory(root, path.join(root, "missing")))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue12, "invalid_candidate");
+                        const assertionValue13: unknown = (await validateWorkingDirectory(root, "relative"))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue13, "invalid_candidate");
+                        const assertionValue14: unknown = (await validateWorkingDirectory(file, child))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue14, "invalid_workspace_root");
         } finally {
             await fs.rm(temporaryRoot, { recursive: true, force: true });
         }

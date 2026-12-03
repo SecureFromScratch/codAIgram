@@ -34,7 +34,8 @@ export function registerActualCodeScrollWheelCase(): void {
       await page.mouse.wheel(0, 240);
       await page.waitForFunction(extractedServerTestCallback022, startScrollTop);
       const endScrollTop: number = await fixture.codeBlock.evaluate((element: HTMLElement) => element.scrollTop);
-      assert.ok(endScrollTop > startScrollTop, 'mouse wheel input scrolls the code area');
+            const assertionValue1: unknown = endScrollTop > startScrollTop;
+assert.ok(assertionValue1, 'mouse wheel input scrolls the code area');
     } finally {
       await cleanupActualCode(fixture.bridge);
     }

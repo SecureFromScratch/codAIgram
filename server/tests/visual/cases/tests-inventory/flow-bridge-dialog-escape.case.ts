@@ -42,3 +42,4 @@ export function registerFlowBridgeDialogEscapeCase(): void {
     await settings.waitFor({ state: 'hidden' });
   });
 }
+

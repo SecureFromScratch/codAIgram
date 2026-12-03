@@ -23,8 +23,10 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerTokenGenerationCase(getApi: () => BridgeApi): void {
     test(TEST_CASE_METADATA.title, async () => {
             const api: BridgeApi = getApi();
-            assert.match(api.token, /^[A-Za-z0-9_-]+$/);
-            assert.strictEqual(Buffer.from(api.token, "base64url").byteLength, 32);
+                        const assertionValue1: unknown = /^[A-Za-z0-9_-]+$/;
+assert.match(api.token, assertionValue1);
+                        const assertionValue2: unknown = Buffer.from(api.token, "base64url").byteLength;
+assert.strictEqual(assertionValue2, 32);
             assert.notStrictEqual(api.token, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA");
         });
 }

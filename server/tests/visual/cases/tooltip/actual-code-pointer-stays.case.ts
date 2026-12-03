@@ -25,7 +25,8 @@ export function registerActualCodePointerStaysCase(): void {
       await fixture.tooltip.waitFor({ state: 'visible' });
       await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
       await fixture.tooltip.waitFor({ state: 'visible' });
-      assert.equal(await fixture.codeBlock.textContent(), SHORT_SOURCE);
+            const assertionValue1: unknown = await fixture.codeBlock.textContent();
+assert.equal(assertionValue1, SHORT_SOURCE);
     } finally {
       await cleanupActualCode(fixture.bridge);
     }

@@ -53,5 +53,6 @@ async function checkInvalidBatch(base: string, before: unknown, body: unknown): 
     body: JSON.stringify(body),
   });
   assert.equal(response.status, 400);
-  assert.deepEqual(await (await loggedFetch(`${base}/getClasses`)).json(), before);
+    const assertionValue1: unknown = await (await loggedFetch(`${base}/getClasses`)).json();
+assert.deepEqual(assertionValue1, before);
 }

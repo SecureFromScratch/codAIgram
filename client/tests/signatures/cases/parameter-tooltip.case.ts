@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { formatMember } from '../../../src/signatures';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -18,10 +18,13 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerParameterTooltipCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
-    expect(formatMember('addClass(name: string, publicMethods: string[])')).toEqual({
+  test(TEST_CASE_METADATA.title, () => {
+    const formattedMethod: ReturnType<typeof formatMember> = formatMember('addClass(name: string, publicMethods: string[])');
+    const expectedFormattedMethod: object = {
       text: 'addClass()',
       tooltip: 'addClass(name, publicMethods)\n-name: string\n-publicMethods: ✏️string[]',
-      parameters: [{ name: 'name', type: 'string' }, { name: 'publicMethods', type: '✏️string[]' }] });
+      parameters: [{ name: 'name', type: 'string' }, { name: 'publicMethods', type: '✏️string[]' }],
+    };
+    expect(formattedMethod).toEqual(expectedFormattedMethod);
   });
 }

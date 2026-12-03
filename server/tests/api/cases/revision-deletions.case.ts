@@ -39,7 +39,9 @@ export function registerRevisionDeletionsCase(): void {
     assert.equal(revised.current.methods[0]?.origin.name, 'alice');
     assert.equal(revised.current.methods[0]?.overloads[0]?.origin.name, 'scanner');
     assert.equal(revised.current.methods[0]?.overloads[1]?.origin.name, 'alice');
-    assert.ok(revised.changes.some((change) : unknown => change.kind === 'relation' && change.after === 'absent'));
-    assert.equal(JSON.stringify(revised.changes).includes('scanner'), false);
+        const assertionValue1: unknown = revised.changes.some((change) : unknown => change.kind === 'relation' && change.after === 'absent');
+assert.ok(assertionValue1);
+        const assertionValue2: unknown = JSON.stringify(revised.changes).includes('scanner');
+assert.equal(assertionValue2, false);
   });
 }

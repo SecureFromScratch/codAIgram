@@ -157,6 +157,7 @@ export function dslErrorsFor(hiddenNames: (text: string) => readonly string[]): 
   });
 }
 
+// UNTRUST-ALLOW-NULLISH: CodeMirror may have no diagnostic tooltip at a position; the null result is part of its documented tooltip interface and represents that absence.
 function diagnosticTooltip(view: EditorView, position: number): Tooltip | readonly Tooltip[] | Promise<Tooltip | readonly Tooltip[] | null> | null {
   const line: ReturnType<EditorState['doc']['lineAt']> = view.state.doc.lineAt(position);
   const location: { node: Node; offset: number } = view.domAtPos(position);

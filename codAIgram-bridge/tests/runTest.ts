@@ -305,13 +305,14 @@ async function runScenario(scenario: string): Promise<void> {
                 await fs.writeFile(path.join(workspaceFolder, "model.test.ts"), "export {};\n", "utf8");
                 await fs.writeFile(path.join(workspaceFolder, "cases", "sample.case.ts"), [
                   "declare function it(name: string, callback: () => void): void;",
-                  "export const TEST_CASE_METADATA = { title: 'scanner-generated-flow', prompt: { availability: 'available', history: [] } };",
+                  "export const TEST_CASE_METADATA = { title: 'scanner-generated-flow', testType: 'internalApi', prompt: { availability: 'available', history: [] } };",
                   "function parseDiagram(): void { readClassDetails(); }",
                   "function readClassDetails(): void {}",
                   "export function registerCase(): void { it(TEST_CASE_METADATA.title, () => { parseDiagram(); }); }",
                 ].join("\n"), "utf8");
                 await fs.writeFile(path.join(outsideFolder, "linked.case.flow.json"), JSON.stringify({
                   testname: "linked-case",
+                  testType: "internalApi",
                   calls: [{
                     module: unknownFlowModule,
                     classOrInterface: unknownFlowClass,
@@ -325,6 +326,7 @@ async function runScenario(scenario: string): Promise<void> {
                 }), "utf8");
                 await fs.writeFile(path.join(workspaceFolder, "cases", "invalid.case.flow.json"), JSON.stringify({
                   testname: "invalid-case",
+                  testType: "internalApi",
                   calls: [
                     {
                       module: unknownFlowModule,
@@ -333,21 +335,24 @@ async function runScenario(scenario: string): Promise<void> {
                       singleton: false,
                       calltype: "function",
                       call: "root",
-                      parameters: [],
-                      "return-type": "void",
-                      subcalls: [
+                      parameters: [
                         {
-                          module: unknownFlowModule,
-                          classOrInterface: unknownFlowClass,
-                          object: unknownFlowObject,
-                          singleton: false,
-                          calltype: "function",
-                          call: "leaf",
-                          parameters: [],
-                          "return-type": "void",
-                          recursiveCall: ["missing"],
+                          name: "source",
+                          type: "string",
+                          value: {
+                            module: unknownFlowModule,
+                            classOrInterface: unknownFlowClass,
+                            object: unknownFlowObject,
+                            singleton: false,
+                            calltype: "function",
+                            call: "leaf",
+                            parameters: [],
+                            "return-type": "void",
+                            recursiveCall: ["missing"],
+                          },
                         },
                       ],
+                      "return-type": "void",
                     },
                   ],
                 }), "utf8");

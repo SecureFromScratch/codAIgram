@@ -23,9 +23,11 @@ export function registerLiveVisualHostCase(): void {
         const readyFilePath: string | undefined = process.env.CODAIGRAM_LIVE_HOST_READY_FILE;
         const stopFilePath: string | undefined = process.env.CODAIGRAM_LIVE_HOST_STOP_FILE;
         const expectedProjectPath: string | undefined = process.env.CODAIGRAM_LIVE_PROJECT_PATH;
-        assert.ok(readyFilePath && stopFilePath && expectedProjectPath);
+                const assertionValue1: unknown = readyFilePath && stopFilePath && expectedProjectPath;
+assert.ok(assertionValue1);
         const folders: readonly vscode.WorkspaceFolder[] | undefined = vscode.workspace.workspaceFolders;
-        assert.ok(folders && folders.length === 1);
+                const assertionValue2: unknown = folders && folders.length === 1;
+assert.ok(assertionValue2);
         assert.equal(folders[0].name, "mock-testproject");
         const actualWorkspacePath: string = path.resolve(folders[0].uri.fsPath);
         const resolvedExpectedPath: string = path.resolve(expectedProjectPath);
@@ -36,8 +38,10 @@ export function registerLiveVisualHostCase(): void {
         const installedExtension: vscode.Extension<BridgeApi> | undefined = vscode.extensions.getExtension<BridgeApi>("codaigram.codaigram-bridge");
         assert.ok(installedExtension, "The isolated Extension Development Host must load CodAIgram Bridge.");
         const api: BridgeApi = await installedExtension.activate();
-        assert.ok(Number.isInteger(api.port) && api.port > 0);
-        assert.ok(api.token.length > 0);
+                const assertionValue3: unknown = Number.isInteger(api.port) && api.port > 0;
+assert.ok(assertionValue3);
+                const assertionValue4: unknown = api.token.length > 0;
+assert.ok(assertionValue4);
         const bridgeConnectionRecord: { readonly connectionUrl: string } = {
           connectionUrl: `ws://localhost:${String(api.port)}/${api.token}`
         };

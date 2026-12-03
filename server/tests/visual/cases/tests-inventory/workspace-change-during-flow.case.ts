@@ -36,6 +36,7 @@ export function registerWorkspaceChangeDuringFlowCase(): void {
       testName: 'alpha-flow',
       flow: {
         testname: 'alpha flow',
+        testType: 'playwright',
         calls: [mockFlowCall('alphaResult')]
       },
       delayMs: 2_000,
@@ -81,10 +82,13 @@ export function registerWorkspaceChangeDuringFlowCase(): void {
 
       await page.getByText('Workspace selection changed. Select the test again to load its flow.', { exact: true }).waitFor({ state: 'visible' });
       await page.waitForTimeout(2_100);
-      assert.equal(await page.getByRole('figure', { name: 'Sequence diagram for diagram.alpha-flow' }).count(), 0);
+            const assertionValue1: unknown = await page.getByRole('figure', { name: 'Sequence diagram for diagram.alpha-flow' }).count();
+assert.equal(assertionValue1, 0);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

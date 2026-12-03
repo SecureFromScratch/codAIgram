@@ -26,9 +26,24 @@ const PROJECT_NAME: string = 'mock-project';
 const WORKSPACE_NAME: string = 'mock-project';
 const WORKSPACE_PATH: string = 'C:/mock-project';
 const FLOW_FILE: string = 'server/tests/visual/cases/tests-inventory/selection.case.flow.json';
-const FLOW: { testname: string; calls: TestFlowCall[]; } = {
+interface SelectedFlow {
+  testname: string;
+  testType: 'playwright';
+  calls: TestFlowCall[];
+}
+
+const FLOW: SelectedFlow = {
   testname: 'renders a class diagram',
-  calls: [mockFlowCall('loadClasses', { subcalls: [mockFlowCall('fetchClassDetails')] })],
+  testType: 'playwright',
+  calls: [mockFlowCall('loadClasses', {
+    parameters: [
+      {
+        name: 'project',
+        type: 'string',
+        value: mockFlowCall('fetchClassDetails'),
+      },
+    ],
+  })],
 };
 
 export function registerSelectedFlowDiagramCase(): void {
@@ -69,29 +84,44 @@ export function registerSelectedFlowDiagramCase(): void {
 
       const sequenceDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.renders-class' });
       await sequenceDiagram.waitFor({ state: 'visible' });
-      assert.deepEqual(await sequenceDiagram.locator('.test-sequence-participant').allTextContents(), ['Test', 'loadClasses', 'fetchClassDetails']);
-      assert.deepEqual(await sequenceDiagram.getByRole('list', { name: 'Participants' }).getByRole('listitem').allTextContents(), ['Test', 'loadClasses', 'fetchClassDetails']);
-      assert.deepEqual(await sequenceDiagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents(), [
+            const assertionValue1: unknown = await sequenceDiagram.locator('.test-sequence-participant').allTextContents();
+const assertionValue2: unknown = ['Test', 'loadClasses', 'fetchClassDetails'];
+assert.deepEqual(assertionValue1, assertionValue2);
+            const assertionValue3: unknown = await sequenceDiagram.getByRole('list', { name: 'Participants' }).getByRole('listitem').allTextContents();
+const assertionValue4: unknown = ['Test', 'loadClasses', 'fetchClassDetails'];
+assert.deepEqual(assertionValue3, assertionValue4);
+            const assertionValue5: unknown = await sequenceDiagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents();
+const assertionValue6: unknown = [
         'Test calls loadClasses: loadClasses',
         'loadClasses calls fetchClassDetails: fetchClassDetails',
         'fetchClassDetails returns to loadClasses: unknown',
         'loadClasses returns to Test: unknown',
-      ]);
+      ];
+assert.deepEqual(assertionValue5, assertionValue6);
       const sequenceGrid: ReturnType<SequenceDiagramLocatorMethodT> = sequenceDiagram.locator('.test-sequence-grid');
-      assert.equal(await sequenceGrid.locator('.sequence-message').count(), 4);
+            const assertionValue7: unknown = await sequenceGrid.locator('.sequence-message').count();
+assert.equal(assertionValue7, 4);
       const firstMessage: ReturnType<SequenceGridLocatorMethodT> = sequenceGrid.locator('.sequence-message[data-kind="call"]').first();
-      assert.equal(await firstMessage.getAttribute('data-from'), 'Test');
-      assert.equal(await firstMessage.getAttribute('data-to'), 'loadClasses');
-      assert.equal(await firstMessage.locator('.sequence-message-label').textContent(), 'loadClasses');
+            const assertionValue8: unknown = await firstMessage.getAttribute('data-from');
+assert.equal(assertionValue8, 'Test');
+            const assertionValue9: unknown = await firstMessage.getAttribute('data-to');
+assert.equal(assertionValue9, 'loadClasses');
+            const assertionValue10: unknown = await firstMessage.locator('.sequence-message-label').textContent();
+assert.equal(assertionValue10, 'loadClasses');
       const sourceBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await sequenceGrid.locator('.test-sequence-lifeline[data-participant="Test"]').boundingBox();
       const targetBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await sequenceGrid.locator('.test-sequence-lifeline[data-participant="loadClasses"]').boundingBox();
       const arrowBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await firstMessage.locator('.sequence-message-arrow').boundingBox();
-      assert.ok(sourceBox && targetBox && arrowBox);
-      assert.ok(Math.abs(arrowBox.x - (sourceBox.x + sourceBox.width / 2)) <= 1);
-      assert.ok(Math.abs(arrowBox.x + arrowBox.width - (targetBox.x + targetBox.width / 2)) <= 1);
+            const assertionValue11: unknown = sourceBox && targetBox && arrowBox;
+assert.ok(assertionValue11);
+            const assertionValue12: unknown = Math.abs(arrowBox.x - (sourceBox.x + sourceBox.width / 2)) <= 1;
+assert.ok(assertionValue12);
+            const assertionValue13: unknown = Math.abs(arrowBox.x + arrowBox.width - (targetBox.x + targetBox.width / 2)) <= 1;
+assert.ok(assertionValue13);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

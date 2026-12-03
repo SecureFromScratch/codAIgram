@@ -25,9 +25,11 @@ export function registerProjectSettingsHoverCase(): void {
     const selector: Locator = page.getByRole("combobox", { name: "Current project" });
     const settings: Locator = page.getByRole("button", { name: "Project settings" });
     await selector.waitFor();
-    assert.equal(await settings.isVisible(), false);
+        const assertionValue1: unknown = await settings.isVisible();
+assert.equal(assertionValue1, false);
     await selector.hover();
-    assert.equal(await settings.isVisible(), true);
+        const assertionValue2: unknown = await settings.isVisible();
+assert.equal(assertionValue2, true);
 
     await selector.selectOption({ label: "New project" });
     const projectDialog: Locator = page.getByRole("dialog", { name: "New project" });
@@ -36,14 +38,19 @@ export function registerProjectSettingsHoverCase(): void {
     await projectDialog.waitFor({ state: "detached" });
     await page.getByRole("option", { name: LONG_PROJECT_NAME, exact: true }).waitFor({ state: "attached" });
     await page.mouse.move(1200, 900);
-    assert.equal(await settings.isVisible(), false);
+        const assertionValue3: unknown = await settings.isVisible();
+assert.equal(assertionValue3, false);
     await selector.hover();
-    assert.equal(await settings.isVisible(), true);
-    assert.equal(await selector.inputValue(), LONG_PROJECT_NAME);
-    assert.ok(LONG_PROJECT_NAME.length > 40);
+        const assertionValue4: unknown = await settings.isVisible();
+assert.equal(assertionValue4, true);
+        const assertionValue5: unknown = await selector.inputValue();
+assert.equal(assertionValue5, LONG_PROJECT_NAME);
+        const assertionValue6: unknown = LONG_PROJECT_NAME.length > 40;
+assert.ok(assertionValue6);
     const tooltip: Locator = page.getByRole("tooltip");
     await tooltip.waitFor({ state: "visible" });
-    assert.equal(await tooltip.textContent(), LONG_PROJECT_NAME);
+        const assertionValue7: unknown = await tooltip.textContent();
+assert.equal(assertionValue7, LONG_PROJECT_NAME);
 
     const textOverflow: string = await selector.evaluate((element: HTMLSelectElement) => getComputedStyle(element).textOverflow);
     const whiteSpace: string = await selector.evaluate((element: HTMLSelectElement) => getComputedStyle(element).whiteSpace);
@@ -54,10 +61,15 @@ export function registerProjectSettingsHoverCase(): void {
     const settingsBounds: LocatorBoundsT = await settings.boundingBox();
     assert.ok(selectorBounds);
     assert.ok(settingsBounds);
-    assert.ok(settingsBounds.x > selectorBounds.x);
-    assert.ok(settingsBounds.x + settingsBounds.width < selectorBounds.x + selectorBounds.width);
-    assert.ok(selectorBounds.x + selectorBounds.width - (settingsBounds.x + settingsBounds.width) >= 15);
-    assert.ok(selectorBounds.x + selectorBounds.width - (settingsBounds.x + settingsBounds.width) <= 35);
-    assert.equal(await settings.textContent(), "⚙️");
+        const assertionValue8: unknown = settingsBounds.x > selectorBounds.x;
+assert.ok(assertionValue8);
+        const assertionValue9: unknown = settingsBounds.x + settingsBounds.width < selectorBounds.x + selectorBounds.width;
+assert.ok(assertionValue9);
+        const assertionValue10: unknown = selectorBounds.x + selectorBounds.width - (settingsBounds.x + settingsBounds.width) >= 15;
+assert.ok(assertionValue10);
+        const assertionValue11: unknown = selectorBounds.x + selectorBounds.width - (settingsBounds.x + settingsBounds.width) <= 35;
+assert.ok(assertionValue11);
+        const assertionValue12: unknown = await settings.textContent();
+assert.equal(assertionValue12, "⚙️");
   });
 }

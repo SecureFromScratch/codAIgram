@@ -39,7 +39,8 @@ export function registerCodexRpcCase(): void {
     stdout.write(JSON.stringify({ id: 2, result: { thread: { id: "thread-1" } } }) + "\n");
     const result: RpcResult = await response as RpcResult;
     assert.strictEqual(result.isOk(), true);
-    assert.deepStrictEqual(result.value, { thread: { id: "thread-1" } });
+        const assertionValue1: unknown = { thread: { id: "thread-1" } };
+assert.deepStrictEqual(result.value, assertionValue1);
     const notification: object = {
       method: "item/agentMessage/delta",
       params: { delta: "hello" }

@@ -24,6 +24,7 @@ export function registerAcceptLocalhostHostCase(getApi: () => BridgeApi): void {
     test(TEST_CASE_METADATA.title, async () => {
             const api: BridgeApi = getApi();
             const token: string = api.token;
-            assert.strictEqual(await upgradeStatus(api.port, `/${token}`, `localhost:${api.port}`, trustedOrigin), 101);
+                        const assertionValue1: unknown = await upgradeStatus(api.port, `/${token}`, `localhost:${api.port}`, trustedOrigin);
+assert.strictEqual(assertionValue1, 101);
         });
 }

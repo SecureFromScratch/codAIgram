@@ -1,16 +1,25 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { buildSequenceDiagram, type TestSequenceDiagramT } from '../src/test-sequence';
 import type { TestSequenceMessageT } from '../src/test-sequence';
 import type { TestFlow } from '@codaigram/bridge-protocol/test-flow';
 
-type TestCaseMetadataT = {
+interface TestPromptHistoryEntry {
+  readonly when: string;
+  readonly text: string;
+}
+
+interface TestPromptMetadata {
+  readonly availability: string;
+  readonly history: readonly TestPromptHistoryEntry[];
+}
+
+interface TestCaseMetadata {
   readonly title: string;
-  readonly testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | 'vscodeApiMock' | 'vscodeHostIntegration';
-  readonly prompt: {
-    readonly availability: string;
-    readonly history: readonly { readonly when: string; readonly text: string }[];
-  };
-};
+  readonly testType?: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
+  readonly prompt: TestPromptMetadata;
+}
+
+type TestCaseMetadataT = TestCaseMetadata;
 
 function expectedMessage(from: string, to: string, label: string, kind: 'call' | 'recursive' | 'return'): TestSequenceMessageT {
   return { from, to, label, kind } as TestSequenceMessageT;
@@ -31,9 +40,10 @@ const unknownModule: string | null = null;
 const unknownClass: string | null = null;
 
 export function registerTestSequenceCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const flow: TestFlow = {
       testname: 'nested calls',
+      testType: 'internalApi',
       calls: [{
         module: unknownModule,
         classOrInterface: unknownClass,
@@ -41,46 +51,57 @@ export function registerTestSequenceCase(): void {
         singleton: false,
         calltype: 'function',
         call: 'load',
-        parameters: [],
+        parameters: [
+          {
+            name: 'input',
+            type: 'string',
+            value: {
+              module: unknownModule,
+              classOrInterface: unknownClass,
+              object: unknownModule,
+              singleton: false,
+              calltype: 'function',
+              call: 'parse',
+              parameters: [
+                {
+                  name: 'input',
+                  type: 'string',
+                  value: {
+                    module: unknownModule,
+                    classOrInterface: unknownClass,
+                    object: unknownModule,
+                    singleton: false,
+                    calltype: 'function',
+                    call: 'load',
+                    parameters: [],
+                    'return-type': 'void',
+                    recursiveCall: ['load'],
+                  },
+                },
+              ],
+              'return-type': 'void',
+            },
+          },
+        ],
         'return-type': 'void',
-        subcalls: [{
-          module: unknownModule,
-          classOrInterface: unknownClass,
-          object: unknownModule,
-          singleton: false,
-          calltype: 'function',
-          call: 'parse',
-          parameters: [],
-          'return-type': 'void',
-          subcalls: [{
-            module: unknownModule,
-            classOrInterface: unknownClass,
-            object: unknownModule,
-            singleton: false,
-            calltype: 'function',
-            call: 'load',
-            parameters: [],
-            'return-type': 'void',
-            recursiveCall: ['load'],
-          }],
-        }],
       }],
     } as unknown as TestFlow;
     const diagram: TestSequenceDiagramT = buildSequenceDiagram(flow);
-    expect(diagram.participants).toEqual(['Test', 'load', 'parse']);
-    expect(diagram.messages).toEqual([
+    const nestedCallParticipants: readonly string[] = ['Test', 'load', 'parse'];
+    const nestedCallMessages: readonly TestSequenceMessageT[] = [
       expectedMessage('Test', 'load', 'load', 'call'),
       expectedMessage('load', 'parse', 'parse', 'call'),
       expectedMessage('parse', 'load', 'load', 'recursive'),
       expectedMessage('load', 'parse', 'void', 'return'),
       expectedMessage('parse', 'load', 'void', 'return'),
       expectedMessage('load', 'Test', 'void', 'return'),
-    ]);
-  });
-
-  it('uses the class or module as participant and object.method as the call label', () => {
-    const flow: TestFlow = {
+    ];
+    expect(diagram.participants).toEqual(nestedCallParticipants);
+    expect(diagram.messages).toEqual(nestedCallMessages);
+    // Keep the second call-shape assertion in this registered case so the case module remains a single test entry.
+    const objectMethodFlow: TestFlow = {
       testname: 'object method',
+      testType: 'internalApi',
       calls: [{
         module: 'node:path',
         classOrInterface: 'PlatformPath',
@@ -88,15 +109,23 @@ export function registerTestSequenceCase(): void {
         singleton: true,
         calltype: 'module',
         call: 'join',
-        parameters: [{ name: 'paths', type: 'string[]' }],
+        parameters: [
+          {
+            name: 'paths',
+            type: 'string[]',
+            value: "'source', 'index.ts'",
+          },
+        ],
         'return-type': 'string',
       }],
     } as unknown as TestFlow;
-    const diagram: TestSequenceDiagramT = buildSequenceDiagram(flow);
-    expect(diagram.participants).toEqual(['Test', 'PlatformPath']);
-    expect(diagram.messages).toEqual([
+    const objectMethodDiagram: TestSequenceDiagramT = buildSequenceDiagram(objectMethodFlow);
+    const objectMethodParticipants: readonly string[] = ['Test', 'PlatformPath'];
+    const objectMethodMessages: readonly TestSequenceMessageT[] = [
       expectedMessage('Test', 'PlatformPath', 'path.join', 'call'),
       expectedMessage('PlatformPath', 'Test', 'string', 'return'),
-    ]);
+    ];
+    expect(objectMethodDiagram.participants).toEqual(objectMethodParticipants);
+    expect(objectMethodDiagram.messages).toEqual(objectMethodMessages);
   });
 }

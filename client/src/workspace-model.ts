@@ -46,6 +46,7 @@ function formatDelegateArguments(text: string): ArgsListT {
 }
 
 function parseDelegateMethod(member: string): FieldType[] {
+  // UNTRUST-ALLOW-NULLISH: RegExp.exec returns null when a line is not a delegate signature; this probe intentionally treats that absence as empty argument and return text for the parser fallback.
   const signature: RegExpMatchArray | null = member.match(/^@delegate\((.*)\)(?:\s*=>\s*(.+))?$/);
   const returnType: string = signature?.[2] ?? '';
   const parsedArguments: ArgsListT = formatDelegateArguments(signature?.[1] ?? '');
@@ -54,6 +55,7 @@ function parseDelegateMethod(member: string): FieldType[] {
 }
 
 function parseClassMember(member: string): ClassMember {
+  // UNTRUST-ALLOW-NULLISH: A missing call signature means this line may be a property; the parser deliberately probes both forms before retaining an invalid line as a property for later validation.
   const callSignature: RegExpMatchArray | null = member.match(/^(@delegate)?\((.*)\)(?:\s*=>\s*(.+))?$/);
   if (callSignature) {
     const returnType: string = callSignature[3] ?? '';
@@ -75,7 +77,12 @@ function parseClassMember(member: string): ClassMember {
   const property: RegExpMatchArray | null = member.match(/^\s*([A-Za-z_][A-Za-z0-9_]*):\s*(.+)$/);
   const propertyType: string = property?.[2] ?? 'unknown';
   const propertyName: string = property?.[1] ?? member.trim();
-  return { name: propertyName, overloads: [[{ arg: '+RO', t: propertyType }]] };
+  return {
+    name: propertyName,
+    overloads: [
+      [{ arg: '+RO', t: propertyType }],
+    ],
+  };
 }
 
 function sameValue(left: unknown, right: unknown): boolean {
@@ -303,6 +310,7 @@ export class Model {
         lines.push(`  ${member.name}: ${Model.#typeToDsl(marker.t)}`);
         continue;
       }
+      // UNTRUST-ALLOW-NULLISH: Most overloads have no return marker; this optional marker preserves the distinction between a void-style overload and one with an explicit return type.
       const returnType: FieldType | undefined = marker?.arg === '+RET' ? marker : undefined;
       const parameters: ArgsListT = returnType ? overload.slice(1) : overload;
       let callableName: string = '';

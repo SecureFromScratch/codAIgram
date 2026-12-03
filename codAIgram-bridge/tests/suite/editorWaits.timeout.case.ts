@@ -29,11 +29,14 @@ export function registerEditorWaitTimeoutCase(): void {
             new Promise<void>((_resolve, reject) => setTimeout(() => reject(new Error("Timeout callbacks did not fire.")), 1_000))
         ]);
         assert.strictEqual(waits.size, 0);
-        assert.strictEqual(new Set(expired).size, 32);
+                const assertionValue1: unknown = new Set(expired).size;
+assert.strictEqual(assertionValue1, 32);
         waits.add("wait-0");
-        assert.strictEqual(waits.delete("wait-0"), true);
+                const assertionValue2: unknown = waits.delete("wait-0");
+assert.strictEqual(assertionValue2, true);
         waits.add("completed");
-        assert.deepStrictEqual(waits.takeAll(), ["completed"]);
+                const assertionValue3: unknown = ["completed"];
+assert.deepStrictEqual(waits.takeAll(), assertionValue3);
         waits.add("disconnected");
         waits.clear();
         await new Promise<void>((resolve) => setTimeout(resolve, 60));
@@ -43,13 +46,16 @@ export function registerEditorWaitTimeoutCase(): void {
         const timerQueue: QueuedWaitTimers = new QueuedWaitTimers();
         const races: PendingEditorWaits = new PendingEditorWaits((id) => raceExpired.push(id), timerQueue.schedule.bind(timerQueue));
         races.add("reused");
-        assert.strictEqual(races.delete("reused"), true);
+                const assertionValue4: unknown = races.delete("reused");
+assert.strictEqual(assertionValue4, true);
         races.add("reused");
         timerQueue.callbacks[0]!();
-        assert.strictEqual(races.has("reused"), true);
+                const assertionValue5: unknown = races.has("reused");
+assert.strictEqual(assertionValue5, true);
         timerQueue.callbacks[1]!();
         timerQueue.callbacks[1]!();
-        assert.deepStrictEqual(raceExpired, ["reused"]);
+                const assertionValue6: unknown = ["reused"];
+assert.deepStrictEqual(raceExpired, assertionValue6);
         assert.strictEqual(races.size, 0);
     });
 }

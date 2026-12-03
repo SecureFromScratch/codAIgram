@@ -30,7 +30,8 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     await update(base, input, SCAN);
     const second: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
     assert.deepEqual(second, first);
-    assert.deepEqual(second, [classData(input)]);
+        const assertionValue1: unknown = [classData(input)];
+assert.deepEqual(second, assertionValue1);
     const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -40,12 +41,17 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     const history: ClassHistory[] = await historyResponse.json() as ClassHistory[];
     const notebook: ClassHistory | undefined = history[0];
     assert.ok(notebook);
-    notebook.methods.forEach((member) => {
-      assert.deepEqual(member.history.map((entry) : Origin => entry.origin), [SCAN]);
-      assert.ok(member.history.every((entry) : unknown => !Number.isNaN(Date.parse(entry.when))));
-    });
-    notebook.relations.forEach((relation) => {
-      assert.deepEqual(relation.history.map((entry) : Origin => entry.origin), [SCAN]);
-      assert.ok(relation.history.every((entry) : unknown => !Number.isNaN(Date.parse(entry.when))));
-    });
+    const expectedScanOrigins: readonly Origin[] = [SCAN];
+    for (const member of notebook.methods) {
+      const memberOrigins: Origin[] = member.history.map((entry): Origin => entry.origin);
+      assert.deepEqual(memberOrigins, expectedScanOrigins);
+      const memberHistoryDatesAreValid: boolean = member.history.every((entry): boolean => !Number.isNaN(Date.parse(entry.when)));
+      assert.ok(memberHistoryDatesAreValid);
+    }
+    for (const relation of notebook.relations) {
+      const relationOrigins: Origin[] = relation.history.map((entry): Origin => entry.origin);
+      assert.deepEqual(relationOrigins, expectedScanOrigins);
+      const relationHistoryDatesAreValid: boolean = relation.history.every((entry): boolean => !Number.isNaN(Date.parse(entry.when)));
+      assert.ok(relationHistoryDatesAreValid);
+    }
   }

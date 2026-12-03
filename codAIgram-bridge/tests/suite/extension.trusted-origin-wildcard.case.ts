@@ -23,7 +23,9 @@ export function registerTrustedOriginWildcardCase(getApi: () => BridgeApi): void
         try {
             const accepted: ConnectedWebSocket = await connectWebSocket(api.port, api.token, "http://127.0.0.1:45678");
             try {
-                assert.deepStrictEqual(JSON.parse(await accepted.firstMessage), { version: 1, type: "welcome" });
+                                const assertionValue1: unknown = JSON.parse(await accepted.firstMessage);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
             } finally {
                 await closeWebSocket(accepted.socket);
             }

@@ -52,3 +52,4 @@ export function registerFlowConnectRequiredActionCase(): void {
     await page.getByRole('textbox', { name: 'VS Code bridge link' }).waitFor({ state: 'visible' });
   });
 }
+

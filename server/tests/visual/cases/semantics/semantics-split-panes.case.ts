@@ -27,10 +27,14 @@ export function registerSemanticsSplitPanesCase(): void {
 
     const glossaryPane: Locator = page.locator('.semantics-glossary-pane');
     const referencesPane: Locator = page.locator('.semantics-references-pane');
-    assert.equal(await page.getByRole('heading', { name: 'Glossary', level: 2 }).isVisible(), true);
-    assert.equal(await page.getByRole('heading', { name: 'References', level: 2 }).isVisible(), true);
-    assert.equal(await glossaryPane.count(), 1);
-    assert.equal(await referencesPane.count(), 1);
+        const assertionValue1: unknown = await page.getByRole('heading', { name: 'Glossary', level: 2 }).isVisible();
+assert.equal(assertionValue1, true);
+        const assertionValue2: unknown = await page.getByRole('heading', { name: 'References', level: 2 }).isVisible();
+assert.equal(assertionValue2, true);
+        const assertionValue3: unknown = await glossaryPane.count();
+assert.equal(assertionValue3, 1);
+        const assertionValue4: unknown = await referencesPane.count();
+assert.equal(assertionValue4, 1);
 
     const measurePanePosition: PanePositionProbeT = (element): PanePosition => {
       const bounds: DOMRect = element.getBoundingClientRect();
@@ -38,7 +42,8 @@ export function registerSemanticsSplitPanesCase(): void {
     };
     const glossaryPosition: PanePosition = await glossaryPane.evaluate(measurePanePosition);
     const referencesPosition: PanePosition = await referencesPane.evaluate(measurePanePosition);
-    assert.ok(glossaryPosition.x < referencesPosition.x, 'Glossary should be to the left of References.');
+        const assertionValue5: unknown = glossaryPosition.x < referencesPosition.x;
+assert.ok(assertionValue5, 'Glossary should be to the left of References.');
     assert.equal(glossaryPosition.y, referencesPosition.y, 'Both panes should share the same top edge.');
   });
 }

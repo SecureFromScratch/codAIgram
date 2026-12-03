@@ -29,8 +29,12 @@ export function registerClassStorageRejectsRemovedShapeCase(): void {
         isPartial: true,
       });
       const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
-      assert.deepEqual(await repository.getClasses('mock-project'), []);
-      assert.deepEqual(await repository.getDetails('mock-project', [legacyName]), []);
+            const assertionValue1: unknown = await repository.getClasses('mock-project');
+const assertionValue2: unknown = [];
+assert.deepEqual(assertionValue1, assertionValue2);
+            const assertionValue3: unknown = await repository.getDetails('mock-project', [legacyName]);
+const assertionValue4: unknown = [];
+assert.deepEqual(assertionValue3, assertionValue4);
       await database.collection(`projects/mock-project/${collection}_snapshots`).doc(snapshotName).set({
         value: {
           name: snapshotName,
@@ -40,7 +44,9 @@ export function registerClassStorageRejectsRemovedShapeCase(): void {
         },
         revisionCount: 1,
       });
-      await assert.rejects(repository.getClassSnapshots('mock-project'), /Stored class snapshot is invalid/);
+            const assertionValue5: unknown = repository.getClassSnapshots('mock-project');
+const assertionValue6: unknown = /Stored class snapshot is invalid/;
+await assert.rejects(assertionValue5, assertionValue6);
     } finally {
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}`));
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_snapshots`));

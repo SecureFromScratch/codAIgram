@@ -98,15 +98,18 @@ export function registerPanelResizingCase(): void {
     const workspaceBounds: PanelBoundsT = await requiredBounds(page.locator(".workspace-resizable"));
     const dividerY: number = splitterBounds.y + splitterBounds.height / 2;
     await page.mouse.move(splitterBounds.x + splitterBounds.width / 2, dividerY);
-    assert.equal(await splitter.evaluate((element: HTMLElement) => getComputedStyle(element).cursor), "ew-resize");
+        const assertionValue1: unknown = await splitter.evaluate((element: HTMLElement) => getComputedStyle(element).cursor);
+assert.equal(assertionValue1, "ew-resize");
 
     const before: PanelSizes = await panelSizes();
     await page.mouse.down();
     await page.mouse.move(workspaceBounds.x + workspaceBounds.width * 0.3, dividerY);
     await page.mouse.up();
     const after: PanelSizes = await panelSizes();
-    assert.ok(after.editorPercent < before.editorPercent);
-    assert.ok(after.diagramWidth > before.diagramWidth);
+        const assertionValue2: unknown = after.editorPercent < before.editorPercent;
+assert.ok(assertionValue2);
+        const assertionValue3: unknown = after.diagramWidth > before.diagramWidth;
+assert.ok(assertionValue3);
 
     const editorSubtitle: Locator = page.locator(".text-pane .pane-title-row .hint");
     const diagramSubtitle: Locator = page.locator(".graph-pane .pane-title-row .hint");
@@ -117,10 +120,14 @@ export function registerPanelResizingCase(): void {
 
     await dragPanelsToEditorPercent(20);
     await waitForSubtitleOpacity(".text-pane .pane-title-row .hint", "0");
-    assert.equal(await diagramSubtitle.evaluate((element: HTMLElement) => getComputedStyle(element).opacity), "1");
-    assert.equal((await requiredBounds(editorTitleRow)).height, initialEditorHeight);
-    assert.equal((await requiredBounds(diagramTitleRow)).height, initialDiagramHeight);
-    assert.equal(await editorSubtitle.evaluate((element: HTMLElement) => element.getBoundingClientRect().width), 0);
+        const assertionValue4: unknown = await diagramSubtitle.evaluate((element: HTMLElement) => getComputedStyle(element).opacity);
+assert.equal(assertionValue4, "1");
+        const assertionValue5: unknown = (await requiredBounds(editorTitleRow)).height;
+assert.equal(assertionValue5, initialEditorHeight);
+        const assertionValue6: unknown = (await requiredBounds(diagramTitleRow)).height;
+assert.equal(assertionValue6, initialDiagramHeight);
+        const assertionValue7: unknown = await editorSubtitle.evaluate((element: HTMLElement) => element.getBoundingClientRect().width);
+assert.equal(assertionValue7, 0);
 
     await dragPanelsToEditorPercent(42);
     await waitForSubtitleFade(".text-pane .pane-title-row .hint");
@@ -128,24 +135,30 @@ export function registerPanelResizingCase(): void {
 
     await dragPanelsToEditorPercent(80);
     await waitForSubtitleOpacity(".graph-pane .pane-title-row .hint", "0");
-    assert.equal(await editorSubtitle.evaluate((element: HTMLElement) => getComputedStyle(element).opacity), "1");
-    assert.equal((await requiredBounds(editorTitleRow)).height, initialEditorHeight);
-    assert.equal((await requiredBounds(diagramTitleRow)).height, initialDiagramHeight);
+        const assertionValue8: unknown = await editorSubtitle.evaluate((element: HTMLElement) => getComputedStyle(element).opacity);
+assert.equal(assertionValue8, "1");
+        const assertionValue9: unknown = (await requiredBounds(editorTitleRow)).height;
+assert.equal(assertionValue9, initialEditorHeight);
+        const assertionValue10: unknown = (await requiredBounds(diagramTitleRow)).height;
+assert.equal(assertionValue10, initialDiagramHeight);
 
     await dragPanelsToEditorPercent(42);
     await waitForSubtitleFade(".graph-pane .pane-title-row .hint");
     await waitForSubtitleOpacity(".graph-pane .pane-title-row .hint", "1");
 
     await dragPanelsToEditorPercent(20);
-    assert.ok(Math.abs((await panelSizes()).editorPercent - 20) < 0.5);
+        const assertionValue11: unknown = Math.abs((await panelSizes()).editorPercent - 20) < 0.5;
+assert.ok(assertionValue11);
     await dragPanelsToEditorPercent(80);
-    assert.ok(Math.abs((await panelSizes()).editorPercent - 80) < 0.5);
+        const assertionValue12: unknown = Math.abs((await panelSizes()).editorPercent - 80) < 0.5;
+assert.ok(assertionValue12);
 
     await dragPanelsToEditorPercent(63);
     const beforeReload: PanelSizes = await panelSizes();
     await page.reload();
     await page.waitForFunction(() => Boolean(document.querySelector(".workspace-resizable")));
     const afterReload: PanelSizes = await panelSizes();
-    assert.ok(Math.abs(afterReload.editorPercent - beforeReload.editorPercent) < 0.5);
+        const assertionValue13: unknown = Math.abs(afterReload.editorPercent - beforeReload.editorPercent) < 0.5;
+assert.ok(assertionValue13);
   });
 }

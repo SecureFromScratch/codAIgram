@@ -21,11 +21,14 @@ export function registerProjectCreateDisabledCase(): void {
     const projectName: Locator = dialog.getByRole("textbox", { name: "Project name" });
     const createButton: Locator = dialog.getByRole("button", { name: "Create" });
     await projectName.waitFor();
-    assert.equal(await projectName.inputValue(), "");
-    assert.equal(await createButton.isDisabled(), true);
+        const assertionValue1: unknown = await projectName.inputValue();
+assert.equal(assertionValue1, "");
+        const assertionValue2: unknown = await createButton.isDisabled();
+assert.equal(assertionValue2, true);
 
     await projectName.fill("NewModel");
-    assert.equal(await createButton.isEnabled(), true);
+        const assertionValue3: unknown = await createButton.isEnabled();
+assert.equal(assertionValue3, true);
     await dialog.getByRole("button", { name: "Cancel" }).click();
   });
 }

@@ -75,7 +75,8 @@ export function registerShowChainIncomingOnlyCase(): void {
     await selectedClass.waitFor();
 
     const namesFromModel: string[] = await page.evaluate(extractedServerTestCallback043);
-    assert.deepEqual(namesFromModel, ['AssigneeContract', 'Task', 'TaskContract', 'ChildTask']);
+        const assertionValue1: unknown = ['AssigneeContract', 'Task', 'TaskContract', 'ChildTask'];
+assert.deepEqual(namesFromModel, assertionValue1);
 
     await selectedClass.click({ button: 'right' });
     const menu: Locator = page.getByRole('menu', { name: 'Class actions' });
@@ -88,6 +89,8 @@ export function registerShowChainIncomingOnlyCase(): void {
       .map((line: string) : string => line.trim())
       .filter((line: string) : unknown => ['AssigneeContract', 'Task', 'TaskContract', 'ChildTask', 'Unrelated'].includes(line));
     assert.equal(displayedClasses[0], 'AssigneeContract');
-    assert.deepEqual(new Set(displayedClasses), new Set(['AssigneeContract', 'Task', 'TaskContract', 'ChildTask']));
+        const assertionValue2: unknown = new Set(displayedClasses);
+const assertionValue3: unknown = new Set(['AssigneeContract', 'Task', 'TaskContract', 'ChildTask']);
+assert.deepEqual(assertionValue2, assertionValue3);
   });
 }

@@ -18,7 +18,9 @@ export function registerEditorWaitServerTimeoutCase(getApi: () => BridgeApi): vo
         const api: BridgeApi = getApi();
         const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
         try {
-            assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
+                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
             const response: Promise<string[]> = receiveMessages(connection.socket, 1, 38_000);
             const started: number = Date.now();
             connection.socket.send(JSON.stringify({
@@ -26,13 +28,16 @@ export function registerEditorWaitServerTimeoutCase(getApi: () => BridgeApi): vo
               type: "wait_for_active_editor_change",
               id: "timeout-id"
             }));
-            assert.deepStrictEqual(JSON.parse((await response)[0]), {
-              version: 1,
-              type: "error",
-              id: "timeout-id",
-              code: "request_timeout"
-            });
-            assert.ok(Date.now() - started >= 29_000, "Production timeout must not fire early.");
+                        const assertionValue3: unknown = JSON.parse((await response)[0]);
+const assertionValue4: unknown = {
+  version: 1,
+  type: "error",
+  id: "timeout-id",
+  code: "request_timeout"
+            };
+assert.deepStrictEqual(assertionValue3, assertionValue4);
+                        const assertionValue5: unknown = Date.now() - started >= 29_000;
+assert.ok(assertionValue5, "Production timeout must not fire early.");
             const lateCancellation: Promise<string[]> = receiveMessages(connection.socket, 1, 3_000);
             connection.socket.send(JSON.stringify({
               version: 1,
@@ -40,12 +45,14 @@ export function registerEditorWaitServerTimeoutCase(getApi: () => BridgeApi): vo
               id: "too-late",
               targetId: "timeout-id"
             }));
-            assert.deepStrictEqual(JSON.parse((await lateCancellation)[0]), {
-              version: 1,
-              type: "error",
-              id: "too-late",
-              code: "request_not_pending"
-            });
+                        const assertionValue6: unknown = JSON.parse((await lateCancellation)[0]);
+const assertionValue7: unknown = {
+  version: 1,
+  type: "error",
+  id: "too-late",
+  code: "request_not_pending"
+            };
+assert.deepStrictEqual(assertionValue6, assertionValue7);
             const barrier: Promise<string[]> = receiveMessages(connection.socket, 1, 3_000);
             connection.socket.send(JSON.stringify({
               version: 1,
@@ -53,7 +60,9 @@ export function registerEditorWaitServerTimeoutCase(getApi: () => BridgeApi): vo
               id: "timeout-id"
             }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "after-timeout" }));
-            assert.deepStrictEqual(JSON.parse((await barrier)[0]), { version: 1, type: "pong", id: "after-timeout" });
+                        const assertionValue8: unknown = JSON.parse((await barrier)[0]);
+const assertionValue9: unknown = { version: 1, type: "pong", id: "after-timeout" };
+assert.deepStrictEqual(assertionValue8, assertionValue9);
             const cancellation: Promise<string[]> = receiveMessages(connection.socket, 2, 3_000);
             connection.socket.send(JSON.stringify({
               version: 1,
@@ -61,7 +70,8 @@ export function registerEditorWaitServerTimeoutCase(getApi: () => BridgeApi): vo
               id: "cancel-reused",
               targetId: "timeout-id"
             }));
-            assert.deepStrictEqual((await cancellation).map((message: string): unknown => JSON.parse(message)), [
+                        const assertionValue10: unknown = (await cancellation).map((message: string): unknown => JSON.parse(message));
+const assertionValue11: unknown = [
                 {
                   version: 1,
                   type: "cancelled",
@@ -74,7 +84,8 @@ export function registerEditorWaitServerTimeoutCase(getApi: () => BridgeApi): vo
                   id: "timeout-id",
                   code: "request_cancelled"
                 }
-            ]);
+            ];
+assert.deepStrictEqual(assertionValue10, assertionValue11);;
         } finally {
             await closeWebSocket(connection.socket);
         }

@@ -86,27 +86,35 @@ export function registerClassNameContextMenuToggleActualCodeCase(): void {
       await alphaName.waitFor();
       await betaName.waitFor();
       const alphaOption: Locator = await openActualCodeContextMenu(alphaName);
-      assert.equal(await alphaOption.getAttribute('aria-checked'), 'false');
+            const assertionValue1: unknown = await alphaOption.getAttribute('aria-checked');
+assert.equal(assertionValue1, 'false');
       await alphaOption.click();
-      assert.equal(await alphaOption.getAttribute('aria-checked'), 'true');
+            const assertionValue2: unknown = await alphaOption.getAttribute('aria-checked');
+assert.equal(assertionValue2, 'true');
 
       const betaOption: Locator = await openActualCodeContextMenu(betaName);
-      assert.equal(await betaOption.getAttribute('aria-checked'), 'true');
+            const assertionValue3: unknown = await betaOption.getAttribute('aria-checked');
+assert.equal(assertionValue3, 'true');
       await betaName.hover();
       const betaTooltip: Locator = page.getByRole('tooltip');
       await betaTooltip.locator('pre.actual-code-snippet').waitFor();
-      assert.equal(await betaTooltip.locator('pre.actual-code-snippet').textContent(), CODE_BETA);
+            const assertionValue4: unknown = await betaTooltip.locator('pre.actual-code-snippet').textContent();
+assert.equal(assertionValue4, CODE_BETA);
 
       await betaOption.click();
-      assert.equal(await betaOption.getAttribute('aria-checked'), 'false');
+            const assertionValue5: unknown = await betaOption.getAttribute('aria-checked');
+assert.equal(assertionValue5, 'false');
       await alphaName.hover();
       const alphaTooltip: Locator = page.getByRole('tooltip');
       await alphaTooltip.waitFor();
-      assert.equal(await alphaTooltip.locator('pre.actual-code-snippet').count(), 0);
-      assert.equal(await alphaTooltip.locator('hr').count(), 0);
+            const assertionValue6: unknown = await alphaTooltip.locator('pre.actual-code-snippet').count();
+assert.equal(assertionValue6, 0);
+            const assertionValue7: unknown = await alphaTooltip.locator('hr').count();
+assert.equal(assertionValue7, 0);
 
       const alphaOptionAfterToggle: Locator = await openActualCodeContextMenu(alphaName);
-      assert.equal(await alphaOptionAfterToggle.getAttribute('aria-checked'), 'false');
+            const assertionValue8: unknown = await alphaOptionAfterToggle.getAttribute('aria-checked');
+assert.equal(assertionValue8, 'false');
     } finally {
       await page.reload();
       await stopMockBridge(mock.process);

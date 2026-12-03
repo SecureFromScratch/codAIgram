@@ -55,7 +55,8 @@ export function registerRegenerateTokenCase(getApi: () => BridgeApi): void {
             const newToken: string | undefined = shownValue.split("/").at(-1);
             assert.ok(newToken);
             assert.notStrictEqual(newToken, oldToken);
-            assert.strictEqual(await rejectUpgrade(api.port, `/${oldToken}`), 401);
+                        const assertionValue1: unknown = await rejectUpgrade(api.port, `/${oldToken}`);
+assert.strictEqual(assertionValue1, 401);
             assert.strictEqual(api.token, newToken);
         });
 }

@@ -30,72 +30,89 @@ export function registerDslTokensCase(): void {
       .locator(".cm-line")
       .first()
       .locator(".dsl-class-name");
-    assert.equal(await heading.innerText(), "ClassDiagram");
+        const assertionValue1: unknown = await heading.innerText();
+assert.equal(assertionValue1, "ClassDiagram");
     const headingStyle: HeaderTokenStyle = await heading.evaluate(readHeadingStyleInBrowser);
-    assert.ok(Number(headingStyle.weight) >= 700);
+        const assertionValue2: unknown = Number(headingStyle.weight) >= 700;
+assert.ok(assertionValue2);
     assert.equal(headingStyle.style, "italic");
-    assert.ok(headingStyle.decoration.includes("underline"));
-    assert.equal(
-      await editor.locator(".dsl-method-name").first().innerText(),
+        const assertionValue3: unknown = headingStyle.decoration.includes("underline");
+assert.ok(assertionValue3);
+        const assertionValue4: unknown = await editor.locator(".dsl-method-name").first().innerText();
+assert.equal(
+      assertionValue4,
       "addClass",
     );
-    assert.equal(
-      await editor.locator(".dsl-parameter").first().innerText(),
+        const assertionValue5: unknown = await editor.locator(".dsl-parameter").first().innerText();
+assert.equal(
+      assertionValue5,
       "name",
     );
-    assert.equal(
-      await editor.locator(".dsl-type-keyword").first().innerText(),
+        const assertionValue6: unknown = await editor.locator(".dsl-type-keyword").first().innerText();
+assert.equal(
+      assertionValue6,
       "string",
     );
     const owns: Locator = editor.locator(".dsl-ownership");
-    assert.equal(await owns.innerText(), "OWNS");
+        const assertionValue7: unknown = await owns.innerText();
+assert.equal(assertionValue7, "OWNS");
     const ownsStyle: OwnershipTokenStyle = await owns.evaluate(readOwnershipStyleInBrowser);
     assert.equal(ownsStyle.style, "normal");
-    assert.ok(Number(ownsStyle.weight) >= 700);
+        const assertionValue8: unknown = Number(ownsStyle.weight) >= 700;
+assert.ok(assertionValue8);
     assert.equal(ownsStyle.decoration, "none");
     assert.equal(ownsStyle.color, "rgb(0, 0, 0)");
-    assert.equal(
-      await editor
+        const assertionValue9: unknown = await editor
         .locator(".dsl-parameter")
         .first()
         .evaluate(
           (element: HTMLElement) => getComputedStyle(element).fontStyle,
-        ),
+        );
+assert.equal(
+      assertionValue9,
       "italic",
     );
-    assert.equal(
-      await editor
+        const assertionValue10: unknown = await editor
         .locator(".dsl-type-keyword")
         .first()
         .evaluate(
           (element: HTMLElement) => getComputedStyle(element).fontStyle,
-        ),
+        );
+assert.equal(
+      assertionValue10,
       "normal",
     );
-    assert.equal(
-      await editor
+        const assertionValue11: unknown = await editor
         .locator(".dsl-type")
         .last()
         .evaluate(
           (element: HTMLElement) => getComputedStyle(element).fontStyle,
-        ),
+        );
+assert.equal(
+      assertionValue11,
       "normal",
     );
-    assert.equal(await editor.locator(".dsl-type").last().innerText(), "Class");
+        const assertionValue12: unknown = await editor.locator(".dsl-type").last().innerText();
+assert.equal(assertionValue12, "Class");
     const updated: string =
       "Diagram\n  add(\n    value: Map<string, number>\n    )\nOWNS things: Thing[]";
     await editor.fill(updated);
-    assert.equal(
-      await editor.locator(".cm-line").first().locator(".dsl-class-name").innerText(),
+        const assertionValue13: unknown = await editor.locator(".cm-line").first().locator(".dsl-class-name").innerText();
+assert.equal(
+      assertionValue13,
       "Diagram",
     );
-    assert.equal(await editor.locator(".dsl-method-name").innerText(), "add");
-    assert.equal(
-      await editor.locator(".dsl-parameter").first().innerText(),
+        const assertionValue14: unknown = await editor.locator(".dsl-method-name").innerText();
+assert.equal(assertionValue14, "add");
+        const assertionValue15: unknown = await editor.locator(".dsl-parameter").first().innerText();
+assert.equal(
+      assertionValue15,
       "value",
     );
-    assert.equal(await editor.locator(".dsl-type").first().innerText(), "Map");
-    assert.equal(await editor.locator(".dsl-type").last().innerText(), "Thing");
+        const assertionValue16: unknown = await editor.locator(".dsl-type").first().innerText();
+assert.equal(assertionValue16, "Map");
+        const assertionValue17: unknown = await editor.locator(".dsl-type").last().innerText();
+assert.equal(assertionValue17, "Thing");
     await page.reload();
     await page.locator(".joint-type-standard-headeredrectangle").waitFor();
   });

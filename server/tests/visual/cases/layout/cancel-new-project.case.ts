@@ -22,12 +22,16 @@ export function registerCancelNewProjectCase(): void {
     await selector.selectOption({ label: "New project" });
     const dialog: Locator = page.getByRole("dialog", { name: "New project" });
     await dialog.waitFor();
-    assert.ok(await dialog.getByRole("textbox", { name: "Project name" }).isVisible());
+        const assertionValue1: unknown = await dialog.getByRole("textbox", { name: "Project name" }).isVisible();
+assert.ok(assertionValue1);
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await dialog.waitFor({ state: "detached" });
 
-    assert.equal(await selector.inputValue(), projectBefore);
-    assert.equal(await page.locator(".cm-content").innerText(), editorBefore);
-    assert.equal(await page.locator(".canvas").innerHTML(), graphBefore);
+        const assertionValue2: unknown = await selector.inputValue();
+assert.equal(assertionValue2, projectBefore);
+        const assertionValue3: unknown = await page.locator(".cm-content").innerText();
+assert.equal(assertionValue3, editorBefore);
+        const assertionValue4: unknown = await page.locator(".canvas").innerHTML();
+assert.equal(assertionValue4, graphBefore);
   });
 }

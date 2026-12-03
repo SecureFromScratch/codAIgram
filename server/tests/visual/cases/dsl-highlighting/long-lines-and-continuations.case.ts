@@ -47,8 +47,9 @@ export function registerLongLinesAndContinuationsCase(): void {
       .locator('[data-class-name="Diagram"] [data-method-tooltip]')
       .first();
     await method.waitFor();
-    assert.equal(
-      await method.getAttribute("data-method-tooltip"),
+        const assertionValue1: unknown = await method.getAttribute("data-method-tooltip");
+assert.equal(
+      assertionValue1,
       "f(name, count)\n-name: string\n-count: integer",
     );
     const dimensions: EditorLineMetrics = await page
@@ -57,13 +58,16 @@ export function registerLongLinesAndContinuationsCase(): void {
       .evaluate(
         extractedServerTestCallback008,
       );
-    assert.ok(
-      dimensions.width > dimensions.viewport,
+        const assertionValue2: unknown = dimensions.width > dimensions.viewport;
+assert.ok(
+      assertionValue2,
       "long source line overflows horizontally",
     );
-    assert.ok(
-      ["pre", "nowrap"].includes(dimensions.whiteSpace),
-      `source line does not wrap: ${dimensions.whiteSpace}`,
+        const assertionValue3: unknown = ["pre", "nowrap"].includes(dimensions.whiteSpace);
+const assertionValue4: unknown = `source line does not wrap: ${dimensions.whiteSpace}`;
+assert.ok(
+      assertionValue3,
+      assertionValue4,
     );
     await editor.fill("Diagram\n  f(\n  name: string)");
     await page.waitForFunction(
@@ -72,8 +76,9 @@ export function registerLongLinesAndContinuationsCase(): void {
           .querySelector(".status")
           ?.textContent?.includes("continuation") === true,
     );
-    assert.equal(
-      await method.getAttribute("data-method-tooltip"),
+        const assertionValue5: unknown = await method.getAttribute("data-method-tooltip");
+assert.equal(
+      assertionValue5,
       "f(name, count)\n-name: string\n-count: integer",
       "invalid edit retains the previous valid diagram",
     );

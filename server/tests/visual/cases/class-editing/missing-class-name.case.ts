@@ -35,11 +35,14 @@ export function registerMissingClassNameCase(): void {
     const style: MissingClassNameDecoration = await missing.evaluate(
       extractedServerTestCallback002,
     );
-    assert.ok(style.content.includes("Class name required"));
-    assert.ok(style.line.includes("underline"));
+        const assertionValue1: unknown = style.content.includes("Class name required");
+assert.ok(assertionValue1);
+        const assertionValue2: unknown = style.line.includes("underline");
+assert.ok(assertionValue2);
     assert.equal(style.style, "wavy");
     assert.equal(style.color, "rgb(220, 38, 38)");
     await editor.fill(text);
-    assert.equal(await editor.locator(".dsl-missing-class").count(), 0);
+        const assertionValue3: unknown = await editor.locator(".dsl-missing-class").count();
+assert.equal(assertionValue3, 0);
   });
 }

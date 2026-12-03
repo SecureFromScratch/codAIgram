@@ -83,9 +83,11 @@ export function registerMethodSignaturesCase(): void {
           `[data-class-name="Diagram"] [data-method-tooltip^="${name}("]`,
         );
         await method.hover();
-        assert.equal(await method.getAttribute("data-method-tooltip"), tooltip);
+                const assertionValue1: unknown = await method.getAttribute("data-method-tooltip");
+assert.equal(assertionValue1, tooltip);
         await page.getByRole("tooltip").waitFor();
-        assert.ok((await page.getByRole("tooltip").innerText()).includes(name));
+                const assertionValue2: unknown = (await page.getByRole("tooltip").innerText()).includes(name);
+assert.ok(assertionValue2);
       }
     }
     const first: Locator = page.locator(
@@ -95,7 +97,8 @@ export function registerMethodSignaturesCase(): void {
     const styles: MethodTooltipStyle = await page.getByRole("tooltip").evaluate(
       extractedServerTestCallback033,
     );
-    assert.ok(Number(styles.weight) >= 700, "signature is bold");
+        const assertionValue3: unknown = Number(styles.weight) >= 700;
+assert.ok(assertionValue3, "signature is bold");
     assert.notEqual(
       styles.parentheses,
       styles.names[0],
@@ -111,25 +114,29 @@ export function registerMethodSignaturesCase(): void {
       styles.details,
       "argument colors match their type lines",
     );
-    assert.ok(styles.text.includes("string[]"));
+        const assertionValue4: unknown = styles.text.includes("string[]");
+assert.ok(assertionValue4);
     await page.mouse.move(2, 2);
-    assert.equal(
-      await page.getByRole("tooltip").count(),
+        const assertionValue5: unknown = await page.getByRole("tooltip").count();
+assert.equal(
+      assertionValue5,
       0,
       "tooltip closes after leaving",
     );
     await first.focus();
     await page.getByRole("tooltip").waitFor();
-    assert.equal(
-      await first.getAttribute("aria-describedby"),
+        const assertionValue6: unknown = await first.getAttribute("aria-describedby");
+assert.equal(
+      assertionValue6,
       "method-tooltip",
     );
-    assert.ok(
-      (
+        const assertionValue7: unknown = (
         (await page
           .getByRole("textbox", { name: "Diagram text" })
           .textContent()) ?? ""
-      ).includes("items: string[]"),
+      ).includes("items: string[]");
+assert.ok(
+      assertionValue7,
     );
     const seven: string = Array.from(
       { length: 7 },
@@ -153,8 +160,9 @@ export function registerMethodSignaturesCase(): void {
           (element: HTMLElement) : string => getComputedStyle(element).color,
         ),
       );
-    assert.equal(
-      new Set(colors).size,
+        const assertionValue8: unknown = new Set(colors).size;
+assert.equal(
+      assertionValue8,
       7,
       "colors remain distinct beyond six arguments",
     );

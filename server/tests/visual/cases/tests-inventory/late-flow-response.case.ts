@@ -40,6 +40,7 @@ export function registerLateFlowResponseCase(): void {
         testName: 'slow-flow',
         flow: {
           testname: 'slow flow',
+          testType: 'playwright',
           calls: [mockFlowCall('slowResult')]
         },
         delayMs: 350,
@@ -53,6 +54,7 @@ export function registerLateFlowResponseCase(): void {
         testName: 'fast-flow',
         flow: {
           testname: 'fast flow',
+          testType: 'playwright',
           calls: [mockFlowCall('fastResult')]
         },
       },
@@ -99,13 +101,20 @@ export function registerLateFlowResponseCase(): void {
 
       const fastDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.fast-flow' });
       await fastDiagram.waitFor({ state: 'visible' });
-      assert.deepEqual(await fastDiagram.locator('.test-sequence-participant').allTextContents(), ['Test', 'fastResult']);
+            const assertionValue1: unknown = await fastDiagram.locator('.test-sequence-participant').allTextContents();
+const assertionValue2: unknown = ['Test', 'fastResult'];
+assert.deepEqual(assertionValue1, assertionValue2);
       await page.waitForTimeout(500);
-      assert.equal(await page.getByRole('figure', { name: 'Sequence diagram for diagram.slow-flow' }).count(), 0);
-      assert.deepEqual(await page.getByRole('figure', { name: 'Sequence diagram for diagram.fast-flow' }).locator('.test-sequence-participant').allTextContents(), ['Test', 'fastResult']);
+            const assertionValue3: unknown = await page.getByRole('figure', { name: 'Sequence diagram for diagram.slow-flow' }).count();
+assert.equal(assertionValue3, 0);
+            const assertionValue4: unknown = await page.getByRole('figure', { name: 'Sequence diagram for diagram.fast-flow' }).locator('.test-sequence-participant').allTextContents();
+const assertionValue5: unknown = ['Test', 'fastResult'];
+assert.deepEqual(assertionValue4, assertionValue5);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

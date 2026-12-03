@@ -58,7 +58,8 @@ export function registerMethodTooltipArgumentsCase(): void {
         __partIndex += 1
       ) {
         const part: string = __partValues[__partIndex]!;
-        assert.ok(content.includes(part), part);
+                const assertionValue1: unknown = content.includes(part);
+assert.ok(assertionValue1, part);
       }
     }
   });

@@ -44,7 +44,8 @@ export function registerPropertyTypeChangeCase(): void {
     ]);
     const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
       await resetOwnershipEditor();
-    assert.match(text, /description: string/);
+        const assertionValue1: unknown = /description: string/;
+assert.match(text, assertionValue1);
 
     await editor.fill(text.replace("description: string", "description: Something"));
     await page.waitForFunction(() =>
@@ -56,7 +57,9 @@ export function registerPropertyTypeChangeCase(): void {
     const classText: string = await page
       .locator('[data-class-name="ClassDiagram"]')
       .textContent() ?? "";
-    assert.ok(classText.includes("description: Something"));
-    assert.ok(!classText.includes("description: string"));
+        const assertionValue2: unknown = classText.includes("description: Something");
+assert.ok(assertionValue2);
+        const assertionValue3: unknown = !classText.includes("description: string");
+assert.ok(assertionValue3);
   });
 }

@@ -30,7 +30,9 @@ export function registerConcurrentTokenConnectionsCase(getApi: () => BridgeApi):
             const failures: PromiseRejectedResult[] = results.filter((result: PromiseSettledResult<ConnectedWebSocket>): result is PromiseRejectedResult => result.status === "rejected");
             assert.strictEqual(successes.length, 1);
             assert.strictEqual(failures.length, 1);
-            assert.deepStrictEqual(JSON.parse(await successes[0].value.firstMessage), { version: 1, type: "welcome" });
+                        const assertionValue1: unknown = JSON.parse(await successes[0].value.firstMessage);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
             await closeWebSocket(successes[0].value.socket);
         });
 }

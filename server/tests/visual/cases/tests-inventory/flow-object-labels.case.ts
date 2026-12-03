@@ -23,6 +23,7 @@ const WORKSPACE_PATH: string = 'C:/mock-project';
 const FLOW_FILE: string = 'tests/object-labels.case.flow.json';
 const FLOW: TestFlow = {
   testname: 'object labels',
+  testType: 'playwright',
   calls: [
     {
       module: 'node:path',
@@ -31,7 +32,14 @@ const FLOW: TestFlow = {
       singleton: true,
       calltype: 'module',
       call: 'join',
-      parameters: [{ name: 'paths', type: 'string[]' }],
+      line: 1,
+      parameters: [
+        {
+          name: 'paths',
+          type: 'string[]',
+          value: 'source/index.ts',
+        },
+      ],
       'return-type': 'string',
     },
     {
@@ -42,7 +50,8 @@ const FLOW: TestFlow = {
       singleton: true,
       calltype: 'module',
       call: 'readFile',
-      parameters: [{ name: 'path', type: 'string' }],
+      line: 1,
+      parameters: [{ name: 'path', type: 'string', value: 'source/index.ts' }],
       'return-type': 'Promise<string>',
     },
   ],
@@ -85,11 +94,17 @@ export function registerFlowObjectLabelsCase(): void {
 
       const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.object-labels' });
       await diagram.waitFor({ state: 'visible' });
-      assert.deepEqual(await diagram.locator('.test-sequence-participant strong').allTextContents(), ['Test', 'PlatformPath', 'node:fs/promises']);
-      assert.deepEqual(await diagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents(), ['path.join', 'fs.readFile']);
+            const assertionValue1: unknown = await diagram.locator('.test-sequence-participant strong').allTextContents();
+const assertionValue2: unknown = ['Test', 'PlatformPath', 'node:fs/promises'];
+assert.deepEqual(assertionValue1, assertionValue2);
+            const assertionValue3: unknown = await diagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents();
+const assertionValue4: unknown = ['path.join', 'fs.readFile'];
+assert.deepEqual(assertionValue3, assertionValue4);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

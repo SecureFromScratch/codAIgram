@@ -24,12 +24,16 @@ case identities across different folders cause an error before uploading.
 the nearest ancestor directory containing a group file. For each case file,
 the scanner also writes or refreshes a pretty-printed `<testfile>.flow.json`
 beside it. The flow follows statically resolvable function calls from the test
-callback. When a call reaches a function already on the current path, the flow
+callback. Each flow stores `testname`, then `testType` from the test metadata
+(`null` when the source has no category metadata), then `calls`. When a call
+reaches a function already on the current path, the flow
 stores a `recursiveCall` path to that node instead of expanding it again.
 Each call node records the imported module (when known), its class or interface
 (when known), whether the receiver is a singleton, its call style, the method
-name, the formal parameter names and types, and its return type. Call styles
-include `module`, `static`, `this`, `object`, `indirect`, and `function`. An
+name, the formal parameter names and types, its return type, and the 1-based
+`line` number where the call expression starts. Nested calls on the same line
+carry the same line number. Call styles include `module`, `static`, `this`,
+`object`, `indirect`, and `function`. An
 `indirect` call operates on an object passed as its first argument, as with
 `assert.deepStrictEqual(actual, expected)`. A namespace API such as
 `fs.mkdtemp` is represented as module `node:fs/promises`, singleton `true`,

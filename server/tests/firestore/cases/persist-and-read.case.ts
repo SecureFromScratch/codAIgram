@@ -54,7 +54,8 @@ export function registerPersistAndReadCase(): void {
           server.once("listening", resolve),
         );
         const address: ReturnType<Server["address"]> = server.address();
-        assert.ok(address && typeof address !== "string");
+                const assertionValue1: unknown = address && typeof address !== "string";
+assert.ok(assertionValue1);
         const base: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
         const changed: ClassDetails = {
           name: "Class",
@@ -77,7 +78,9 @@ export function registerPersistAndReadCase(): void {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ classNames: [added.name, changed.name] }),
         });
-        assert.deepEqual(await read.json(), [added, changed]);
+                const assertionValue2: unknown = await read.json();
+const assertionValue3: unknown = [added, changed];
+assert.deepEqual(assertionValue2, assertionValue3);
       } finally {
         await new Promise<void>((resolve, reject) =>
           server.close((error?: Error) =>

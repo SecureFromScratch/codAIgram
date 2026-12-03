@@ -32,20 +32,26 @@ export function registerClassUnversionedStorageCase(): void {
         nonCryptoGuid: '123e4567-e89b-42d3-a456-426614174000',
       });
       const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
-      assert.deepEqual(await repository.getClasses('mock-project'), []);
-      await assert.rejects(repository.updateClassSnapshots('mock-project', [{
+            const assertionValue1: unknown = await repository.getClasses('mock-project');
+const assertionValue2: unknown = [];
+assert.deepEqual(assertionValue1, assertionValue2);
+      const assertionValue3: unknown = repository.updateClassSnapshots('mock-project', [{
         name: 'Renamed',
         renameOf: 'OldClass',
         methods: [],
         relations: [],
-      }], origin));
-      await assert.rejects(repository.updateClassSnapshots('mock-project', [{
+      }], origin);
+await assert.rejects(assertionValue3);
+      const assertionValue4: unknown = repository.updateClassSnapshots('mock-project', [{
         name: 'OldClass',
         state: 'deleted',
         methods: [],
         relations: [],
-      }], origin));
-      assert.deepEqual(await repository.getClassHistory('mock-project', ['Renamed', 'OldClass']), []);
+      }], origin);
+await assert.rejects(assertionValue4);
+            const assertionValue5: unknown = await repository.getClassHistory('mock-project', ['Renamed', 'OldClass']);
+const assertionValue6: unknown = [];
+assert.deepEqual(assertionValue5, assertionValue6);
     } finally {
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}`));
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_snapshots`));

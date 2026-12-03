@@ -20,24 +20,31 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerChatPanelToggleCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const toggle: Locator = page.getByRole("button", { name: "Toggle chat panel", });
-    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
-    assert.equal(await page.getByRole("complementary", { name: "Chat panel" }).count(), 0);
+        const assertionValue1: unknown = await toggle.getAttribute("aria-expanded");
+assert.equal(assertionValue1, "false");
+        const assertionValue2: unknown = await page.getByRole("complementary", { name: "Chat panel" }).count();
+assert.equal(assertionValue2, 0);
 
     await toggle.click();
     const chat: Locator = page.getByRole("complementary", { name: "Chat panel", });
     await chat.waitFor();
     await page.getByRole("textbox", { name: "Message" }).waitFor();
-    assert.equal(await toggle.getAttribute("aria-expanded"), "true");
-    assert.ok(await chat.getByText("Ask a question about the current diagram.").isVisible());
+        const assertionValue3: unknown = await toggle.getAttribute("aria-expanded");
+assert.equal(assertionValue3, "true");
+        const assertionValue4: unknown = await chat.getByText("Ask a question about the current diagram.").isVisible();
+assert.ok(assertionValue4);
 
     const panelBounds: Locator = chat;
     const bounds: PanelBoundsT = await panelBounds.boundingBox();
     assert.ok(bounds);
     const viewportHeight: number = await page.evaluate(() => window.innerHeight);
-    assert.ok(Math.abs(bounds.y + bounds.height - viewportHeight) <= 1);
+        const assertionValue5: unknown = Math.abs(bounds.y + bounds.height - viewportHeight) <= 1;
+assert.ok(assertionValue5);
 
     await toggle.click();
-    assert.equal(await page.getByRole("complementary", { name: "Chat panel" }).count(), 0);
-    assert.equal(await toggle.getAttribute("aria-expanded"), "false");
+        const assertionValue6: unknown = await page.getByRole("complementary", { name: "Chat panel" }).count();
+assert.equal(assertionValue6, 0);
+        const assertionValue7: unknown = await toggle.getAttribute("aria-expanded");
+assert.equal(assertionValue7, "false");
   });
 }

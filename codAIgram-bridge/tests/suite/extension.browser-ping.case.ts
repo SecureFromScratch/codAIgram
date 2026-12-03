@@ -31,12 +31,14 @@ export function registerBrowserPingCase(getApi: () => BridgeApi): void {
             const page: Page = await browser.newPage();
             await page.goto(httpUrl);
             const messages: unknown[] = await page.evaluate(runBrowserPing, { port: api.port, token: api.token });
-            assert.deepStrictEqual(messages.map((message: unknown): unknown => JSON.parse(String(message))), [
+                        const assertionValue1: unknown = messages.map((message: unknown): unknown => JSON.parse(String(message)));
+const assertionValue2: unknown = [
                 { version: 1, type: "welcome" },
                 assertSessionMessage(messages[1]),
                 { version: 1, type: "pong", id: "first" },
                 { version: 1, type: "pong", id: "second" }
-            ]);
+            ];
+assert.deepStrictEqual(assertionValue1, assertionValue2);
         } finally {
             await browser.close();
         }
@@ -71,10 +73,13 @@ async function runBrowserPing(input: { port: number; token: string }): Promise<s
 
 function assertSessionMessage(message: unknown): unknown {
     const parsed: SessionEnvelope = JSON.parse(String(message)) as SessionEnvelope;
-    assert.deepStrictEqual(Object.keys(parsed).sort(), ["sessionId", "type", "version"]);
+        const assertionValue3: unknown = Object.keys(parsed).sort();
+const assertionValue4: unknown = ["sessionId", "type", "version"];
+assert.deepStrictEqual(assertionValue3, assertionValue4);
     assert.strictEqual(parsed.version, 1);
     assert.strictEqual(parsed.type, "session");
-    assert.strictEqual(typeof parsed.sessionId, "string");
+        const assertionValue5: unknown = typeof parsed.sessionId;
+assert.strictEqual(assertionValue5, "string");
     assert.ok(parsed.sessionId);
     return parsed;
 }

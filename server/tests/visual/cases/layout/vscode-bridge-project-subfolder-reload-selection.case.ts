@@ -24,8 +24,10 @@ export function registerVscodeBridgeProjectSubfolderReloadSelectionCase(): void 
       const projectTwo: Locator = dialog.getByRole('checkbox', { name: 'Project Two' });
       await nestedProject.check();
       await projectTwo.check();
-      assert.equal(await nestedProject.isChecked(), true);
-      assert.equal(await projectTwo.isChecked(), true);
+            const assertionValue1: unknown = await nestedProject.isChecked();
+assert.equal(assertionValue1, true);
+            const assertionValue2: unknown = await projectTwo.isChecked();
+assert.equal(assertionValue2, true);
 
       await dialog.getByRole('button', { name: 'Close VS Code bridge settings' }).click();
       await page.reload();
@@ -38,9 +40,12 @@ export function registerVscodeBridgeProjectSubfolderReloadSelectionCase(): void 
       await reopenedDialog.locator('.vscode-workspace-list').waitFor({ state: 'visible', timeout: 10_000 });
       await reopenedDialog.getByRole('button', { name: 'Expand subfolders for CodAIgram' }).click();
       await reopenedDialog.getByRole('button', { name: 'Expand subfolders for Project One' }).click();
-      assert.equal(await reopenedDialog.getByRole('checkbox', { name: 'Nested Project' }).isChecked(), true);
-      assert.equal(await reopenedDialog.getByRole('checkbox', { name: 'Project Two' }).isChecked(), true);
-      assert.equal(await reopenedDialog.getByRole('checkbox', { name: 'Project One' }).isChecked(), false);
+            const assertionValue3: unknown = await reopenedDialog.getByRole('checkbox', { name: 'Nested Project' }).isChecked();
+assert.equal(assertionValue3, true);
+            const assertionValue4: unknown = await reopenedDialog.getByRole('checkbox', { name: 'Project Two' }).isChecked();
+assert.equal(assertionValue4, true);
+            const assertionValue5: unknown = await reopenedDialog.getByRole('checkbox', { name: 'Project One' }).isChecked();
+assert.equal(assertionValue5, false);
     } finally {
       await cleanupProjectWorkspace(mock);
       await page.evaluate(() => window.localStorage.removeItem('codaigram.vscodeBridgeSession'));

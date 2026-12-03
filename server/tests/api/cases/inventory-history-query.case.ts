@@ -32,17 +32,25 @@ export function registerInventoryHistoryQueryCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-    assert.equal((await post(base, 'updateTests', INITIAL_TESTS)).status, 200);
-    assert.equal((await post(base, 'updateTests', UPDATED_TESTS)).status, 200);
-    assert.equal((await post(base, 'updateTests', UPDATED_TESTS)).status, 200);
+        const assertionValue1: unknown = (await post(base, 'updateTests', INITIAL_TESTS)).status;
+assert.equal(assertionValue1, 200);
+        const assertionValue2: unknown = (await post(base, 'updateTests', UPDATED_TESTS)).status;
+assert.equal(assertionValue2, 200);
+        const assertionValue3: unknown = (await post(base, 'updateTests', UPDATED_TESTS)).status;
+assert.equal(assertionValue3, 200);
     const response: Response = await post(base, 'getHistory', [{ group: 'model', name: 'edit' }]);
     assert.equal(response.status, 200);
     const result: HistoryResult[] = await response.json() as HistoryResult[];
     assert.equal(result.length, 1);
     assert.equal(result[0]?.group, 'model');
     assert.equal(result[0]?.name, 'edit');
-    assert.deepEqual(result[0]?.prompts.map((item: HistoryEntry): string => item.text), ['first prompt', 'second prompt']);
-    assert.deepEqual(result[0]?.descriptions.map((item: HistoryEntry): string => item.text), ['original', 'revised']);
+        const assertionValue4: unknown = result[0]?.prompts.map((item: HistoryEntry): string => item.text);
+const assertionValue5: unknown = ['first prompt', 'second prompt'];
+assert.deepEqual(assertionValue4, assertionValue5);
+        const assertionValue6: unknown = result[0]?.descriptions.map((item: HistoryEntry): string => item.text);
+const assertionValue7: unknown = ['original', 'revised'];
+assert.deepEqual(assertionValue6, assertionValue7);
     const entries: readonly HistoryEntry[] = [...result[0]!.prompts, ...result[0]!.descriptions];
-    entries.forEach((item: HistoryEntry) => assert.ok(!Number.isNaN(Date.parse(item.when))));
+        const assertionValue8: unknown = !Number.isNaN(Date.parse(item.when));
+entries.forEach((item: HistoryEntry) => assert.ok(assertionValue8));
   }

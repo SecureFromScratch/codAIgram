@@ -57,7 +57,9 @@ async function checkClass(details: ClassDetails, failures: string[]): Promise<vo
   await page.locator(`[data-class-name="${details.name}"]`).waitFor();
   const box: Locator = page.locator(`[data-class-name="${details.name}"]`);
   try {
-    assert.equal(await box.count(), 1, `${details.name}: expected one class box`);
+        const assertionValue1: unknown = await box.count();
+const assertionValue2: unknown = `${details.name}: expected one class box`;
+assert.equal(assertionValue1, 1, assertionValue2);
     const boxText: string = await box.textContent() ?? '';
     for (let index: number = 0; index < details.methods.length; index += 1) {
       const member: ClassMember = details.methods[index]!;
@@ -105,6 +107,8 @@ export function registerClassInventoryVisualCase(): void {
     for (let index: number = 0; index < classes.length; index += 1) {
       await checkClass(classes[index]!, failures);
     }
-    assert.deepEqual(failures, [], failures.join('\n'));
+        const assertionValue3: unknown = [];
+const assertionValue4: unknown = failures.join('\n');
+assert.deepEqual(failures, assertionValue3, assertionValue4);
   });
 }

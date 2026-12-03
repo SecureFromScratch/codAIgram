@@ -50,7 +50,8 @@ export function registerClassRenameDeleteCase(): void {
           methods: first.methods,
           relations: [],
         }], { kind: 'ai', name: 'model', version: 'v2' });
-        assert.equal((await repository.getLastClassChange("mock-project"))?.classes?.[0]?.renameOf, 'Original');
+                const assertionValue1: unknown = (await repository.getLastClassChange("mock-project"))?.classes?.[0]?.renameOf;
+assert.equal(assertionValue1, 'Original');
         await repository.updateClassSnapshots("mock-project", [{
           name: 'Final',
           renameOf: 'Renamed',
@@ -58,39 +59,55 @@ export function registerClassRenameDeleteCase(): void {
           relations: [],
         }], { kind: 'scan', name: 'scanner', version: 'v3' });
         const reopened: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
-        assert.deepEqual((await reopened.getClassSnapshots("mock-project")).map((item) : string => item.name), ['Final']);
-        assert.equal((await reopened.getClassSnapshots("mock-project"))[0]?.nonCryptoGuid, id);
-        assert.deepEqual(await reopened.getDetails("mock-project", ['Original', 'Renamed']), []);
+                const assertionValue2: unknown = (await reopened.getClassSnapshots("mock-project")).map((item) : string => item.name);
+const assertionValue3: unknown = ['Final'];
+assert.deepEqual(assertionValue2, assertionValue3);
+                const assertionValue4: unknown = (await reopened.getClassSnapshots("mock-project"))[0]?.nonCryptoGuid;
+assert.equal(assertionValue4, id);
+                const assertionValue5: unknown = await reopened.getDetails("mock-project", ['Original', 'Renamed']);
+const assertionValue6: unknown = [];
+assert.deepEqual(assertionValue5, assertionValue6);
         const history: ClassHistory[] = await reopened.getClassHistory("mock-project", ['Final']);
-        assert.deepEqual(history[0]?.renames.map((item) : string[] => [item.from, item.to]), [['Original', 'Renamed'], ['Renamed', 'Final']]);
+                const assertionValue7: unknown = history[0]?.renames.map((item) : string[] => [item.from, item.to]);
+const assertionValue8: unknown = [['Original', 'Renamed'], ['Renamed', 'Final']];
+assert.deepEqual(assertionValue7, assertionValue8);
         assert.equal(history[0]?.methods[0]?.history[0]?.origin.version, 'v1');
         const before: DatabaseClassChange | undefined = await reopened.getLastClassChange("mock-project");
-        await assert.rejects(reopened.updateClassSnapshots("mock-project", [{ name: 'Original', methods: [], relations: [] }], origin));
-        await assert.rejects(reopened.updateClassSnapshots("mock-project", [{ 
-          name: 'Missing', 
-          renameOf: 'Unknown', 
-          methods: [], 
-          relations: [] 
-        }], origin));
-        assert.deepEqual(await reopened.getLastClassChange("mock-project"), before);
+                const assertionValue9: unknown = reopened.updateClassSnapshots("mock-project", [{ name: 'Original', methods: [], relations: [] }], origin);
+await assert.rejects(assertionValue9);
+        const assertionValue10: unknown = reopened.updateClassSnapshots("mock-project", [{
+          name: 'Missing',
+          renameOf: 'Unknown',
+          methods: [],
+          relations: [],
+        }], origin);
+await assert.rejects(assertionValue10);
+                const assertionValue11: unknown = await reopened.getLastClassChange("mock-project");
+assert.deepEqual(assertionValue11, before);
         await reopened.updateClassSnapshots("mock-project", [{ 
           name: 'Final', 
           state: 'deleted', 
           methods: [], 
           relations: [] 
         }], { kind: 'scan', name: 'scanner', version: 'v4' });
-        assert.equal((await reopened.getClassSnapshots("mock-project"))[0]?.state, 'deleted');
-        assert.equal((await reopened.getClassHistory("mock-project", ['Final']))[0]?.methods[0]?.status, 'deleted');
-        assert.equal((await reopened.getLastClassChange("mock-project"))?.classes?.[0]?.status, 'deleted');
+                const assertionValue12: unknown = (await reopened.getClassSnapshots("mock-project"))[0]?.state;
+assert.equal(assertionValue12, 'deleted');
+                const assertionValue13: unknown = (await reopened.getClassHistory("mock-project", ['Final']))[0]?.methods[0]?.status;
+assert.equal(assertionValue13, 'deleted');
+                const assertionValue14: unknown = (await reopened.getLastClassChange("mock-project"))?.classes?.[0]?.status;
+assert.equal(assertionValue14, 'deleted');
         const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(reopened).listen(0, '127.0.0.1');
         try {
           await new Promise<void>((resolve) => server.once('listening', resolve));
           const address: ServerAddressT = server.address();
-          assert.ok(address && typeof address !== 'string');
+                    const assertionValue15: unknown = address && typeof address !== 'string';
+assert.ok(assertionValue15);
         const response: Response = await loggedFetch(`http://127.0.0.1:${address.port}/api/mock-project/getClasses`);
           assert.equal(response.status, 200);
           const body: ClassResponse = await response.json() as ClassResponse;
-          assert.deepEqual(body.classes.map((item) : (string | undefined)[] => [item.name, item.state]), [['Final', 'deleted']]);
+                    const assertionValue16: unknown = body.classes.map((item) : (string | undefined)[] => [item.name, item.state]);
+const assertionValue17: unknown = [['Final', 'deleted']];
+assert.deepEqual(assertionValue16, assertionValue17);
           assert.equal(body.lastChange.classes[0]?.status, 'deleted');
         } finally {
           await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve()));

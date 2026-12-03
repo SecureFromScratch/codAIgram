@@ -33,11 +33,15 @@ export function registerClassShapeCase(): void {
     const alpha: Locator = page.locator('[data-class-name="Alpha"]');
     const beta: Locator = page.locator('[data-class-name="Beta"]');
     await alpha.waitFor();
-    assert.ok((await alpha.getAttribute('class'))?.includes('joint-type-standard-rectangle'));
-    assert.ok((await beta.getAttribute('class'))?.includes('joint-type-standard-headeredrectangle'));
+        const assertionValue1: unknown = (await alpha.getAttribute('class'))?.includes('joint-type-standard-rectangle');
+assert.ok(assertionValue1);
+        const assertionValue2: unknown = (await beta.getAttribute('class'))?.includes('joint-type-standard-headeredrectangle');
+assert.ok(assertionValue2);
     await beta.dblclick();
     await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent?.startsWith('Beta'));
-    assert.ok((await alpha.getAttribute('class'))?.includes('joint-type-standard-rectangle'));
-    assert.ok((await beta.getAttribute('class'))?.includes('joint-type-standard-headeredrectangle'));
+        const assertionValue3: unknown = (await alpha.getAttribute('class'))?.includes('joint-type-standard-rectangle');
+assert.ok(assertionValue3);
+        const assertionValue4: unknown = (await beta.getAttribute('class'))?.includes('joint-type-standard-headeredrectangle');
+assert.ok(assertionValue4);
   });
 }

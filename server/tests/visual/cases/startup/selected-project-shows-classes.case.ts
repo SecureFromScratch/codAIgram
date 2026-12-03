@@ -40,7 +40,8 @@ export function registerSelectedProjectShowsClassesCase(): void {
       await page.waitForFunction((name: string) => {
         return document.querySelector<HTMLSelectElement>('select[aria-label="Current project"]')?.value === name;
       }, PROJECT_NAME);
-      assert.equal(await selector.inputValue(), PROJECT_NAME);
+            const assertionValue1: unknown = await selector.inputValue();
+assert.equal(assertionValue1, PROJECT_NAME);
       await projectsResponse;
 
       const response: Response = await classesResponse;
@@ -48,9 +49,11 @@ export function registerSelectedProjectShowsClassesCase(): void {
       if (typeof responseBody !== "object" || !responseBody || !("classes" in responseBody) || !Array.isArray(responseBody.classes)) {
         logAndThrow(new Error("getClasses returned an invalid response body."));
       }
-      assert.ok(responseBody.classes.length > 0);
+            const assertionValue2: unknown = responseBody.classes.length > 0;
+assert.ok(assertionValue2);
       await page.locator(".canvas [data-class-name]").first().waitFor({ state: "visible" });
-      assert.ok(await page.locator(".canvas [data-class-name]").count() > 0);
+            const assertionValue3: unknown = await page.locator(".canvas [data-class-name]").count() > 0;
+assert.ok(assertionValue3);
     } finally {
       await page.unroute("**/api/getProjects");
     }

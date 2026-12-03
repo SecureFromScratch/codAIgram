@@ -1,4 +1,4 @@
-import * as assert from 'node:assert';
+﻿import * as assert from 'node:assert';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { createBridgeClient } from '@codaigram/bridge-protocol';
@@ -24,12 +24,15 @@ export function registerOtherProjectWorkFolderCase(trustedOrigin: string): void 
       new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket,
     );
     try {
-      await assert.rejects(
-        () => client.scanForTests('project-one', [path.join(workspaceRoot, 'packages', 'project-two')]),
-        /work_folder_not_in_project/u,
+            const assertionValue1 = (): Promise<unknown> => client.scanForTests('project-one', [path.join(workspaceRoot, 'packages', 'project-two')]);
+const assertionValue2: unknown = /work_folder_not_in_project/u;
+await assert.rejects(
+        assertionValue1,
+        assertionValue2,
       );
     } finally {
       await client.close();
     }
   });
 }
+

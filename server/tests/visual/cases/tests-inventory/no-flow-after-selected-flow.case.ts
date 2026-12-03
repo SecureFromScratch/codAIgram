@@ -36,6 +36,7 @@ export function registerNoFlowAfterSelectedFlowCase(): void {
       testName: 'available-flow',
       flow: {
         testname: 'available flow',
+        testType: 'playwright',
         calls: [mockFlowCall('loadResult')]
       },
     };
@@ -77,14 +78,19 @@ export function registerNoFlowAfterSelectedFlowCase(): void {
       await page.getByRole('button', { name: /available-flow/u }).click();
       const availableDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.available-flow' });
       await availableDiagram.waitFor({ state: 'visible' });
-      assert.deepEqual(await availableDiagram.locator('.test-sequence-participant').allTextContents(), ['Test', 'loadResult']);
+            const assertionValue1: unknown = await availableDiagram.locator('.test-sequence-participant').allTextContents();
+const assertionValue2: unknown = ['Test', 'loadResult'];
+assert.deepEqual(assertionValue1, assertionValue2);
 
       await page.getByRole('button', { name: /no-flow/u }).click();
       await page.getByText('No generated flow file is listed for this test.', { exact: true }).waitFor({ state: 'visible' });
-      assert.equal(await page.getByRole('figure', { name: 'Sequence diagram for diagram.available-flow' }).count(), 0);
+            const assertionValue3: unknown = await page.getByRole('figure', { name: 'Sequence diagram for diagram.available-flow' }).count();
+assert.equal(assertionValue3, 0);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

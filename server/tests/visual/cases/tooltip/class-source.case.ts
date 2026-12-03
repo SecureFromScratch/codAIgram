@@ -82,7 +82,8 @@ export function registerClassSourceCase(): void {
     await sharedTypeName.click({ button: 'right' });
     const classMenu: Locator = page.getByRole('menu', { name: 'Class actions' });
     await classMenu.waitFor();
-    assert.equal(await classMenu.getByRole('menuitemcheckbox', { name: 'Show actual code' }).count(), 0);
+        const assertionValue1: unknown = await classMenu.getByRole('menuitemcheckbox', { name: 'Show actual code' }).count();
+assert.equal(assertionValue1, 0);
     await classMenu.getByRole('menuitem', { name: 'Show class' }).waitFor();
 
     const mock: RunningMockBridge = await startMockBridgeWithFolders([
@@ -107,8 +108,10 @@ export function registerClassSourceCase(): void {
       await sharedTypeName.hover();
       const tooltip: Locator = page.getByRole('tooltip');
       await tooltip.locator('pre.actual-code-snippet').waitFor();
-      assert.equal(await tooltip.locator('hr').count(), 1);
-      assert.equal(await tooltip.locator('pre.actual-code-snippet').textContent(), ACTUAL_SOURCE);
+            const assertionValue2: unknown = await tooltip.locator('hr').count();
+assert.equal(assertionValue2, 1);
+            const assertionValue3: unknown = await tooltip.locator('pre.actual-code-snippet').textContent();
+assert.equal(assertionValue3, ACTUAL_SOURCE);
     } finally {
       await page.reload();
       await stopMockBridge(mock.process);
@@ -124,10 +127,14 @@ async function checkClassSource(item: ClassDetails): Promise<void> {
   const tooltip: Locator = page.getByRole('tooltip');
   await tooltip.waitFor();
   const text: string = await tooltip.innerText();
-  assert.ok(text.includes(item.name));
-  assert.ok(item.sourceFile && text.includes(item.sourceFile));
-  assert.ok(item.modifiedAt && text.includes(item.modifiedAt));
-  assert.equal(await tooltip.locator('hr').count(), 0);
+    const assertionValue4: unknown = text.includes(item.name);
+assert.ok(assertionValue4);
+    const assertionValue5: unknown = item.sourceFile && text.includes(item.sourceFile);
+assert.ok(assertionValue5);
+    const assertionValue6: unknown = item.modifiedAt && text.includes(item.modifiedAt);
+assert.ok(assertionValue6);
+    const assertionValue7: unknown = await tooltip.locator('hr').count();
+assert.equal(assertionValue7, 0);
 }
 
 async function connectToBridgeInBrowser(connectionUrl: string): Promise<void> {

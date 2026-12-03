@@ -27,7 +27,8 @@ export function registerInitialTestsInventoryCase(): void {
         server.once("listening", resolve),
       );
       const address: ReturnType<Server["address"]> = server.address();
-      assert.ok(address && typeof address !== "string");
+            const assertionValue1: unknown = address && typeof address !== "string";
+assert.ok(assertionValue1);
       const baseUrl: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
       const tests: TestDetails[] = [
         {
@@ -52,8 +53,10 @@ export function registerInitialTestsInventoryCase(): void {
       const read: Response = await loggedFetch(`${baseUrl}/getTests`);
       assert.equal(read.status, 200);
       const entries: TestSummary[] = await read.json() as TestSummary[];
-      assert.deepEqual(entries.map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description })), tests.map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description })));
-      entries.forEach((entry) => { assert.ok(!('prompt' in entry)); assert.ok(!Number.isNaN(Date.parse(entry.lastChangedAt))); });
+            const assertionValue2: unknown = entries.map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description }));
+const assertionValue3: unknown = tests.map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description }));
+assert.deepEqual(assertionValue2, assertionValue3);
+      entries.forEach((entry) => { const assertionValue4: unknown = !('prompt' in entry); assert.ok(assertionValue4); const assertionValue5: unknown = !Number.isNaN(Date.parse(entry.lastChangedAt)); assert.ok(assertionValue5); });
     } finally {
       await new Promise<void>((resolve, reject) =>
         server.close((error?: Error) =>

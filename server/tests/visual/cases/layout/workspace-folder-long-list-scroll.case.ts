@@ -33,9 +33,11 @@ export function registerWorkspaceFolderLongListScrollCase(): void {
         scrollHeight: element.scrollHeight,
         clientHeight: element.clientHeight,
       }));
-      assert.ok(scrollMetrics.scrollHeight > scrollMetrics.clientHeight, 'the folder list should have a vertical scrollbar');
+            const assertionValue1: unknown = scrollMetrics.scrollHeight > scrollMetrics.clientHeight;
+assert.ok(assertionValue1, 'the folder list should have a vertical scrollbar');
       const scrollTop: number = await scrollProjectFolderScrollbar('down', 10_000);
-      assert.ok(scrollTop > 0, 'the folder list should scroll down');
+            const assertionValue2: unknown = scrollTop > 0;
+assert.ok(assertionValue2, 'the folder list should scroll down');
       const lastFolder: ProjectFolder | undefined = MANY_PROJECT_FOLDERS.at(-1);
       assert.ok(lastFolder);
       const lastItem: Locator = list.locator('li').filter({ hasText: lastFolder.name });
@@ -44,10 +46,13 @@ export function registerWorkspaceFolderLongListScrollCase(): void {
       const itemBounds: Bounds | null = await lastItem.boundingBox();
       // UNTRUST-ALLOW-NULLISH: A missing list rectangle means the dialog did not lay out; assert it before using its scrollport bounds in the visibility check.
       const listBounds: Bounds | null = await list.boundingBox();
-      assert.ok(itemBounds && listBounds);
-      assert.ok(itemBounds.y >= listBounds.y && itemBounds.y + itemBounds.height <= listBounds.y + listBounds.height, 'the final workspace should be inside the visible scroll area');
+            const assertionValue3: unknown = itemBounds && listBounds;
+assert.ok(assertionValue3);
+            const assertionValue4: unknown = itemBounds.y >= listBounds.y && itemBounds.y + itemBounds.height <= listBounds.y + listBounds.height;
+assert.ok(assertionValue4, 'the final workspace should be inside the visible scroll area');
       const folders: readonly ProjectFolder[] = await getProjectFolders();
-      assert.equal(folders.at(-1)?.name, lastFolder.name);
+            const assertionValue5: unknown = folders.at(-1)?.name;
+assert.equal(assertionValue5, lastFolder.name);
     } finally {
       await closeProjectFoldersPopup(setup.mock);
     }

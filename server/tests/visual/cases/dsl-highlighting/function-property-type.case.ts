@@ -37,7 +37,9 @@ export function registerFunctionPropertyTypeCase(): void {
     const status: Locator = page.locator(".text-pane .status");
     await page.waitForFunction(extractedServerTestCallback006, BRIDGE_API_TEXT);
 
-    assert.equal(await status.innerText(), "Diagram is up to date");
-    assert.equal(await editor.locator(".dsl-error").count(), 0);
+        const assertionValue1: unknown = await status.innerText();
+assert.equal(assertionValue1, "Diagram is up to date");
+        const assertionValue2: unknown = await editor.locator(".dsl-error").count();
+assert.equal(assertionValue2, 0);
   });
 }

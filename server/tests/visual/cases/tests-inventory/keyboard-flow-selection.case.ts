@@ -34,7 +34,16 @@ export function registerKeyboardFlowSelectionCase(): void {
       testName: 'keyboard-flow',
       flow: {
         testname: 'keyboard flow',
-        calls: [mockFlowCall('load', { subcalls: [mockFlowCall('render')] })],
+        testType: 'playwright',
+        calls: [mockFlowCall('load', {
+          parameters: [
+            {
+              name: 'input',
+              type: 'string',
+              value: mockFlowCall('render'),
+            },
+          ],
+        })],
       },
     };
     const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
@@ -68,15 +77,19 @@ export function registerKeyboardFlowSelectionCase(): void {
 
       const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.keyboard-flow' });
       await diagram.waitFor({ state: 'visible' });
-      assert.deepEqual(await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents(), [
+            const assertionValue1: unknown = await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents();
+const assertionValue2: unknown = [
         'Test calls load: load',
         'load calls render: render',
         'render returns to load: unknown',
         'load returns to Test: unknown',
-      ]);
+      ];
+assert.deepEqual(assertionValue1, assertionValue2);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

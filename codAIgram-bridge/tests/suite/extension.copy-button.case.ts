@@ -57,7 +57,8 @@ export function registerCopyButtonCase(getApi: () => BridgeApi): void {
             }
 
             assert.ok(inputBox, "The pairing URL input should be created.");
-            assert.ok(inputBox.buttons.some((button: vscode.QuickInputButton): boolean => button.tooltip === "Copy Connection URL"), "The input should provide a Copy button.");
+                        const assertionValue1: unknown = inputBox.buttons.some((button: vscode.QuickInputButton): boolean => button.tooltip === "Copy Connection URL");
+assert.ok(assertionValue1, "The input should provide a Copy button.");
             vscode.commands.executeCommand = interceptExecuteCommand;
             buttonEvents.fire(inputBox.buttons[0]);
             assert.strictEqual(copyCommandInvoked, true);

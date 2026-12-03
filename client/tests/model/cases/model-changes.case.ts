@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { Model } from '../../../src/workspace-model';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
@@ -20,7 +20,7 @@ const CLASS_A: ClassDetails = {
 };
 
 export function registerModelChangesCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const model: Model = new Model();
     model.current.initClasses([CLASS_A]);
     model.current.updateClasses([{
@@ -29,9 +29,14 @@ export function registerModelChangesCase(): void {
       methods: [{ name: 'run', overloads: [[]] }],
       relations: [],
     }]);
-    expect(model.current.changes.get('A')?.get('sourceFile')).toEqual(['initial.ts', 'a.ts']);
+    const classChanges: ReadonlyMap<keyof ClassDetails, readonly unknown[]> | undefined = model.current.changes.get('A');
+    const sourceFileHistory: readonly unknown[] | undefined = classChanges?.get('sourceFile');
+    const expectedSourceFileHistory: readonly string[] = ['initial.ts', 'a.ts'];
+    expect(sourceFileHistory).toEqual(expectedSourceFileHistory);
     model.current.updateClasses([CLASS_A]);
-    expect(model.current.changes.get('A')?.has('sourceFile')).toBe(false);
+    const remainingClassChanges: ReadonlyMap<keyof ClassDetails, readonly unknown[]> | undefined = model.current.changes.get('A');
+    const hasSourceFileHistory: boolean = remainingClassChanges?.has('sourceFile') ?? false;
+    expect(hasSourceFileHistory).toBe(false);
   });
 }
 

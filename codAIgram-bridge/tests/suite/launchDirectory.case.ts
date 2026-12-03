@@ -27,17 +27,25 @@ export function registerLaunchDirectoryCase(): void {
     test(TEST_CASE_METADATA.title, async () => {
         if (process.env.CODAIGRAM_BRIDGE_SCENARIO === "shutdown") {
             const folders: WorkspaceFoldersT = vscode.workspace.workspaceFolders;
-            assert.ok(folders && folders.length === 1);
-            assert.strictEqual((await resolveLaunchDirectory())._unsafeUnwrap(), await fs.realpath(folders[0].uri.fsPath));
+                        const assertionValue1: unknown = folders && folders.length === 1;
+assert.ok(assertionValue1);
+                        const assertionValue2: unknown = (await resolveLaunchDirectory())._unsafeUnwrap();
+const assertionValue3: unknown = await fs.realpath(folders[0].uri.fsPath);
+assert.strictEqual(assertionValue2, assertionValue3);
         } else {
-            assert.strictEqual((await resolveLaunchDirectory())._unsafeUnwrapErr(), "no_workspace");
+                        const assertionValue4: unknown = (await resolveLaunchDirectory())._unsafeUnwrapErr();
+assert.strictEqual(assertionValue4, "no_workspace");
         }
         const first: vscode.Uri = vscode.Uri.file(path.resolve(__dirname, "../../../missing-workspace-first"));
         const second: vscode.Uri = vscode.Uri.file(path.resolve(__dirname, "../../../missing-workspace-second"));
-        assert.strictEqual((await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([])))._unsafeUnwrapErr(), "no_workspace");
-        assert.strictEqual((await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: first }, { uri: second }])))._unsafeUnwrapErr(), "ambiguous_workspace");
-        assert.strictEqual((await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: vscode.Uri.parse("virtual://host/root") }])))._unsafeUnwrapErr(), "unsupported_workspace_uri");
-        assert.strictEqual((await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: first }])))._unsafeUnwrapErr(), "invalid_workspace_root");
+                const assertionValue5: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([])))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue5, "no_workspace");
+                const assertionValue6: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: first }, { uri: second }])))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue6, "ambiguous_workspace");
+                const assertionValue7: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: vscode.Uri.parse("virtual://host/root") }])))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue7, "unsupported_workspace_uri");
+                const assertionValue8: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: first }])))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue8, "invalid_workspace_root");
         const projectRoot: string = path.resolve(__dirname, "../../../../");
         const firstWorkspaceRoot: string = path.resolve(__dirname, "../../../");
         const secondWorkspaceRoot: string = path.join(projectRoot, "scanner", "mock-testproject");
@@ -45,7 +53,10 @@ export function registerLaunchDirectoryCase(): void {
           { uri: vscode.Uri.file(firstWorkspaceRoot) },
           { uri: vscode.Uri.file(secondWorkspaceRoot) }
         ]);
-        assert.strictEqual((await resolveLaunchDirectoryForFrom(workspaceRoots, secondWorkspaceRoot))._unsafeUnwrap(), await fs.realpath(secondWorkspaceRoot));
-        assert.strictEqual((await resolveLaunchDirectoryForFrom(workspaceRoots, path.join(projectRoot, "scanner")))._unsafeUnwrapErr(), "outside_workspace");
+                const assertionValue9: unknown = (await resolveLaunchDirectoryForFrom(workspaceRoots, secondWorkspaceRoot))._unsafeUnwrap();
+const assertionValue10: unknown = await fs.realpath(secondWorkspaceRoot);
+assert.strictEqual(assertionValue9, assertionValue10);
+                const assertionValue11: unknown = (await resolveLaunchDirectoryForFrom(workspaceRoots, path.join(projectRoot, "scanner")))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue11, "outside_workspace");
     });
 }

@@ -25,8 +25,10 @@ export function registerProjectOptionsMatchServerCase(): void {
       const selector: Locator = page.getByRole("combobox", { name: "Current project" });
       const expectedOptions: string[] = [...SERVER_PROJECTS, "New project"];
       await page.getByRole("option", { name: SERVER_PROJECTS[1], exact: true }).waitFor({ state: "attached" });
-      assert.deepEqual(await selector.locator("option").allTextContents(), expectedOptions);
-      assert.equal(await selector.locator("option").filter({ hasText: "mock-project" }).count(), 0);
+            const assertionValue1: unknown = await selector.locator("option").allTextContents();
+assert.deepEqual(assertionValue1, expectedOptions);
+            const assertionValue2: unknown = await selector.locator("option").filter({ hasText: "mock-project" }).count();
+assert.equal(assertionValue2, 0);
     } finally {
       await page.unroute(routePattern);
     }

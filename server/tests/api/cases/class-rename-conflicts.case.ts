@@ -32,10 +32,11 @@ async function runServerFixtureBody0(base: string): Promise<void> {
           }),
         });
       }
-      assert.equal((await send([
+            const assertionValue1: unknown = (await send([
         { name: 'First', methods: [], relations: [] },
         { name: 'Second', methods: [], relations: [] },
-      ])).status, 200);
+      ])).status;
+assert.equal(assertionValue1, 200);
       const before: unknown = await (await loggedFetch(`${base}/getClasses`)).json();
       const invalidBatches: readonly unknown[][] = [
         [{ 
@@ -63,10 +64,12 @@ async function runServerFixtureBody0(base: string): Promise<void> {
           relations: [] 
         }, { name: 'First', methods: [], relations: [] }],
       ];
-  const checkInvalidBatch = async (invalid: unknown[]): Promise<void> => {
-        assert.equal((await send(invalid)).status, 400);
-        assert.deepEqual(await (await loggedFetch(`${base}/getClasses`)).json(), before);
-      };
+  async function checkInvalidBatch(invalid: unknown[]): Promise<void> {
+    const invalidBatchResponse: Response = await send(invalid);
+    assert.equal(invalidBatchResponse.status, 400);
+    const classesAfterRejectedUpdate: unknown = await (await loggedFetch(`${base}/getClasses`)).json();
+    assert.deepEqual(classesAfterRejectedUpdate, before);
+  }
       const invalidBatchChecks: Promise<void> = invalidBatches.reduce<Promise<void>>(
         async (previous: Promise<void>, invalid: unknown[]) : Promise<void> => {
           await previous;

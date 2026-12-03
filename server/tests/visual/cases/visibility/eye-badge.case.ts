@@ -37,19 +37,24 @@ export function registerEyeBadgeCase(): void {
         const badge: Locator =
           __badgeValues[__badgeIndex]!;
         const info: EyeBadgeInfo = await badge.evaluate(readEyeBadgeInfo);
-        assert.ok(info.text?.includes("\u{1F441}") === true);
-        assert.ok(info.circle && info.circle !== "none");
-        assert.ok(
-          Math.abs(info.width - info.height) <= 2 && info.width <= 32,
+                const assertionValue1: unknown = info.text?.includes("\u{1F441}") === true;
+assert.ok(assertionValue1);
+                const assertionValue2: unknown = info.circle && info.circle !== "none";
+assert.ok(assertionValue2);
+                const assertionValue3: unknown = Math.abs(info.width - info.height) <= 2 && info.width <= 32;
+assert.ok(
+          assertionValue3,
           "badge is a small circle",
         );
-        assert.ok(
-          typeof info.boxLeft === "number" && typeof info.boxTop === "number",
+                const assertionValue4: unknown = typeof info.boxLeft === "number" && typeof info.boxTop === "number";
+assert.ok(
+          assertionValue4,
           "badge belongs to a class box",
         );
-        assert.ok(
-          Math.abs(info.left - info.boxLeft) <= info.width &&
-            Math.abs(info.top - info.boxTop) <= info.height,
+                const assertionValue5: unknown = Math.abs(info.left - info.boxLeft) <= info.width &&
+            Math.abs(info.top - info.boxTop) <= info.height;
+assert.ok(
+          assertionValue5,
           "badge is at the class box top left",
         );
       }

@@ -25,14 +25,20 @@ export function registerRevisionMemoryPersistenceCase(): void {
     const repository: MemoryClassRepository = new MemoryClassRepository([]);
     await repository.updateClassSnapshots("mock-project", [INITIAL], SCAN);
     const first: CurrentClass[] = await repository.getClassSnapshots("mock-project");
-    assert.match(first[0]?.nonCryptoGuid ?? '', /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/);
+        const assertionValue1: unknown = first[0]?.nonCryptoGuid ?? '';
+const assertionValue2: unknown = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
+assert.match(assertionValue1, assertionValue2);
     await repository.updateClassSnapshots("mock-project", [INITIAL], USER);
-    assert.deepEqual(await repository.getClassSnapshots("mock-project"), first);
+        const assertionValue3: unknown = await repository.getClassSnapshots("mock-project");
+assert.deepEqual(assertionValue3, first);
     await repository.updateClassSnapshots("mock-project", [{ name: 'Notebook', methods: [], relations: [], }], USER);
     const history: ClassHistory[] = await repository.getClassHistory("mock-project", ['Notebook']);
-    assert.equal((await repository.getClassSnapshots("mock-project"))[0]?.nonCryptoGuid, first[0]?.nonCryptoGuid);
+        const assertionValue4: unknown = (await repository.getClassSnapshots("mock-project"))[0]?.nonCryptoGuid;
+assert.equal(assertionValue4, first[0]?.nonCryptoGuid);
     assert.equal(history[0]?.methods[0]?.status, 'deleted');
     assert.equal(history[0]?.relations[0]?.status, 'deleted');
-    assert.deepEqual(history[0]?.methods[0]?.history.map((item) : string => item.origin.name), ['scanner', 'alice']);
+        const assertionValue5: unknown = history[0]?.methods[0]?.history.map((item) : string => item.origin.name);
+const assertionValue6: unknown = ['scanner', 'alice'];
+assert.deepEqual(assertionValue5, assertionValue6);
   });
 }

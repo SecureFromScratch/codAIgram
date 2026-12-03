@@ -22,15 +22,18 @@ export function registerVscodeBridgeSingleWorkspaceDisconnectedCase(): void {
     await page.reload();
     await page.getByRole('combobox', { name: 'Current project' }).hover();
     const settingsGear: Locator = page.getByRole('button', { name: 'Project settings' });
-    assert.equal(await settingsGear.isVisible(), true);
-    assert.equal(await settingsGear.isEnabled(), true);
+        const assertionValue1: unknown = await settingsGear.isVisible();
+assert.equal(assertionValue1, true);
+        const assertionValue2: unknown = await settingsGear.isEnabled();
+assert.equal(assertionValue2, true);
 
     const { mock, dialog }: Awaited<ReturnType<typeof openSingleWorkspaceBridgeSettings>> = await openSingleWorkspaceBridgeSettings();
     try {
       await dialog.waitFor({ state: 'hidden' });
       await page.waitForFunction((uri: string) => window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') === JSON.stringify([uri]), SINGLE_WORKSPACE.uri);
       const selectedUris: string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
-      assert.deepEqual(selectedUris, [SINGLE_WORKSPACE.uri]);
+            const assertionValue3: unknown = [SINGLE_WORKSPACE.uri];
+assert.deepEqual(selectedUris, assertionValue3);
     } finally {
       await closeSingleWorkspaceBridge(mock);
     }

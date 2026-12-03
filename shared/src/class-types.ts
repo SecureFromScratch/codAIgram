@@ -6,15 +6,18 @@ export interface ClassDetails {
   sourceFile?: string;
   modifiedAt?: string;
   methods: ClassMember[];
-  relations: {
-    kind: 'OWNS' | 'REF' | 'UNK';
-    name: string;
-    member?: string;
-    target: string;
-    // UNTRUST-ALLOW-BOOLEAN: The existing class-details contract encodes relation multiplicity as a boolean; its established wire shape must be retained.
-    many: boolean }[];
+  relations: ClassRelation[];
   state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
   aliasType?: CompositeTypeT;
+}
+
+export interface ClassRelation {
+  kind: 'OWNS' | 'REF' | 'UNK';
+  name: string;
+  member?: string;
+  target: string;
+  // UNTRUST-ALLOW-BOOLEAN: The existing class-details contract encodes relation multiplicity as a boolean; its established wire shape must be retained.
+  many: boolean;
 }
 
 export interface ClassMember {

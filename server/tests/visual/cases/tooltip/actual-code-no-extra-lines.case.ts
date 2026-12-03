@@ -74,22 +74,29 @@ export function registerActualCodeNoExtraLinesCase(): void {
       await className.click({ button: 'right' });
       const actualCodeOption: Locator = page.getByRole('menu', { name: 'Class actions' })
         .getByRole('menuitemcheckbox', { name: 'Show actual code' });
-      assert.equal(await actualCodeOption.getAttribute('aria-checked'), 'false');
+            const assertionValue1: unknown = await actualCodeOption.getAttribute('aria-checked');
+assert.equal(assertionValue1, 'false');
       await actualCodeOption.click();
-      assert.equal(await actualCodeOption.getAttribute('aria-checked'), 'true');
+            const assertionValue2: unknown = await actualCodeOption.getAttribute('aria-checked');
+assert.equal(assertionValue2, 'true');
 
       await page.mouse.move(0, 0);
       await className.hover();
       const codeBlock: Locator = page.getByRole('tooltip').locator('pre.actual-code-snippet');
       await codeBlock.waitFor();
-      assert.equal(await codeBlock.textContent(), ACTUAL_SOURCE);
+            const assertionValue3: unknown = await codeBlock.textContent();
+assert.equal(assertionValue3, ACTUAL_SOURCE);
       const layout: ActualCodeLayout =
         await codeBlock.evaluate(extractedServerTestCallback020);
-      assert.equal(layout.renderedLineCount, ACTUAL_SOURCE.split('\n').length);
-      assert.ok(Number.isFinite(layout.lineHeight) && layout.lineHeight > 0);
-      assert.ok(
-        layout.clientHeight <= layout.renderedLineCount * layout.lineHeight + 1,
-        `unwrapped source should occupy one visual line per source line (height=${layout.clientHeight}, expected=${layout.renderedLineCount * layout.lineHeight})`,
+            const assertionValue4: unknown = ACTUAL_SOURCE.split('\n').length;
+assert.equal(layout.renderedLineCount, assertionValue4);
+            const assertionValue5: unknown = Number.isFinite(layout.lineHeight) && layout.lineHeight > 0;
+assert.ok(assertionValue5);
+            const assertionValue6: unknown = layout.clientHeight <= layout.renderedLineCount * layout.lineHeight + 1;
+const assertionValue7: unknown = `unwrapped source should occupy one visual line per source line (height=${layout.clientHeight}, expected=${layout.renderedLineCount * layout.lineHeight})`;
+assert.ok(
+        assertionValue6,
+        assertionValue7,
       );
     } finally {
       await page.reload();

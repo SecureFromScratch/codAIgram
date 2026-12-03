@@ -130,13 +130,17 @@ export function registerScannerUploadedFlowCase(): void {
 
       const diagram: PageRoleLocatorT = page.getByRole('figure', { name: `Sequence diagram for model.${CASE_NAME}` });
       await diagram.waitFor({ state: 'visible' });
-      assert.deepEqual(await diagram.locator('.test-sequence-participant').allTextContents(), ['Test', 'loadClasses', 'readClassDetails']);
-      assert.deepEqual(await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents(), [
+            const assertionValue1: unknown = await diagram.locator('.test-sequence-participant').allTextContents();
+const assertionValue2: unknown = ['Test', 'loadClasses', 'readClassDetails'];
+assert.deepEqual(assertionValue1, assertionValue2);
+            const assertionValue3: unknown = await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents();
+const assertionValue4: unknown = [
         'Test calls loadClasses: loadClasses',
         'loadClasses calls readClassDetails: readClassDetails',
         'readClassDetails returns to loadClasses: void',
         'loadClasses returns to Test: void',
-      ]);
+      ];
+assert.deepEqual(assertionValue3, assertionValue4);
     } finally {
       if (mockBridgeCleanup.process) await stopMockBridge(mockBridgeCleanup.process);
       if (mockBridgeCleanup.configPath) await removeMockBridgeConfig(mockBridgeCleanup.configPath);
@@ -144,3 +148,4 @@ export function registerScannerUploadedFlowCase(): void {
     }
   });
 }
+

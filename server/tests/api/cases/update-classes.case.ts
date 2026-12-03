@@ -45,7 +45,8 @@ export function registerUpdateClassesCase(): void {
         server.once("listening", resolve),
       );
       const address: ReturnType<Server["address"]> = server.address();
-      assert.ok(address && typeof address !== "string");
+            const assertionValue1: unknown = address && typeof address !== "string";
+assert.ok(assertionValue1);
       const base: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
       const updates: ClassDetails[] = [
         {
@@ -136,13 +137,17 @@ export function registerUpdateClassesCase(): void {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ classNames: ["NewClass", "Class"] }),
       });
-      assert.deepEqual(await read.json(), JSON.parse(JSON.stringify(updates)));
+            const assertionValue2: unknown = await read.json();
+const assertionValue3: unknown = JSON.parse(JSON.stringify(updates));
+assert.deepEqual(assertionValue2, assertionValue3);
       const latest: Response = await loggedFetch(`${base}/getRevisionIds`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ howFarBack: 0 }),
       });
-      assert.deepEqual(await latest.json(), ["v1"]);
+            const assertionValue4: unknown = await latest.json();
+const assertionValue5: unknown = ["v1"];
+assert.deepEqual(assertionValue4, assertionValue5);
       const second: Response = await loggedFetch(`${base}/updateClasses`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -157,7 +162,9 @@ export function registerUpdateClassesCase(): void {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ howFarBack: 1 }),
       });
-      assert.deepEqual(await history.json(), ["v2", "v1"]);
+            const assertionValue6: unknown = await history.json();
+const assertionValue7: unknown = ["v2", "v1"];
+assert.deepEqual(assertionValue6, assertionValue7);
     } finally {
       await new Promise<void>((resolve, reject) =>
         server.close((error?: Error) =>

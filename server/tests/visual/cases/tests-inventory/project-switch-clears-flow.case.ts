@@ -33,6 +33,7 @@ export function registerProjectSwitchClearsFlowCase(): void {
       testName: 'project-flow',
       flow: {
         testname: 'project flow',
+        testType: 'playwright',
         calls: [mockFlowCall('projectResult')]
       },
     };
@@ -69,11 +70,15 @@ export function registerProjectSwitchClearsFlowCase(): void {
 
       await page.getByRole('combobox', { name: 'Current project' }).selectOption('another');
       await page.getByRole('button', { name: /other-project-test/u }).waitFor({ state: 'visible' });
-      assert.equal(await page.getByRole('figure', { name: 'Sequence diagram for diagram.project-flow' }).count(), 0);
-      assert.equal(await page.getByRole('figure', { name: 'Sequence diagram for other.other-project-test' }).count(), 0);
+            const assertionValue1: unknown = await page.getByRole('figure', { name: 'Sequence diagram for diagram.project-flow' }).count();
+assert.equal(assertionValue1, 0);
+            const assertionValue2: unknown = await page.getByRole('figure', { name: 'Sequence diagram for other.other-project-test' }).count();
+assert.equal(assertionValue2, 0);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

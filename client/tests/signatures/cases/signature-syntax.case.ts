@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import ts from 'typescript';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -14,7 +14,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerSignatureSyntaxCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const sourcePath: string = fileURLToPath(new URL('../../../src/signatures.ts', import.meta.url));
     const source: string = readFileSync(sourcePath, 'utf8');
     const parsedSource: ts.SourceFile = ts.createSourceFile(
@@ -25,6 +25,9 @@ export function registerSignatureSyntaxCase(): void {
       ts.ScriptKind.TS,
     );
     const syntaxErrors: readonly ts.Diagnostic[] = parsedSource.parseDiagnostics;
-    expect(syntaxErrors.map((diagnostic: ts.Diagnostic) => ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'))).toEqual([]);
+    const syntaxMessages: readonly string[] = syntaxErrors.map((diagnostic: ts.Diagnostic): string =>
+      ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
+    const expectedSyntaxMessages: readonly string[] = [];
+    expect(syntaxMessages).toEqual(expectedSyntaxMessages);
   });
 }

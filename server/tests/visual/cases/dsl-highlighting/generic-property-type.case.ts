@@ -51,7 +51,8 @@ export function registerGenericPropertyTypeCase(): void {
         .filter({ hasText: invalidField });
       await diagnostic.waitFor();
       const decoration: EditorDecorationStyle = await diagnostic.evaluate(extractedServerTestCallback007);
-      assert.ok(decoration.line.includes("underline"));
+            const assertionValue1: unknown = decoration.line.includes("underline");
+assert.ok(assertionValue1);
       assert.equal(decoration.style, "wavy");
       assert.equal(decoration.color, "rgb(220, 38, 38)");
     }

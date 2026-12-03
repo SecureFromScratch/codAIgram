@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { parseDiagram } from '../../../src/model';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -14,8 +14,11 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerRejectIncompleteCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
-    expect(parseDiagram('')).toMatchObject({ ok: false });
-    expect(parseDiagram('Thing\nOWNS items:')).toMatchObject({ ok: false });
+  test(TEST_CASE_METADATA.title, () => {
+    const emptyDiagram: ReturnType<typeof parseDiagram> = parseDiagram('');
+    const incompleteRelationship: ReturnType<typeof parseDiagram> = parseDiagram('Thing\nOWNS items:');
+    const expectedFailure: object = { ok: false };
+    expect(emptyDiagram).toMatchObject(expectedFailure);
+    expect(incompleteRelationship).toMatchObject(expectedFailure);
   });
 }

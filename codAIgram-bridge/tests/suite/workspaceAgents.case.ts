@@ -27,8 +27,11 @@ export function registerWorkspaceAgentsCase(getApi: () => BridgeApi): void {
                 fs.writeFile(path.join(temporaryFolder, "CLAUDE.md"), "claude", "utf8"),
                 fs.writeFile(path.join(temporaryFolder, "AGENT.md"), "grok", "utf8")
             ]);
-            assert.deepStrictEqual(configuredAgentsForWorkspaceFolder({ uri: vscode.Uri.file(temporaryFolder) }), ["codex", "claude", "grok"]);
-            getApi().getWorkspaceFolders("mock-project").forEach((folder) => assert.ok(Array.isArray(folder.configuredAgents)));
+                        const assertionValue1: unknown = configuredAgentsForWorkspaceFolder({ uri: vscode.Uri.file(temporaryFolder) });
+const assertionValue2: unknown = ["codex", "claude", "grok"];
+assert.deepStrictEqual(assertionValue1, assertionValue2);
+                        const assertionValue3: unknown = Array.isArray(folder.configuredAgents);
+getApi().getWorkspaceFolders("mock-project").forEach((folder) => assert.ok(assertionValue3));
         } finally {
             await fs.rm(temporaryFolder, { recursive: true, force: true });
         }

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { INITIAL_TEXT, parseDiagram } from '../../../src/model';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -14,18 +14,19 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerInitialDiagramCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const result: ReturnType<typeof parseDiagram> = parseDiagram(INITIAL_TEXT);
     expect(result.ok).toBe(true);
     if (result.ok) {
       expect(result.diagram.title).toBe('ClassDiagram');
       expect(result.diagram.members).toHaveLength(4);
-      expect(result.diagram.targets).toEqual([{
+      const expectedTargets: object = [{
         kind: 'OWNS',
         name: 'classes',
         target: 'Class',
         multiplicity: 'many'
-      }]);
+      }];
+      expect(result.diagram.targets).toEqual(expectedTargets);
     }
   });
 }

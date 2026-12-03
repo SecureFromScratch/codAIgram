@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { Model } from '../../../src/workspace-model';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
@@ -20,7 +20,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerModelUpdateScopeCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const model: Model = new Model();
     model.current.initClasses([CLASS_A, CLASS_B]);
     const received: string[] = [];
@@ -28,9 +28,14 @@ export function registerModelUpdateScopeCase(): void {
 
     model.current.updateClasses([UPDATED_CLASS_A]);
 
-    expect(model.current.current.has('A')).toBe(true);
-    expect(model.current.current.has('B')).toBe(true);
-    expect(model.current.current.get('A')?.usage).toBe('dto');
-    expect(received).toEqual(['A']);
+    const hasClassA: boolean = model.current.current.has('A');
+    const hasClassB: boolean = model.current.current.has('B');
+    const updatedClassA: ClassDetails | undefined = model.current.current.get('A');
+    const updatedClassAUsage: string | undefined = updatedClassA?.usage;
+    const expectedReceivedClasses: readonly string[] = ['A'];
+    expect(hasClassA).toBe(true);
+    expect(hasClassB).toBe(true);
+    expect(updatedClassAUsage).toBe('dto');
+    expect(received).toEqual(expectedReceivedClasses);
   });
 }

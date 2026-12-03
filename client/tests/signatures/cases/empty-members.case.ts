@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { formatMember } from '../../../src/signatures';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -16,17 +16,26 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerEmptyMembersCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
-    expect(formatMember('recalcLayout()')).toEqual({
+  test(TEST_CASE_METADATA.title, () => {
+    const emptyMethod: ReturnType<typeof formatMember> = formatMember('recalcLayout()');
+    const expectedEmptyMethod: object = {
       text: 'recalcLayout()',
       tooltip: 'recalcLayout()',
-      parameters: [] });
-    expect(formatMember('OWNS classes: Class[]')).toEqual({
+      parameters: [],
+    };
+    expect(emptyMethod).toEqual(expectedEmptyMethod);
+    const ownsRelation: ReturnType<typeof formatMember> = formatMember('OWNS classes: Class[]');
+    const expectedOwnsRelation: object = {
       text: 'OWNS classes: Class[]',
-      tooltip: 'OWNS classes: Class[]' });
-    expect(formatMember('foo(x: Map<string, number>)')).toEqual({
+      tooltip: 'OWNS classes: Class[]',
+    };
+    expect(ownsRelation).toEqual(expectedOwnsRelation);
+    const regularMethod: ReturnType<typeof formatMember> = formatMember('foo(x: Map<string, number>)');
+    const expectedRegularMethod: object = {
       text: 'foo()',
       tooltip: 'foo(x)\n-x: ✏️Map<string, number>',
-      parameters: [{ name: 'x', type: '✏️Map<string, number>' }] });
+      parameters: [{ name: 'x', type: '✏️Map<string, number>' }],
+    };
+    expect(regularMethod).toEqual(expectedRegularMethod);
   });
 }

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { Model } from '../../../src/workspace-model';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
@@ -19,7 +19,7 @@ const CLASS_A: ClassDetails = {
 };
 
 export function registerModelInventoryCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const model: Model = new Model();
     const events: string[] = [];
     model.current.subscribe([], (change) => events.push(`${change.classId}:${change.attribute}`));

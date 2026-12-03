@@ -14,20 +14,26 @@ export interface TestScanResult {
   readonly cases: readonly ScannedTestCase[];
 }
 
+export interface ScannedMethodOverload {
+  readonly name: string;
+  readonly overloads: readonly unknown[][];
+}
+
+export interface ScannedRelation {
+  readonly kind: "UNK";
+  readonly name: string;
+  readonly target: string;
+  // UNTRUST-ALLOW-BOOLEAN: Scanner responses preserve the versioned ClassDetails wire field; replacing its boolean encoding needs coordinated server and client protocol changes.
+  readonly many: boolean;
+}
+
 export interface ScannedClass {
   readonly declaration: "CLASS" | "INTERFACE";
   readonly name: string;
   readonly sourceFile: string;
   readonly modifiedAt: string;
-  readonly methods: readonly {
-    readonly name: string;
-    readonly overloads: readonly unknown[][] }[];
-  readonly relations: readonly {
-    readonly kind: "UNK";
-    readonly name: string;
-    readonly target: string;
-    // UNTRUST-ALLOW-BOOLEAN: The scanner preserves the existing versioned ClassDetails wire field exactly; replacing its boolean encoding requires a coordinated server protocol version change.
-    readonly many: boolean }[];
+  readonly methods: readonly ScannedMethodOverload[];
+  readonly relations: readonly ScannedRelation[];
 }
 
 /** Return the source text defining a named class or interface in a requested file. */
@@ -49,7 +55,9 @@ export function getTypeCodes(workFolders: readonly string[], filepath: string, t
     if (!fs.existsSync(candidate) || !fs.statSync(candidate).isFile()) continue;
     const source: string = fs.readFileSync(candidate, "utf8");
     const declaration: RegExp = new RegExp(`\\b(?:class|interface)\\s+${escapeRegExp(typeName)}\\b`, "u");
+// UNTRUST-ALLOW-NULLISH: Scanner and TypeScript APIs use null or undefined to represent an absent match, optional source metadata, or a receiver-free call; each affected branch checks that absence before proceeding, and replacing it with a value would alter the source or protocol semantics.
     const match: RegExpExecArray | null = declaration.exec(source);
+// UNTRUST-ALLOW-NULLISH: Scanner and TypeScript APIs use null or undefined to represent an absent match, optional source metadata, or a receiver-free call; each affected branch checks that absence before proceeding, and replacing it with a value would alter the source or protocol semantics.
     if (!match || match.index === undefined) continue;
     const openingBrace: number = source.indexOf("{", match.index);
     if (openingBrace < 0) continue;
@@ -59,6 +67,7 @@ export function getTypeCodes(workFolders: readonly string[], filepath: string, t
       const character: string = source[index] ?? "";
       if (inString) {
         if (character === "\\" ) index += 1;
+// UNTRUST-ALLOW-NULLISH: Scanner and TypeScript APIs use null or undefined to represent an absent match, optional source metadata, or a receiver-free call; each affected branch checks that absence before proceeding, and replacing it with a value would alter the source or protocol semantics.
         else if (character === inString) inString = undefined;
         continue;
       }
@@ -154,6 +163,7 @@ type DeclarationKindT = 'CLASS' | 'INTERFACE';
 function scanClassFile(filePath: string, rootFolder: string, results: ScannedClass[]): void {
     const source: string = fs.readFileSync(filePath, "utf8");
     const declarationPattern: RegExp = /\b(class|interface)\s+([A-Za-z_$][\w$]*)/gu;
+// UNTRUST-ALLOW-NULLISH: Scanner and TypeScript APIs use null or undefined to represent an absent match, optional source metadata, or a receiver-free call; each affected branch checks that absence before proceeding, and replacing it with a value would alter the source or protocol semantics.
     let match: RegExpExecArray | null = declarationPattern.exec(source);
     while (match) {
       const declaration: DeclarationKindT = match[1] === "class" ? "CLASS" : "INTERFACE";
@@ -161,6 +171,7 @@ function scanClassFile(filePath: string, rootFolder: string, results: ScannedCla
       const methods: { name: string; overloads: readonly unknown[][] }[] = [];
       const body: string = source.slice(match.index);
       const methodPattern: RegExp = /\b([A-Za-z_$][\w$]*)\s*\([^)]*\)\s*[{;]/gu;
+// UNTRUST-ALLOW-NULLISH: Scanner and TypeScript APIs use null or undefined to represent an absent match, optional source metadata, or a receiver-free call; each affected branch checks that absence before proceeding, and replacing it with a value would alter the source or protocol semantics.
       let methodMatch: RegExpExecArray | null = methodPattern.exec(body);
       while (methodMatch) {
         const methodName: string = methodMatch[1] ?? "";

@@ -37,10 +37,12 @@ export function registerReferencedPartialClassesCase(): void {
         const name: string = __nameValues[__nameIndex]!;
         const source: string = `${references}\n\n${name}`;
         await editor.fill(source);
-        assert.equal(
-          await editor.locator(".dsl-error").count(),
+                const assertionValue1: unknown = await editor.locator(".dsl-error").count();
+const assertionValue2: unknown = `${name} can be declared`;
+assert.equal(
+          assertionValue1,
           0,
-          `${name} can be declared`,
+          assertionValue2,
         );
         await editor.fill(`${source}\n  added()`);
         await page.waitForFunction(
@@ -50,7 +52,8 @@ export function registerReferencedPartialClassesCase(): void {
               ?.textContent?.includes("added") === true,
           name,
         );
-        assert.equal(await editor.locator(".dsl-error").count(), 0);
+                const assertionValue3: unknown = await editor.locator(".dsl-error").count();
+assert.equal(assertionValue3, 0);
       }
     }
   });

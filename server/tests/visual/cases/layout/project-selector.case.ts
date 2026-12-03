@@ -20,17 +20,21 @@ export function registerProjectSelectorCase(): void {
     const selector: Locator = page.getByRole("combobox", { name: "Current project" });
     const toggle: Locator = page.getByRole("button", { name: "Toggle chat panel" });
     await selector.waitFor();
-    assert.equal(await selector.inputValue(), "mock-project");
-    assert.deepEqual(await selector.locator("option").allTextContents(), [
+        const assertionValue1: unknown = await selector.inputValue();
+assert.equal(assertionValue1, "mock-project");
+        const assertionValue2: unknown = await selector.locator("option").allTextContents();
+const assertionValue3: unknown = [
       "another",
       "mock-project",
       "New project",
-    ]);
+    ];
+assert.deepEqual(assertionValue2, assertionValue3);
     const selectorBounds: LocatorBoundsT = await selector.boundingBox();
     const toggleBounds: LocatorBoundsT = await toggle.boundingBox();
     assert.ok(selectorBounds);
     assert.ok(toggleBounds);
     assert.equal(selectorBounds.y, toggleBounds.y);
-    assert.ok(selectorBounds.x + selectorBounds.width <= toggleBounds.x);
+        const assertionValue4: unknown = selectorBounds.x + selectorBounds.width <= toggleBounds.x;
+assert.ok(assertionValue4);
   });
 }

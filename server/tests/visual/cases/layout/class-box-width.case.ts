@@ -16,13 +16,17 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerClassBoxWidthCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const widths: ClassBoxWidths = await page.evaluate(measureClassBoxWidthsInBrowser);
-    assert.ok(
-      widths.source <= 200,
-      `ClassDiagram width is ${String(widths.source)}px`,
+        const assertionValue1: unknown = widths.source <= 200;
+const assertionValue2: unknown = `ClassDiagram width is ${String(widths.source)}px`;
+assert.ok(
+      assertionValue1,
+      assertionValue2,
     );
-    assert.ok(
-      widths.target <= 200,
-      `Class width is ${String(widths.target)}px`,
+        const assertionValue3: unknown = widths.target <= 200;
+const assertionValue4: unknown = `Class width is ${String(widths.target)}px`;
+assert.ok(
+      assertionValue3,
+      assertionValue4,
     );
   });
 }

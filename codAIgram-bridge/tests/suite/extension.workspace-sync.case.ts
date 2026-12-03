@@ -32,7 +32,9 @@ export function registerWorkspaceSyncIntegrationCase(getApi: () => BridgeApi): v
     const api: BridgeApi = getApi();
     const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
     try {
-      assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
+            const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
       connection.socket.send(JSON.stringify({
         version: 1,
         type: "workspace_folders",
@@ -44,8 +46,10 @@ export function registerWorkspaceSyncIntegrationCase(getApi: () => BridgeApi): v
       assert.strictEqual(folders.type, "workspace_folders");
       assert.strictEqual(folders.id, "folders");
       assert.strictEqual(folders.projectName, "mock-project");
-      assert.ok(Number.isSafeInteger(folders.syncTimestamp));
-      assert.ok(Array.isArray(folders.folders));
+            const assertionValue3: unknown = Number.isSafeInteger(folders.syncTimestamp);
+assert.ok(assertionValue3);
+            const assertionValue4: unknown = Array.isArray(folders.folders);
+assert.ok(assertionValue4);
       connection.socket.send(JSON.stringify({
         version: 1,
         type: "chat",
@@ -59,14 +63,16 @@ export function registerWorkspaceSyncIntegrationCase(getApi: () => BridgeApi): v
         relatedClass: "",
         relatedMember: ""
       }));
-      assert.deepStrictEqual(JSON.parse(await nextMessage(connection)), {
-        version: 1,
-        type: "error",
-        id: "chat",
-        code: "workspace_sync_required",
-        syncTimestamp: folders.syncTimestamp,
-        required: ["workspace_folders"]
-      });
+            const assertionValue5: unknown = JSON.parse(await nextMessage(connection));
+const assertionValue6: unknown = {
+  version: 1,
+  type: "error",
+  id: "chat",
+  code: "workspace_sync_required",
+  syncTimestamp: folders.syncTimestamp,
+  required: ["workspace_folders"]
+      };
+assert.deepStrictEqual(assertionValue5, assertionValue6);
       const minimalChatRequest: object = {
         version: 1,
         type: "chat",
@@ -81,14 +87,16 @@ export function registerWorkspaceSyncIntegrationCase(getApi: () => BridgeApi): v
         relatedMember: ""
       };
       connection.socket.send(JSON.stringify(minimalChatRequest));
-      assert.deepStrictEqual(JSON.parse(await nextMessage(connection)), {
-        version: 1,
-        type: "error",
-        id: "chat-minimal",
-        code: "workspace_sync_required",
-        syncTimestamp: folders.syncTimestamp,
-        required: ["workspace_folders"]
-      });
+            const assertionValue7: unknown = JSON.parse(await nextMessage(connection));
+const assertionValue8: unknown = {
+  version: 1,
+  type: "error",
+  id: "chat-minimal",
+  code: "workspace_sync_required",
+  syncTimestamp: folders.syncTimestamp,
+  required: ["workspace_folders"]
+      };
+assert.deepStrictEqual(assertionValue7, assertionValue8);
     } finally {
       await closeWebSocket(connection.socket);
     }

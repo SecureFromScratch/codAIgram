@@ -78,13 +78,18 @@ export function registerMemberModificationsCase(): void {
     const deleted: Locator = page.locator('[data-class-name="Example"] [data-member-change="deleted"]');
     await changed.first().waitFor({ state: 'visible' });
     await deleted.first().waitFor({ state: 'visible' });
-    assert.equal(await changed.count(), 2);
-    assert.equal(await deleted.count(), 2);
+        const assertionValue1: unknown = await changed.count();
+assert.equal(assertionValue1, 2);
+        const assertionValue2: unknown = await deleted.count();
+assert.equal(assertionValue2, 2);
     for (let index: number = 0; index < await changed.count(); index += 1) {
-      assert.equal(await changed.nth(index).evaluate((element: Element) => getComputedStyle(element).fill), 'rgb(37, 99, 235)');
+            const assertionValue3: unknown = await changed.nth(index).evaluate((element: Element) => getComputedStyle(element).fill);
+assert.equal(assertionValue3, 'rgb(37, 99, 235)');
     }
     for (let index: number = 0; index < await deleted.count(); index += 1) {
-      assert.match(await deleted.nth(index).evaluate((element: Element) => getComputedStyle(element).textDecorationLine), /line-through/);
+            const assertionValue4: unknown = await deleted.nth(index).evaluate((element: Element) => getComputedStyle(element).textDecorationLine);
+const assertionValue5: unknown = /line-through/;
+assert.match(assertionValue4, assertionValue5);
     }
   });
 }

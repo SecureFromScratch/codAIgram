@@ -17,7 +17,9 @@ export function registerRequestOrderCase(getApi: () => BridgeApi): void {
         const api: BridgeApi = getApi();
         const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
         try {
-            assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
+                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
             const responses: Promise<string[]> = receiveMessages(connection.socket, 3);
             connection.socket.send("not json");
             connection.socket.send(Buffer.from("binary"));
@@ -33,7 +35,8 @@ export function registerRequestOrderCase(getApi: () => BridgeApi): void {
               targetId: "ordered-wait"
             }));
             connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "ordered-ping" }));
-            assert.deepStrictEqual((await responses).map((message: string): unknown => JSON.parse(message)), [
+                        const assertionValue3: unknown = (await responses).map((message: string): unknown => JSON.parse(message));
+const assertionValue4: unknown = [
                 {
                   version: 1,
                   type: "cancelled",
@@ -47,7 +50,8 @@ export function registerRequestOrderCase(getApi: () => BridgeApi): void {
                   code: "request_cancelled"
                 },
                 { version: 1, type: "pong", id: "ordered-ping" }
-            ]);
+            ];
+assert.deepStrictEqual(assertionValue3, assertionValue4);
         } finally {
             await closeWebSocket(connection.socket);
         }

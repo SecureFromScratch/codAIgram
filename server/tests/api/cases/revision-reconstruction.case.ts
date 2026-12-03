@@ -34,7 +34,9 @@ export function registerRevisionReconstructionCase(): void {
       
     };
     const changed: RevisionResult = reviseClass(edited, created.current, USER);
-    assert.deepEqual(reviseClass(edited, changed.current, USER).changes, []);
+        const assertionValue1: unknown = reviseClass(edited, changed.current, USER).changes;
+const assertionValue2: unknown = [];
+assert.deepEqual(assertionValue1, assertionValue2);
     const removed: RevisionResult = reviseClass({ name: 'Notebook', methods: [], relations: [], }, changed.current, USER);
     const revisions: ClassRevision[] = [
       {
@@ -56,12 +58,20 @@ export function registerRevisionReconstructionCase(): void {
     const history: ClassHistory = rebuildClassHistory(removed.current, revisions);
     const member: HistoryMember | undefined = history.methods.find((item) : unknown => item.name === 'search');
     assert.equal(member?.status, 'deleted');
-    assert.deepEqual(member?.history.map((item) : string => item.origin.name), ['scanner', 'alice', 'alice']);
-    assert.deepEqual(member?.history.map((item) : string => item.when), ['2026-11-15T09:35:00Z', '2026-11-15T09:36:00Z', '2026-11-15T09:37:00Z']);
-    assert.deepEqual(member?.history.map((item) : string => item.value === 'deleted' ? item.value : item.value.name), ['find', 'search', 'deleted']);
+        const assertionValue3: unknown = member?.history.map((item) : string => item.origin.name);
+const assertionValue4: unknown = ['scanner', 'alice', 'alice'];
+assert.deepEqual(assertionValue3, assertionValue4);
+        const assertionValue5: unknown = member?.history.map((item) : string => item.when);
+const assertionValue6: unknown = ['2026-11-15T09:35:00Z', '2026-11-15T09:36:00Z', '2026-11-15T09:37:00Z'];
+assert.deepEqual(assertionValue5, assertionValue6);
+        const assertionValue7: unknown = member?.history.map((item) : string => item.value === 'deleted' ? item.value : item.value.name);
+const assertionValue8: unknown = ['find', 'search', 'deleted'];
+assert.deepEqual(assertionValue7, assertionValue8);
     assert.equal(member?.overloads[0]?.status, 'deleted');
-    assert.equal(member?.overloads[0]?.history.at(-1)?.value, 'deleted');
+        const assertionValue9: unknown = member?.overloads[0]?.history.at(-1)?.value;
+assert.equal(assertionValue9, 'deleted');
     assert.equal(history.relations[0]?.status, 'deleted');
-    assert.equal(JSON.stringify(revisions[1]?.changes).includes('alice'), false);
+        const assertionValue10: unknown = JSON.stringify(revisions[1]?.changes).includes('alice');
+assert.equal(assertionValue10, false);
   });
 }

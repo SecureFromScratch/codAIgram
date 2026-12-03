@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { parseDiagram } from '../../../src/model';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -18,15 +18,30 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerMulticlassCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const text: string = 'Diagram\nOWNS items: Class[]\n\nClass\n  isPartial : bool\n  modifications: ModificationRecord[]\n  addModification(ModificationRecord)\n\nModificationRecord\n  by: [AI, Human, Scan]\n  at: datetime\n\nPartial';
-    expect(parseDiagram(text)).toMatchObject({
+    const parsedDiagram: ReturnType<typeof parseDiagram> = parseDiagram(text);
+    const expectedDiagram: object = {
       ok: true,
       diagram: {
-        classes: [{
-          title: 'Class',
-          members: ['isPartial : bool', 'modifications: ModificationRecord[]', 'addModification(ModificationRecord)'] }, {
+        classes: [
+          {
+            title: 'Class',
+            members: [
+              'isPartial : bool',
+              'modifications: ModificationRecord[]',
+              'addModification(ModificationRecord)',
+            ],
+          },
+          {
             title: 'ModificationRecord',
-            members: ['by: [AI, Human, Scan]', 'at: datetime'] }, { title: 'Partial', members: [] }] } });
+            members: ['by: [AI, Human, Scan]', 'at: datetime'],
+          },
+          { title: 'Partial', members: [] },
+        ],
+      },
+    };
+    expect(parsedDiagram).toMatchObject(expectedDiagram);
   });
+}
 }

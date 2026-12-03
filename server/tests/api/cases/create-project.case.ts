@@ -21,7 +21,8 @@ export function registerCreateProjectCase(): void {
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
       const address: ReturnType<Server["address"]> = server.address();
-      assert.ok(address && typeof address !== "string");
+            const assertionValue1: unknown = address && typeof address !== "string";
+assert.ok(assertionValue1);
       const baseUrl: string = `http://127.0.0.1:${String(address.port)}/api`;
       const created: Response = await loggedFetch(`${baseUrl}/createProject`, {
         method: "POST",
@@ -31,10 +32,12 @@ export function registerCreateProjectCase(): void {
       assert.equal(created.status, 201);
       const response: Response = await loggedFetch(`${baseUrl}/getProjects`);
       const projectNames: string[] = await response.json() as string[];
-      assert.deepEqual(projectNames, ["VisualCreatedProject"]);
+            const assertionValue2: unknown = ["VisualCreatedProject"];
+assert.deepEqual(projectNames, assertionValue2);
       const classesResponse: Response = await loggedFetch(`${baseUrl}/VisualCreatedProject/getClasses`);
       const result: { classes: unknown[] } = await classesResponse.json() as { classes: unknown[] };
-      assert.deepEqual(result.classes, []);
+            const assertionValue3: unknown = [];
+assert.deepEqual(result.classes, assertionValue3);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error?: Error) => {
         if (error) reject(error);

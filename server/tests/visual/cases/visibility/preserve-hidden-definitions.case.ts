@@ -35,7 +35,8 @@ export function registerPreserveHiddenDefinitionsCase(): void {
     const hidden: Locator = page.locator(
       '[data-class-name="ClassDiagram"]',
     );
-    assert.equal(await hidden.count(), 1);
+        const assertionValue1: unknown = await hidden.count();
+assert.equal(assertionValue1, 1);
     await hidden.click();
     await page.waitForFunction(
       () =>
@@ -43,10 +44,11 @@ export function registerPreserveHiddenDefinitionsCase(): void {
           .querySelector(".cm-content")
           ?.textContent?.includes("addPartialClass") === true,
     );
-    assert.ok(
-      (await editor.locator(".cm-line").allTextContents())
+        const assertionValue2: unknown = (await editor.locator(".cm-line").allTextContents())
         .join("\n")
-        .includes("isComplete: bool"),
+        .includes("isComplete: bool");
+assert.ok(
+      assertionValue2,
     );
   });
 }

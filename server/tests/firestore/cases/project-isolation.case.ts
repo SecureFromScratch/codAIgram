@@ -42,14 +42,22 @@ export function registerProjectIsolationCase(): void {
       const mockProjectClasses: CurrentClass[] = await repository.getClassSnapshots("mock-project");
       const anotherProjectClasses: CurrentClass[] = await repository.getClassSnapshots("another");
       const projectNames: string[] = await repository.getProjects();
-      assert.ok(projectNames.includes("mock-project"));
-      assert.ok(projectNames.includes("another"));
-      assert.deepEqual(mockProjectClasses.map((item) : string => item.name), ["SharedTask"]);
-      assert.deepEqual(anotherProjectClasses.map((item) : string => item.name), ["SharedTask"]);
+            const assertionValue1: unknown = projectNames.includes("mock-project");
+assert.ok(assertionValue1);
+            const assertionValue2: unknown = projectNames.includes("another");
+assert.ok(assertionValue2);
+            const assertionValue3: unknown = mockProjectClasses.map((item) : string => item.name);
+const assertionValue4: unknown = ["SharedTask"];
+assert.deepEqual(assertionValue3, assertionValue4);
+            const assertionValue5: unknown = anotherProjectClasses.map((item) : string => item.name);
+const assertionValue6: unknown = ["SharedTask"];
+assert.deepEqual(assertionValue5, assertionValue6);
       assert.equal(mockProjectClasses[0]?.methods[0]?.name, "complete");
       assert.equal(anotherProjectClasses[0]?.methods[0]?.name, "archive");
-      assert.equal((await repository.getClassHistory("mock-project", ["SharedTask"]))[0]?.methods[0]?.name, "complete");
-      assert.equal((await repository.getClassHistory("another", ["SharedTask"]))[0]?.methods[0]?.name, "archive");
+            const assertionValue7: unknown = (await repository.getClassHistory("mock-project", ["SharedTask"]))[0]?.methods[0]?.name;
+assert.equal(assertionValue7, "complete");
+            const assertionValue8: unknown = (await repository.getClassHistory("another", ["SharedTask"]))[0]?.methods[0]?.name;
+assert.equal(assertionValue8, "archive");
     } finally {
       const projectNames: string[] = ["mock-project", "another"];
       const collectionNames: string[] = [

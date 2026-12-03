@@ -186,6 +186,7 @@ function memberToDslLines(member: ClassMember, isDelegate: boolean = false): rea
 function memberOverloadToDslLine(overload: ArgsListT, memberName: string, isDelegate: boolean): string {
   const marker: FieldType | undefined = overload.at(0);
   if (marker?.arg === '+RO' || marker?.arg === '+RW' || marker?.arg === '+GET' || marker?.arg === '+SET' || marker?.arg === '+PROP') return `  ${memberName}: ${typeToDsl(marker.t)}`;
+  // UNTRUST-ALLOW-NULLISH: Most overloads have no return marker; this optional marker preserves the distinction between a void-style overload and one with an explicit return type.
   const returnType: FieldType | undefined = marker?.arg === '+RET' ? marker : undefined;
   const parameters: ArgsListT = returnType ? overload.slice(1) : overload;
   let callableName: string = '';

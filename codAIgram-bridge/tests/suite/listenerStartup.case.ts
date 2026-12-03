@@ -24,6 +24,7 @@ export function registerListenerStartupCase(): void {
             return server;
         }) as http.Server["listen"];
 
-        await assert.rejects(startLoopbackListener(server as http.Server), /EACCES/);
+                const assertionValue1: unknown = /EACCES/;
+await assert.rejects(startLoopbackListener(server as http.Server), assertionValue1);
     });
 }

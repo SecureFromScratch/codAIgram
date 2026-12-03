@@ -29,8 +29,10 @@ export function registerWorkspaceFolderPopupMarginCase(): void {
       const bounds: Bounds | null = await setup.dialog.boundingBox();
       // UNTRUST-ALLOW-NULLISH: Playwright may report no viewport if the test page is closed; assert a live viewport before checking the bottom margin and using its height.
       const viewport: { width: number; height: number } | null = page.viewportSize();
-      assert.ok(bounds && viewport);
-      assert.ok(bounds.y + bounds.height <= viewport.height - 20, 'the popup should leave at least 20px below it');
+            const assertionValue1: unknown = bounds && viewport;
+assert.ok(assertionValue1);
+            const assertionValue2: unknown = bounds.y + bounds.height <= viewport.height - 20;
+assert.ok(assertionValue2, 'the popup should leave at least 20px below it');
     } finally {
       await closeProjectFoldersPopup(setup.mock);
     }

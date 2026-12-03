@@ -29,6 +29,7 @@ const WORKSPACE_PATH: string = 'C:/mock-project';
 const FLOW_FILE: string = 'tests/message-layout.case.flow.json';
 const FLOW: TestFlow = {
   testname: 'message layout',
+  testType: 'playwright',
   calls: [{
     module: 'mock:analysis',
     // UNTRUST-ALLOW-NULLISH: This synthetic free-function call has no declaring class or interface, and the bridge flow schema explicitly uses null to represent that absence.
@@ -37,6 +38,7 @@ const FLOW: TestFlow = {
     singleton: true,
     calltype: 'module',
     call: 'performAnExtremelyLongOperationWithSeveralSegments',
+    line: 1,
     parameters: [],
     'return-type': 'string',
   }],
@@ -88,14 +90,21 @@ export function registerFlowMessageLayoutCase(): void {
       const calleeBox: Awaited<ReturnType<CalleeLineBoundingBoxMethodT>> = await calleeLine.boundingBox();
       const arrowBox: Awaited<ReturnType<ArrowBoundingBoxMethodT>> = await arrow.boundingBox();
       const labelBox: Awaited<ReturnType<LabelBoundingBoxMethodT>> = await label.boundingBox();
-      assert.ok(callerBox && calleeBox && arrowBox && labelBox);
-      assert.ok(Math.abs(arrowBox.x - (callerBox.x + callerBox.width / 2)) <= 1, 'arrow begins at the caller lifeline');
-      assert.ok(Math.abs(arrowBox.x + arrowBox.width - (calleeBox.x + calleeBox.width / 2)) <= 1, 'arrow ends at the callee lifeline');
-      assert.ok(labelBox.height > 20, 'the long object.method label wraps onto multiple lines');
-      assert.ok(labelBox.y + labelBox.height < arrowBox.y, 'the wrapped label sits above the call line');
+            const assertionValue1: unknown = callerBox && calleeBox && arrowBox && labelBox;
+assert.ok(assertionValue1);
+            const assertionValue2: unknown = Math.abs(arrowBox.x - (callerBox.x + callerBox.width / 2)) <= 1;
+assert.ok(assertionValue2, 'arrow begins at the caller lifeline');
+            const assertionValue3: unknown = Math.abs(arrowBox.x + arrowBox.width - (calleeBox.x + calleeBox.width / 2)) <= 1;
+assert.ok(assertionValue3, 'arrow ends at the callee lifeline');
+            const assertionValue4: unknown = labelBox.height > 20;
+assert.ok(assertionValue4, 'the long object.method label wraps onto multiple lines');
+            const assertionValue5: unknown = labelBox.y + labelBox.height < arrowBox.y;
+assert.ok(assertionValue5, 'the wrapped label sits above the call line');
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

@@ -32,7 +32,7 @@ export function registerRevisionUsageCase(): void {
     // UNTRUST-ALLOW-NULLISH: This case creates the class's first revision, so the reducer must receive no previous snapshot and record an initial state.
     const first: RevisionResult = reviseClass(initial, undefined, origin, '2026-11-15T00:00:00Z');
     const second: RevisionResult = reviseClass(marked, first.current, origin, '2026-11-15T00:00:01Z');
-    assert.deepEqual(second.changes, [
+        const assertionValue1: unknown = [
       { kind: 'usage', before: 'none', after: 'ex' },
       { 
         kind: 'source', 
@@ -42,22 +42,28 @@ export function registerRevisionUsageCase(): void {
           modifiedAt: '2026-11-15T09:35:00.000Z' 
       } 
       },
-    ]);
+    ];
+assert.deepEqual(second.changes, assertionValue1);
     assert.equal(parseStoredClassSnapshot(second.current).usage, 'ex');
     assert.equal(parseStoredClassSnapshot(second.current).sourceFile, marked.sourceFile);
     assert.equal(parseStoredClassSnapshot(second.current).modifiedAt, marked.modifiedAt);
-    assert.deepEqual(parseStoredClassRevision({ 
-      origin, 
-      when: '2026-11-15T00:00:01Z', 
-      changes: second.changes 
-    }).changes, second.changes);
+    const assertionValue2: unknown = parseStoredClassRevision({
+      origin,
+      when: '2026-11-15T00:00:01Z',
+      changes: second.changes,
+    }).changes;
+assert.deepEqual(assertionValue2, second.changes);
     const repository: MemoryClassRepository = new MemoryClassRepository([]);
     await repository.updateClassSnapshots("mock-project", [initial], origin);
     await repository.updateClassSnapshots("mock-project", [marked], origin);
-    assert.equal((await repository.getDetails("mock-project", ['Problem']))[0]?.usage, 'ex');
-    assert.equal((await repository.getDetails("mock-project", ['Problem']))[0]?.sourceFile, marked.sourceFile);
-    assert.equal((await repository.getClassHistory("mock-project", ['Problem']))[0]?.usage, 'ex');
+    const assertionValue3: unknown = (await repository.getDetails("mock-project", ['Problem']))[0]?.usage;
+assert.equal(assertionValue3, 'ex');
+        const assertionValue4: unknown = (await repository.getDetails("mock-project", ['Problem']))[0]?.sourceFile;
+assert.equal(assertionValue4, marked.sourceFile);
+        const assertionValue5: unknown = (await repository.getClassHistory("mock-project", ['Problem']))[0]?.usage;
+assert.equal(assertionValue5, 'ex');
     await repository.updateClassSnapshots("mock-project", [initial], origin);
-    assert.equal((await repository.getDetails("mock-project", ['Problem']))[0] && 'usage' in (await repository.getDetails("mock-project", ['Problem']))[0]!, false);
+        const assertionValue6: unknown = (await repository.getDetails("mock-project", ['Problem']))[0] && 'usage' in (await repository.getDetails("mock-project", ['Problem']))[0]!;
+assert.equal(assertionValue6, false);
   });
 }

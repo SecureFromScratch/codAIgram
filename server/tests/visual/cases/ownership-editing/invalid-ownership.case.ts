@@ -51,18 +51,21 @@ export function registerInvalidOwnershipCase(): void {
         const error: Locator =
           editor.locator(".dsl-error");
         await error.first().waitFor();
-        assert.ok(
-          (await error.allTextContents()).join("").includes("classes: Class[]"),
+                const assertionValue1: unknown = (await error.allTextContents()).join("").includes("classes: Class[]");
+assert.ok(
+          assertionValue1,
         );
         const style: EditorDecorationStyle = await error.first().evaluate(
           extractedServerTestCallback013,
         );
-        assert.ok(style.line.includes("underline"));
+                const assertionValue2: unknown = style.line.includes("underline");
+assert.ok(assertionValue2);
         assert.equal(style.style, "wavy");
         assert.equal(style.color, "rgb(220, 38, 38)");
         await editor.fill(text);
         await waitForLinkLabels(["classes", "*"]);
-        assert.equal(await editor.locator(".dsl-error").count(), 0);
+                const assertionValue3: unknown = await editor.locator(".dsl-error").count();
+assert.equal(assertionValue3, 0);
       }
     }
   });

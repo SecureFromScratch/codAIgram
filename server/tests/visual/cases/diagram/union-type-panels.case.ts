@@ -35,7 +35,8 @@ const CLASSES: readonly ClassDetails[] = [
 
 function findUnionRow(rows: readonly { text: string; y: number }[], fragment: string): { text: string; y: number } {
   const row: { text: string; y: number } | undefined = rows.find((item) : unknown => item.text.includes(fragment));
-  assert.ok(row, `Expected a union panel row containing ${fragment}.`);
+    const assertionValue1: unknown = `Expected a union panel row containing ${fragment}.`;
+assert.ok(row, assertionValue1);
   return row;
 }
 
@@ -56,7 +57,9 @@ export function registerUnionTypePanelsCase(): void {
     const unionBox: Locator = page.locator(`[data-class-name="${UNION_NAME}"]`);
     await unionBox.waitFor();
     const header: Locator = unionBox.locator('text[joint-selector="headerText"]');
-    assert.match(await header.textContent() ?? '', /^\u{1F500}FieldUnionT$/u);
+        const assertionValue2: unknown = await header.textContent() ?? '';
+const assertionValue3: unknown = /^\u{1F500}FieldUnionT$/u;
+assert.match(assertionValue2, assertionValue3);
 
     const body: Locator = unionBox.locator('text[joint-selector="bodyText"]');
     const rows: { text: string; y: number }[] = await body.locator('tspan').evaluateAll((spans: SVGElement[]): { text: string; y: number }[] => spans.map((span: SVGElement) : { text: string; y: number; } => ({
@@ -69,12 +72,18 @@ export function registerUnionTypePanelsCase(): void {
     const thirdPanel: { text: string; y: number } = findUnionRow(rows, 'Widget');
     const separatorRows: { text: string; y: number }[] = rows.filter((row) : unknown => row.text.includes('\u2500'));
 
-    assert.ok(aliasPanel.y > firstPanel.y, 'The second union member should appear below the first.');
-    assert.ok(expandedAlias.y > aliasPanel.y, 'An aliased union member should show its expanded type on the following line.');
-    assert.match(expandedAlias.text, /\(\u{1F3AD}FieldType\[\]\)/u);
-    assert.ok(thirdPanel.y > expandedAlias.y, 'The third union member should follow the alias expansion.');
+        const assertionValue4: unknown = aliasPanel.y > firstPanel.y;
+assert.ok(assertionValue4, 'The second union member should appear below the first.');
+        const assertionValue5: unknown = expandedAlias.y > aliasPanel.y;
+assert.ok(assertionValue5, 'An aliased union member should show its expanded type on the following line.');
+        const assertionValue6: unknown = /\(\u{1F3AD}FieldType\[\]\)/u;
+assert.match(expandedAlias.text, assertionValue6);
+        const assertionValue7: unknown = thirdPanel.y > expandedAlias.y;
+assert.ok(assertionValue7, 'The third union member should follow the alias expansion.');
     assert.equal(separatorRows.length, 2, 'Three union members should have a separator between each adjacent pair.');
-    assert.ok(separatorRows[0]!.y > firstPanel.y && separatorRows[0]!.y < aliasPanel.y, 'The first separator should divide the first and second member panels.');
-    assert.ok(separatorRows[1]!.y > expandedAlias.y && separatorRows[1]!.y < thirdPanel.y, 'The second separator should divide the second and third member panels.');
+        const assertionValue8: unknown = separatorRows[0]!.y > firstPanel.y && separatorRows[0]!.y < aliasPanel.y;
+assert.ok(assertionValue8, 'The first separator should divide the first and second member panels.');
+        const assertionValue9: unknown = separatorRows[1]!.y > expandedAlias.y && separatorRows[1]!.y < thirdPanel.y;
+assert.ok(assertionValue9, 'The second separator should divide the second and third member panels.');
   });
 }

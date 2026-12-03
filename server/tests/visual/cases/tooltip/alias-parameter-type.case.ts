@@ -49,13 +49,18 @@ export function registerAliasParameterTypeCase(): void {
     await tooltip.waitFor();
     const argumentLine: Locator = tooltip.locator('.tooltip-parameter');
     const expandedLine: Locator = tooltip.locator('.tooltip-parameter-expansion');
-    assert.match(await argumentLine.textContent() ?? '', /overrides:\s*.*ArgsListT/u);
-    assert.equal(await expandedLine.textContent(), '(\u{1F3AD}FieldType[])');
+        const assertionValue1: unknown = await argumentLine.textContent() ?? '';
+const assertionValue2: unknown = /overrides:\s*.*ArgsListT/u;
+assert.match(assertionValue1, assertionValue2);
+        const assertionValue3: unknown = await expandedLine.textContent();
+assert.equal(assertionValue3, '(\u{1F3AD}FieldType[])');
 
     const argumentBounds: DOMRect = await argumentLine.evaluate((element: Element) => element.getBoundingClientRect());
     const expandedBounds: DOMRect = await expandedLine.evaluate((element: Element) => element.getBoundingClientRect());
     const indentation: number = await expandedLine.evaluate((element: Element) => Number.parseFloat(window.getComputedStyle(element).paddingLeft));
-    assert.ok(expandedBounds.y > argumentBounds.y, 'The expanded type should be on the line below its argument.');
-    assert.ok(indentation > 0, 'The expanded type should be indented relative to its argument line.');
+        const assertionValue4: unknown = expandedBounds.y > argumentBounds.y;
+assert.ok(assertionValue4, 'The expanded type should be on the line below its argument.');
+        const assertionValue5: unknown = indentation > 0;
+assert.ok(assertionValue5, 'The expanded type should be indented relative to its argument line.');
   });
 }

@@ -47,7 +47,9 @@ export function registerDuplicateRequestIdCase(getApi: () => BridgeApi): void {
             const oldToken: string = api.token;
             const connection: ConnectedWebSocket = await connectWebSocket(api.port, oldToken);
             try {
-                assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
+                                const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
                 const barrier: Promise<string> = nextMessage(connection);
                 connection.socket.send(JSON.stringify({
                   version: 1,
@@ -55,14 +57,17 @@ export function registerDuplicateRequestIdCase(getApi: () => BridgeApi): void {
                   id: "duplicate"
                 }));
                 connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "barrier" }));
-                assert.deepStrictEqual(JSON.parse(await barrier), { version: 1, type: "pong", id: "barrier" });
+                                const assertionValue3: unknown = JSON.parse(await barrier);
+const assertionValue4: unknown = { version: 1, type: "pong", id: "barrier" };
+assert.deepStrictEqual(assertionValue3, assertionValue4);
                 const closed: Promise<number> = closedWithoutMessages(connection);
                 if (type === "cancel") {
                     connection.socket.send(JSON.stringify({ version: 1, type, id: "duplicate", targetId: "duplicate" }));
                 } else {
                     connection.socket.send(JSON.stringify({ version: 1, type, id: "duplicate" }));
                 }
-                assert.strictEqual(await closed, 1008);
+                                const assertionValue5: unknown = await closed;
+assert.strictEqual(assertionValue5, 1008);
             } finally {
                 await closeWebSocket(connection.socket);
             }
@@ -73,7 +78,9 @@ export function registerDuplicateRequestIdCase(getApi: () => BridgeApi): void {
         }
         const next: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
         try {
-            assert.deepStrictEqual(JSON.parse(await next.firstMessage), { version: 1, type: "welcome" });
+                        const assertionValue6: unknown = JSON.parse(await next.firstMessage);
+const assertionValue7: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue6, assertionValue7);
             const response: Promise<string> = nextMessage(next);
             next.socket.send(JSON.stringify({
               version: 1,
@@ -81,12 +88,14 @@ export function registerDuplicateRequestIdCase(getApi: () => BridgeApi): void {
               id: "check",
               targetId: "duplicate"
             }));
-            assert.deepStrictEqual(JSON.parse(await response), {
-              version: 1,
-              type: "error",
-              id: "check",
-              code: "request_not_pending"
-            });
+                        const assertionValue8: unknown = JSON.parse(await response);
+const assertionValue9: unknown = {
+  version: 1,
+  type: "error",
+  id: "check",
+  code: "request_not_pending"
+            };
+assert.deepStrictEqual(assertionValue8, assertionValue9);
         } finally {
             await closeWebSocket(next.socket);
         }

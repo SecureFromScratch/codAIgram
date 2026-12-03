@@ -26,9 +26,13 @@ export function registerDiagramFullscreenCase(): void {
       .waitFor();
 
     const bounds: PanelBounds = await diagramBounds();
-    assert.ok(Math.abs(bounds.left) <= 1);
-    assert.ok(Math.abs(bounds.top) <= 1);
-    assert.ok(Math.abs(bounds.width - bounds.viewportWidth) <= 1);
-    assert.ok(Math.abs(bounds.height - bounds.viewportHeight) <= 1);
+        const assertionValue1: unknown = Math.abs(bounds.left) <= 1;
+assert.ok(assertionValue1);
+        const assertionValue2: unknown = Math.abs(bounds.top) <= 1;
+assert.ok(assertionValue2);
+        const assertionValue3: unknown = Math.abs(bounds.width - bounds.viewportWidth) <= 1;
+assert.ok(assertionValue3);
+        const assertionValue4: unknown = Math.abs(bounds.height - bounds.viewportHeight) <= 1;
+assert.ok(assertionValue4);
   });
 }

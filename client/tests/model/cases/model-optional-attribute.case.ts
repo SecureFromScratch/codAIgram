@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { Model } from '../../../src/workspace-model';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
@@ -23,13 +23,17 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerModelOptionalAttributeCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const model: Model = new Model();
     model.current.initClasses([CLASS_WITH_SOURCE]);
 
     model.current.updateClasses([CLASS_WITHOUT_SOURCE]);
 
-    expect(model.current.current.get('A')?.sourceFile).toBeUndefined();
-    expect(model.current.changes.get('A')?.has('sourceFile')).toBe(false);
+    const storedClass: ClassDetails | undefined = model.current.current.get('A');
+    const sourceFile: string | undefined = storedClass?.sourceFile;
+    expect(sourceFile).toBeUndefined();
+    const classChanges: ReadonlyMap<keyof ClassDetails, readonly unknown[]> | undefined = model.current.changes.get('A');
+    const hasSourceFileHistory: boolean = classChanges?.has('sourceFile') ?? false;
+    expect(hasSourceFileHistory).toBe(false);
   });
 }

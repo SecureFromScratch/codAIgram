@@ -20,5 +20,8 @@
       "types": "./dist/model/test.d.ts",
       "default": "./dist/model/test.js"
     }
+  },
+  "dependencies": {
+    "@untrust/vv": "file:../.artifacts/untrust-vv-0.1.16.tgz"
   }
 }

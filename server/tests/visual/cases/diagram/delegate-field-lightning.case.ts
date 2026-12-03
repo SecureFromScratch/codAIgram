@@ -46,6 +46,7 @@ export function registerDelegateFieldLightningCase(): void {
     await owner.waitFor();
     const body: Locator = owner.locator('text[joint-selector="bodyText"]');
     const renderedText: string = await body.textContent() ?? '';
-    assert.match(renderedText, /^\s*\u{26A1}factory:\s*SocketFactory/u);
+        const assertionValue1: unknown = /^\s*\u{26A1}factory:\s*SocketFactory/u;
+assert.match(renderedText, assertionValue1);
   });
 }

@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { parseClassDetails, type ClassDetails } from '@codaigram/shared/class-types';
 import { classDetailsToText } from '../../../src/class-details';
 import { logAndThrow } from '../../../src/client_utils';
@@ -17,7 +17,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerStructuredApiOverloadsCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const actor: { kind: string; name: string; version: string } = { kind: 'scan', name: 'scanner', version: 'v1' };
     const response: unknown = {
       name: 'Notebook',

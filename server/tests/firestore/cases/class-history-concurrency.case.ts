@@ -33,11 +33,16 @@ export function registerClassHistoryConcurrencyCase(): void {
       const reference: FirebaseFirestore.DocumentReference = database.collection(`projects/mock-project/${collection}_snapshots`).doc('Notebook');
       const revisions: FirebaseFirestore.QuerySnapshot = await reference.collection('revisions').orderBy('ordinal').get();
       assert.equal(revisions.size, 3);
-      assert.deepEqual(new Set(revisions.docs.map((item) : any => item.data().value.origin.name)), new Set(['scanner', 'alice', 'bob']));
+            const assertionValue1: unknown = new Set(revisions.docs.map((item) : any => item.data().value.origin.name));
+const assertionValue2: unknown = new Set(['scanner', 'alice', 'bob']);
+assert.deepEqual(assertionValue1, assertionValue2);
       const history: Awaited<ReturnType<FirestoreClassRepository['getClassHistory']>> = await repository.getClassHistory("mock-project", ['Notebook']);
-      assert.ok(history[0]?.methods.some((item) : unknown => item.name === 'aliceEdit'));
-      assert.ok(history[0]?.methods.some((item) : unknown => item.name === 'bobEdit'));
-      assert.equal(history[0]?.methods.filter((item) : unknown => item.status === 'active').length, 1);
+            const assertionValue3: unknown = history[0]?.methods.some((item) : unknown => item.name === 'aliceEdit');
+assert.ok(assertionValue3);
+            const assertionValue4: unknown = history[0]?.methods.some((item) : unknown => item.name === 'bobEdit');
+assert.ok(assertionValue4);
+            const assertionValue5: unknown = history[0]?.methods.filter((item) : unknown => item.status === 'active').length;
+assert.equal(assertionValue5, 1);
     } finally {
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_snapshots`));
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_metadata`));

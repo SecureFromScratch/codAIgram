@@ -5,19 +5,21 @@ import type { VscodeWorkspaceFolderT } from './vscode-bridge.js';
 declare global {
   interface Window {
     logAndThrow: (error: Error) => never;
-    __app?: {
-      selectClass?: (name: string) => void;
-      getSelection?: () => readonly string[];
-      tryGetModel?: (name: string) => Result<ClassDetails, Error>;
-      getClassChain?: (name: string) => readonly ClassDetails[];
-      isVscodeBridgeConnected?: () => boolean;
-      isVscodeBridgeConfigured?: () => boolean;
-      workspacesLastFetchTimestamp?: () => number;
-      connectToVscodeBridge?: (connectionLink: string) => Promise<void>;
-      getVscodeWorkspaces?: () => readonly VscodeWorkspaceFolderT[];
-      setVscodeWorkspaceSelection?: (workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => void;
-    };
+    __app?: AppTestHooks;
   }
+}
+
+interface AppTestHooks {
+  selectClass?: (name: string) => void;
+  getSelection?: () => readonly string[];
+  tryGetModel?: (name: string) => Result<ClassDetails, Error>;
+  getClassChain?: (name: string) => readonly ClassDetails[];
+  isVscodeBridgeConnected?: () => boolean;
+  isVscodeBridgeConfigured?: () => boolean;
+  workspacesLastFetchTimestamp?: () => number;
+  connectToVscodeBridge?: (connectionLink: string) => Promise<void>;
+  getVscodeWorkspaces?: () => readonly VscodeWorkspaceFolderT[];
+  setVscodeWorkspaceSelection?: (workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => void;
 }
 
 export function logAndThrow(error: Error): never {

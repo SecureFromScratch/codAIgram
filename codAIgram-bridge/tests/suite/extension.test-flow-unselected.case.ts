@@ -26,11 +26,12 @@ export function registerUnselectedTestFlowWorkspaceCase(getApi: () => BridgeApi)
       filepath: 'linked.case.flow.json',
       testName: 'linked-case',
     });
-    assert.deepStrictEqual(response, {
-      version: 1,
-      type: 'error',
-      id: 'unselected-flow',
-      code: 'test_flow_workspace_not_selected',
-    });
+        const assertionValue1: unknown = {
+          version: 1,
+          type: 'error',
+          id: 'unselected-flow',
+          code: 'test_flow_workspace_not_selected',
+    };
+assert.deepStrictEqual(response, assertionValue1);
   });
 }

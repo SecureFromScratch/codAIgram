@@ -33,11 +33,14 @@ export function registerCodexSpawnCase(): void {
         assert.strictEqual(spawnState.status, "called");
         assert.strictEqual(success._unsafeUnwrap(), child);
         const syncFailure = (): ChildProcess => JSON.parse("{") as ChildProcess;
-        assert.strictEqual((await spawnCodexAppServer(executable, cwd, syncFailure))._unsafeUnwrapErr(), "spawn_failed");
+                const assertionValue1: unknown = (await spawnCodexAppServer(executable, cwd, syncFailure))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue1, "spawn_failed");
         const asyncFailure: () => ChildProcess = spawnAsyncFailure;
-        assert.strictEqual((await spawnCodexAppServer(executable, cwd, asyncFailure))._unsafeUnwrapErr(), "spawn_failed");
+                const assertionValue2: unknown = (await spawnCodexAppServer(executable, cwd, asyncFailure))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue2, "spawn_failed");
         spawnState.status = "not-called";
-        assert.strictEqual((await spawnCodexAppServer({ path: executable.path, kind: "command_script" }, cwd, spawner))._unsafeUnwrapErr(), "unsupported_launcher");
+                const assertionValue3: unknown = (await spawnCodexAppServer({ path: executable.path, kind: "command_script" }, cwd, spawner))._unsafeUnwrapErr();
+assert.strictEqual(assertionValue3, "unsupported_launcher");
         assert.strictEqual(spawnState.status, "not-called");
     });
 }
@@ -49,8 +52,10 @@ interface SpawnTestState {
 function runExpectedSpawn(executable: CodexExecutable, cwd: string, child: ChildProcess, state: SpawnTestState, command: string, args: readonly string[], options: SpawnOptions): ChildProcess {
     state.status = "called";
     assert.strictEqual(command, executable.path);
-    assert.deepStrictEqual(args, ["app-server", "--listen", "stdio://", "-c", 'sandbox_mode="read-only"', "-c", 'approval_policy="on-request"']);
-    assert.deepStrictEqual(options, { cwd, shell: false, stdio: "pipe" });
+        const assertionValue4: unknown = ["app-server", "--listen", "stdio://", "-c", 'sandbox_mode="read-only"', "-c", 'approval_policy="on-request"'];
+assert.deepStrictEqual(args, assertionValue4);
+        const assertionValue5: unknown = { cwd, shell: false, stdio: "pipe" };
+assert.deepStrictEqual(options, assertionValue5);
     return child;
 }
 

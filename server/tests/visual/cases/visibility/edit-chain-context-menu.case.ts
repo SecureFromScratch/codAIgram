@@ -69,8 +69,12 @@ export function registerEditChainContextMenuCase(): void {
       classNames.includes(line.trim()),
     );
 
-    assert.equal(displayedClasses.at(0), "Root");
-    assert.deepEqual(new Set(displayedClasses), new Set(["Root", "ChildA", "ChildB", "Leaf"]));
-    assert.equal(await menu.count(), 0);
+        const assertionValue1: unknown = displayedClasses.at(0);
+assert.equal(assertionValue1, "Root");
+        const assertionValue2: unknown = new Set(displayedClasses);
+const assertionValue3: unknown = new Set(["Root", "ChildA", "ChildB", "Leaf"]);
+assert.deepEqual(assertionValue2, assertionValue3);
+        const assertionValue4: unknown = await menu.count();
+assert.equal(assertionValue4, 0);
   });
 }

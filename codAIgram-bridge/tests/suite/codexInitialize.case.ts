@@ -29,9 +29,15 @@ export function registerCodexInitializeCase(): void {
     const clientInfo: CodexClientInfo = { name: "bridge", title: "Bridge", version: "1" };
     const pending: Promise<InitializeResultT> = initializeCodexAppServer(stdin, stdout, clientInfo);
     await Promise.resolve();
-    assert.deepStrictEqual(JSON.parse(writes[0]), { id: 1, method: "initialize", params: { clientInfo } });
+        const assertionValue1: unknown = JSON.parse(writes[0]);
+const assertionValue2: unknown = { id: 1, method: "initialize", params: { clientInfo } };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
     stdout.write('{"id":1,"result":{"codexHome":"x"}}\n');
-    assert.deepStrictEqual((await pending)._unsafeUnwrap(), { codexHome: "x" });
-    assert.deepStrictEqual(JSON.parse(writes[1]), { method: "initialized", params: {} });
+        const assertionValue3: unknown = (await pending)._unsafeUnwrap();
+const assertionValue4: unknown = { codexHome: "x" };
+assert.deepStrictEqual(assertionValue3, assertionValue4);
+        const assertionValue5: unknown = JSON.parse(writes[1]);
+const assertionValue6: unknown = { method: "initialized", params: {} };
+assert.deepStrictEqual(assertionValue5, assertionValue6);
   });
 }

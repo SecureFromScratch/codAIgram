@@ -36,7 +36,8 @@ async function runServerFixtureBody0(base: string): Promise<void> {
       await stateChecks;
       const current: ClassResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassResponse;
       assert.equal(current.classes[0]?.state, 'partial');
-      assert.ok(current.classes.every((item) : unknown => !('isPartial' in item)));
+            const assertionValue1: unknown = current.classes.every((item) : unknown => !('isPartial' in item));
+assert.ok(assertionValue1);
       const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -44,7 +45,8 @@ async function runServerFixtureBody0(base: string): Promise<void> {
       });
       const histories: { state?: string }[] = await historyResponse.json() as { state?: string }[];
       assert.equal(histories[0]?.state, 'partial');
-      assert.ok(histories.every((item) : unknown => !('isPartial' in item)));
+            const assertionValue2: unknown = histories.every((item) : unknown => !('isPartial' in item));
+assert.ok(assertionValue2);
       const legacy: Response = await loggedFetch(`${base}/updateClasses`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -29,6 +29,8 @@ export function registerRevisionInvalidReferenceCase(): void {
       relations: [],
       
     };
-    assert.throws(() : unknown => reviseClass(invalid, created.current, USER), /does not exist/);
+    const reviseInvalidReference = (): unknown => reviseClass(invalid, created.current, USER);
+    const missingReferenceMessage: RegExp = /does not exist/;
+    assert.throws(reviseInvalidReference, missingReferenceMessage);
   });
 }

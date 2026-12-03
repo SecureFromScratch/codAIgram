@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { Model, type ClassWorkspaceModel } from '../../../src/workspace-model';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
@@ -20,7 +20,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerModelSwappingCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
+  test(TEST_CASE_METADATA.title, () => {
     const model: Model = new Model();
     const original: ClassWorkspaceModelT = model.current;
     original.initClasses([CLASS_A]);
@@ -28,9 +28,13 @@ export function registerModelSwappingCase(): void {
     model.current = new Model().current;
     model.current.initClasses([CLASS_B]);
 
-    expect(original.current.has('A')).toBe(true);
-    expect(original.current.has('B')).toBe(false);
-    expect(model.current.current.has('A')).toBe(false);
-    expect(model.current.current.has('B')).toBe(true);
+    const originalHasClassA: boolean = original.current.has('A');
+    const originalHasClassB: boolean = original.current.has('B');
+    const replacementHasClassA: boolean = model.current.current.has('A');
+    const replacementHasClassB: boolean = model.current.current.has('B');
+    expect(originalHasClassA).toBe(true);
+    expect(originalHasClassB).toBe(false);
+    expect(replacementHasClassA).toBe(false);
+    expect(replacementHasClassB).toBe(true);
   });
 }

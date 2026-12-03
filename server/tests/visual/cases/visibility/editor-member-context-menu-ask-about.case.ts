@@ -27,7 +27,9 @@ export function registerEditorMemberContextMenuAskAboutCase(): void {
     await page.evaluate(() => (window as Window & { __app?: { selectClass?: (name: string) => void } }).__app?.selectClass?.('EditorContextMenuClass'));
     await page.locator('.cm-content').waitFor();
     const editorText: string = await page.locator('.cm-content').innerText();
-    assert.ok(editorText.includes('execute()'), `Editor did not load the expected method. Text: ${editorText}`);
+        const assertionValue1: unknown = editorText.includes('execute()');
+const assertionValue2: unknown = `Editor did not load the expected method. Text: ${editorText}`;
+assert.ok(assertionValue1, assertionValue2);
     const methodLine: Locator = page.locator('.cm-line').filter({ hasText: 'execute()' });
     await methodLine.waitFor();
     await methodLine.click({ button: 'right' });
@@ -36,6 +38,7 @@ export function registerEditorMemberContextMenuAskAboutCase(): void {
     await menu.waitFor();
     const askAbout: Locator = menu.getByRole('menuitem', { name: 'Ask about...' });
     await askAbout.waitFor();
-    assert.equal(await askAbout.innerText(), 'Ask about...');
+        const assertionValue3: unknown = await askAbout.innerText();
+assert.equal(assertionValue3, 'Ask about...');
   });
 }

@@ -23,9 +23,12 @@ export function registerVscodeBridgePartialSubfolderSelectionCase(): void {
       const parentRow: Locator = dialog.getByRole('button', { name: 'Cycle selection for CodAIgram' }).locator('xpath=../../..');
       const partialSelection: Locator = parentRow.locator('.workspace-selection-partial');
       await partialSelection.waitFor({ state: 'visible' });
-      assert.equal(await partialSelection.innerText(), '\u{1F4C1}');
-      assert.equal(await partialSelection.getAttribute('aria-label'), 'Some subfolders selected');
-      assert.ok(Number(await partialSelection.evaluate((element: HTMLElement) => getComputedStyle(element).opacity)) < 1);
+            const assertionValue1: unknown = await partialSelection.innerText();
+assert.equal(assertionValue1, '\u{1F4C1}');
+            const assertionValue2: unknown = await partialSelection.getAttribute('aria-label');
+assert.equal(assertionValue2, 'Some subfolders selected');
+            const assertionValue3: unknown = Number(await partialSelection.evaluate((element: HTMLElement) => getComputedStyle(element).opacity)) < 1;
+assert.ok(assertionValue3);
     } finally {
       await cleanupProjectWorkspace(mock);
     }

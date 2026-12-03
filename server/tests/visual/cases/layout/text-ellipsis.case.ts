@@ -110,8 +110,9 @@ async function verifyText(
     expectedHeading,
     expectedTarget,
   );
-  assert.ok(
-    fitsOrIsEllipsized(actual.heading, expectedHeading),
+    const assertionValue1: unknown = fitsOrIsEllipsized(actual.heading, expectedHeading);
+assert.ok(
+    assertionValue1,
     "heading is complete or ellipsized",
   );
   assert.equal(
@@ -131,33 +132,41 @@ async function verifyText(
       const [index, expected]: [number, string] = __entryValues[__entryIndex]!;
       const row: TextRow | undefined = actual.rows[index];
       if (!row) logAndThrow(new Error("Expected text row."));
-      assert.ok(
-        fitsOrIsEllipsized(row.text, expected),
-        `source line ${index + 1} is complete or ellipsized`,
+            const assertionValue2: unknown = fitsOrIsEllipsized(row.text, expected);
+const assertionValue3: unknown = `source line ${index + 1} is complete or ellipsized`;
+assert.ok(
+        assertionValue2,
+        assertionValue3,
       );
-      assert.ok(
-        row.rect.left >= actual.sourceRect.left &&
-          row.rect.right <= actual.sourceRect.right,
-        `source line ${index + 1} fits`,
+            const assertionValue4: unknown = row.rect.left >= actual.sourceRect.left &&
+          row.rect.right <= actual.sourceRect.right;
+const assertionValue5: unknown = `source line ${index + 1} fits`;
+assert.ok(
+        assertionValue4,
+        assertionValue5,
       );
     }
   }
-  assert.ok(
-    fitsOrIsEllipsized(actual.target, expectedTarget),
+    const assertionValue6: unknown = fitsOrIsEllipsized(actual.target, expectedTarget);
+assert.ok(
+    assertionValue6,
     "target name is complete or ellipsized",
   );
-  assert.ok(
-    actual.headingRect.left >= actual.headerRect.left &&
-      actual.headingRect.right <= actual.headerRect.right,
+    const assertionValue7: unknown = actual.headingRect.left >= actual.headerRect.left &&
+      actual.headingRect.right <= actual.headerRect.right;
+assert.ok(
+    assertionValue7,
     "heading fits",
   );
-  assert.ok(
-    actual.targetRect.left >= actual.targetBoxRect.left &&
-      actual.targetRect.right <= actual.targetBoxRect.right,
+    const assertionValue8: unknown = actual.targetRect.left >= actual.targetBoxRect.left &&
+      actual.targetRect.right <= actual.targetBoxRect.right;
+assert.ok(
+    assertionValue8,
     "target fits",
   );
-  assert.ok(
-    actual.marker.includes("classes") && actual.marker.includes("*"),
+    const assertionValue9: unknown = actual.marker.includes("classes") && actual.marker.includes("*");
+assert.ok(
+    assertionValue9,
     "relationship name and multiplicity remain visible",
   );
 }
@@ -183,12 +192,13 @@ export function registerTextEllipsisCase(): void {
           (element: Element) : unknown => element.getAttribute("data-class-name") === "VeryWideClassDiagramNameWithManyCharacters",
         ),
     );
-    assert.ok(
-      (
+        const assertionValue10: unknown = (
         (await page
           .getByRole("textbox", { name: "Diagram text" })
           .textContent()) ?? ""
-      ).includes(member),
+      ).includes(member);
+assert.ok(
+      assertionValue10,
       "editor preserves the full source",
     );
     await verifyText(

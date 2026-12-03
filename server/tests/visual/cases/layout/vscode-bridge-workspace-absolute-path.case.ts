@@ -21,10 +21,12 @@ export function registerVscodeBridgeWorkspaceAbsolutePathCase(): void {
       await page.waitForFunction((uri: string) => window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') === JSON.stringify([uri]), SINGLE_WORKSPACE.uri);
 
       const savedLocations: readonly string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
-      assert.deepEqual(savedLocations, [SINGLE_WORKSPACE.uri]);
+            const assertionValue1: unknown = [SINGLE_WORKSPACE.uri];
+assert.deepEqual(savedLocations, assertionValue1);
       const savedLocation: URL = new URL(savedLocations[0] ?? '');
       assert.equal(savedLocation.protocol, 'file:');
-      assert.equal(savedLocation.pathname.startsWith('/'), true);
+            const assertionValue2: unknown = savedLocation.pathname.startsWith('/');
+assert.equal(assertionValue2, true);
       assert.equal(savedLocation.href, SINGLE_WORKSPACE.uri);
     } finally {
       await closeSingleWorkspaceBridge(mock);

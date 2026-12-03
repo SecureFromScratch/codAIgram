@@ -21,10 +21,15 @@ export function registerSemanticsPageCase(): void {
     await semanticsTab.waitFor({ state: 'visible' });
     await semanticsTab.click();
 
-    assert.equal(await semanticsTab.getAttribute('aria-selected'), 'true');
-    assert.equal(await page.getByRole('heading', { name: 'Semantics', level: 1 }).isVisible(), true);
-    assert.equal(await page.locator('.semantics-workspace').count(), 1);
-    assert.equal(await page.locator('.editor').count(), 0);
-    assert.equal(await page.locator('.tests-tree').count(), 0);
+        const assertionValue1: unknown = await semanticsTab.getAttribute('aria-selected');
+assert.equal(assertionValue1, 'true');
+        const assertionValue2: unknown = await page.getByRole('heading', { name: 'Semantics', level: 1 }).isVisible();
+assert.equal(assertionValue2, true);
+        const assertionValue3: unknown = await page.locator('.semantics-workspace').count();
+assert.equal(assertionValue3, 1);
+        const assertionValue4: unknown = await page.locator('.editor').count();
+assert.equal(assertionValue4, 0);
+        const assertionValue5: unknown = await page.locator('.tests-tree').count();
+assert.equal(assertionValue5, 0);
   });
 }

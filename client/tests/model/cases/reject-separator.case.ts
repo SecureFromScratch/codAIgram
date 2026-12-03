@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { parseDiagram } from '../../../src/model';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -16,8 +16,19 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
   }
 };
 
+const INVALID_SEPARATOR_DIAGRAMS: readonly string[] = [
+  'Diagram\n  f()\nClass\n  x: bool',
+  'Diagram\n  property bool',
+  'Diagram\n  property:',
+  'Diagram\n\nDiagram',
+];
+const EXPECTED_INVALID_DIAGRAM: object = { ok: false };
+
 export function registerRejectSeparatorCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
-    ['Diagram\n  f()\nClass\n  x: bool', 'Diagram\n  property bool', 'Diagram\n  property:', 'Diagram\n\nDiagram'].forEach((text: string) => { expect(parseDiagram(text)).toMatchObject({ ok: false }); });
+  test(TEST_CASE_METADATA.title, () => {
+    INVALID_SEPARATOR_DIAGRAMS.forEach((text: string): void => {
+      const parsedDiagram: ReturnType<typeof parseDiagram> = parseDiagram(text);
+      expect(parsedDiagram).toMatchObject(EXPECTED_INVALID_DIAGRAM);
+    });
   });
 }

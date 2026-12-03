@@ -24,11 +24,12 @@ export function registerTestFlowSymlinkCase(getApi: () => BridgeApi): void {
       filepath: 'cases/external/linked.case.flow.json',
       testName: 'linked-case',
     });
-    assert.deepStrictEqual(response, {
-      version: 1,
-      type: 'error',
-      id: 'external-flow',
-      code: 'invalid_test_flow_path',
-    });
+        const assertionValue1: unknown = {
+          version: 1,
+          type: 'error',
+          id: 'external-flow',
+          code: 'invalid_test_flow_path',
+    };
+assert.deepStrictEqual(response, assertionValue1);
   });
 }

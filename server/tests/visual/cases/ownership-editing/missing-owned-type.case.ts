@@ -31,8 +31,10 @@ export function registerMissingOwnedTypeCase(): void {
     const targets: string[] = await page
       .locator(".joint-type-standard-rectangle text")
       .allTextContents();
-    assert.ok(!targets.includes("Class"));
-    assert.ok(targets.includes("?"));
+        const assertionValue1: unknown = !targets.includes("Class");
+assert.ok(assertionValue1);
+        const assertionValue2: unknown = targets.includes("?");
+assert.ok(assertionValue2);
     await editor.fill(text);
     await waitForLinkLabels(["classes", "*"]);
   });

@@ -1,6 +1,9 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { Model } from '../../../src/workspace-model';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
+
+type ModelParseFunctionT = typeof Model.parse;
+type ModelParseResultT = ReturnType<ModelParseFunctionT>;
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'parses class descriptions and returns parse errors for invalid text',
@@ -12,15 +15,17 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerModelParseCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
-    expect(Model.parse('Thing\n  run(value: string)')).toEqual({
+  test(TEST_CASE_METADATA.title, () => {
+    const parsedClass: ModelParseResultT = Model.parse('Thing\n  run(value: string)');
+    const expectedClass: object = {
       name: 'Thing',
       methods: [{
         name: 'run',
         overloads: [[{ arg: 'value', t: 'string' }]],
       }],
       relations: [],
-    });
+    };
+    expect(parsedClass).toEqual(expectedClass);
     expect(Model.parse('not a valid class')).toBeInstanceOf(Error);
   });
 }

@@ -52,6 +52,7 @@ export function registerShowPairingUrlCase(getApi: () => BridgeApi): void {
                 hideEvents.dispose();
             }
 
-            assert.strictEqual(shownValue, `ws://localhost:${api.port}/${api.token}`);
+                        const assertionValue1: unknown = `ws://localhost:${api.port}/${api.token}`;
+assert.strictEqual(shownValue, assertionValue1);
         });
 }

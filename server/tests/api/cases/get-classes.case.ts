@@ -42,32 +42,44 @@ export function registerGetClassesCase(): void {
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
       const address: ReturnType<Server["address"]> = server.address();
-      assert.ok(address && typeof address !== "string");
+            const assertionValue1: unknown = address && typeof address !== "string";
+assert.ok(assertionValue1);
       const response: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses`);
       assert.equal(response.status, 200);
       const result: { classes: readonly ClassDetails[] } = await response.json() as { classes: readonly ClassDetails[] };
       const actual: readonly ClassDetails[] = result.classes;
       const expected: readonly ClassDetails[] = [...INITIAL_CLASSES, CATALOG].sort((left: ClassDetails, right: ClassDetails) => left.name.localeCompare(right.name));
       assert.deepEqual(actual, expected);
-      assert.equal(actual.find((item: ClassDetails) : unknown => item.name === 'Class')?.state, 'partial');
-      assert.ok(actual.every((item: ClassDetails) : unknown => !('isPartial' in item)));
-      assert.ok(!('state' in CATALOG));
+            const assertionValue2: unknown = actual.find((item: ClassDetails) : unknown => item.name === 'Class')?.state;
+assert.equal(assertionValue2, 'partial');
+            const assertionValue3: unknown = actual.every((item: ClassDetails) : unknown => !('isPartial' in item));
+assert.ok(assertionValue3);
+            const assertionValue4: unknown = !('state' in CATALOG);
+assert.ok(assertionValue4);
       for (const item of actual) {
-        assert.ok(!('origin' in item));
-        assert.ok(!('changedAt' in item));
+                const assertionValue5: unknown = !('origin' in item);
+assert.ok(assertionValue5);
+                const assertionValue6: unknown = !('changedAt' in item);
+assert.ok(assertionValue6);
         for (const member of item.methods) {
-          assert.ok(!('origin' in member));
-          assert.ok(!('changedAt' in member));
+                    const assertionValue7: unknown = !('origin' in member);
+assert.ok(assertionValue7);
+                    const assertionValue8: unknown = !('changedAt' in member);
+assert.ok(assertionValue8);
           for (const overload of member.overloads) {
             for (const field of overload) {
-            assert.ok(!('origin' in field));
-            assert.ok(!('changedAt' in field));
+                        const assertionValue9: unknown = !('origin' in field);
+assert.ok(assertionValue9);
+                        const assertionValue10: unknown = !('changedAt' in field);
+assert.ok(assertionValue10);
             }
           }
         }
         for (const relation of item.relations) {
-          assert.ok(!('origin' in relation));
-          assert.ok(!('changedAt' in relation));
+                    const assertionValue11: unknown = !('origin' in relation);
+assert.ok(assertionValue11);
+                    const assertionValue12: unknown = !('changedAt' in relation);
+assert.ok(assertionValue12);
         }
       }
     } finally {

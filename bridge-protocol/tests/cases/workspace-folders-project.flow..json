@@ -1,0 +1,178 @@
+{
+  "testname": "workspace folder discovery requires and preserves the current project",
+  "testType": "internalApi",
+  "calls": [
+    {
+      "module": "../../dist/workspaceSync.js",
+      "classOrInterface": null,
+      "object": null,
+      "singleton": false,
+      "calltype": "module",
+      "call": "validateWorkspaceRequest",
+      "line": 19,
+      "parameters": [
+        {
+          "name": "text",
+          "type": "string",
+          "value": [
+            {
+              "module": "typescript",
+              "classOrInterface": "JSON",
+              "object": "JSON",
+              "singleton": false,
+              "calltype": "object",
+              "call": "stringify",
+              "line": 19,
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": "any",
+                  "value": "{ version: 1, type: \"workspace_folders\", id: \"folders\" }"
+                }
+              ],
+              "return-type": "string"
+            }
+          ]
+        }
+      ],
+      "return-type": "Promise<Result<WorkspaceSyncRequest, string>>"
+    },
+    {
+      "module": "node:assert/strict",
+      "classOrInterface": null,
+      "object": "assert",
+      "singleton": true,
+      "calltype": "module",
+      "call": "equal",
+      "line": 20,
+      "parameters": [
+        {
+          "name": "actual",
+          "type": "unknown",
+          "value": [
+            {
+              "module": "neverthrow",
+              "classOrInterface": "Ok",
+              "object": "missingProject",
+              "singleton": false,
+              "calltype": "object",
+              "call": "isErr",
+              "line": 20,
+              "parameters": [],
+              "return-type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "expected",
+          "type": "boolean",
+          "value": true
+        }
+      ],
+      "return-type": "void"
+    },
+    {
+      "module": "../../dist/workspaceSync.js",
+      "classOrInterface": null,
+      "object": null,
+      "singleton": false,
+      "calltype": "module",
+      "call": "validateWorkspaceRequest",
+      "line": 22,
+      "parameters": [
+        {
+          "name": "text",
+          "type": "string",
+          "value": [
+            {
+              "module": "typescript",
+              "classOrInterface": "JSON",
+              "object": "JSON",
+              "singleton": false,
+              "calltype": "object",
+              "call": "stringify",
+              "line": 22,
+              "parameters": [
+                {
+                  "name": "value",
+                  "type": "any",
+                  "value": "{\n      version: 1,\n      type: \"workspace_folders\",\n      id: \"folders-scoped\",\n      projectName: \"project-one\",\n    }"
+                }
+              ],
+              "return-type": "string"
+            }
+          ]
+        }
+      ],
+      "return-type": "Promise<Result<WorkspaceSyncRequest, string>>"
+    },
+    {
+      "module": "node:assert/strict",
+      "classOrInterface": null,
+      "object": "assert",
+      "singleton": true,
+      "calltype": "module",
+      "call": "equal",
+      "line": 28,
+      "parameters": [
+        {
+          "name": "actual",
+          "type": "unknown",
+          "value": [
+            {
+              "module": "neverthrow",
+              "classOrInterface": "Ok",
+              "object": "scoped",
+              "singleton": false,
+              "calltype": "object",
+              "call": "isOk",
+              "line": 28,
+              "parameters": [],
+              "return-type": "boolean"
+            }
+          ]
+        },
+        {
+          "name": "expected",
+          "type": "boolean",
+          "value": true
+        }
+      ],
+      "return-type": "void"
+    },
+    {
+      "module": "node:assert/strict",
+      "classOrInterface": null,
+      "object": "assert",
+      "singleton": true,
+      "calltype": "module",
+      "call": "equal",
+      "line": 29,
+      "parameters": [
+        {
+          "name": "actual",
+          "type": "unknown",
+          "value": [
+            {
+              "module": "neverthrow",
+              "classOrInterface": "Ok",
+              "object": "scoped",
+              "singleton": false,
+              "calltype": "object",
+              "call": "_unsafeUnwrap",
+              "line": 29,
+              "parameters": [],
+              "return-type": "WorkspaceSyncRequest"
+            }
+          ]
+        },
+        {
+          "name": "expected",
+          "type": "string",
+          "value": "project-one"
+        }
+      ],
+      "return-type": "void"
+    }
+  ]
+}

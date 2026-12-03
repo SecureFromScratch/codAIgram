@@ -127,16 +127,22 @@ export function registerAliasGraphVisibilityCase(): void {
     const response: Response = await loggedFetch(`${visualApiBaseUrl()}/api/mock-project/getClasses`);
     assert.equal(response.status, 200);
     const responseValue: unknown = await response.json();
-    assert.ok(typeof responseValue === 'object' && responseValue !== null && 'classes' in responseValue, 'getClasses should return its class inventory.');
+        const assertionValue1: unknown = typeof responseValue === 'object' && responseValue !== null && 'classes' in responseValue;
+assert.ok(assertionValue1, 'getClasses should return its class inventory.');
     const inventoryValue: unknown = responseValue.classes;
-    assert.ok(Array.isArray(inventoryValue), 'getClasses should return its class inventory.');
-    assert.ok(inventoryValue.every(isClassDetails), 'getClasses should return valid class details.');
+        const assertionValue2: unknown = Array.isArray(inventoryValue);
+assert.ok(assertionValue2, 'getClasses should return its class inventory.');
+        const assertionValue3: unknown = inventoryValue.every(isClassDetails);
+assert.ok(assertionValue3, 'getClasses should return valid class details.');
     const inventory: ClassDetails[] = inventoryValue.map((item: unknown) : ClassDetails => parseClassDetails(item, logAndThrow));
     const aliases: ClassDetails[] = inventory.filter((item: ClassDetails) : unknown => item.state === 'alias' || item.state === 'union');
-    assert.ok(aliases.length > 0, 'The test inventory should include aliases.');
+        const assertionValue4: unknown = aliases.length > 0;
+assert.ok(assertionValue4, 'The test inventory should include aliases.');
 
     for (const alias of aliases) {
-      assert.equal(await page.locator(`[data-class-name="${alias.name}"]`).count(), 0, `${alias.name} must not have its own classbox.`);
+            const assertionValue5: unknown = await page.locator(`[data-class-name="${alias.name}"]`).count();
+const assertionValue6: unknown = `${alias.name} must not have its own classbox.`;
+assert.equal(assertionValue5, 0, assertionValue6);
     }
 
     const aliasesByName: Map<string, ClassDetails> = new Map(aliases.map((alias: ClassDetails) : [string, ClassDetails] => [alias.name, alias]));
@@ -147,7 +153,9 @@ export function registerAliasGraphVisibilityCase(): void {
 
     for (const targetName of representedTargets) {
       const targetBox: Locator = page.locator(`[data-class-name="${targetName}"]`);
-      assert.equal(await targetBox.count(), 1, `${targetName}, referenced by an alias, should have a graph classbox.`);
+            const assertionValue7: unknown = await targetBox.count();
+const assertionValue8: unknown = `${targetName}, referenced by an alias, should have a graph classbox.`;
+assert.equal(assertionValue7, 1, assertionValue8);
     }
   });
 }

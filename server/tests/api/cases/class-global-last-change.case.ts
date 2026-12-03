@@ -28,8 +28,10 @@ export function registerClassGlobalLastChangeCase(): void {
 
 async function runServerFixtureBody0(base: string): Promise<void> {
     const empty: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
-    assert.deepEqual(empty.classes, []);
-    assert.ok(!('lastChange' in empty));
+        const assertionValue1: unknown = [];
+assert.deepEqual(empty.classes, assertionValue1);
+        const assertionValue2: unknown = !('lastChange' in empty);
+assert.ok(assertionValue2);
     const first: ClassDto = initial();
     await update(base, first, SCAN);
     const before: number = Date.now();
@@ -37,12 +39,16 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     await update(base, second, AI);
     const after: number = Date.now();
     const result: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
-    assert.deepEqual(result.classes.map((item: ClassDto) : string => item.name), ['Notebook', 'Other']);
-    assert.ok(result.classes.every((item: ClassDto) : unknown => !('nonCryptoGuid' in item)));
+        const assertionValue3: unknown = result.classes.map((item: ClassDto) : string => item.name);
+const assertionValue4: unknown = ['Notebook', 'Other'];
+assert.deepEqual(assertionValue3, assertionValue4);
+        const assertionValue5: unknown = result.classes.every((item: ClassDto) : unknown => !('nonCryptoGuid' in item));
+assert.ok(assertionValue5);
     assert.ok(result.lastChange);
     assert.deepEqual(result.lastChange.origin, AI);
     const changedAt: number = Date.parse(result.lastChange.changedAt);
-    assert.ok(changedAt >= before && changedAt <= after);
+        const assertionValue6: unknown = changedAt >= before && changedAt <= after;
+assert.ok(assertionValue6);
     await update(base, second, SCAN);
     const unchanged: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
     assert.deepEqual(unchanged.lastChange, result.lastChange);

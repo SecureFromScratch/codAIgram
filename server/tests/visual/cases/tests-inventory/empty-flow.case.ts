@@ -34,7 +34,11 @@ export function registerEmptyTestFlowCase(): void {
       filepath: FLOW_FILE,
       group: 'diagram',
       testName: 'empty-flow',
-      flow: { testname: 'empty flow', calls: [] },
+      flow: {
+        testname: 'empty flow',
+        testType: 'playwright',
+        calls: [],
+      },
     };
     const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: WORKSPACE_NAME,
@@ -62,10 +66,13 @@ export function registerEmptyTestFlowCase(): void {
 
       const emptyState: ReturnType<PageGetByTextMethodT> = page.getByText('No calls were recorded for this test.', { exact: true });
       await emptyState.waitFor({ state: 'visible' });
-      assert.equal(await page.getByRole('img', { name: 'Sequence diagram for diagram.empty-flow' }).count(), 0);
+            const assertionValue1: unknown = await page.getByRole('img', { name: 'Sequence diagram for diagram.empty-flow' }).count();
+assert.equal(assertionValue1, 0);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

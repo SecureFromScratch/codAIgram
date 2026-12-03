@@ -30,24 +30,30 @@ export function registerMethodAreaCase(): void {
         __memberIndex += 1
       ) {
         const member: string = __memberValues[__memberIndex]!;
-        assert.ok(data.bodyValue.includes(member), `${member} is present`);
+                const assertionValue1: unknown = data.bodyValue.includes(member);
+const assertionValue2: unknown = `${member} is present`;
+assert.ok(assertionValue1, assertionValue2);
       }
     }
-    assert.ok(
-      !data.bodyValue.includes("OWNS"),
+        const assertionValue3: unknown = !data.bodyValue.includes("OWNS");
+assert.ok(
+      assertionValue3,
       "ownership is not displayed as a method",
     );
-    assert.ok(
-      data.bodyText.top >= data.header.bottom,
+        const assertionValue4: unknown = data.bodyText.top >= data.header.bottom;
+assert.ok(
+      assertionValue4,
       "body text does not overlap the heading area",
     );
-    assert.ok(
-      data.bodyText.left >= data.box.left &&
-        data.bodyText.right <= data.box.right,
+        const assertionValue5: unknown = data.bodyText.left >= data.box.left &&
+        data.bodyText.right <= data.box.right;
+assert.ok(
+      assertionValue5,
       "body text fits horizontally",
     );
-    assert.ok(
-      data.bodyText.bottom <= data.box.bottom,
+        const assertionValue6: unknown = data.bodyText.bottom <= data.box.bottom;
+assert.ok(
+      assertionValue6,
       "body text fits vertically",
     );
   });

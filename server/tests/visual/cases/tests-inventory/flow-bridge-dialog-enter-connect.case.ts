@@ -33,6 +33,7 @@ export function registerFlowBridgeDialogEnterConnectCase(): void {
       testName: 'enter-connect',
       flow: {
         testname: 'enter connects',
+        testType: 'playwright',
         calls: [mockFlowCall('loadOnEnter')]
       },
     };
@@ -68,10 +69,14 @@ export function registerFlowBridgeDialogEnterConnectCase(): void {
       await settings.waitFor({ state: 'hidden' });
       const sequenceDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for pairing.enter-connect' });
       await sequenceDiagram.waitFor({ state: 'visible' });
-      assert.deepEqual(await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents(), ['loadOnEnter']);
+            const assertionValue1: unknown = await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents();
+const assertionValue2: unknown = ['loadOnEnter'];
+assert.deepEqual(assertionValue1, assertionValue2);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

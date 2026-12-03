@@ -24,7 +24,9 @@ export function registerDynamicPortHttpCase(getApi: () => BridgeApi): void {
     test(TEST_CASE_METADATA.title, async () => {
             const api: BridgeApi = getApi();
             assert.notStrictEqual(api.port, fixedPort);
-            assert.strictEqual((await request(api.port, "GET")).statusCode, 404);
-            assert.strictEqual((await request(api.port, "POST")).statusCode, 405);
+                        const assertionValue1: unknown = (await request(api.port, "GET")).statusCode;
+assert.strictEqual(assertionValue1, 404);
+                        const assertionValue2: unknown = (await request(api.port, "POST")).statusCode;
+assert.strictEqual(assertionValue2, 405);
         });
 }

@@ -23,7 +23,8 @@ export function registerBridgeClientFoldersCase(getApi: () => BridgeApi, trusted
         const client: BridgeClient = createBridgeClient(copiedUrl, trustedOrigin, (url, origin) => new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket);
         await client.ready;
         const folders: readonly unknown[] = await client.getFolders("mock-project");
-        assert.ok(Array.isArray(folders));
+                const assertionValue1: unknown = Array.isArray(folders);
+assert.ok(assertionValue1);
         await client.close();
     });
 }

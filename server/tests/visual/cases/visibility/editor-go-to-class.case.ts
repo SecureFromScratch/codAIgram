@@ -101,9 +101,12 @@ export function registerEditorGoToClassCase(): void {
     const farClassPosition: GraphPosition = await graphPosition("FarClass13");
     assert.equal(farClassPosition.centeredHorizontally, "centered");
     assert.equal(farClassPosition.centeredVertically, "centered");
-    assert.equal(farClassPosition.fullyVisible, "fully-visible", JSON.stringify(farClassPosition));
-    assert.ok(Math.abs(farClassPosition.scrollLeft - farClassPosition.expectedLeft) <= 1);
-    assert.ok(Math.abs(farClassPosition.scrollTop - farClassPosition.expectedTop) <= 1);
+        const assertionValue1: unknown = JSON.stringify(farClassPosition);
+assert.equal(farClassPosition.fullyVisible, "fully-visible", assertionValue1);
+        const assertionValue2: unknown = Math.abs(farClassPosition.scrollLeft - farClassPosition.expectedLeft) <= 1;
+assert.ok(assertionValue2);
+        const assertionValue3: unknown = Math.abs(farClassPosition.scrollTop - farClassPosition.expectedTop) <= 1;
+assert.ok(assertionValue3);
 
     await page.evaluate(extractedServerTestCallback037);
     await page.waitForFunction(() =>

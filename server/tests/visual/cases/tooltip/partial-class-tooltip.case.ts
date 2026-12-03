@@ -51,10 +51,14 @@ export function registerPartialClassTooltipCase(): void {
     const partialTooltip: string = await readNameTooltip(PARTIAL_CLASS_NAME);
     const partialWithoutSourceTooltip: string = await readNameTooltip(PARTIAL_CLASS_WITHOUT_SOURCE_NAME);
 
-    assert.equal(regularTooltip, `${REGULAR_CLASS_NAME}\nFile: src/regular-tooltip-class.ts\nModified: 2026-11-20T10:00:00.000Z`);
-    assert.equal(partialTooltip, `${PARTIAL_CLASS_NAME}\nFile: src/partial-tooltip-class.ts\nModified: 2026-11-21T11:30:00.000Z`);
+        const assertionValue1: unknown = `${REGULAR_CLASS_NAME}\nFile: src/regular-tooltip-class.ts\nModified: 2026-11-20T10:00:00.000Z`;
+assert.equal(regularTooltip, assertionValue1);
+        const assertionValue2: unknown = `${PARTIAL_CLASS_NAME}\nFile: src/partial-tooltip-class.ts\nModified: 2026-11-21T11:30:00.000Z`;
+assert.equal(partialTooltip, assertionValue2);
     assert.equal(partialWithoutSourceTooltip, PARTIAL_CLASS_WITHOUT_SOURCE_NAME);
-    assert.equal(partialTooltip.split("\n").length, regularTooltip.split("\n").length);
+        const assertionValue3: unknown = partialTooltip.split("\n").length;
+const assertionValue4: unknown = regularTooltip.split("\n").length;
+assert.equal(assertionValue3, assertionValue4);
   });
 }
 

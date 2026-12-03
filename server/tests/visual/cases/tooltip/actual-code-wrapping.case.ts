@@ -163,7 +163,8 @@ export function registerActualCodeWrappingCase(): void {
       const tooltip: Locator = page.getByRole("tooltip");
       const codeBlock: Locator = tooltip.locator("pre.actual-code-snippet");
       await codeBlock.waitFor();
-      assert.equal(await codeBlock.textContent(), ACTUAL_SOURCE);
+            const assertionValue1: unknown = await codeBlock.textContent();
+assert.equal(assertionValue1, ACTUAL_SOURCE);
 
       const layout: ActualCodeLayout = await codeBlock.evaluate(measureActualCodeLayout);
       let descriptionLine: WrappedLine | undefined;
@@ -174,18 +175,24 @@ export function registerActualCodeWrappingCase(): void {
       }
       assert.ok(descriptionLine);
       assert.ok(identifierLine);
-      assert.ok(layout.clientWidth > 0);
-      assert.ok(
-        layout.scrollWidth <= layout.clientWidth,
-        `long source lines must wrap inside the tooltip width (scrollWidth=${layout.scrollWidth}, clientWidth=${layout.clientWidth})`,
+            const assertionValue2: unknown = layout.clientWidth > 0;
+assert.ok(assertionValue2);
+            const assertionValue3: unknown = layout.scrollWidth <= layout.clientWidth;
+const assertionValue4: unknown = `long source lines must wrap inside the tooltip width (scrollWidth=${layout.scrollWidth}, clientWidth=${layout.clientWidth})`;
+assert.ok(
+        assertionValue3,
+        assertionValue4,
       );
-      assert.ok(descriptionLine.rows.length > 1, "the line with spaces must wrap");
-      assert.ok(identifierLine.rows.length > 1, "the long unbroken identifier must wrap at character boundaries");
+            const assertionValue5: unknown = descriptionLine.rows.length > 1;
+assert.ok(assertionValue5, "the line with spaces must wrap");
+            const assertionValue6: unknown = identifierLine.rows.length > 1;
+assert.ok(assertionValue6, "the long unbroken identifier must wrap at character boundaries");
       const longIdentifier: string = "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ";
       const longIdentifierStart: number = identifierLine.source.indexOf(longIdentifier);
       const longIdentifierEnd: number = longIdentifierStart + longIdentifier.length - 1;
       const identifierRows: readonly VisualLine[] = identifierLine.rows.filter((row: VisualLine) : unknown => row.endIndex >= longIdentifierStart && row.startIndex <= longIdentifierEnd);
-      assert.ok(longIdentifierStart >= 0 && identifierRows.length > 1, "the unbroken identifier itself must split at character boundaries");
+            const assertionValue7: unknown = longIdentifierStart >= 0 && identifierRows.length > 1;
+assert.ok(assertionValue7, "the unbroken identifier itself must split at character boundaries");
 
       const continuationIndent: number = layout.bodyIndent * (descriptionLine.spaceWidth || 1);
       const wrappedLines: readonly WrappedLine[] = [descriptionLine, identifierLine];
@@ -193,17 +200,20 @@ export function registerActualCodeWrappingCase(): void {
         const firstRow: VisualLine | undefined = line.rows.at(0);
         assert.ok(firstRow);
         for (const row of line.rows.slice(1)) {
-          assert.ok(row.left >= line.firstContentLeft + continuationIndent - 1, "wrapped continuation lines must be indented one additional body-indent level");
+                    const assertionValue8: unknown = row.left >= line.firstContentLeft + continuationIndent - 1;
+assert.ok(assertionValue8, "wrapped continuation lines must be indented one additional body-indent level");
         }
       }
 
       for (let rowIndex: number = 1; rowIndex < descriptionLine.rows.length; rowIndex += 1) {
         const previousRow: VisualLine | undefined = descriptionLine.rows[rowIndex - 1];
         const currentRow: VisualLine | undefined = descriptionLine.rows[rowIndex];
-        assert.ok(previousRow && currentRow);
+                const assertionValue9: unknown = previousRow && currentRow;
+assert.ok(assertionValue9);
         const previousCharacter: string = descriptionLine.source[previousRow.endIndex] ?? "";
         const currentCharacter: string = descriptionLine.source[currentRow.startIndex] ?? "";
-        assert.ok(/\s/u.test(previousCharacter) || /\s/u.test(currentCharacter), "word wrapping should break at a nearby space when one is available");
+                const assertionValue10: unknown = /\s/u.test(previousCharacter) || /\s/u.test(currentCharacter);
+assert.ok(assertionValue10, "word wrapping should break at a nearby space when one is available");
       }
     } finally {
       await page.reload();

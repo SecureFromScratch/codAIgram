@@ -35,7 +35,7 @@ class ShortDescription extends PrintableAscii<PublicDisclosure> {
 }
 const TestDescription: typeof ShortDescription = ShortDescription;
 type TestDescriptionT = ShortDescription;
-const vv_TestType = vv.enum(['webapi', 'internalApi', 'playwright', 'vscodeApiMock', 'vscodeHostIntegration']);
+const vv_TestType: z.ZodType<'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration'> = vv.enum(['webapi', 'internalApi', 'playwright', 'vscodeApiMock', 'vscodeHostIntegration']);
 
 class TestGroup extends ValidatedRegex<PublicDisclosure> {
   public constructor(value: string) { super(value, 1, 100, PUBLIC); }
@@ -70,6 +70,11 @@ interface ClassHistoryResponse {
   renames: ClassHistory['renames'];
   state?: ClassHistory['state'];
   usage?: ClassHistory['usage'];
+}
+
+interface GetClassesResponse {
+  classes: ClassDetails[];
+  lastChange?: DatabaseClassChange;
 }
 class WorkspaceFolderName extends PrintableAscii<PublicDisclosure> {
   public constructor(value: string) { super(value, PUBLIC); }
@@ -522,10 +527,7 @@ async function getClassesHandler(repository: ClassRepository & TestInventoryRepo
   const names: Set<string> = new Set(current.map((item: CurrentClass) : string => item.name));
   const unversionedSeeds: ClassDetails[] = (await repository.getClasses(projectName)).filter((item: ClassDetails) : unknown => !names.has(item.name));
   const exposed: ClassDetails[] = current.map(classDetailsFromCurrent);
-  const result: {
-    classes: ClassDetails[];
-    lastChange?: DatabaseClassChange;
-  } = {
+  const result: GetClassesResponse = {
     classes: [...unversionedSeeds, ...exposed].sort((left, right) => left.name.localeCompare(right.name)),
   };
   const lastChange: DatabaseClassChange | undefined = await repository.getLastClassChange(projectName);

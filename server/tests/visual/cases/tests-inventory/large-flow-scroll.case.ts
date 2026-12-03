@@ -46,7 +46,11 @@ export function registerLargeFlowScrollCase(): void {
       filepath: FLOW_FILE,
       group: 'diagram',
       testName: 'large-flow',
-      flow: { testname: 'large flow', calls: FLOW_CALLS },
+      flow: {
+        testname: 'large flow',
+        testType: 'playwright',
+        calls: FLOW_CALLS,
+      },
     };
     const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: WORKSPACE_NAME,
@@ -75,8 +79,10 @@ export function registerLargeFlowScrollCase(): void {
       const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.large-flow' });
       await diagram.waitFor({ state: 'visible' });
       const initialDimensions: ScrollContainerMetrics = await diagram.evaluate(extractedServerTestCallback019);
-      assert.ok(initialDimensions.scrollWidth > initialDimensions.clientWidth, 'many participants require horizontal scrolling');
-      assert.ok(initialDimensions.scrollHeight > initialDimensions.clientHeight, 'many calls require vertical scrolling');
+            const assertionValue1: unknown = initialDimensions.scrollWidth > initialDimensions.clientWidth;
+assert.ok(assertionValue1, 'many participants require horizontal scrolling');
+            const assertionValue2: unknown = initialDimensions.scrollHeight > initialDimensions.clientHeight;
+assert.ok(assertionValue2, 'many calls require vertical scrolling');
       await diagram.evaluate((element: HTMLElement) => {
         element.scrollLeft = element.scrollWidth;
         element.scrollTop = element.scrollHeight;
@@ -98,13 +104,19 @@ export function registerLargeFlowScrollCase(): void {
         readonly height: number
       // UNTRUST-ALLOW-NULLISH: This value is deliberately nullable because Playwright cannot provide bounds for a message absent from the rendered page; the assertion below must report that missing UI state.
       } | null = await lastMessage.boundingBox();
-      assert.ok(diagramBox && messageBox);
-      assert.ok(messageBox.x < diagramBox.x + diagramBox.width && messageBox.y < diagramBox.y + diagramBox.height, 'the last call row is reachable after scrolling');
-      assert.equal(await diagram.getByRole('list', { name: 'Participants' }).getByRole('listitem').count(), 21);
-      assert.equal(await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').count(), 400);
+            const assertionValue3: unknown = diagramBox && messageBox;
+assert.ok(assertionValue3);
+            const assertionValue4: unknown = messageBox.x < diagramBox.x + diagramBox.width && messageBox.y < diagramBox.y + diagramBox.height;
+assert.ok(assertionValue4, 'the last call row is reachable after scrolling');
+            const assertionValue5: unknown = await diagram.getByRole('list', { name: 'Participants' }).getByRole('listitem').count();
+assert.equal(assertionValue5, 21);
+            const assertionValue6: unknown = await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').count();
+assert.equal(assertionValue6, 400);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

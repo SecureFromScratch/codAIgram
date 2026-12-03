@@ -39,6 +39,7 @@ export function registerSelectedFlowCommunicationCase(): void {
       testName: 'selected-flow',
       flow: {
         testname: 'selected flow',
+        testType: 'playwright',
         calls: [mockFlowCall('loadFlow')]
       },
     } satisfies MockTestFlowResponse]);
@@ -65,10 +66,15 @@ export function registerSelectedFlowCommunicationCase(): void {
 
       const sequenceDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for communication.selected-flow' });
       await sequenceDiagram.waitFor({ state: 'visible' });
-      assert.ok(browserConsoleMessages.some((message: string) : unknown => message.includes('Requesting generated test flow from VS Code bridge.')));
-      assert.ok(browserConsoleMessages.some((message: string) : unknown => message.includes('Sending request to VS Code bridge.')));
-      assert.ok(browserConsoleMessages.some((message: string) : unknown => message.includes('VS Code bridge response received.')));
-      assert.deepEqual(await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents(), ['loadFlow']);
+            const assertionValue1: unknown = browserConsoleMessages.some((message: string) : unknown => message.includes('Requesting generated test flow from VS Code bridge.'));
+assert.ok(assertionValue1);
+            const assertionValue2: unknown = browserConsoleMessages.some((message: string) : unknown => message.includes('Sending request to VS Code bridge.'));
+assert.ok(assertionValue2);
+            const assertionValue3: unknown = browserConsoleMessages.some((message: string) : unknown => message.includes('VS Code bridge response received.'));
+assert.ok(assertionValue3);
+            const assertionValue4: unknown = await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents();
+const assertionValue5: unknown = ['loadFlow'];
+assert.deepEqual(assertionValue4, assertionValue5);
     } finally {
       page.removeAllListeners('console');
       await stopMockBridge(mockBridge.process);
@@ -76,3 +82,5 @@ export function registerSelectedFlowCommunicationCase(): void {
     }
   });
 }
+
+

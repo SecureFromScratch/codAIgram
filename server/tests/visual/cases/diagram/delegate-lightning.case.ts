@@ -49,13 +49,17 @@ export function registerDelegateLightningCase(): void {
 
     const delegateHeader: Locator = page.locator(`[data-class-name="${DELEGATE_NAME}"] text[joint-selector="label"], [data-class-name="${DELEGATE_NAME}"] text[joint-selector="headerText"]`);
     await delegateHeader.waitFor();
-    assert.match(await delegateHeader.textContent() ?? '', /⚡/u);
+        const assertionValue1: unknown = await delegateHeader.textContent() ?? '';
+const assertionValue2: unknown = /⚡/u;
+assert.match(assertionValue1, assertionValue2);
 
     await page.locator(`[data-class-name="${OWNER_NAME}"] [data-method-tooltip*="factory:"]`).hover();
     const tooltip: Locator = page.getByRole('tooltip');
     await tooltip.waitFor();
-    assert.equal(await tooltip.locator('.tooltip-type').textContent(), '⚡BridgeSocketFactory');
+        const assertionValue3: unknown = await tooltip.locator('.tooltip-type').textContent();
+assert.equal(assertionValue3, '⚡BridgeSocketFactory');
     await page.locator(`[data-class-name="${OWNER_NAME}"] [data-method-tooltip*="callback:"]`).hover();
-    assert.equal(await tooltip.locator('.tooltip-type').textContent(), '⚡(value: string) => void');
+        const assertionValue4: unknown = await tooltip.locator('.tooltip-type').textContent();
+assert.equal(assertionValue4, '⚡(value: string) => void');
   });
 }

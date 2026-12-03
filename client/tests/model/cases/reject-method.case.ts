@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import { parseDiagram } from '../../../src/model';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -15,8 +15,19 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
   }
 };
 
+const INVALID_METHOD_DIAGRAMS: readonly string[] = [
+  'Diagram\nadd()',
+  'Diagram\n   add()',
+  'Diagram\n  add(\n  first: string)',
+  'Diagram\n  add(',
+];
+const EXPECTED_INVALID_DIAGRAM: object = { ok: false };
+
 export function registerRejectMethodCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
-    ['Diagram\nadd()', 'Diagram\n   add()', 'Diagram\n  add(\n  first: string)', 'Diagram\n  add('].forEach((text: string) => { expect(parseDiagram(text)).toMatchObject({ ok: false }); });
+  test(TEST_CASE_METADATA.title, () => {
+    INVALID_METHOD_DIAGRAMS.forEach((text: string): void => {
+      const parsedDiagram: ReturnType<typeof parseDiagram> = parseDiagram(text);
+      expect(parsedDiagram).toMatchObject(EXPECTED_INVALID_DIAGRAM);
+    });
   });
 }

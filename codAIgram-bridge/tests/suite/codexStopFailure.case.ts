@@ -16,7 +16,8 @@ export function registerStopFailureCase(): void {
     test(TEST_CASE_METADATA.title, async () => {
         const child: ChildProcess = new EventEmitter() as ChildProcess;
         child.kill = () => false;
-        assert.strictEqual(await stopCodexAppServer(child), false);
+                const assertionValue1: unknown = await stopCodexAppServer(child);
+assert.strictEqual(assertionValue1, false);
     });
 }
 

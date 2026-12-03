@@ -35,8 +35,11 @@ export function registerClassNameContextMenuActualCodeCase(): void {
       await menu.waitFor();
       const actualCodeOption: Locator = menu.getByRole('menuitemcheckbox', { name: 'Show actual code' });
       await actualCodeOption.waitFor();
-      assert.equal(await actualCodeOption.getAttribute('aria-checked'), 'false');
-      assert.match(await actualCodeOption.innerText(), /^\u2610\s*Show actual code$/u);
+            const assertionValue1: unknown = await actualCodeOption.getAttribute('aria-checked');
+assert.equal(assertionValue1, 'false');
+            const assertionValue2: unknown = await actualCodeOption.innerText();
+const assertionValue3: unknown = /^\u2610\s*Show actual code$/u;
+assert.match(assertionValue2, assertionValue3);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

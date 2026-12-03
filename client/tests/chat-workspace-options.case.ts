@@ -1,4 +1,4 @@
-import { expect, it } from 'vitest';
+import { expect, test } from 'vitest';
 import type { WorkspaceFolder } from '@codaigram/bridge-protocol/client';
 import { buildChatPromptOptions } from '../src/chat-workspace';
 import type { TestCaseMetadataT } from './test-case-metadata';
@@ -26,6 +26,8 @@ const WORKSPACES: readonly WorkspaceFolder[] = [
 const FIRST_WORKSPACE_URI: string = 'file:///C:/work/one';
 const SECOND_WORKSPACE_URI: string = 'file:///C:/work/two';
 const THIRD_WORKSPACE_URI: string = 'file:///C:/work/three';
+type ChatPromptOptionsT = ReturnType<typeof buildChatPromptOptions>;
+type ChatPromptDefaultsT = Pick<ChatPromptOptionsT, 'projectName' | 'relatedFile' | 'relatedClass' | 'relatedMember'>;
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'sends the selected AI folder as cwd and all selected folders as work folders',
@@ -37,28 +39,39 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 };
 
 export function registerChatWorkspaceOptionsCase(): void {
-  it(TEST_CASE_METADATA.title, () => {
-    const promptDefaults: object = {
+  test(TEST_CASE_METADATA.title, () => {
+    const promptDefaults: ChatPromptDefaultsT = {
       projectName: 'mock-project',
       relatedFile: '',
       relatedClass: '',
       relatedMember: '' };
-    expect(buildChatPromptOptions(WORKSPACES, [THIRD_WORKSPACE_URI], [SECOND_WORKSPACE_URI], 'mock-project')).toEqual({
+    const actualWhenOtherFolderSupportsAi: ChatPromptOptionsT = buildChatPromptOptions(WORKSPACES, [THIRD_WORKSPACE_URI], [SECOND_WORKSPACE_URI], 'mock-project');
+    const expectedWhenOtherFolderSupportsAi: ChatPromptOptionsT = {
       cwd: 'C:/work/two',
       workFolders: ['C:/work/three'],
-      ...promptDefaults });
-    expect(buildChatPromptOptions(WORKSPACES, [], [SECOND_WORKSPACE_URI, FIRST_WORKSPACE_URI], 'mock-project')).toEqual({
+      ...promptDefaults,
+    };
+    expect(actualWhenOtherFolderSupportsAi).toEqual(expectedWhenOtherFolderSupportsAi);
+    const actualWhenTwoAiFoldersAreSelected: ChatPromptOptionsT = buildChatPromptOptions(WORKSPACES, [], [SECOND_WORKSPACE_URI, FIRST_WORKSPACE_URI], 'mock-project');
+    const expectedWhenTwoAiFoldersAreSelected: ChatPromptOptionsT = {
       cwd: 'C:/work/one',
       workFolders: ['C:/work/two'],
-      ...promptDefaults });
-    expect(buildChatPromptOptions(WORKSPACES, [THIRD_WORKSPACE_URI, SECOND_WORKSPACE_URI], [], 'mock-project')).toEqual({
+      ...promptDefaults,
+    };
+    expect(actualWhenTwoAiFoldersAreSelected).toEqual(expectedWhenTwoAiFoldersAreSelected);
+    const actualWhenAiSelectionIsEmpty: ChatPromptOptionsT = buildChatPromptOptions(WORKSPACES, [THIRD_WORKSPACE_URI, SECOND_WORKSPACE_URI], [], 'mock-project');
+    const expectedWhenAiSelectionIsEmpty: ChatPromptOptionsT = {
       cwd: 'C:/work/two',
       workFolders: ['C:/work/three'],
-      ...promptDefaults });
-    expect(buildChatPromptOptions(WORKSPACES, [], [], 'mock-project')).toEqual({
+      ...promptDefaults,
+    };
+    expect(actualWhenAiSelectionIsEmpty).toEqual(expectedWhenAiSelectionIsEmpty);
+    const actualWhenNoFoldersAreSelected: ChatPromptOptionsT = buildChatPromptOptions(WORKSPACES, [], [], 'mock-project');
+    const expectedWhenNoFoldersAreSelected: ChatPromptOptionsT = {
       cwd: 'C:/work/one',
       workFolders: ['C:/work/two', 'C:/work/three'],
       ...promptDefaults,
-    });
+    };
+    expect(actualWhenNoFoldersAreSelected).toEqual(expectedWhenNoFoldersAreSelected);
   });
 }

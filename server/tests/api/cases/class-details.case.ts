@@ -53,7 +53,8 @@ export function registerClassDetailsCase(): void {
         server.once("listening", resolve),
       );
       const address: ReturnType<Server["address"]> = server.address();
-      assert.ok(address && typeof address !== "string");
+            const assertionValue1: unknown = address && typeof address !== "string";
+assert.ok(assertionValue1);
       const response: Response = await loggedFetch(
         `http://127.0.0.1:${String(address.port)}/api/mock-project/classesDetails`,
         {
@@ -66,9 +67,13 @@ export function registerClassDetailsCase(): void {
       );
       assert.equal(response.status, 200);
       const result: readonly ClassDetails[] = await response.json() as readonly ClassDetails[];
-      assert.deepEqual(result.map((item) : string => item.name), ["ClassDiagram", "Class", "RelationshipSource"]);
-      assert.equal(result.find((item: ClassDetails) : unknown => item.name === 'Class')?.state, 'partial');
-      assert.ok(result.every((item: ClassDetails) : unknown => !('isPartial' in item)));
+            const assertionValue2: unknown = result.map((item) : string => item.name);
+const assertionValue3: unknown = ["ClassDiagram", "Class", "RelationshipSource"];
+assert.deepEqual(assertionValue2, assertionValue3);
+            const assertionValue4: unknown = result.find((item: ClassDetails) : unknown => item.name === 'Class')?.state;
+assert.equal(assertionValue4, 'partial');
+            const assertionValue5: unknown = result.every((item: ClassDetails) : unknown => !('isPartial' in item));
+assert.ok(assertionValue5);
       const relationshipSource: ClassDetails | undefined = result.find((item: ClassDetails) : unknown => item.name === "RelationshipSource");
       assert.deepEqual(relationshipSource?.relations, connections.relations);
     } finally {

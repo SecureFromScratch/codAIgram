@@ -39,7 +39,11 @@ export function registerClassLegacyBaselineCase(): void {
       const history: ClassHistory[] = await repository.getClassHistory("mock-project", ['New']);
       assert.equal(history[0]?.methods[0]?.history[0]?.origin.kind, 'legacy');
       assert.equal(history[0]?.methods[0]?.history[0]?.origin.name, 'unknown');
-      assert.deepEqual(history[0]?.renames.map((item) : string[] => [item.from, item.to]), [['Old', 'New']]);
-      assert.deepEqual(await repository.getDetails("mock-project", ['Old']), []);
+            const assertionValue1: unknown = history[0]?.renames.map((item) : string[] => [item.from, item.to]);
+const assertionValue2: unknown = [['Old', 'New']];
+assert.deepEqual(assertionValue1, assertionValue2);
+            const assertionValue3: unknown = await repository.getDetails("mock-project", ['Old']);
+const assertionValue4: unknown = [];
+assert.deepEqual(assertionValue3, assertionValue4);
     });
 }

@@ -25,6 +25,7 @@ const FLOW_FILE: string = 'tests/return-message.case.flow.json';
 const RETURN_TYPE: string = 'Promise<ReadonlyArray<WorkspaceFolder>>';
 const FLOW: TestFlow = {
   testname: 'return message',
+  testType: 'playwright',
   calls: [{
     module: 'vscode',
     classOrInterface: 'Workspace',
@@ -32,6 +33,7 @@ const FLOW: TestFlow = {
     singleton: true,
     calltype: 'module',
     call: 'getWorkspaceFolders',
+    line: 1,
     parameters: [],
     'return-type': RETURN_TYPE,
   }],
@@ -76,16 +78,23 @@ export function registerFlowReturnMessageCase(): void {
       await diagram.waitFor({ state: 'visible' });
       const returnMessage: ReturnType<DiagramLocatorMethodT> = diagram.locator('.sequence-message[data-kind="return"]');
       await returnMessage.waitFor({ state: 'visible' });
-      assert.equal(await returnMessage.getAttribute('data-from'), 'Workspace');
-      assert.equal(await returnMessage.getAttribute('data-to'), 'Test');
-      assert.equal(await returnMessage.locator('.sequence-message-label').textContent(), RETURN_TYPE);
+            const assertionValue1: unknown = await returnMessage.getAttribute('data-from');
+assert.equal(assertionValue1, 'Workspace');
+            const assertionValue2: unknown = await returnMessage.getAttribute('data-to');
+assert.equal(assertionValue2, 'Test');
+            const assertionValue3: unknown = await returnMessage.locator('.sequence-message-label').textContent();
+assert.equal(assertionValue3, RETURN_TYPE);
       const arrowBox: Awaited<ReturnType<ReturnType<DiagramLocatorMethodT>['boundingBox']>> = await returnMessage.locator('.sequence-message-arrow').boundingBox();
       const labelBox: Awaited<ReturnType<ReturnType<DiagramLocatorMethodT>['boundingBox']>> = await returnMessage.locator('.sequence-message-label').boundingBox();
-      assert.ok(arrowBox && labelBox);
-      assert.ok(labelBox.y + labelBox.height < arrowBox.y, 'return type text sits above the return line');
+            const assertionValue4: unknown = arrowBox && labelBox;
+assert.ok(assertionValue4);
+            const assertionValue5: unknown = labelBox.y + labelBox.height < arrowBox.y;
+assert.ok(assertionValue5, 'return type text sits above the return line');
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

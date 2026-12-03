@@ -17,11 +17,14 @@ export function registerOversizedFragmentsCase(getApi: () => BridgeApi): void {
         const api: BridgeApi = getApi();
         const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
         try {
-            assert.deepStrictEqual(JSON.parse(await connection.firstMessage), { version: 1, type: "welcome" });
+                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
             const closed: Promise<number> = waitForSocketClose(connection.socket, 3_000, "Timed out waiting for oversize close.");
             connection.socket.send(" ".repeat(32_768), { fin: false });
             connection.socket.send(" ".repeat(32_769), { fin: true });
-            assert.strictEqual(await closed, 1009);
+                        const assertionValue3: unknown = await closed;
+assert.strictEqual(assertionValue3, 1009);
         } finally {
             await closeWebSocket(connection.socket);
         }

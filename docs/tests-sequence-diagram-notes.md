@@ -22,6 +22,9 @@ not store absolute machine paths in the server inventory.
   operations.
 - Diagram lanes are ordered by first appearance in the depth-first call walk.
   Recursive calls point back to the participant named by their recursive route.
+- A generated flow JSON has ordered top-level fields `testname`, `testType`, and
+  `calls`. `testType` copies the test metadata category, or is `null` when the
+  source test has no category metadata.
 
 ## Implementation journal
 

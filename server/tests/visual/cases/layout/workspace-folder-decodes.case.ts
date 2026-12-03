@@ -19,18 +19,23 @@ export function registerWorkspaceFolderDecodesCase(): void {
     const setup: ConnectedWorkspacePopup = await connectAndOpenProjectFolders(PATH_DISPLAY_PROJECT_FOLDERS);
     try {
       const displayedPath: string = await setup.dialog.locator('.vscode-workspace-list li .vscode-workspace-path').first().innerText();
-      assert.doesNotMatch(displayedPath, /%[0-9a-f]{2}/i);
-      assert.match(displayedPath, /codAIgram/);
+            const assertionValue1: unknown = /%[0-9a-f]{2}/i;
+assert.doesNotMatch(displayedPath, assertionValue1);
+            const assertionValue2: unknown = /codAIgram/;
+assert.match(displayedPath, assertionValue2);
     } finally {
       await closeProjectFoldersPopup(setup.mock);
     }
     {
       const setup: { readonly mock: RunningMockBridge; readonly uri: string; } = await connectSingleProjectFolder(SAMPLE_PROJECT_FOLDER);
       try {
-        assert.equal(await page.getByRole('dialog', { name: 'VS Code workspaces' }).count(), 0);
-        assert.equal(await page.getByRole('button', { name: 'Project settings' }).count(), 0);
+                const assertionValue3: unknown = await page.getByRole('dialog', { name: 'VS Code workspaces' }).count();
+assert.equal(assertionValue3, 0);
+                const assertionValue4: unknown = await page.getByRole('button', { name: 'Project settings' }).count();
+assert.equal(assertionValue4, 0);
         const selectedUris: string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
-        assert.deepEqual(selectedUris, [setup.uri]);
+                const assertionValue5: unknown = [setup.uri];
+assert.deepEqual(selectedUris, assertionValue5);
       } finally {
         await closeProjectFoldersPopup(setup.mock);
       }

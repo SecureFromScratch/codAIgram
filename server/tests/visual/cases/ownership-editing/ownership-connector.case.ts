@@ -50,8 +50,11 @@ export function registerOwnershipConnectorCase(): void {
     assert.equal(data.headerHeight, 30);
     assert.equal(data.partialHeight, data.headerHeight);
     assert.equal(data.partialFill, data.headerFill);
-    assert.match(data.marker, /M 0 0 L 10 -6 L 20 0 L 10 6 Z/);
-    assert.match(data.marker, /fill="#233f73"/);
-    assert.deepEqual(data.labels, ["classes", "*"]);
+        const assertionValue1: unknown = /M 0 0 L 10 -6 L 20 0 L 10 6 Z/;
+assert.match(data.marker, assertionValue1);
+        const assertionValue2: unknown = /fill="#233f73"/;
+assert.match(data.marker, assertionValue2);
+        const assertionValue3: unknown = ["classes", "*"];
+assert.deepEqual(data.labels, assertionValue3);
   });
 }

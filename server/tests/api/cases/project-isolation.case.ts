@@ -63,7 +63,8 @@ export function registerProjectIsolationCase(): void {
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
       const address: ReturnType<Server["address"]> = server.address();
-      assert.ok(address && typeof address !== "string");
+            const assertionValue1: unknown = address && typeof address !== "string";
+assert.ok(assertionValue1);
       const base: string = `http://127.0.0.1:${String(address.port)}/api`;
 
       async function updateClasses(
@@ -96,13 +97,17 @@ export function registerProjectIsolationCase(): void {
       await updateClasses("mock-project", CLASSES_OF_MOCK_TEST_PROJECT);
       await updateClasses("another", CLASSES_OF_MOCK_TEST_PROJECT_TWO);
 
-      assert.deepEqual(
-        await getClasses("mock-project"),
-        [...CLASSES_OF_MOCK_TEST_PROJECT].sort((left, right) => left.name.localeCompare(right.name)),
+            const assertionValue2: unknown = await getClasses("mock-project");
+const assertionValue3: unknown = [...CLASSES_OF_MOCK_TEST_PROJECT].sort((left, right) => left.name.localeCompare(right.name));
+assert.deepEqual(
+        assertionValue2,
+        assertionValue3,
       );
-      assert.deepEqual(
-        await getClasses("another"),
-        [...CLASSES_OF_MOCK_TEST_PROJECT_TWO].sort((left, right) => left.name.localeCompare(right.name)),
+            const assertionValue4: unknown = await getClasses("another");
+const assertionValue5: unknown = [...CLASSES_OF_MOCK_TEST_PROJECT_TWO].sort((left, right) => left.name.localeCompare(right.name));
+assert.deepEqual(
+        assertionValue4,
+        assertionValue5,
       );
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error?: Error) => {

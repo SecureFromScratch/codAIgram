@@ -56,9 +56,14 @@ export function registerRevisionStorageValidationCase(): void {
       isPartial: 'not-a-boolean',
       unexpectedSecret: 'must not leak',
     };
-    assert.throws(() : unknown => parseStoredClassSnapshot(snapshotWithUnexpectedField), /invalid/);
-    assert.throws(() : unknown => parseStoredClassRevision(revisionWithInvalidOrigin), /invalid/);
-    assert.throws(() : unknown => parseStoredClassSnapshot(snapshotWithLegacyState, 'logging-validation-test'));
+    const parseUnexpectedSnapshot = (): unknown => parseStoredClassSnapshot(snapshotWithUnexpectedField);
+    const invalidSnapshotMessage: RegExp = /invalid/;
+    assert.throws(parseUnexpectedSnapshot, invalidSnapshotMessage);
+    const parseInvalidRevision = (): unknown => parseStoredClassRevision(revisionWithInvalidOrigin);
+    const invalidRevisionMessage: RegExp = /invalid/;
+    assert.throws(parseInvalidRevision, invalidRevisionMessage);
+    const parseLegacySnapshot = (): unknown => parseStoredClassSnapshot(snapshotWithLegacyState, 'logging-validation-test');
+    assert.throws(parseLegacySnapshot);
     const lines: string[] = readFileSync(path.resolve('logs/server.log'), 'utf8').trim().split('\n');
     const entries: { message?: string }[] = [];
     for (const line of lines) {
@@ -69,7 +74,9 @@ export function registerRevisionStorageValidationCase(): void {
     assert.ok(entry?.message);
     const details: StorageValidationDetails = JSON.parse(entry.message.slice('Storage validation failed: '.length));
     assert.equal(details.documentId, 'logging-validation-test');
-    assert.ok(details.issues.some((issue) : unknown => issue.code === 'unrecognized_keys' && issue.keys?.includes('isPartial')));
-    assert.ok(!entry.message.includes('must not leak'));
+        const assertionValue6: unknown = details.issues.some((issue) : unknown => issue.code === 'unrecognized_keys' && issue.keys?.includes('isPartial'));
+assert.ok(assertionValue6);
+        const assertionValue7: unknown = !entry.message.includes('must not leak');
+assert.ok(assertionValue7);
   });
 }

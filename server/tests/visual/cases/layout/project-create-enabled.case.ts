@@ -21,7 +21,8 @@ export function registerProjectCreateEnabledCase(): void {
     const projectName: Locator = dialog.getByRole("textbox", { name: "Project name" });
     const createButton: Locator = dialog.getByRole("button", { name: "Create" });
     await projectName.fill("NewModel");
-    assert.equal(await createButton.isEnabled(), true);
+        const assertionValue1: unknown = await createButton.isEnabled();
+assert.equal(assertionValue1, true);
     await dialog.getByRole("button", { name: "Cancel" }).click();
   });
 }

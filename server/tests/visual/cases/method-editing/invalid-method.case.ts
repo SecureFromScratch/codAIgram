@@ -35,6 +35,7 @@ export function registerInvalidMethodCase(): void {
       "recalcLayout()",
     ]);
     await editor.fill(text);
-    assert.equal(await editor.locator(".dsl-error").count(), 0);
+        const assertionValue1: unknown = await editor.locator(".dsl-error").count();
+assert.equal(assertionValue1, 0);
   });
 }

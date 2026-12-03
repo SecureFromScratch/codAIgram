@@ -40,32 +40,39 @@ export function registerRelationshipKindsCase(): void {
     await editor.fill(source);
     await page.locator('.canvas [data-class-name="Source"]').waitFor();
     const sourceModel: unknown = await page.evaluate(extractedServerTestCallback016);
-    assert.deepEqual(sourceModel, {
+    const assertionValue1: unknown = {
       name: "Source",
       methods: [],
       relations: [
         { kind: "OWNS", name: "owned", target: "Owned", many: true },
-        { 
-          kind: "REF", 
-          name: "reference", 
-          target: "Referenced", 
-          many: false 
+        {
+          kind: "REF",
+          name: "reference",
+          target: "Referenced",
+          many: false,
         },
-        { 
-          kind: "UNK", 
-          name: "unknown", 
-          target: "Unknown", 
-          many: true 
+        {
+          kind: "UNK",
+          name: "unknown",
+          target: "Unknown",
+          many: true,
         },
       ],
-    });
-    assert.ok((await page.locator(".canvas svg").count()) >= 1);
+    };
+assert.deepEqual(sourceModel, assertionValue1);
+        const assertionValue2: unknown = (await page.locator(".canvas svg").count()) >= 1;
+assert.ok(assertionValue2);
     const sourceBox: Locator = page.locator('.canvas [data-class-name="Source"]');
-    assert.equal(await sourceBox.count(), 1);
-    assert.equal(await sourceBox.locator("text").textContent(), "Source");
+        const assertionValue3: unknown = await sourceBox.count();
+assert.equal(assertionValue3, 1);
+        const assertionValue4: unknown = await sourceBox.locator("text").textContent();
+assert.equal(assertionValue4, "Source");
     const labels: string[] = await page.locator(".joint-link text").allTextContents();
-    assert.ok(labels.includes("owned"));
-    assert.ok(labels.includes("reference"));
-    assert.ok(labels.includes("unknown"));
+        const assertionValue5: unknown = labels.includes("owned");
+assert.ok(assertionValue5);
+        const assertionValue6: unknown = labels.includes("reference");
+assert.ok(assertionValue6);
+        const assertionValue7: unknown = labels.includes("unknown");
+assert.ok(assertionValue7);
   });
 }

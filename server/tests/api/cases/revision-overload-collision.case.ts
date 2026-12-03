@@ -47,6 +47,8 @@ export function registerRevisionOverloadCollisionCase(): void {
       relations: [],
       
     };
-    assert.throws(() : unknown => reviseClass(conflicting, current.current, USER), /already exists/);
+    const reviseConflictingOverload = (): unknown => reviseClass(conflicting, current.current, USER);
+    const collisionMessage: RegExp = /already exists/;
+    assert.throws(reviseConflictingOverload, collisionMessage);
   });
 }

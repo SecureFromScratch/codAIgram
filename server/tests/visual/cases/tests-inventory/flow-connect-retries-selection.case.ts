@@ -32,6 +32,7 @@ export function registerFlowConnectRetriesSelectionCase(): void {
       testName: 'retries-after-connect',
       flow: {
         testname: 'retries after connect',
+        testType: 'playwright',
         calls: [mockFlowCall('loadAfterConnect')]
       },
     };
@@ -70,8 +71,11 @@ export function registerFlowConnectRetriesSelectionCase(): void {
         name: 'Sequence diagram for pairing.retries-after-connect',
       });
       await sequenceDiagram.waitFor({ state: 'visible' });
-      assert.ok(browserConsoleMessages.some((message: string): boolean => message.includes('Requesting generated test flow from VS Code bridge.')));
-      assert.deepEqual(await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents(), ['loadAfterConnect']);
+            const assertionValue1: unknown = browserConsoleMessages.some((message: string): boolean => message.includes('Requesting generated test flow from VS Code bridge.'));
+assert.ok(assertionValue1);
+            const assertionValue2: unknown = await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents();
+const assertionValue3: unknown = ['loadAfterConnect'];
+assert.deepEqual(assertionValue2, assertionValue3);
     } finally {
       page.removeAllListeners('console');
       await stopMockBridge(mockBridge.process);
@@ -79,3 +83,5 @@ export function registerFlowConnectRetriesSelectionCase(): void {
     }
   });
 }
+
+

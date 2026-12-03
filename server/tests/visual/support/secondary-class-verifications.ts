@@ -108,24 +108,30 @@ export async function verifySecondaryClassStructure(
 ): Promise<void> {
   const { editor }: Awaited<ReturnType<typeof isolateSecondaryClass>> =
     await isolateSecondaryClass(fixture.name);
-  assert.equal(await editor.locator(".dsl-error").count(), 0);
-  assert.equal(
-    await editor.locator(".dsl-class-name").innerText(),
+    const assertionValue1: unknown = await editor.locator(".dsl-error").count();
+assert.equal(assertionValue1, 0);
+    const assertionValue2: unknown = await editor.locator(".dsl-class-name").innerText();
+assert.equal(
+    assertionValue2,
     fixture.name,
   );
-  assert.equal(await page.locator("[data-eye-badge]").count(), 1);
+    const assertionValue3: unknown = await page.locator("[data-eye-badge]").count();
+assert.equal(assertionValue3, 1);
   const geometry: SecondaryClassBoxGeometry = await page
     .locator(`[data-class-name="${fixture.name}"]`)
     .evaluate(extractedServerTestCallback047);
   assert.equal(geometry.titleText, fixture.name);
-  assert.ok(geometry.body.width <= 200);
-  assert.ok(
-    geometry.title.top >= geometry.header.top &&
-      geometry.title.bottom <= geometry.header.bottom,
+    const assertionValue4: unknown = geometry.body.width <= 200;
+assert.ok(assertionValue4);
+    const assertionValue5: unknown = geometry.title.top >= geometry.header.top &&
+      geometry.title.bottom <= geometry.header.bottom;
+assert.ok(
+    assertionValue5,
   );
-  assert.ok(
-    geometry.contents.top >= geometry.header.bottom &&
-      geometry.contents.bottom <= geometry.body.bottom,
+    const assertionValue6: unknown = geometry.contents.top >= geometry.header.bottom &&
+      geometry.contents.bottom <= geometry.body.bottom;
+assert.ok(
+    assertionValue6,
   );
   assert.equal(geometry.rows.length, fixture.members.length);
   {
@@ -142,15 +148,18 @@ export async function verifySecondaryClassStructure(
         | { text: string; rect: any; }
         | undefined = geometry.rows[index];
       if (!row) logAndThrow(new Error("Expected class member row."));
-      assert.ok(
-        row.text === expected ||
+            const assertionValue7: unknown = row.text === expected ||
           ((row.text ?? "").endsWith("…") &&
-            expected.startsWith((row.text ?? "").slice(0, -1))),
-        `Expected class member ${JSON.stringify(expected)}, received ${JSON.stringify(row.text)}.`,
+            expected.startsWith((row.text ?? "").slice(0, -1)));
+const assertionValue1: unknown = `Expected class member ${JSON.stringify(expected)}, received ${JSON.stringify(row.text)}.`;
+assert.ok(
+        assertionValue7,
+        assertionValue1,
       );
-      assert.ok(
-        row.rect.left >= geometry.body.left &&
-          row.rect.right <= geometry.body.right,
+            const assertionValue8: unknown = row.rect.left >= geometry.body.left &&
+          row.rect.right <= geometry.body.right;
+assert.ok(
+        assertionValue8,
       );
     }
   }
@@ -175,8 +184,9 @@ export async function verifySecondaryClassPropertyEdits(
         ?.textContent?.includes("updated: boolean") === true,
     fixture.name,
   );
-  assert.equal(
-    await page.locator('[data-class-name="ClassDiagram"]').count(),
+    const assertionValue9: unknown = await page.locator('[data-class-name="ClassDiagram"]').count();
+assert.equal(
+    assertionValue9,
     1,
   );
   await editor.fill(selected.source.replace(property, "updated boolean"));
@@ -218,8 +228,9 @@ export async function verifySecondaryClassMethodEdits(
     '[data-method-tooltip^="review("]',
   );
   await method.waitFor();
-  assert.equal(
-    await method.getAttribute("data-method-tooltip"),
+    const assertionValue10: unknown = await method.getAttribute("data-method-tooltip");
+assert.equal(
+    assertionValue10,
     "review(label, active)\n-label: number\n-active: boolean",
   );
   await method.hover();
@@ -277,8 +288,10 @@ export async function verifySecondaryClassOwnershipEdits(
       (item: Element) : unknown => item.textContent === "entries",
     ),
   );
-  assert.equal(await page.locator('[data-class-name="Entry"]').count(), 1);
-  assert.equal(await page.locator(".joint-link").count(), 2);
+    const assertionValue11: unknown = await page.locator('[data-class-name="Entry"]').count();
+assert.equal(assertionValue11, 1);
+    const assertionValue12: unknown = await page.locator(".joint-link").count();
+assert.equal(assertionValue12, 2);
   await editor.fill(relationship.replace("Entry[]", "Entry"));
   await page.waitForFunction(extractedServerTestCallback046,
   );
@@ -289,7 +302,8 @@ export async function verifySecondaryClassOwnershipEdits(
         (item: Element) : unknown => item.textContent === "entries",
       ),
   );
-  assert.equal(await page.locator(".joint-link").count(), 2);
+    const assertionValue13: unknown = await page.locator(".joint-link").count();
+assert.equal(assertionValue13, 2);
   await editor.fill(
     relationship.replace("OWNS entries: Entry[]", "OWX entries: Entry[]"),
   );
@@ -315,7 +329,8 @@ export async function verifySecondaryClassOwnershipEdits(
   await page.waitForFunction(
     () => document.querySelectorAll(".joint-link").length === 1,
   );
-  assert.equal(await page.locator('[data-class-name="Entry"]').count(), 0);
+    const assertionValue14: unknown = await page.locator('[data-class-name="Entry"]').count();
+assert.equal(assertionValue14, 0);
 }
 export async function verifySecondaryClassTooltipEdges(
   fixture: SecondaryClassFixture,
@@ -353,8 +368,10 @@ export async function verifySecondaryClassTooltipEdges(
         const fits: boolean = await tooltip.evaluate(
           extractedServerTestCallback044,
         );
-        assert.ok(fits, `tooltip fits at the ${edge} edge`);
-        assert.ok(((await tooltip.textContent()) ?? "").includes("value"));
+                const assertionValue15: unknown = `tooltip fits at the ${edge} edge`;
+assert.ok(fits, assertionValue15);
+                const assertionValue16: unknown = ((await tooltip.textContent()) ?? "").includes("value");
+assert.ok(assertionValue16);
         await page.mouse.move(2, 2);
       }
     }

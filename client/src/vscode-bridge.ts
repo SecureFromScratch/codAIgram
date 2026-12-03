@@ -1,9 +1,9 @@
-import { createBridgeClient, createBridgeClientForSession, type BridgeClient, type WorkspaceFolder } from '@codaigram/bridge-protocol/client';
+import { createBridgeClient, createBridgeClientForSession, type BridgeClient, type WorkspaceFolderT } from '@codaigram/bridge-protocol/client';
 import { readAppStorageValue, removeAppStorageValue, writeAppStorageValue } from './app-storage';
 import type { AppStorageKeyT, AppStorageReadT } from './app-storage';
 import { logAndThrow } from './client_utils';
 
-export type VscodeWorkspaceFolderT = WorkspaceFolder;
+export type VscodeWorkspaceFolderT = WorkspaceFolderT;
 
 export interface VscodeBridgeConnection {
   readonly client: BridgeClient;

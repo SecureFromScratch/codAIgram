@@ -17,10 +17,12 @@ export function registerHeadingAreaCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const data: HeadingAreaInspection = await page.evaluate(inspectHeadingAreaInBrowser);
     assert.equal(data.headerValue, "ClassDiagram");
-    assert.deepEqual(data.names, ["ClassDiagram"]);
-    assert.ok(
-      data.textBounds.top >= data.headerBounds.top &&
-        data.textBounds.bottom <= data.headerBounds.bottom,
+        const assertionValue1: unknown = ["ClassDiagram"];
+assert.deepEqual(data.names, assertionValue1);
+        const assertionValue2: unknown = data.textBounds.top >= data.headerBounds.top &&
+        data.textBounds.bottom <= data.headerBounds.bottom;
+assert.ok(
+      assertionValue2,
     );
   });
 }

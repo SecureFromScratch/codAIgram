@@ -38,7 +38,9 @@ export function registerHttpsLocalhostWebsocketCase(getApi: () => BridgeApi): vo
                 const page: Page = await browser.newPage();
                 await page.goto(httpsUrl);
                 const message: string = await page.evaluate(runHttpsWebSocketProbe, { port: api.port, token: api.token });
-                assert.deepStrictEqual(JSON.parse(message), { version: 1, type: "welcome" });
+                                const assertionValue1: unknown = JSON.parse(message);
+const assertionValue2: unknown = { version: 1, type: "welcome" };
+assert.deepStrictEqual(assertionValue1, assertionValue2);
             } finally {
                 await browser.close();
             }

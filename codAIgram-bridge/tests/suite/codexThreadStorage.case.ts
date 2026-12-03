@@ -21,8 +21,10 @@ export function registerCodexThreadStorageCase(): void {
     const state: vscode.Memento = { get, update, keys: () => [...values.keys()] };
     const store: CodexThreadMappingStoreContract = createCodexThreadMappingStore(state);
     const missing: string | undefined = values.get("missing") as string | undefined;
-    assert.strictEqual(store.read("conversation"), missing);
+        const assertionValue1: unknown = store.read("conversation");
+assert.strictEqual(assertionValue1, missing);
     store.write("conversation", "thread");
-    assert.strictEqual(store.read("conversation"), "thread");
+        const assertionValue2: unknown = store.read("conversation");
+assert.strictEqual(assertionValue2, "thread");
   });
 }

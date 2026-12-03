@@ -34,7 +34,10 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     const classes: ClassHistory[] = await response.json() as ClassHistory[];
     const history: ClassHistory | undefined = classes[0];
     assert.ok(history);
-    assert.ok(history.methods.every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv'));
-    assert.ok(history.relations.every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv'));
-    assert.ok(history.methods.flatMap((item) : (Overload & { status: "active" | "deleted"; history: Change[]; }) | readonly (Overload & { status: "active" | "deleted"; history: Change[]; })[] => item.overloads).every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv'));
+        const assertionValue1: unknown = history.methods.every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv');
+assert.ok(assertionValue1);
+        const assertionValue2: unknown = history.relations.every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv');
+assert.ok(assertionValue2);
+        const assertionValue3: unknown = history.methods.flatMap((item) : (Overload & { status: "active" | "deleted"; history: Change[]; }) | readonly (Overload & { status: "active" | "deleted"; history: Change[]; })[] => item.overloads).every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv');
+assert.ok(assertionValue3);
   }

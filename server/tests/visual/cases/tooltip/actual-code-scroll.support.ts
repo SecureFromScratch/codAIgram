@@ -66,7 +66,8 @@ export async function showActualCode(source: string): Promise<ActualCodeFixture>
     const showCodeOption: Locator = page.getByRole('menu', { name: 'Class actions' })
       .getByRole('menuitemcheckbox', { name: 'Show actual code' });
     await showCodeOption.click();
-    assert.equal(await showCodeOption.getAttribute('aria-checked'), 'true');
+        const assertionValue1: unknown = await showCodeOption.getAttribute('aria-checked');
+assert.equal(assertionValue1, 'true');
     await page.mouse.move(2, 2);
     await className.hover();
     const tooltip: Locator = page.getByRole('tooltip');

@@ -29,8 +29,12 @@ const FLOW_FILE: string = 'tests/recursive.case.flow.json';
 export function registerRecursiveFlowCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const recursiveLoad: ReturnType<typeof mockFlowCall> = mockFlowCall('load', { recursiveCall: ['load'] });
-    const parseCall: ReturnType<typeof mockFlowCall> = mockFlowCall('parse', { subcalls: [recursiveLoad] });
-    const loadCall: ReturnType<typeof mockFlowCall> = mockFlowCall('load', { subcalls: [parseCall] });
+    const parseCall: ReturnType<typeof mockFlowCall> = mockFlowCall('parse', {
+      parameters: [{ name: 'source', type: 'string', value: recursiveLoad }],
+    });
+    const loadCall: ReturnType<typeof mockFlowCall> = mockFlowCall('load', {
+      parameters: [{ name: 'source', type: 'string', value: parseCall }],
+    });
     const testFlowResponse: MockTestFlowResponse = {
       projectName: PROJECT_NAME,
       expectedWorkFolders: [WORKSPACE_PATH],
@@ -38,7 +42,11 @@ export function registerRecursiveFlowCase(): void {
       filepath: FLOW_FILE,
       group: 'diagram',
       testName: 'recursive-flow',
-      flow: { testname: 'recursive flow', calls: [loadCall] },
+      flow: {
+        testname: 'recursive flow',
+        testType: 'playwright',
+        calls: [loadCall],
+      },
     };
     const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: WORKSPACE_NAME,
@@ -66,15 +74,23 @@ export function registerRecursiveFlowCase(): void {
 
       const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.recursive-flow' });
       await diagram.waitFor({ state: 'visible' });
-      assert.deepEqual(await diagram.locator('.test-sequence-participant').allTextContents(), ['Test', 'load', 'parse']);
+            const assertionValue1: unknown = await diagram.locator('.test-sequence-participant').allTextContents();
+const assertionValue2: unknown = ['Test', 'load', 'parse'];
+assert.deepEqual(assertionValue1, assertionValue2);
       const recursiveMessage: ReturnType<DiagramLocatorMethodT> = diagram.locator('.sequence-message[data-kind="recursive"]');
-      assert.equal(await recursiveMessage.getAttribute('data-from'), 'parse');
-      assert.equal(await recursiveMessage.getAttribute('data-to'), 'load');
-      assert.equal(await recursiveMessage.locator('.sequence-message-arrow').getAttribute('class'), 'sequence-message-arrow left recursive');
-      assert.equal(await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').nth(2).textContent(), 'parse calls load: load (recursive call)');
+            const assertionValue3: unknown = await recursiveMessage.getAttribute('data-from');
+assert.equal(assertionValue3, 'parse');
+            const assertionValue4: unknown = await recursiveMessage.getAttribute('data-to');
+assert.equal(assertionValue4, 'load');
+            const assertionValue5: unknown = await recursiveMessage.locator('.sequence-message-arrow').getAttribute('class');
+assert.equal(assertionValue5, 'sequence-message-arrow left recursive');
+            const assertionValue6: unknown = await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').nth(2).textContent();
+assert.equal(assertionValue6, 'parse calls load: load (recursive call)');
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);
     }
   });
 }
+
+

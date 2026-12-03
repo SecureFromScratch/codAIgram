@@ -1,5 +1,5 @@
 /// <reference types="vite/client" />
-import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
+import { Fragment, useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { createRoot } from 'react-dom/client';
 import { EditorState, Transaction } from '@codemirror/state';
 import { history, historyKeymap } from '@codemirror/commands';
@@ -8,7 +8,7 @@ import { dia, shapes } from '@joint/core';
 import type { Result } from 'neverthrow';
 import type { CompositeTypeT } from '@codaigram/shared/class-types';
 import { parseDiagram, type Diagram, type ParseResultT, type Relation } from './model';
-import { classDetailsToDiagram, classDetailsToDiagramSet, loadClassDetails, type ClassDetails } from './class-details';
+import { classDetailsToDiagram, classDetailsToDiagramSet, loadClassDetails, type ClassDetails, type ClassInventoryT } from './class-details';
 import { formatMember, type MemberDisplay, type Parameter } from './signatures';
 import { dslErrorsFor, dslErrorTooltip, dslHighlighting } from './dsl-highlighting';
 import { scheduleClick } from './click-timer';
@@ -20,7 +20,7 @@ import { createProject as createProjectRequest, DEFAULT_PROJECT_NAME, loadProjec
 import { ClassWorkspaceModel, Model } from './workspace-model';
 import { bridgeConnectionFailureMessage, clearPersistedVscodeBridgeSession, connectToVscodeBridge, loadPersistedVscodeBridgeSession, savePersistedVscodeBridgeSession, workspaceFolderDisplayName, workspaceFolderDisplayPath, type PersistedVscodeBridgeSessionT, type VscodeBridgeConnectionT, type VscodeWorkspaceFolderT } from './vscode-bridge';
 import { buildChatPromptOptions } from './chat-workspace';
-import type { GetCodeResult } from '@codaigram/bridge-protocol/client';
+import type { GetCodeResultT } from '@codaigram/bridge-protocol/client';
 import type { TestFlow } from '@codaigram/bridge-protocol/test-flow';
 import { buildSequenceDiagram, type TestSequenceDiagramT } from './test-sequence';
 import './style.css';
@@ -52,6 +52,63 @@ interface ChatMessage {
   readonly text: string;
 }
 type ChatMessageT = ChatMessage;
+interface ChatPanelProps {
+  readonly onClose: () => void;
+  readonly bridgeConnectionStatus: BridgeConnectionStatusT;
+  readonly onConnect: () => void;
+  readonly onSend: (prompt: string) => Promise<string>;
+  readonly askAboutHeader: React.ReactNode | undefined;
+}
+interface NewProjectDialogProps {
+  readonly onCancel: () => void;
+  readonly onCreate: (projectName: string) => Promise<void>;
+}
+interface VscodeBridgeSettingsDialogProps {
+  readonly connectionStatus: BridgeConnectionStatusT;
+  readonly requestStatus: BridgeRequestStatusT;
+  readonly connectionUrl: string;
+  readonly workspaces: readonly VscodeWorkspaceFolderT[];
+  readonly selectedWorkspaceUris: readonly string[];
+  readonly selectedAgentUris: readonly string[];
+  readonly errorMessage: string;
+  readonly onCancel: () => void;
+  readonly onConnectionUrlChange: (value: string) => void;
+  readonly onWorkspaceToggle: (uri: string) => void;
+  readonly onWorkspaceCycle: (uri: string) => void;
+  readonly onConnect: () => void;
+}
+interface VscodeWorkspaceListProps {
+  readonly folders: readonly VscodeWorkspaceFolderT[];
+  readonly depth: number;
+  readonly selectedWorkspaceUris: readonly string[];
+  readonly selectedAgentUris: readonly string[];
+  readonly expandedUris: ReadonlySet<string>;
+  readonly onExpandedToggle: (uri: string) => void;
+  readonly onSelectionErrorClear: () => void;
+  readonly onWorkspaceToggle: (uri: string) => void;
+  readonly onWorkspaceCycle: (uri: string) => void;
+}
+interface VscodeWorkspaceRowProps extends Omit<VscodeWorkspaceListProps, 'folders' | 'depth'> {
+  readonly workspace: VscodeWorkspaceFolderT;
+  readonly depth: number;
+}
+interface TestsWorkspaceProps {
+  readonly tests: readonly TestCaseDetails[];
+  readonly flowState: TestFlowLoadStateT;
+  readonly onSelectTest: (test: TestCaseDetails) => void;
+  readonly onConnect: () => void;
+}
+interface TestGroupViewProps {
+  readonly groupName: string;
+  readonly tests: readonly TestCaseDetails[];
+  readonly selectedIdentity: string;
+  readonly onSelectTest: (test: TestCaseDetails) => void;
+}
+interface TestCaseViewProps {
+  readonly test: TestCaseDetails;
+  readonly selectionState: 'selected' | 'not-selected';
+  readonly onSelectTest: (test: TestCaseDetails) => void;
+}
 interface ActualCodeScrollbarDrag {
   element: HTMLElement;
   startY: number;
@@ -145,6 +202,7 @@ function saveVscodeWorkspaceSelection(uris: readonly string[]): void {
 
 function loadSavedProjectName(): string | undefined {
   const storedProject: AppStorageReadT = readAppStorageValue('selectedProject');
+  // UNTRUST-ALLOW-NULLISH: A missing or invalid persisted selection is intentionally represented as undefined so startup can choose the configured default project.
   if (storedProject.state !== 'present' || !/^[A-Za-z0-9_-]{1,100}$/u.test(storedProject.value)) return undefined;
   return storedProject.value;
 }
@@ -160,7 +218,9 @@ function saveSelectedProjectName(projectName: string): void {
 function actualCodeIndentUnit(lines: readonly string[]): number {
   const openingBraceLine: number = lines.findIndex((line: string) : unknown => line.includes('{'));
   if (openingBraceLine < 0) return 3;
+  // UNTRUST-ALLOW-NULLISH: An empty code block has no first content line, so use the documented three-space continuation indentation as its fallback.
   const firstIndentedLine: string | undefined = lines.slice(openingBraceLine + 1).find((line: string) : unknown => line.trim().length > 0);
+  // UNTRUST-ALLOW-NULLISH: No first content line exists when the code block is empty; retaining the standard three-space indent keeps wrapping deterministic.
   if (firstIndentedLine === undefined) return 3;
   return /^[ ]*/u.exec(firstIndentedLine)?.[0].length || 3;
 }
@@ -196,6 +256,7 @@ function findWorkspaceFolder(workspaces: readonly VscodeWorkspaceFolderT[], uri:
     const nested: VscodeWorkspaceFolderT | undefined = findWorkspaceFolder(workspace.subfolders ?? [], uri);
     if (nested) return nested;
   }
+  // UNTRUST-ALLOW-NULLISH: A missing workspace URI means there is no selected folder to update; callers use this absence to leave the selection unchanged.
   return undefined;
 }
 
@@ -210,6 +271,13 @@ function workspaceSelectionIcon(mode: WorkspaceSelectionModeT): string {
   if (mode === 'agent') return '🤖';
   if (mode === 'folder') return '📁';
   return '☐';
+}
+
+function toggleSetEntry(current: ReadonlySet<string>, value: string): ReadonlySet<string> {
+  const updated: Set<string> = new Set<string>(current);
+  if (updated.has(value)) updated.delete(value);
+  else updated.add(value);
+  return updated;
 }
 
 function fitText(text: string, maxWidth: number, font: string): string {
@@ -324,13 +392,7 @@ function setupEditorMemberMenuDismissal(memberMenu: ClassContextMenuT, host: Edi
   return (): void => removeEditorMemberMenuDismissal(dismiss);
 }
 
-function Editor({ initialText, onChange, onGoToClass, onAskAbout, selection, hiddenNames }: {
-  initialText: string;
-  onChange: (value: string) => void;
-  onGoToClass: (className: string) => void;
-  onAskAbout: (className: string, memberName: string) => void;
-  selection: { revision: number; text: string };
-  hiddenNames: (text: string) => readonly string[] }) {
+function Editor({ initialText, onChange, onGoToClass, onAskAbout, selection, hiddenNames }: EditorProps) {
   // UNTRUST-ALLOW-NULLISH: React initializes DOM refs as null before mounting and clears them on unmount; this boundary is checked before any DOM access.
   const host: EditorHostRefT = useRef<HTMLDivElement>(null);
   // UNTRUST-ALLOW-NULLISH: The editor view does not exist until React mounts it and is destroyed during cleanup; callers check this reference before use.
@@ -367,10 +429,67 @@ type ClassTooltipStateT = { visible: false } | {
 
 type VisibleClassTooltipT = Extract<ClassTooltipStateT, { visible: true }>;
 
-function ClassTooltipView({ tooltip, onActualCodeMouseDown }: {
+interface EditorSelectionRequest {
+  revision: number;
+  text: string;
+}
+
+interface EditorProps {
+  initialText: string;
+  onChange: (value: string) => void;
+  onGoToClass: (className: string) => void;
+  onAskAbout: (className: string, memberName: string) => void;
+  selection: EditorSelectionRequest;
+  hiddenNames: (text: string) => readonly string[];
+}
+
+interface ClassTooltipViewProps {
   tooltip: VisibleClassTooltipT;
   onActualCodeMouseDown: (event: React.MouseEvent<HTMLElement>) => void;
-}): ReactElement {
+}
+
+interface MethodTooltipProps {
+  member: MemberDisplay;
+  left: number;
+  top: number;
+  anchorTop: number;
+}
+
+interface CanvasFocusRequest {
+  className: string;
+  revision: number;
+}
+
+interface CanvasProps {
+  diagram: Diagram;
+  partialRetention: 'retain' | 'discard';
+  visible: readonly string[];
+  focusRequest: CanvasFocusRequest;
+  bridgeConnectionStatus: BridgeConnectionStatusT;
+  onConnect: () => void;
+  onSelect: (name: string, exclusive: boolean) => void;
+  onEditChain: (name: string) => void;
+  onAskAbout: (className: string, memberName: string) => void;
+  onGetActualCode: (className: string, sourceFile: string) => Promise<string>;
+}
+
+interface ClassBoxAnnotationAttributes {
+  'data-method-tooltip': string;
+  'data-method-index': string;
+  'data-member-change': string;
+  fill: string;
+  'text-decoration'?: string;
+  'aria-describedby': string;
+  tabindex: number;
+}
+
+interface ClassBoxAnnotation {
+  start: number;
+  end: number;
+  attrs: ClassBoxAnnotationAttributes;
+}
+
+function ClassTooltipView({ tooltip, onActualCodeMouseDown }: ClassTooltipViewProps): ReactElement {
   return <div role="tooltip" className="method-tooltip" style={{ left: tooltip.left, top: tooltip.top }}>
     <strong>{tooltip.name}</strong>
     {tooltip.sourceFile && <div>File: {tooltip.sourceFile}</div>}
@@ -412,21 +531,19 @@ function graphClassTargets(name: string, visited: ReadonlySet<string> = new Set<
   const model: Result<ClassDetails, Error> = Model.current.tryGetModel(name);
   if (!model.isOk() || model.value.state === 'deleted') return model.isOk() ? [] : [name];
   if (model.value.state !== 'alias') return [name];
+  // UNTRUST-ALLOW-NULLISH: Alias classes may be incomplete while being edited; without an alias target there are no graph nodes to traverse.
+  // UNTRUST-ALLOW-NULLISH: Alias classes may be incomplete while being edited; without a target type there are no graph nodes to traverse or display.
   if (model.value.aliasType === undefined) return [];
   const nextVisited: Set<string> = new Set<string>(visited);
   nextVisited.add(name);
   return graphTypeIdentifiers(model.value.aliasType).flatMap((target: string) : string | readonly string[] => graphClassTargets(target, nextVisited));
 }
 
-function MethodTooltip({ member, left, top, anchorTop }: {
-  member: MemberDisplay;
-  left: number;
-  top: number;
-  anchorTop: number }) {
+function MethodTooltip({ member, left, top, anchorTop }: MethodTooltipProps) {
   const parameters: readonly Parameter[] = member.parameters ?? [];
   // UNTRUST-ALLOW-NULLISH: React DOM refs are null before mounting and after unmounting; the layout effect checks the ref before measuring the tooltip.
   const tooltipRef: React.RefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
-  useLayoutEffect(() => {
+  useLayoutEffect(function positionMethodTooltip(): void {
     if (!tooltipRef.current || !tooltipRef.current.parentElement) return;
     const element: HTMLDivElement = tooltipRef.current;
     if (!element.parentElement) return;
@@ -446,57 +563,53 @@ function MethodTooltip({ member, left, top, anchorTop }: {
   </div>;
 }
 
-function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnectionStatus, onConnect, onSelect, onEditChain, onAskAbout, onGetActualCode }: {
-  diagram: Diagram;
-  partialRetention: 'retain' | 'discard';
-  visible: readonly string[];
-  focusRequest: { className: string; revision: number };
-  bridgeConnectionStatus: BridgeConnectionStatusT;
-  onConnect: () => void;
-  onSelect: (name: string, exclusive: boolean) => void;
-  onEditChain: (name: string) => void;
-  onAskAbout: (className: string, memberName: string) => void;
-  onGetActualCode: (className: string, sourceFile: string) => Promise<string> }) {
+function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnectionStatus, onConnect, onSelect, onEditChain, onAskAbout, onGetActualCode }: CanvasProps) {
   const [tooltip, setTooltip]: [TooltipStateT, React.Dispatch<React.SetStateAction<TooltipStateT>>] = useState<TooltipStateT>({ visible: false });
   const [classTooltip, setClassTooltip]: [ClassTooltipStateT, React.Dispatch<React.SetStateAction<ClassTooltipStateT>>] = useState<ClassTooltipStateT>({ visible: false });
   const [contextMenu, setContextMenu]: [ClassContextMenuT, React.Dispatch<React.SetStateAction<ClassContextMenuT>>] = useState<ClassContextMenuT>({ status: 'closed' });
   const [showActualCode, setShowActualCode]: [boolean, React.Dispatch<React.SetStateAction<boolean>>] = useState<boolean>(false);
   const [actualCodeCache, setActualCodeCache]: [ReadonlyMap<string, string>, React.Dispatch<React.SetStateAction<ReadonlyMap<string, string>>>] = useState<ReadonlyMap<string, string>>(new Map<string, string>());
   const actualCodeRequests: React.RefObject<Set<string>> = useRef<Set<string>>(new Set<string>());
+  // UNTRUST-ALLOW-NULLISH: The drag ref starts empty and is populated only during an active scrollbar gesture; DOM movement handlers must ignore that idle state.
   const actualCodeScrollbarDrag: React.RefObject<ActualCodeScrollbarDragT | null> = useRef<ActualCodeScrollbarDragT | null>(null);
   // UNTRUST-ALLOW-NULLISH: React initializes DOM refs as null before mounting and clears them on unmount; this boundary is checked before any DOM access.
   const host: React.RefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
   const graphScroll: React.RefObject<{ left: number; top: number }> = useRef({ left: 0, top: 0 });
   const lastFocusedRevision: React.RefObject<number> = useRef<number>(0);
-  useEffect(() : void | EffectCleanupT => {
-    const handleMove = (event: MouseEvent): void => {
+  useEffect(function registerActualCodeDragListeners(): EffectCleanupT {
+    function handleMove(event: MouseEvent): void {
+      // UNTRUST-ALLOW-NULLISH: No drag record exists outside a scrollbar gesture; returning early prevents mouse movement from changing the code panel.
       const drag: ActualCodeScrollbarDrag | null = actualCodeScrollbarDrag.current;
       if (!drag) return;
       drag.element.scrollTop = drag.startScrollTop + ((event.clientY - drag.startY) / drag.thumbRange) * drag.scrollRange;
       event.preventDefault();
-    };
+    }
+    // UNTRUST-ALLOW-NULLISH: Clearing this ref marks the end of a gesture, and the move handler treats that empty state as inactive.
+    // UNTRUST-ALLOW-NULLISH: A completed drag has no active gesture state; clearing the ref makes subsequent mouse movement a no-op until another drag begins.
     const stopDragging = (): void => { actualCodeScrollbarDrag.current = null; };
     window.addEventListener('mousemove', handleMove);
     window.addEventListener('mouseup', stopDragging);
-    return () => {
+    return function removeActualCodeDragListeners(): void {
       window.removeEventListener('mousemove', handleMove);
       window.removeEventListener('mouseup', stopDragging);
     };
   }, []);
-  useEffect(() : void | EffectCleanupT => {
-    const handleCodeWheel = (event: WheelEvent): void => {
+  useEffect(function registerActualCodeWheelListener(): EffectCleanupT {
+    function handleCodeWheel(event: WheelEvent): void {
+      // UNTRUST-ALLOW-NULLISH: Wheel events may originate from a non-element target; this null sentinel lets the following lookup safely skip such events.
       const eventTarget: Element | null = event.target instanceof Element ? event.target : null;
+      // UNTRUST-ALLOW-NULLISH: The code panel can be absent during layout changes; the element guard below makes wheel handling a no-op until it is mounted.
       const codeBlock: Element | null = eventTarget?.closest('.actual-code-snippet') ?? document.querySelector('.actual-code-snippet');
       if (!(codeBlock instanceof HTMLElement)) return;
       const bounds: DOMRect = codeBlock.getBoundingClientRect();
       if (event.clientX < bounds.left || event.clientX > bounds.right || event.clientY < bounds.top || event.clientY > bounds.bottom) return;
       event.preventDefault();
       codeBlock.scrollTop += event.deltaY;
-    };
+    }
     window.addEventListener('wheel', handleCodeWheel, { capture: true, passive: false });
-    return () => window.removeEventListener('wheel', handleCodeWheel, true);
+    return function removeActualCodeWheelListener(): void { window.removeEventListener('wheel', handleCodeWheel, true); };
   }, []);
-  useLayoutEffect(() : void | EffectCleanupT => {
+  useLayoutEffect(function drawDiagramEffect(): EffectCleanupT | void {
     if (!host.current) return;
     const canvasHost: HTMLDivElement = host.current;
     const graph: dia.Graph = new dia.Graph({}, { cellNamespace: shapes });
@@ -520,13 +633,14 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
         return classDetails.isOk() && classDetails.value.state === 'delegate';
       });
       const aliasTypes: Map<string, string> = new Map<string, string>();
-      Model.current.getClassNames().forEach((className: string) => {
+      for (const className of Model.current.getClassNames()) {
         const classDetails: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
         if (classDetails.isOk() && classDetails.value.state === 'alias' && classDetails.value.aliasType !== undefined) {
           aliasTypes.set(className, compositeTypeText(classDetails.value.aliasType));
         }
-      });
+      }
       const display: MemberDisplay = formatMember(member, writable, delegateTypes, aliasTypes);
+      // UNTRUST-ALLOW-NULLISH: Non-property member signatures do not match this alias-expansion probe and should simply skip property alias formatting.
       const property: RegExpMatchArray | null = member.match(/^\s*[A-Za-z_][A-Za-z0-9_]*\s*:\s*([A-Za-z_][A-Za-z0-9_]*)\s*$/u);
       const aliasName: string | undefined = property?.[1];
       if (aliasName) {
@@ -546,29 +660,21 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
     }
     const members: MemberDisplay[] = diagram.members.map((member: string) : MemberDisplay => formatClassMember(member, diagram.title));
     function unionPanelRows(panels: readonly { type: string; aliasExpansion?: string }[]): string[] {
-      return panels.flatMap((panel: { type: string; aliasExpansion?: string }, index: number) : string | readonly string[] => [
-        fitText(panel.type, 176, '13px monospace'),
-        ...(panel.aliasExpansion ? [fitText(panel.aliasExpansion, 176, '13px monospace')] : []),
-        ...(index + 1 < panels.length ? ['\u2500'.repeat(22)] : []),
-      ]);
+      const rows: string[] = [];
+      for (const [index, panel] of panels.entries()) {
+        rows.push(fitText(panel.type, 176, '13px monospace'));
+        if (panel.aliasExpansion) rows.push(fitText(panel.aliasExpansion, 176, '13px monospace'));
+        if (index + 1 < panels.length) rows.push('\u2500'.repeat(22));
+      }
+      return rows;
     }
     const rows: string[] = diagram.state === 'union' && diagram.unionPanels ? unionPanelRows(diagram.unionPanels) : members.flatMap((member: MemberDisplay) : string | readonly string[] => [
       fitText(member.text, 176, '13px monospace'),
       ...(member.aliasExpansion ? [fitText(member.aliasExpansion, 176, '13px monospace')] : []),
     ]);
-    const annotations: {
-      start: number;
-      end: number;
-      attrs: {
-        'data-method-tooltip': string;
-        'data-method-index': string;
-        'data-member-change': string;
-        fill: string;
-        'text-decoration'?: string;
-        'aria-describedby': string;
-        tabindex: number } }[] = [];
+    const annotations: ClassBoxAnnotation[] = [];
     let offset: number = 0;
-    members.forEach((member: MemberDisplay, index: number) => {
+    for (const [index, member] of members.entries()) {
       const row: string = fitText(member.text, 176, '13px monospace');
       annotations.push({
         start: offset,
@@ -583,7 +689,7 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
           tabindex: 0 } });
       offset += row.length + 1;
       if (member.aliasExpansion) offset += fitText(member.aliasExpansion, 176, '13px monospace').length + 1;
-    });
+    }
     const height: number = Math.max(70, 54 + rows.length * 18);
     const source: dia.Element = rows.length === 0 ? new shapes.standard.Rectangle() : new shapes.standard.HeaderedRectangle();
     source.position(50, 140); source.resize(rows.length === 0 ? 150 : 200, rows.length === 0 ? 30 : height);
@@ -624,24 +730,25 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
     diagram.targets.forEach(addRelationTarget);
     (diagram.classes ?? []).forEach((item: Diagram) => { item.targets.forEach(addRelationTarget); });
     nodeNames.delete(diagram.title);
-    Model.current.getClassNames().forEach((className: string) => {
+    for (const className of Model.current.getClassNames()) {
       const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
-      if (!classModel.isOk() || classModel.value.state === 'deleted') return;
+      if (!classModel.isOk() || classModel.value.state === 'deleted') continue;
       if (classModel.value.state === 'alias') {
         if (classModel.value.aliasType !== undefined) graphTypeIdentifiers(classModel.value.aliasType).forEach((target: string) => graphClassTargets(target).forEach((resolved: string) => nodeNames.add(resolved)));
-        return;
+        continue;
       }
       if (classModel.value.state !== 'partial' || partialRetention === 'retain') nodeNames.add(className);
-    });
+    }
     const nodes: Map<string, dia.Element> = new Map<string, dia.Element>();
     let memberOffset: number = diagram.members.length;
-    (diagram.classes ?? []).forEach((item: Diagram, index: number) => {
+    const diagramClasses: readonly Diagram[] = diagram.classes ?? [];
+    for (const [index, item] of diagramClasses.entries()) {
       if (item.state === 'alias') {
         const alias: Result<ClassDetails, Error> = Model.current.tryGetModel(item.title);
         if (alias.isOk() && alias.value.aliasType !== undefined) graphTypeIdentifiers(alias.value.aliasType).forEach((target: string) => graphClassTargets(target).forEach((resolved: string) => nodeNames.add(resolved)));
-        return;
+        continue;
       }
-      if (item.members.length === 0 && item.state !== 'union') { nodeNames.add(item.title); return; }
+      if (item.members.length === 0 && item.state !== 'union') { nodeNames.add(item.title); continue; }
       nodeNames.delete(item.title);
       const full: shapes.standard.HeaderedRectangle = new shapes.standard.HeaderedRectangle();
       const entries: MemberDisplay[] = item.members.map((member: string) : MemberDisplay => formatClassMember(member, item.title));
@@ -649,19 +756,9 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
         fitText(entry.text, 176, '13px monospace'),
         ...(entry.aliasExpansion ? [fitText(entry.aliasExpansion, 176, '13px monospace')] : []),
       ]);
-      const annotations: {
-        start: number;
-        end: number;
-        attrs: {
-          'data-method-tooltip': string;
-          'data-method-index': string;
-          'data-member-change': string;
-          fill: string;
-          'text-decoration'?: string;
-          'aria-describedby': string;
-          tabindex: number } }[] = [];
+      const annotations: ClassBoxAnnotation[] = [];
       let offset: number = 0;
-      entries.forEach((entry: MemberDisplay, entryIndex: number) => {
+      for (const [entryIndex, entry] of entries.entries()) {
         const row: string = fitText(entry.text, 176, '13px monospace');
         annotations.push({
           start: offset,
@@ -676,7 +773,7 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
             tabindex: 0 } });
         offset += row.length + 1;
         if (entry.aliasExpansion) offset += fitText(entry.aliasExpansion, 176, '13px monospace').length + 1;
-      });
+      }
       memberOffset += entries.length;
       full.position(400 + (index % 2) * 250, 145 + Math.floor(index / 2) * 200); full.resize(200, Math.max(70, 54 + rows.length * 18));
       full.attr({
@@ -700,8 +797,9 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
           y: 42,
           textVerticalAnchor: 'top' } });
       full.addTo(graph); nodes.set(item.title, full);
-    });
-    Array.from(nodeNames).forEach((name: string, index: number) => {
+    }
+    const nodeNameList: readonly string[] = Array.from(nodeNames);
+    for (const [index, name] of nodeNameList.entries()) {
       const target: shapes.standard.Rectangle = new shapes.standard.Rectangle();
       target.position((diagram.classes?.length ?? 0) > 1 ? 50 : 400, 350 + index * 120); target.resize(150, 30);
       target.attr({
@@ -713,12 +811,12 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
           fontSize: 17,
           fontWeight: 'bold' } }); target.addTo(graph);
       nodes.set(name, target);
-    });
+    }
     nodes.set(diagram.title, source);
-    nodes.forEach((node: dia.Element, name: string) => {
+    for (const [name, node] of nodes.entries()) {
       const element: SVGElement = paper.findViewByModel(node).el as SVGElement;
       element.setAttribute('data-class-name', name);
-      if (!visible.includes(name)) return;
+      if (!visible.includes(name)) continue;
       const badge: SVGGElement = document.createElementNS('http://www.w3.org/2000/svg', 'g');
       badge.setAttribute('data-eye-badge', '');
       badge.setAttribute('transform', 'translate(-10,-10)');
@@ -728,17 +826,18 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
       icon.setAttribute('x', '1'); icon.setAttribute('y', '1'); icon.setAttribute('width', '18'); icon.setAttribute('height', '18');
       const label: HTMLDivElement = document.createElement('div'); label.textContent = '👁'; label.style.fontSize = '13px'; label.style.textAlign = 'center';
       icon.appendChild(label); badge.appendChild(circle); badge.appendChild(icon); element.appendChild(badge);
-    });
+    }
     const classes: Diagram[] = [diagram, ...(diagram.classes ?? [])];
-    classes.forEach((owner: Diagram) => { owner.targets.forEach((relation: Relation) => {
+    for (const owner of classes) {
+      for (const relation of owner.targets) {
       const ownerNode: dia.Element | undefined = nodes.get(owner.title);
-      if (!ownerNode) return;
+      if (!ownerNode) continue;
       const targets: dia.Element[] = graphClassTargets(relation.target).flatMap((name: string) : dia.Element | readonly dia.Element[] => {
         const target: dia.Element | undefined = nodes.get(name);
         return target ? [target] : [];
       });
-      if (targets.length === 0) return;
-      targets.forEach((target: dia.Element) => {
+      if (targets.length === 0) continue;
+      for (const target of targets) {
       const link: shapes.standard.Link = new shapes.standard.Link();
       link.router('rightAngle');
       link.source(ownerNode); link.target(target); link.attr({
@@ -765,8 +864,9 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
         position: { distance: 0.88, offset: -12 },
         attrs: { text: { text: '*', fontSize: 20, fill: '#233f73' } } });
       link.labels(labels); link.addTo(graph); link.toBack();
-      });
-    }); });
+      }
+      }
+    }
     canvasHost.scrollLeft = graphScroll.current.left;
     canvasHost.scrollTop = graphScroll.current.top;
     if (focusRequest.revision > lastFocusedRevision.current) {
@@ -783,7 +883,7 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
         canvasHost.scrollTop = Math.max(0, Math.min(desiredTop, maxTop));
       }
     }
-    return () => {
+    return function removeDiagram(): void {
       graphScroll.current = { left: canvasHost.scrollLeft, top: canvasHost.scrollTop };
       paper.remove();
       surface.remove();
@@ -816,10 +916,10 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
       });
       if (showCode && sourceFile && !cachedCode && !actualCodeRequests.current.has(name)) {
         actualCodeRequests.current.add(name);
-        onGetActualCode(name, sourceFile).then((code: string) => {
+        onGetActualCode(name, sourceFile).then(function cacheActualCode(code: string): void {
           actualCodeRequests.current.delete(name);
-          setActualCodeCache((current: ReadonlyMap<string, string>) => new Map<string, string>(current).set(name, code));
-          setClassTooltip((current: ClassTooltipStateT) => current.visible && current.name === name ? {
+          setActualCodeCache(function updateActualCodeCache(current: ReadonlyMap<string, string>): ReadonlyMap<string, string> { return new Map<string, string>(current).set(name, code); });
+          setClassTooltip(function updateLoadedCodeTooltip(current: ClassTooltipStateT): ClassTooltipStateT { return current.visible && current.name === name ? {
             visible: true,
             name: current.name,
             sourceFile: current.sourceFile,
@@ -828,11 +928,11 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
             sourceCode: code,
             left: current.left,
             top: current.top,
-          } : current);
-        }).catch((error: unknown) => {
+          } : current; });
+        }).catch(function reportActualCodeFailure(error: unknown): void {
           console.warn(`Could not retrieve source code for ${name}.`, error);
           actualCodeRequests.current.delete(name);
-          setClassTooltip((current: ClassTooltipStateT) => current.visible && current.name === name ? {
+          setClassTooltip(function updateUnavailableCodeTooltip(current: ClassTooltipStateT): ClassTooltipStateT { return current.visible && current.name === name ? {
             visible: true,
             name: current.name,
             sourceFile: current.sourceFile,
@@ -841,7 +941,7 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
             sourceCode: '',
             left: current.left,
             top: current.top,
-          } : current);
+          } : current; });
         });
       }
       return;
@@ -877,6 +977,28 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
     };
     event.preventDefault();
   }
+  function handleCanvasMouseOver(event: React.MouseEvent<HTMLDivElement>): void {
+    showTooltip(event.target, event.currentTarget);
+  }
+  function handleCanvasMouseOut(event: React.MouseEvent<HTMLDivElement>): void {
+    if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+    // UNTRUST-ALLOW-NULLISH: The tooltip is not mounted while hidden; checking for a rendered tooltip before measuring is required for the pointer boundary behavior.
+    const tooltip: Element | null = event.currentTarget.querySelector('[role="tooltip"]');
+    if (tooltip) {
+      const bounds: DOMRect = tooltip.getBoundingClientRect();
+      if (event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom) return;
+    }
+    setTooltip({ visible: false });
+    setClassTooltip({ visible: false });
+  }
+  function handleCanvasFocus(event: React.FocusEvent<HTMLDivElement>): void {
+    showTooltip(event.target, event.currentTarget);
+  }
+  function handleCanvasBlur(event: React.FocusEvent<HTMLDivElement>): void {
+    if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return;
+    setTooltip({ visible: false });
+    setClassTooltip({ visible: false });
+  }
   const allMembers: string[] = [...diagram.members, ...(diagram.classes ?? []).flatMap((item: Diagram) : string | readonly string[] => item.members)];
   const delegateTypes: string[] = Model.current.getClassNames().filter((className: string) : unknown => {
     const details: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
@@ -889,33 +1011,37 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
   });
   const member: MemberDisplay = tooltip.visible ? (allMembers.map((item: string) : MemberDisplay => formatMember(item, [], delegateTypes, aliasTypes)).at(tooltip.index) ?? { text: '', tooltip: '' }) : { text: '', tooltip: '' };
   const clickTimer: React.RefObject<number> = useRef<number>(0);
+  // UNTRUST-ALLOW-NULLISH: The context menu element does not exist while the menu is closed or before mount; outside-click handling checks this ref before inspecting containment.
   const contextMenuElement: React.RefObject<HTMLDivElement | null> = useRef<HTMLDivElement>(null);
   const contextMenuIsOpen: React.RefObject<boolean> = useRef<boolean>(false);
   const suppressCanvasClick: React.RefObject<boolean> = useRef<boolean>(false);
-  useEffect(() : void | EffectCleanupT => () => window.clearTimeout(clickTimer.current), []);
-  useEffect(() : void | EffectCleanupT => {
+  useEffect(function clearPendingCanvasClickOnUnmount(): EffectCleanupT {
+    return function clearPendingClickTimer(): void { window.clearTimeout(clickTimer.current); };
+  }, []);
+  useEffect(function installCanvasEscapeListener(): EffectCleanupT | void {
     if (contextMenu.status !== 'open') return;
-    const closeOnEscape = (event: KeyboardEvent): void => {
+    function closeOnEscape(event: KeyboardEvent): void {
       if (event.key === 'Escape') {
         contextMenuIsOpen.current = false;
         setContextMenu({ status: 'closed' });
       }
-    };
+    }
     window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
+    return function removeCanvasEscapeListener(): void { window.removeEventListener('keydown', closeOnEscape); };
   }, [contextMenu.status]);
-  useEffect(() : void | EffectCleanupT => {
+  useEffect(function installCanvasOutsideClickListener(): EffectCleanupT | void {
     if (contextMenu.status !== 'open') return;
-    const closeOnOutsideClick = (event: MouseEvent): void => {
+    function closeOnOutsideClick(event: MouseEvent): void {
+      // UNTRUST-ALLOW-NULLISH: A detached DOM event may have no target; representing that browser boundary explicitly lets the menu containment guard remain safe.
       const target: EventTarget | null = event.target;
       if (!contextMenuIsOpen.current || (target instanceof Node && contextMenuElement.current?.contains(target))) return;
       event.stopPropagation();
       suppressCanvasClick.current = true;
       contextMenuIsOpen.current = false;
       setContextMenu({ status: 'closed' });
-    };
+    }
     window.addEventListener('click', closeOnOutsideClick, true);
-    return () => window.removeEventListener('click', closeOnOutsideClick, true);
+    return function removeCanvasOutsideClickListener(): void { window.removeEventListener('click', closeOnOutsideClick, true); };
   }, [contextMenu.status]);
   function selectedClass(target: EventTarget): string {
     if (!(target instanceof Element)) return '';
@@ -953,6 +1079,7 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
     if (!name) return;
     event.preventDefault();
     contextMenuIsOpen.current = true;
+    // UNTRUST-ALLOW-NULLISH: Right-clicks can occur outside a member row; this absent match intentionally suppresses member-specific context menu actions.
     const target: Element | null = event.target instanceof Element ? event.target.closest('[data-method-index]') : null;
     const memberTooltip: string | undefined = target?.getAttribute('data-method-tooltip') ?? undefined;
     // UNTRUST-ALLOW-NULLISH: Event targets may be outside a rendered JointJS class element; a missing closest match means this click cannot select a class context action.
@@ -976,7 +1103,17 @@ function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnec
     const name: string = selectedClass(event.target);
     if (name) onSelect(name, true);
   }
-  return <div className="canvas-shell" onClickCapture={handleCanvasClickCapture} onClick={handleCanvasClick} onContextMenu={handleCanvasContextMenu} onDoubleClick={handleCanvasDoubleClick} onMouseOver={event => showTooltip(event.target, event.currentTarget)} onMouseOut={event => { if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return; const tooltip: Element | null = event.currentTarget.querySelector('[role="tooltip"]'); if (tooltip) { const bounds: DOMRect = tooltip.getBoundingClientRect(); if (event.clientX >= bounds.left && event.clientX <= bounds.right && event.clientY >= bounds.top && event.clientY <= bounds.bottom) return; } setTooltip({ visible: false }); setClassTooltip({ visible: false }); }} onFocus={event => showTooltip(event.target, event.currentTarget)} onBlur={event => { if (event.relatedTarget instanceof Node && event.currentTarget.contains(event.relatedTarget)) return; setTooltip({ visible: false }); setClassTooltip({ visible: false }); }}>
+  return <div
+    className="canvas-shell"
+    onClickCapture={handleCanvasClickCapture}
+    onClick={handleCanvasClick}
+    onContextMenu={handleCanvasContextMenu}
+    onDoubleClick={handleCanvasDoubleClick}
+    onMouseOver={handleCanvasMouseOver}
+    onMouseOut={handleCanvasMouseOut}
+    onFocus={handleCanvasFocus}
+    onBlur={handleCanvasBlur}
+  >
     <div className="canvas" role="img" aria-label={`Diagram of ${diagram.title} with ${diagram.targets.map((relation: Relation) : string => relation.target).join(', ')}`} ref={host} />
     {tooltip.visible && member && <MethodTooltip member={member} left={tooltip.left} top={tooltip.top} anchorTop={tooltip.anchorTop} />}
     {classTooltip.visible && <ClassTooltipView tooltip={classTooltip} onActualCodeMouseDown={startActualCodeScrollbarDrag} />}
@@ -1007,27 +1144,27 @@ function referencesPartialClass(name: string, text: string): boolean {
 
 function hiddenClassTexts(shown: readonly string[], replacing: readonly string[], referenceText: string): string[] {
   const hidden: string[] = [];
-  Model.current.getClassNames().forEach((className: string) => {
-    if (shown.includes(className) || replacing.includes(className)) return;
+  for (const className of Model.current.getClassNames()) {
+    if (shown.includes(className) || replacing.includes(className)) continue;
     const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
-    if (!classModel.isOk() || classModel.value.state === 'deleted') return;
-    if (classModel.value.state === 'alias') return;
-    if (classModel.value.state === 'partial' && !referencesPartialClass(className, referenceText)) return;
+    if (!classModel.isOk() || classModel.value.state === 'deleted') continue;
+    if (classModel.value.state === 'alias') continue;
+    if (classModel.value.state === 'partial' && !referencesPartialClass(className, referenceText)) continue;
     hidden.push(Model.decompile(classModel.value));
-  });
+  }
   return hidden;
 }
 
 function diagramWithModel(base: Diagram, referenceText: string): Diagram {
   const represented: Set<string> = new Set([base.title, ...(base.classes ?? []).map((item: Diagram) : string => item.title)]);
   const additional: Diagram[] = [];
-  Model.current.getClassNames().forEach((className: string) => {
-    if (represented.has(className)) return;
+  for (const className of Model.current.getClassNames()) {
+    if (represented.has(className)) continue;
     const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
-    if (!classModel.isOk() || classModel.value.state === 'deleted') return;
-    if (classModel.value.state === 'partial' && !referencesPartialClass(className, referenceText)) return;
+    if (!classModel.isOk() || classModel.value.state === 'deleted') continue;
+    if (classModel.value.state === 'partial' && !referencesPartialClass(className, referenceText)) continue;
     additional.push(classDetailsToDiagram(classModel.value));
-  });
+  }
   const classes: Diagram[] = [...(base.classes ?? []), ...additional];
   return {
     title: base.title,
@@ -1041,13 +1178,13 @@ function diagramFromModel(preferredNames: readonly string[], referenceText: stri
   const preferred: Set<string> = new Set(preferredNames);
   const orderedNames: string[] = [...preferredNames, ...Model.current.getClassNames().filter((name: string) : unknown => !preferred.has(name))];
   const details: ClassDetails[] = [];
-  orderedNames.forEach((className: string) => {
+  for (const className of orderedNames) {
     const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
-    if (!classModel.isOk() || classModel.value.state === 'deleted') return;
-    if (classModel.value.state === 'alias') return;
-    if (!preferred.has(className) && classModel.value.state === 'partial' && !referencesPartialClass(className, referenceText)) return;
+    if (!classModel.isOk() || classModel.value.state === 'deleted') continue;
+    if (classModel.value.state === 'alias') continue;
+    if (!preferred.has(className) && classModel.value.state === 'partial' && !referencesPartialClass(className, referenceText)) continue;
     details.push(classModel.value);
-  });
+  }
   return classDetailsToDiagramSet(details);
 }
 
@@ -1073,16 +1210,20 @@ function Workspace({ initialText, initial, bridgeConnectionStatus, onConnect, on
   const workspaceElement: React.RefObject<HTMLElement | null> = useRef<HTMLElement>(null);
   const splitterDragging: React.RefObject<boolean> = useRef<boolean>(false);
   const renamedClasses: React.RefObject<Map<string, string>> = useRef<Map<string, string>>(new Map<string, string>());
-  const hiddenNames: (text: string) => readonly string[] = useState(() : (text: string) => readonly string[] => (text: string) => Model.current.getClassNames().filter((name: string) : boolean => {
-    if (document.current.shown.includes(name)) return false;
-    const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(name);
-    return classModel.isOk() && classModel.value.state !== 'deleted' && !(classModel.value.state === 'partial' && referencesPartialClass(name, text));
-  }))[0];
+  const hiddenNames: (text: string) => readonly string[] = useCallback(function findHiddenClassNames(text: string): readonly string[] {
+    const hidden: string[] = [];
+    for (const name of Model.current.getClassNames()) {
+      if (document.current.shown.includes(name)) continue;
+      const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(name);
+      if (classModel.isOk() && classModel.value.state !== 'deleted' && !(classModel.value.state === 'partial' && referencesPartialClass(name, text))) hidden.push(name);
+    }
+    return hidden;
+  }, []);
   function classText(className: string): string {
     const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
     return classModel.isOk() ? Model.decompile(classModel.value) : className;
   }
-  const change: (value: string) => void = useState(() : (value: string) => void => function update(value: string): void {
+  const change: (value: string) => void = useCallback(function update(value: string): void {
     const command: RegExpMatchArray | string[] = value.match(/^([A-Za-z_][A-Za-z0-9_]*)@[ \t]*$/m) ?? [];
     const requested: string = command.at(1) ?? '';
     if (requested && !document.current.shown.includes(requested)) {
@@ -1111,35 +1252,40 @@ function Workspace({ initialText, initial, bridgeConnectionStatus, onConnect, on
     const names: string[] = [result.diagram.title, ...(result.diagram.classes ?? []).map((item: Diagram) : string => item.title)];
     const old: DocumentState = document.current;
     const existingNamesBeforeUpdate: ReadonlySet<string> = new Set<string>(Model.current.getClassNames());
-    const nameConflicts: boolean = names.some((name: string) : unknown => {
-      if (old.shown.includes(name)) return false;
-      const isRenameBack: boolean = old.shown.some((previousName: string, index: number) : unknown => names.at(index) === name && renamedClasses.current.get(previousName) === name);
-      if (isRenameBack) return false;
+    let nameConflicts: boolean = false;
+    for (const name of names) {
+      if (old.shown.includes(name)) continue;
+      let isRenameBack: boolean = false;
+      for (const [index, previousName] of old.shown.entries()) {
+        if (names.at(index) === name && renamedClasses.current.get(previousName) === name) isRenameBack = true;
+      }
+      if (isRenameBack) continue;
       const existing: Result<ClassDetails, Error> = Model.current.tryGetModel(name);
-      return existing.isOk() && !(existing.value.state === 'partial' && referencesPartialClass(name, value));
-    });
+      if (existing.isOk() && !(existing.value.state === 'partial' && referencesPartialClass(name, value))) nameConflicts = true;
+    }
     if (nameConflicts) { document.current.validity = 'invalid'; setMessage('A hidden class already has that name. Showing the last valid diagram.'); return; }
-    const modelUpdates: ClassDetails[] = blocks.map((block: string) : ClassDetails => {
+    const modelUpdates: ClassDetails[] = [];
+    for (const block of blocks) {
       const parsed: ClassDetails | Error = Model.parse(block);
       if (parsed instanceof Error) logAndThrow(parsed);
-      return parsed;
-    });
+      modelUpdates.push(parsed);
+    }
     Model.current.updateClasses(modelUpdates);
-    old.shown.forEach((previousName: string, index: number) => {
+    for (const [index, previousName] of old.shown.entries()) {
       const nextName: string | undefined = names.at(index);
-      if (!nextName || previousName === nextName) return;
+      if (!nextName || previousName === nextName) continue;
       if (renamedClasses.current.get(previousName) === nextName) {
         Model.current.markDeleted(previousName);
         renamedClasses.current.delete(previousName);
       } else if (!existingNamesBeforeUpdate.has(nextName)) renamedClasses.current.set(nextName, previousName);
-    });
+    }
     const fullText: string = [...hiddenClassTexts(old.shown, names, value), value].join('\n\n');
     const full: ParseResultT = parseDiagram(fullText);
     const updatedDiagram: Diagram | undefined = full.ok ? full.diagram : diagramFromModel(names, value);
     if (!updatedDiagram) { document.current.validity = 'invalid'; setMessage('The updated class model is empty. Showing the last valid diagram.'); return; }
     document.current = { shown: names, validity: 'valid' };
     setVisible(names); setDiagram(updatedDiagram); setPartialRetention('discard'); setMessage('Diagram is up to date');
-  })[0];
+  }, []);
   function select(name: string, exclusive: boolean): void {
     if (document.current.validity === 'invalid') { setMessage('Correct the current text before changing the visible classes.'); return; }
     let shown: string[];
@@ -1196,7 +1342,7 @@ function Workspace({ initialText, initial, bridgeConnectionStatus, onConnect, on
   const workspaceStyle: React.CSSProperties = {
     gridTemplateColumns: `minmax(0, ${editorPercent}fr) 12px minmax(0, ${100 - editorPercent}fr)`,
   };
-  useEffect(() : void | EffectCleanupT => {
+  useEffect(function installWorkspaceModelTestHook(): EffectCleanupT | void {
     if (!import.meta.env.DEV) return;
     const selectClassHook = (name: string) : void => {
       if (Model.current.tryGetModel(name).isErr()) logAndThrow(new Error('Unknown class.'));
@@ -1218,7 +1364,7 @@ function Workspace({ initialText, initial, bridgeConnectionStatus, onConnect, on
         getClassChain: getClassChainHook,
       };
     }
-    return () => {
+    return function removeWorkspaceModelTestHook(): void {
       if (!window.__app) return;
       delete window.__app.selectClass;
       delete window.__app.getSelection;
@@ -1365,13 +1511,7 @@ function Topbar({ mode, showProjectSettings, onModeChange, chatState, onChatTogg
   </header>;
 }
 
-function ChatPanel({ onClose, bridgeConnectionStatus, onConnect, onSend, askAboutHeader }: {
-  onClose: () => void;
-  bridgeConnectionStatus: BridgeConnectionStatusT;
-  onConnect: () => void;
-  onSend: (prompt: string) => Promise<string>;
-  askAboutHeader: React.ReactNode | undefined;
-}) {
+function ChatPanel({ onClose, bridgeConnectionStatus, onConnect, onSend, askAboutHeader }: ChatPanelProps) {
   const [draft, setDraft]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
   const [messages, setMessages]: [readonly ChatMessageT[], React.Dispatch<React.SetStateAction<readonly ChatMessageT[]>>] = useState<readonly ChatMessageT[]>([]);
   const [sending, setSending]: [boolean, React.Dispatch<React.SetStateAction<boolean>>] = useState<boolean>(false);
@@ -1416,10 +1556,7 @@ function ChatPanel({ onClose, bridgeConnectionStatus, onConnect, onSend, askAbou
   );
 }
 
-function NewProjectDialog({ onCancel, onCreate }: {
-  onCancel: () => void;
-  onCreate: (projectName: string) => Promise<void>;
-}) {
+function NewProjectDialog({ onCancel, onCreate }: NewProjectDialogProps) {
   const [projectName, setProjectName]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
   const [errorMessage, setErrorMessage]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
   async function create(): Promise<void> {
@@ -1450,6 +1587,68 @@ function NewProjectDialog({ onCancel, onCreate }: {
   </div>;
 }
 
+function VscodeWorkspaceList({ folders, depth, selectedWorkspaceUris, selectedAgentUris, expandedUris, onExpandedToggle, onSelectionErrorClear, onWorkspaceToggle, onWorkspaceCycle }: VscodeWorkspaceListProps): ReactElement {
+  const rows: ReactElement[] = [];
+  for (const workspace of folders) {
+    rows.push(<VscodeWorkspaceRow
+      key={`${workspace.index}:${workspace.uri}`}
+      workspace={workspace}
+      depth={depth}
+      selectedWorkspaceUris={selectedWorkspaceUris}
+      selectedAgentUris={selectedAgentUris}
+      expandedUris={expandedUris}
+      onExpandedToggle={onExpandedToggle}
+      onSelectionErrorClear={onSelectionErrorClear}
+      onWorkspaceToggle={onWorkspaceToggle}
+      onWorkspaceCycle={onWorkspaceCycle}
+    />);
+  }
+  return <ul className={depth === 0 ? 'vscode-workspace-list' : 'vscode-workspace-subfolders'}>{rows}</ul>;
+}
+
+function VscodeWorkspaceRow({ workspace, depth, selectedWorkspaceUris, selectedAgentUris, expandedUris, onExpandedToggle, onSelectionErrorClear, onWorkspaceToggle, onWorkspaceCycle }: VscodeWorkspaceRowProps): ReactElement {
+  const mode: WorkspaceSelectionModeT = workspaceSelectionMode(workspace, selectedWorkspaceUris, selectedAgentUris);
+  const displayName: string = workspaceFolderDisplayName(workspace.name);
+  const selected: boolean = mode === 'folder';
+  const subfolders: readonly VscodeWorkspaceFolderT[] = workspace.subfolders ?? [];
+  const descendantUris: readonly string[] = workspaceFolderUris(subfolders);
+  const selectedUriSet: ReadonlySet<string> = new Set<string>([...selectedWorkspaceUris, ...selectedAgentUris]);
+  const selectedDescendantCount: number = descendantUris.filter((uri: string) : unknown => selectedUriSet.has(uri)).length;
+  const hasPartiallySelectedDescendants: boolean = selectedDescendantCount > 0 && selectedDescendantCount < descendantUris.length;
+  const hasSubfolders: boolean = subfolders.length > 0;
+  const expanded: boolean = expandedUris.has(workspace.uri);
+  return <li>
+    <div className="vscode-workspace-row" style={{ paddingLeft: `${String(depth * 18)}px` }}>
+      {hasSubfolders && <button
+        type="button"
+        className="vscode-workspace-expander"
+        aria-label={`${expanded ? 'Collapse' : 'Expand'} subfolders for ${displayName}`}
+        aria-expanded={expanded}
+        onClick={() => onExpandedToggle(workspace.uri)}
+      >{expanded ? 'â–¾' : 'â–¸'}</button>}
+      {!hasSubfolders && <span className="vscode-workspace-expander-placeholder" aria-hidden="true" />}
+      <label><i className="workspace-selection-icon" aria-hidden="true">{workspaceSelectionIcon(mode)}</i><input
+        type="checkbox"
+        aria-label={displayName}
+        checked={selected}
+        onChange={() => { onSelectionErrorClear(); onWorkspaceToggle(workspace.uri); }}
+      /><button type="button" className="workspace-selection-cycle" aria-label={`Cycle selection for ${displayName}`} onClick={() => { onSelectionErrorClear(); onWorkspaceCycle(workspace.uri); }}><strong>{displayName}</strong></button>{hasPartiallySelectedDescendants ? <span className="workspace-selection-partial" role="img" aria-label="Some subfolders selected">{ '\u{1F4C1}' }</span> : ''}</label>
+    </div>
+    <span className="vscode-workspace-path">{workspaceFolderDisplayPath(workspace.uri, workspace.name)}</span>
+    {hasSubfolders && expanded ? <VscodeWorkspaceList
+      folders={subfolders}
+      depth={depth + 1}
+      selectedWorkspaceUris={selectedWorkspaceUris}
+      selectedAgentUris={selectedAgentUris}
+      expandedUris={expandedUris}
+      onExpandedToggle={onExpandedToggle}
+      onSelectionErrorClear={onSelectionErrorClear}
+      onWorkspaceToggle={onWorkspaceToggle}
+      onWorkspaceCycle={onWorkspaceCycle}
+    /> : ''}
+  </li>;
+}
+
 function VscodeBridgeSettingsDialog({
   connectionStatus,
   requestStatus,
@@ -1463,20 +1662,7 @@ function VscodeBridgeSettingsDialog({
   onWorkspaceToggle,
   onWorkspaceCycle,
   onConnect,
-}: {
-  connectionStatus: BridgeConnectionStatusT;
-  requestStatus: BridgeRequestStatusT;
-  connectionUrl: string;
-  workspaces: readonly VscodeWorkspaceFolderT[];
-  selectedWorkspaceUris: readonly string[];
-  selectedAgentUris: readonly string[];
-  errorMessage: string;
-  onCancel: () => void;
-  onConnectionUrlChange: (value: string) => void;
-  onWorkspaceToggle: (uri: string) => void;
-  onWorkspaceCycle: (uri: string) => void;
-  onConnect: () => void;
-}) {
+}: VscodeBridgeSettingsDialogProps) {
   const [expandedUris, setExpandedUris]: [ReadonlySet<string>, React.Dispatch<React.SetStateAction<ReadonlySet<string>>>] = useState<ReadonlySet<string>>(new Set<string>());
   const [selectionError, setSelectionError]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
   function closeSettings(): void {
@@ -1486,57 +1672,17 @@ function VscodeBridgeSettingsDialog({
     }
     onCancel();
   }
-  useEffect(() : void | EffectCleanupT => {
-    const closeOnEscape = (event: KeyboardEvent): void => {
+  useEffect(function installVscodeSettingsEscapeListener(): EffectCleanupT {
+    function closeOnEscape(event: KeyboardEvent): void {
       if (event.key !== 'Escape') return;
       event.preventDefault();
       closeSettings();
-    };
+    }
     window.addEventListener('keydown', closeOnEscape);
-    return () => window.removeEventListener('keydown', closeOnEscape);
+    return function removeVscodeSettingsEscapeListener(): void { window.removeEventListener('keydown', closeOnEscape); };
   }, [closeSettings]);
   function toggleExpanded(uri: string): void {
-    setExpandedUris((current: ReadonlySet<string>) => {
-      const updated: Set<string> = new Set<string>(current);
-      if (updated.has(uri)) updated.delete(uri);
-      else updated.add(uri);
-      return updated;
-    });
-  }
-  function renderWorkspaceRows(folders: readonly VscodeWorkspaceFolderT[], depth: number): React.ReactNode {
-    return <ul className={depth === 0 ? 'vscode-workspace-list' : 'vscode-workspace-subfolders'}>{folders.map((workspace: VscodeWorkspaceFolderT) : ReactElement => {
-      const mode: WorkspaceSelectionModeT = workspaceSelectionMode(workspace, selectedWorkspaceUris, selectedAgentUris);
-      const displayName: string = workspaceFolderDisplayName(workspace.name);
-      const selected: boolean = mode === 'folder';
-      const subfolders: readonly VscodeWorkspaceFolderT[] = workspace.subfolders ?? [];
-      const workspaceSubtreeUris: ReadonlySet<string> = new Set<string>(workspaceFolderUris([workspace]));
-      const descendantUris: readonly string[] = workspaceFolderUris(subfolders);
-      const selectedUriSet: ReadonlySet<string> = new Set<string>([...selectedWorkspaceUris, ...selectedAgentUris]);
-      const selectedDescendantCount: number = descendantUris.filter((uri: string) : unknown => selectedUriSet.has(uri)).length;
-      const hasPartiallySelectedDescendants: boolean = selectedDescendantCount > 0 && selectedDescendantCount < descendantUris.length;
-      const hasSubfolders: boolean = subfolders.length > 0;
-      const expanded: boolean = expandedUris.has(workspace.uri);
-      return <li key={`${workspace.index}:${workspace.uri}`}>
-        <div className="vscode-workspace-row" style={{ paddingLeft: `${String(depth * 18)}px` }}>
-          {hasSubfolders && <button
-            type="button"
-            className="vscode-workspace-expander"
-            aria-label={`${expanded ? 'Collapse' : 'Expand'} subfolders for ${displayName}`}
-            aria-expanded={expanded}
-            onClick={() => toggleExpanded(workspace.uri)}
-          >{expanded ? '▾' : '▸'}</button>}
-          {!hasSubfolders && <span className="vscode-workspace-expander-placeholder" aria-hidden="true" />}
-          <label><i className="workspace-selection-icon" aria-hidden="true">{workspaceSelectionIcon(mode)}</i><input
-            type="checkbox"
-            aria-label={displayName}
-            checked={selected}
-            onChange={() => { setSelectionError(''); onWorkspaceToggle(workspace.uri); }}
-          /><button type="button" className="workspace-selection-cycle" aria-label={`Cycle selection for ${displayName}`} onClick={() => { setSelectionError(''); onWorkspaceCycle(workspace.uri); }}><strong>{displayName}</strong></button>{hasPartiallySelectedDescendants ? <span className="workspace-selection-partial" role="img" aria-label="Some subfolders selected">{'\u{1F4C1}'}</span> : ''}</label>
-        </div>
-        <span className="vscode-workspace-path">{workspaceFolderDisplayPath(workspace.uri, workspace.name)}</span>
-        {hasSubfolders && expanded ? renderWorkspaceRows(subfolders, depth + 1) : ''}
-      </li>;
-    })}</ul>;
+    setExpandedUris((current: ReadonlySet<string>) => toggleSetEntry(current, uri));
   }
   function submitBridgeLink(event: React.FormEvent<HTMLFormElement>): void {
     event.preventDefault();
@@ -1550,7 +1696,17 @@ function VscodeBridgeSettingsDialog({
       </div>
       {connectionStatus === 'connected' && <section aria-label="Available VS Code workspaces">
         {selectionError && <p role="alert" className="vscode-workspace-error">{selectionError}</p>}
-        {workspaces.length > 0 && renderWorkspaceRows(workspaces, 0)}
+        {workspaces.length > 0 && <VscodeWorkspaceList
+          folders={workspaces}
+          depth={0}
+          selectedWorkspaceUris={selectedWorkspaceUris}
+          selectedAgentUris={selectedAgentUris}
+          expandedUris={expandedUris}
+          onExpandedToggle={toggleExpanded}
+          onSelectionErrorClear={() => setSelectionError('')}
+          onWorkspaceToggle={onWorkspaceToggle}
+          onWorkspaceCycle={onWorkspaceCycle}
+        />}
         {workspaces.length === 0 && <p className="vscode-workspace-empty">No workspace folders are open in VS Code.</p>}
       </section>}
       {connectionStatus !== 'connected' && <form className="vscode-bridge-connect-form" onSubmit={submitBridgeLink}>
@@ -1575,19 +1731,41 @@ function VscodeBridgeSettingsDialog({
 
 type SelectedTestStateT = { status: 'unselected' } | { status: 'selected'; test: TestCaseDetails };
 
-function TestsWorkspace({ tests, flowState, onSelectTest, onConnect }: {
-  tests: readonly TestCaseDetails[];
-  flowState: TestFlowLoadStateT;
-  onSelectTest: (test: TestCaseDetails) => void;
-  onConnect: () => void;
-}) {
+function TestCaseView({ test, selectionState, onSelectTest }: TestCaseViewProps): ReactElement {
+  function selectTest(): void { onSelectTest(test); }
+  return <li className="test-case">
+    <button type="button" aria-pressed={selectionState === 'selected'} onClick={selectTest}>
+      <span>{test.name}</span>
+      <small>{test.description}</small>
+    </button>
+  </li>;
+}
+
+function TestGroupView({ groupName, tests, selectedIdentity, onSelectTest }: TestGroupViewProps): ReactElement {
+  const testViews: ReactElement[] = [];
+  for (const test of tests) {
+    const identity: string = `${test.group}.${test.name}`;
+    testViews.push(<TestCaseView
+      key={identity}
+      test={test}
+      selectionState={selectedIdentity === identity ? 'selected' : 'not-selected'}
+      onSelectTest={onSelectTest}
+    />);
+  }
+  return <li className="test-group">
+    <span className="tree-group-label">{groupName}</span>
+    <ul>{testViews}</ul>
+  </li>;
+}
+
+function TestsWorkspace({ tests, flowState, onSelectTest, onConnect }: TestsWorkspaceProps) {
   const [selectedTest, setSelectedTest]: [SelectedTestStateT, React.Dispatch<React.SetStateAction<SelectedTestStateT>>] = useState<SelectedTestStateT>({ status: 'unselected' });
   const byGroup: Map<string, TestCaseDetails[]> = new Map<string, TestCaseDetails[]>();
-  tests.forEach((test: TestCaseDetails) => {
+  for (const test of tests) {
     const group: TestCaseDetails[] = byGroup.get(test.group) ?? [];
     group.push(test);
     byGroup.set(test.group, group);
-  });
+  }
   const selectedIdentity: string = selectedTest.status === 'selected'
     ? `${selectedTest.test.group}.${selectedTest.test.name}`
     : '';
@@ -1603,6 +1781,20 @@ function TestsWorkspace({ tests, flowState, onSelectTest, onConnect }: {
     if (flowState.status === 'error') return <div className="tests-placeholder" role="alert">{flowState.reason}</div>;
     return <div className="tests-placeholder" role="status">Loading generated test flow…</div>;
   }
+  const groupViews: ReactElement[] = [];
+  for (const [groupName, groupTests] of byGroup.entries()) {
+    groupViews.push(<TestGroupView
+      key={groupName}
+      groupName={groupName}
+      tests={groupTests}
+      selectedIdentity={selectedIdentity}
+      onSelectTest={selectTestFromTree}
+    />);
+  }
+  function selectTestFromTree(test: TestCaseDetails): void {
+    setSelectedTest({ status: 'selected', test });
+    onSelectTest(test);
+  }
   return <section className="workspace">
     <section className="pane tests-pane">
       <div className="pane-heading">
@@ -1612,23 +1804,7 @@ function TestsWorkspace({ tests, flowState, onSelectTest, onConnect }: {
       <p className="hint">Tests discovered from the project server source.</p>
       <nav className="tests-tree" aria-label="Tests inventory">
         <ul className="tests-tree-root">
-          {Array.from(byGroup.entries(), ([groupName, groupTests]: [string, TestCaseDetails[]]) : ReactElement =>
-            <li key={groupName} className="test-group">
-              <span className="tree-group-label">{groupName}</span>
-              <ul>
-                {groupTests.map((test: TestCaseDetails) : ReactElement => {
-                  const identity: string = `${test.group}.${test.name}`;
-                  const isSelected: boolean = selectedIdentity === identity;
-                  return <li key={identity} className="test-case">
-                    <button type="button" aria-pressed={isSelected} onClick={() => { setSelectedTest({ status: 'selected', test }); onSelectTest(test); }}>
-                      <span>{test.name}</span>
-                      <small>{test.description}</small>
-                    </button>
-                  </li>;
-                })}
-              </ul>
-            </li>,
-          )}
+          {groupViews}
         </ul>
       </nav>
     </section>
@@ -1640,8 +1816,12 @@ function TestsWorkspace({ tests, flowState, onSelectTest, onConnect }: {
 }
 
 type SequenceMessageDirectionT = 'left' | 'right';
+interface SequenceDiagramProps {
+  readonly flow: TestFlow;
+  readonly identity: string;
+}
 
-function SequenceDiagram({ flow, identity }: { flow: TestFlow; identity: string }) {
+function SequenceDiagram({ flow, identity }: SequenceDiagramProps): ReactElement {
   const diagram: TestSequenceDiagramT = buildSequenceDiagram(flow);
   if (diagram.messages.length === 0) return <div className="tests-placeholder" role="status">No calls were recorded for this test.</div>;
   const participantIndexes: Map<string, number> = new Map<string, number>(diagram.participants.map((participant: string, index: number) : [string, number] => [participant, index]));
@@ -1649,55 +1829,67 @@ function SequenceDiagram({ flow, identity }: { flow: TestFlow; identity: string 
     gridTemplateColumns: `repeat(${diagram.participants.length}, minmax(160px, 1fr))`,
     gridTemplateRows: `auto repeat(${diagram.messages.length}, 84px)`,
   };
+  const participantElements: ReactElement[] = [];
+  const lifelineElements: ReactElement[] = [];
+  const accessibleParticipantElements: ReactElement[] = [];
+  for (const [index, participant] of diagram.participants.entries()) {
+    participantElements.push(<div className="test-sequence-participant" role="listitem" data-participant={participant} key={participant} style={{ gridColumn: index + 1, gridRow: 1 }}>
+      <strong>{participant}</strong>
+    </div>);
+    lifelineElements.push(<span
+      aria-hidden="true"
+      className="test-sequence-lifeline"
+      data-participant={participant}
+      key={`lifeline:${participant}`}
+      style={{
+        gridColumn: index + 1,
+        gridRow: `2 / ${diagram.messages.length + 2}`,
+      }}
+    />);
+    accessibleParticipantElements.push(<li key={`accessible:${participant}`}>{participant}</li>);
+  }
+  const messageElements: ReactElement[] = [];
+  const accessibleMessageElements: ReactElement[] = [];
+  for (const [index, message] of diagram.messages.entries()) {
+    const fromIndex: number = participantIndexes.get(message.from) ?? 0;
+    const toIndex: number = participantIndexes.get(message.to) ?? 0;
+    const isSelfCall: boolean = fromIndex === toIndex;
+    const direction: SequenceMessageDirectionT = fromIndex <= toIndex ? 'right' : 'left';
+    const startColumn: number = Math.min(fromIndex, toIndex) + 1;
+    const endColumn: number = Math.max(fromIndex, toIndex) + 2;
+    const span: number = Math.abs(toIndex - fromIndex) + 1;
+    const messageStyle: React.CSSProperties & { readonly '--sequence-column-inset': string } = {
+      gridColumn: `${startColumn} / ${endColumn}`,
+      gridRow: index + 2,
+      '--sequence-column-inset': `${String(50 / span)}%`,
+    };
+    messageElements.push(<div
+      className={`sequence-message${isSelfCall ? ' self-call' : ''}`}
+      data-from={message.from}
+      data-to={message.to}
+      data-kind={message.kind}
+      key={`${index}:${message.from}:${message.to}`}
+      style={messageStyle}
+    >
+      <span aria-hidden="true" className={`sequence-message-arrow ${direction}${message.kind === 'recursive' ? ' recursive' : ''}${message.kind === 'return' ? ' return' : ''}`} />
+      <strong className="sequence-message-label">{message.label}</strong>
+    </div>);
+    accessibleMessageElements.push(<li key={`accessible:${index}:${message.from}:${message.to}`}>
+      {sequenceMessageText(message)}
+    </li>);
+  }
   return <figure className="test-sequence-diagram" aria-label={`Sequence diagram for ${identity}`}>
     <div className="test-sequence-grid" style={gridStyle} aria-hidden="true">
-      {diagram.participants.map((participant: string, index: number) : ReactElement => <div className="test-sequence-participant" role="listitem" data-participant={participant} key={participant} style={{ gridColumn: index + 1, gridRow: 1 }}>
-        <strong>{participant}</strong>
-      </div>)}
-      {diagram.participants.map((participant: string, index: number) : ReactElement => <span
-        aria-hidden="true"
-        className="test-sequence-lifeline"
-        data-participant={participant}
-        key={`lifeline:${participant}`}
-        style={{
-          gridColumn: index + 1,
-          gridRow: `2 / ${diagram.messages.length + 2}`,
-        }}
-      />)}
-      {diagram.messages.map((message, index: number) : ReactElement => {
-        const fromIndex: number = participantIndexes.get(message.from) ?? 0;
-        const toIndex: number = participantIndexes.get(message.to) ?? 0;
-        const isSelfCall: boolean = fromIndex === toIndex;
-        const direction: SequenceMessageDirectionT = fromIndex <= toIndex ? 'right' : 'left';
-        const startColumn: number = Math.min(fromIndex, toIndex) + 1;
-        const endColumn: number = Math.max(fromIndex, toIndex) + 2;
-        const span: number = Math.abs(toIndex - fromIndex) + 1;
-        const messageStyle: React.CSSProperties & { readonly '--sequence-column-inset': string } = {
-          gridColumn: `${startColumn} / ${endColumn}`,
-          gridRow: index + 2,
-          '--sequence-column-inset': `${String(50 / span)}%`,
-        };
-        return <div
-          className={`sequence-message${isSelfCall ? ' self-call' : ''}`}
-          data-from={message.from}
-          data-to={message.to}
-          data-kind={message.kind}
-          key={`${index}:${message.from}:${message.to}`}
-          style={messageStyle}
-        >
-          <span aria-hidden="true" className={`sequence-message-arrow ${direction}${message.kind === 'recursive' ? ' recursive' : ''}${message.kind === 'return' ? ' return' : ''}`} />
-          <strong className="sequence-message-label">{message.label}</strong>
-        </div>;
-      })}
+      {participantElements}
+      {lifelineElements}
+      {messageElements}
     </div>
     <div className="visually-hidden">
       <ul aria-label="Participants">
-        {diagram.participants.map((participant: string) : ReactElement => <li key={`accessible:${participant}`}>{participant}</li>)}
+        {accessibleParticipantElements}
       </ul>
       <ol aria-label="Call sequence">
-        {diagram.messages.map((message, index: number) : ReactElement => <li key={`accessible:${index}:${message.from}:${message.to}`}>
-          {sequenceMessageText(message)}
-        </li>)}
+        {accessibleMessageElements}
       </ol>
     </div>
   </figure>;
@@ -1728,7 +1920,7 @@ function App() {
   const [testFlowState, setTestFlowState]: [TestFlowLoadStateT, React.Dispatch<React.SetStateAction<TestFlowLoadStateT>>] = useState<TestFlowLoadStateT>({ status: 'idle' });
   const [mode, setMode]: [ModeT, React.Dispatch<React.SetStateAction<ModeT>>] = useState<ModeT>('classes');
   const [chatState, setChatState]: [ChatPanelStateT, React.Dispatch<React.SetStateAction<ChatPanelStateT>>] = useState<ChatPanelStateT>('closed');
-  const [askAboutHeader, setAskAboutHeader]: [React.ReactNode | undefined, React.Dispatch<React.SetStateAction<React.ReactNode | undefined>>] = useState<React.ReactNode | undefined>(undefined);
+    const [askAboutHeader, setAskAboutHeader]: [React.ReactNode, React.Dispatch<React.SetStateAction<React.ReactNode>>] = useState<React.ReactNode>('');
   const [askAboutContext, setAskAboutContext]: [RelatedPromptContextT, React.Dispatch<React.SetStateAction<RelatedPromptContextT>>] = useState<RelatedPromptContextT>(EMPTY_RELATED_PROMPT_CONTEXT);
   const [projectName, setProjectName]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
   const [projects, setProjects]: [string[], React.Dispatch<React.SetStateAction<string[]>>] = useState<string[]>([]);
@@ -1749,15 +1941,16 @@ function App() {
   const bridgeClient: React.RefObject<VscodeBridgeConnectionT['client'] | null> = useRef<VscodeBridgeConnectionT['client'] | null>(null);
   // UNTRUST-ALLOW-NULLISH: The disconnect subscription starts absent before connection and is cleared when the bridge client closes or the app unmounts, so null is its deliberate initial state.
   const bridgeDisconnectSubscription: React.RefObject<(() => void) | null> = useRef<(() => void) | null>(null);
+  // UNTRUST-ALLOW-NULLISH: A pending flow is absent until a test is selected or while it is being loaded; bridge connect handlers check before sending it.
   const pendingTestFlow: React.RefObject<TestCaseDetails | null> = useRef<TestCaseDetails | null>(null);
   const testFlowRequestSequence: React.RefObject<number> = useRef<number>(0);
-  useEffect(() => {
+  useEffect(function reconnectPersistedBridge(): void {
     if (!bridgeSession) return;
     void connectBridge(bridgeSession.endpoint, bridgeSession.sessionId);
   }, []);
-  useEffect(() : void | EffectCleanupT => {
+  useEffect(function loadProjectInventory(): EffectCleanupT {
     const controller: AbortController = new AbortController();
-    loadProjectNames(controller.signal).then((names: string[]) => {
+    loadProjectNames(controller.signal).then(function applyProjectNames(names: string[]): void {
       if (controller.signal.aborted) return;
       const sortedNames: string[] = Array.from(new Set(names)).sort((left: string, right: string) => left.localeCompare(right));
       const savedProjectName: string | undefined = loadSavedProjectName();
@@ -1765,7 +1958,7 @@ function App() {
       setProjects(sortedNames);
       setProjectName(initialProjectName);
       setProjectsReady(true);
-    }).catch((error: unknown) => {
+    }).catch(function reportProjectNamesFailure(error: unknown): void {
       console.error('Project names request failed', error);
       if (!controller.signal.aborted) {
         setProjects([]);
@@ -1773,12 +1966,12 @@ function App() {
         setProjectsReady(true);
       }
     });
-    return () => controller.abort();
+    return function cancelProjectInventoryRequest(): void { controller.abort(); };
   }, []);
-  useEffect(() : void | EffectCleanupT => {
+  useEffect(function loadSelectedProjectClasses(): EffectCleanupT | void {
     if (!projectsReady || !projectName) return;
     const controller: AbortController = new AbortController();
-    loadClassDetails(controller.signal, projectName).then((inventory) => {
+    loadClassDetails(controller.signal, projectName).then(function initializeProjectModel(inventory: ClassInventoryT): void {
       const details: ClassDetails[] = inventory.classes;
       Model.current = new ClassWorkspaceModel();
       Model.current.initClasses(details);
@@ -1794,11 +1987,11 @@ function App() {
       if (!sourceClass || !initial) { setState({ status: 'error' }); return; }
       const text: string = Model.decompile(sourceClass);
       setState({ status: 'ready', text, diagram: initial });
-    }).catch((error: unknown) => { console.error('Class details request failed', error); if (!controller.signal.aborted) setState({ status: 'error' }); });
-    return () => controller.abort();
+    }).catch(function reportClassDetailsFailure(error: unknown): void { console.error('Class details request failed', error); if (!controller.signal.aborted) setState({ status: 'error' }); });
+    return function cancelClassDetailsRequest(): void { controller.abort(); };
   }, [projectName, projectsReady]);
-  useEffect(() : void | EffectCleanupT => {
-    return () => {
+  useEffect(function closeBridgeOnAppUnmount(): EffectCleanupT {
+    return function cleanupBridgeConnection(): void {
       if (bridgeDisconnectSubscription.current) bridgeDisconnectSubscription.current();
       // UNTRUST-ALLOW-NULLISH: Unmount cleanup clears the optional disconnect callback after invoking it, so later renders cannot treat the stale subscription as active.
       bridgeDisconnectSubscription.current = null;
@@ -1807,21 +2000,21 @@ function App() {
       bridgeClient.current = null;
     };
   }, []);
-  useEffect(() : void | EffectCleanupT => {
+  useEffect(function installBridgeWorkspaceTestHooks(): EffectCleanupT | void {
     if (!import.meta.env.DEV) return;
     const isConnectedHook = () : boolean => bridgeConnectionStatus === 'connected';
     const isConfiguredHook = () : boolean => bridgeConfigured;
     const lastFetchHook = () : number => workspaceTimestamp;
     const connectHook = async (connectionLink: string) : Promise<void> => connectBridge(connectionLink);
     const workspacesHook = () : readonly VscodeWorkspaceFolderT[] => bridgeWorkspaces;
-    const setWorkspaceSelectionHook = (workspaceUris: readonly string[], aiSupportingUris: readonly string[]) : void => {
+    const setWorkspaceSelectionHook: (workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => void = function setWorkspaceSelection(workspaceUris: readonly string[], aiSupportingUris: readonly string[]): void {
       const availableUris: Set<string> = new Set<string>();
-      const collectUris = (folders: readonly VscodeWorkspaceFolderT[]): void => {
-        folders.forEach((folder: VscodeWorkspaceFolderT) => {
+      function collectUris(folders: readonly VscodeWorkspaceFolderT[]): void {
+        for (const folder of folders) {
           availableUris.add(folder.uri);
           collectUris(folder.subfolders ?? []);
-        });
-      };
+        }
+      }
       collectUris(bridgeWorkspaces);
       setSelectedWorkspaceUris(workspaceUris.filter((uri: string) : unknown => availableUris.has(uri)));
       setSelectedAgentUris(aiSupportingUris.filter((uri: string) : unknown => availableUris.has(uri)));
@@ -1843,7 +2036,7 @@ function App() {
         setVscodeWorkspaceSelection: setWorkspaceSelectionHook,
       };
     }
-    return () => {
+    return function removeBridgeWorkspaceTestHooks(): void {
       if (!window.__app) return;
       delete window.__app.isVscodeBridgeConnected;
       delete window.__app.isVscodeBridgeConfigured;
@@ -1854,15 +2047,15 @@ function App() {
       if (Object.keys(window.__app).length === 0) delete window.__app;
     };
   });
-  useEffect(() : void | EffectCleanupT => {
+  useEffect(function loadProjectTests(): EffectCleanupT | void {
     if (!projectsReady || !projectName) return;
     const controller: AbortController = new AbortController();
-    loadTestsInventory(controller.signal, projectName).then((tests: TestCaseDetails[]) => {
+    loadTestsInventory(controller.signal, projectName).then(function applyProjectTests(tests: TestCaseDetails[]): void {
       if (!controller.signal.aborted) setTestsState({ status: 'ready', tests });
-    }).catch((error: unknown) => { console.error('Tests inventory request failed', error); if (!controller.signal.aborted) setTestsState({ status: 'error' }); });
-    return () => controller.abort();
+    }).catch(function reportProjectTestsFailure(error: unknown): void { console.error('Tests inventory request failed', error); if (!controller.signal.aborted) setTestsState({ status: 'error' }); });
+    return function cancelProjectTestsRequest(): void { controller.abort(); };
   }, [projectName, projectsReady]);
-  useEffect(() => {
+  useEffect(function invalidateFlowWhenWorkspaceChanges(): void {
     if (testFlowState.status !== 'loading' && testFlowState.status !== 'ready' && testFlowState.status !== 'error') return;
     testFlowRequestSequence.current += 1;
     setTestFlowState({
@@ -1872,7 +2065,7 @@ function App() {
     });
   }, [selectedAgentUris, selectedWorkspaceUris]);
   useEffect(() => saveVscodeWorkspaceSelection(selectedWorkspaceUris), [selectedWorkspaceUris]);
-  useEffect(() => {
+  useEffect(function submitPendingTestFlowWhenBridgeConnects(): void {
     if (projectsReady && projectName) saveSelectedProjectName(projectName);
   }, [projectName, projectsReady]);
   function changeProject(nextProjectName: string): void {
@@ -1903,6 +2096,7 @@ function App() {
       });
       return;
     }
+    // UNTRUST-ALLOW-NULLISH: Bridge requests are unavailable before connection and after disconnect; the guard below reports that state without calling a stale client.
     const client: VscodeBridgeConnectionT['client'] | null = bridgeClient.current;
     if (!client || bridgeConnectionStatus !== 'connected') {
       console.warn('No VS Code bridge request sent for selected test.', { identity, reason: 'bridge-not-connected' });
@@ -1940,9 +2134,10 @@ function App() {
       });
     }
   }
-  useEffect(() => {
+  useEffect(function resumePendingTestFlowAfterBridgeConnect(): void {
     if (bridgeConnectionStatus !== 'connected' || !pendingTestFlow.current) return;
     const test: TestCaseDetails = pendingTestFlow.current;
+    // UNTRUST-ALLOW-NULLISH: Clearing the pending test after dispatch prevents later reconnect events from submitting the same selected test flow request twice.
     pendingTestFlow.current = null;
     void loadSelectedTestFlow(test);
   }, [bridgeConnectionStatus, bridgeWorkspaces]);
@@ -1968,7 +2163,7 @@ function App() {
       bridgeDisconnectSubscription.current = null;
       if (bridgeClient.current) void bridgeClient.current.close();
       bridgeClient.current = connection.client;
-      bridgeDisconnectSubscription.current = connection.client.onDisconnect(() => {
+      bridgeDisconnectSubscription.current = connection.client.onDisconnect(function handleBridgeDisconnect(): void {
         if (bridgeClient.current === connection.client) {
           // UNTRUST-ALLOW-NULLISH: The client reports disconnect, so clear its reference before updating state and prevent actions from using a stale connection.
           bridgeClient.current = null;
@@ -1986,13 +2181,13 @@ function App() {
       setBridgeWorkspaces(connection.workspaces);
       const availableWorkspaceUrisList: readonly string[] = workspaceFolderUris(connection.workspaces);
       const availableWorkspaceUris: ReadonlySet<string> = new Set<string>(availableWorkspaceUrisList);
-      setSelectedWorkspaceUris((current: readonly string[]) => {
+      setSelectedWorkspaceUris(function retainAvailableWorkspaceSelections(current: readonly string[]): readonly string[] {
         if (availableWorkspaceUrisList.length === 1 && availableWorkspaceUrisList[0]) return [availableWorkspaceUrisList[0]];
         const stillAvailable: string[] = current.filter((uri: string) : unknown => availableWorkspaceUris.has(uri));
         return stillAvailable;
       });
       if (availableWorkspaceUrisList.length === 1) setProjectSettingsDialog('closed');
-      setSelectedAgentUris((current: readonly string[]) => current.filter((uri: string) : unknown => availableWorkspaceUris.has(uri)));
+      setSelectedAgentUris(function retainAvailableAgentWorkspaceSelections(current: readonly string[]): readonly string[] { return current.filter((uri: string) : unknown => availableWorkspaceUris.has(uri)); });
       setWorkspaceTimestamp(Date.now());
     } catch (error: unknown) {
       console.warn('VS Code bridge connection failed.', error);
@@ -2028,7 +2223,7 @@ function App() {
     const workspace: VscodeWorkspaceFolderT | undefined = findWorkspaceFolder(bridgeWorkspaces, uri);
     if (!workspace) return;
     const subtreeUris: ReadonlySet<string> = new Set<string>(workspaceFolderUris([workspace]));
-    setSelectedWorkspaceUris((current: readonly string[]) => {
+    setSelectedWorkspaceUris(function updateSelectedWorkspaceSubtree(current: readonly string[]): readonly string[] {
       if (selected) return [...new Set<string>([...current, ...subtreeUris])];
       const remaining: string[] = current.filter((selectedUri: string) : unknown => !subtreeUris.has(selectedUri));
       return remaining;
@@ -2074,7 +2269,7 @@ function App() {
     if (!client || bridgeConnectionStatus !== 'connected') logAndThrow(new Error('Connect to the VS Code bridge to retrieve source code.'));
     const options: ReturnType<typeof buildChatPromptOptions> = buildChatPromptOptions(bridgeWorkspaces, selectedWorkspaceUris, selectedAgentUris, projectName);
     const roots: readonly string[] = [options.cwd, ...options.workFolders];
-    const code: GetCodeResult = await client.getCode(projectName, roots, sourceFile, className);
+    const code: GetCodeResultT = await client.getCode(projectName, roots, sourceFile, className);
     return typeof code === 'string' ? code : code.join('\n\n');
   }
   function openAskAbout(className: string, memberName: string): void {
@@ -2087,7 +2282,7 @@ function App() {
   }
   function closeChatPanel(): void {
     setChatState('closed');
-    setAskAboutHeader(undefined);
+    setAskAboutHeader('');
     setAskAboutContext(EMPTY_RELATED_PROMPT_CONTEXT);
   }
   function toggleChatPanel(): void {

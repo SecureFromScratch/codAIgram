@@ -36,15 +36,20 @@ export function registerClickSingleClassPositionCase(): void {
     assert.ok(original);
     await target.click();
     await page.waitForFunction(() => Boolean(document.querySelector('[data-class-name="Class"] [data-eye-badge]')));
-    assert.equal((await editor.locator('.cm-line').allTextContents()).join('\n'), `${text}\n\nClass`);
+        const assertionValue1: unknown = (await editor.locator('.cm-line').allTextContents()).join('\n');
+const assertionValue2: unknown = `${text}\n\nClass`;
+assert.equal(assertionValue1, assertionValue2);
     const shown: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
     assert.ok(shown);
-    assert.ok(Math.abs(shown.x - original.x) < 1 && Math.abs(shown.y - original.y) < 1, 'showing the class must not move it on screen');
+        const assertionValue3: unknown = Math.abs(shown.x - original.x) < 1 && Math.abs(shown.y - original.y) < 1;
+assert.ok(assertionValue3, 'showing the class must not move it on screen');
     await target.click();
     await page.waitForFunction(() => !document.querySelector('[data-class-name="Class"] [data-eye-badge]'));
-    assert.equal((await editor.locator('.cm-line').allTextContents()).join('\n'), text);
+        const assertionValue4: unknown = (await editor.locator('.cm-line').allTextContents()).join('\n');
+assert.equal(assertionValue4, text);
     const hidden: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
     assert.ok(hidden);
-    assert.ok(Math.abs(hidden.x - original.x) < 1 && Math.abs(hidden.y - original.y) < 1, 'hiding the class must not move it on screen');
+        const assertionValue5: unknown = Math.abs(hidden.x - original.x) < 1 && Math.abs(hidden.y - original.y) < 1;
+assert.ok(assertionValue5, 'hiding the class must not move it on screen');
   });
 }
