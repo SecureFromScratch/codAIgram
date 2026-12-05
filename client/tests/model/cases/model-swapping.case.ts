@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest';
-import { Model, type ClassWorkspaceModel } from '../../../src/workspace-model';
+import { type ClassWorkspaceModel } from '../../../src/class-model/index';
+import { Model } from '../../../src/model-current/index';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
-const CLASS_A: ClassDetails = { name: 'A', methods: [], relations: [] };
+const CLASS_A: ClassDetails = { name: 'A', component: '', methods: [], relations: [] };
 
-const CLASS_B: ClassDetails = { name: 'B', methods: [], relations: [] };
+const CLASS_B: ClassDetails = { name: 'B', component: '', methods: [], relations: [] };
 
 type ClassWorkspaceModelT = ClassWorkspaceModel;
 

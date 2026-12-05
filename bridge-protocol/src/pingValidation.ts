@@ -1,7 +1,6 @@
 ﻿import { ALLOWDUPS, type DisclosurePolicy, PUBLIC, PublicDisclosure, RedactedDisclosure, ValidatedNumber, ValidatedString, vv } from "@untrust/vv/zod";
 import { compileValidator, type CompiledValidator } from "@untrust/mandate-core";
 import { err, ok, Result, ResultAsync } from "neverthrow";
-import type { z } from "zod";
 import { ProjectName } from "@codaigram/shared/project-name";
 function validValueOrUndefined<T>(isValid: boolean, value: T): T | undefined {
   if (isValid) return value;
@@ -62,8 +61,8 @@ class Text extends ValidatedString<PublicDisclosure> {
   protected normalizeOrUndefine(value: string): string | undefined { return validValueOrUndefined(/^[\s\S]*$/u.test(value), value); }
   protected validityDescription() { return "Must be valid text."; }
 }
-const vv_ProtocolVersion: z.ZodType<ProtocolVersion, number> = vv.number(ProtocolVersion);
-const vv_UnixTimestampMilliseconds: z.ZodType<UnixTimestampMilliseconds, number> = vv.number(UnixTimestampMilliseconds);
+const vv_ProtocolVersion = vv.number(ProtocolVersion);
+const vv_UnixTimestampMilliseconds = vv.number(UnixTimestampMilliseconds);
 const requestValidator: CompiledValidator<unknown> = compileValidator(vv.object({
   version: vv_ProtocolVersion,
   type: MessageType,

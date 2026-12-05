@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { buildSequenceDiagram, type TestSequenceDiagramT } from '../src/test-sequence';
-import type { TestSequenceMessageT } from '../src/test-sequence';
+import { buildSequenceDiagram, type TestSequenceDiagramT } from '../src/test-sequence/index';
+import type { TestSequenceMessageT } from '../src/test-sequence/index';
 import type { TestFlow } from '@codaigram/bridge-protocol/test-flow';
 
 interface TestPromptHistoryEntry {

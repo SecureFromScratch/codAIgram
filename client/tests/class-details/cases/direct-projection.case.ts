@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { classDetailsToDiagramSet, type ClassDetails } from '../../../src/class-details';
+import { classDetailsToDiagramSet, type ClassDetails } from '../../../src/class-projection/index';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
-import type { Diagram } from '../../../src/model';
+import type { Diagram } from '../../../src/model/index';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'projects scanned class details without reparsing them as DSL',

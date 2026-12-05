@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
-import { Model } from '../../../src/workspace-model';
+import { Model } from '../../../src/model-current/index';
 import type { Result } from 'neverthrow';
-import { logAndThrow } from '../../../src/client_utils';
+import { logAndThrow } from '../../../src/client_utils/index';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 

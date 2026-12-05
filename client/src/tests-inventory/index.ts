@@ -1,6 +1,7 @@
-import { logAndThrow, loggedFetch } from './client_utils.js';
+import type { ArchitecturalModule } from '../architecture/index';
+import { logAndThrow, loggedFetch } from '../client_utils/index.js';
 import type { TestFlowFileT, TestTypeT } from '@codaigram/shared/model/test';
-import { isSafeTestFlowPath } from '@codaigram/bridge-protocol/test-flow';
+import { isSafeTestFlowPath } from '../bridge-protocol/index';
 
 export interface TestCaseDetails {
   group: string;
@@ -27,3 +28,5 @@ export function isTestCaseDetails(value: unknown): value is TestCaseDetails {
   const flowFile: unknown = value.flowFile;
   return typeof flowFile === 'object' && flowFile !== null && 'workspaceFolder' in flowFile && typeof flowFile.workspaceFolder === 'string' && 'path' in flowFile && isSafeTestFlowPath(flowFile.path);
 }
+
+export declare abstract class TestInventoryApiModule extends ArchitecturalModule {}

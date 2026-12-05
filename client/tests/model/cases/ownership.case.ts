@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { parseDiagram } from '../../../src/model';
+import { parseDiagram } from '../../../src/model/index';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {

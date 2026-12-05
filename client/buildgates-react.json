@@ -6,15 +6,15 @@
         { 
             "symbol": "fetch", 
             "message": "Use loggedFetch for HTTP requests.",
-            "allowPaths": ["client/src/client_utils.ts"]
+            "allowPaths": ["client/src/client_utils/index.ts"]
         }, { 
             "symbol": "window.setTimeout", 
             "message": "Use the owned click timer.", 
-            "allowPaths": ["client/src/click-timer.ts"] 
+            "allowPaths": ["client/src/click-timer/index.ts"] 
         }, { 
             "symbol": "window.localStorage", 
             "message": "Use the namespaced application storage adapter.", 
-            "allowPaths": ["client/src/app-storage.ts"] 
+            "allowPaths": ["client/src/app-storage/index.ts"] 
         }
     ], 
     "ruleSeverities": { "UBR007": "error" } 

@@ -1,6 +1,7 @@
+import type { ArchitecturalModule } from '../architecture/index';
 import type { Result } from 'neverthrow';
 import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { VscodeWorkspaceFolderT } from './vscode-bridge.js';
+import type { VscodeWorkspaceFolderT } from '../vscode-bridge/index.js';
 
 declare global {
   interface Window {
@@ -44,3 +45,5 @@ export async function loggedFetch(input: string, options: RequestInit): Promise<
     throw error;
   }
 }
+
+export declare abstract class ClientUtilitiesModule extends ArchitecturalModule {}

@@ -8,7 +8,8 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "baseUrl": ".",
     "paths": {
-      "@codaigram/bridge-protocol/client": ["../bridge-protocol/dist/bridgeClient.d.ts"]
+      "@codaigram/bridge-protocol/client": ["../bridge-protocol/dist/bridgeClient.d.ts"],
+      "@codaigram/bridge-protocol/test-flow": ["../bridge-protocol/dist/testFlow.d.ts"]
     }
   },
   "include": ["src", "tests"]

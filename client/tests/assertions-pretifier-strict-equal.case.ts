@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { TestFlowCall } from '@codaigram/bridge-protocol/test-flow';
-import { AssertionsPretifier } from '../src/assertions-pretifier';
+import { AssertionsPretifier } from '../src/assertions-pretifier/index';
 import type { TestCaseMetadata } from './test-case-metadata';
 import { NO_ASSERTION_OBJECT } from './assertion-test-support';
 

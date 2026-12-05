@@ -1,5 +1,6 @@
-import type { PromptOptions, WorkspaceFolderT } from '@codaigram/bridge-protocol/client';
-import { logAndThrow } from './client_utils';
+import type { ArchitecturalModule } from '../architecture/index';
+import type { PromptOptions, WorkspaceFolderT } from '../bridge-protocol/index';
+import { logAndThrow } from '../client_utils/index';
 
 export function buildChatPromptOptions(
   workspaces: readonly WorkspaceFolderT[],
@@ -49,3 +50,5 @@ function workspaceUriToPath(uri: string): string {
   if (parsed.hostname.length > 0) path = `//${parsed.hostname}${path}`;
   return path.replace(/\\/g, '/').replace(/\/$/, '') || '/';
 }
+
+export declare abstract class ChatWorkspaceModule extends ArchitecturalModule {}

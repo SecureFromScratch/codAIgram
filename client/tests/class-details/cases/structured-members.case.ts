@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { classDetailsToText, type ClassDetails } from '../../../src/class-details';
+import { classDetailsToText, type ClassDetails } from '../../../src/class-projection/index';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {

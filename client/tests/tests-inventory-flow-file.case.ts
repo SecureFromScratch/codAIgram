@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isTestCaseDetails } from '../src/tests-inventory';
+import { isTestCaseDetails } from '../src/tests-inventory/index';
 import type { TestCaseMetadata } from './test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {

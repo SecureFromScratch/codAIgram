@@ -1,3 +1,4 @@
+import type { ArchitecturalModule } from '../architecture/index';
 export type AppStorageKeyT = "editorPercent" | "selectedProject" | "vscodeBridgeWorkspaceUris" | "vscodeBridgeSession";
 export type AppStorageReadT = { state: "missing"; } | { state: "present"; value: string; };
 type BrowserStorageReadT = ReturnType<Storage["getItem"]>;
@@ -20,3 +21,5 @@ export function removeAppStorageValue(key: AppStorageKeyT): void {
   const storageKey: string = `${STORAGE_NAMESPACE}${key}`;
   window.localStorage.removeItem(storageKey);
 }
+
+export declare abstract class AppStorageModule extends ArchitecturalModule {}

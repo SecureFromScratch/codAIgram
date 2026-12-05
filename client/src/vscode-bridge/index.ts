@@ -1,7 +1,8 @@
-import { createBridgeClient, createBridgeClientForSession, type BridgeClient, type WorkspaceFolderT } from '@codaigram/bridge-protocol/client';
-import { readAppStorageValue, removeAppStorageValue, writeAppStorageValue } from './app-storage';
-import type { AppStorageKeyT, AppStorageReadT } from './app-storage';
-import { logAndThrow } from './client_utils';
+import type { ArchitecturalModule } from '../architecture/index';
+import { createBridgeClient, createBridgeClientForSession, type BridgeClient, type WorkspaceFolderT } from '../bridge-protocol/index';
+import { readAppStorageValue, removeAppStorageValue, writeAppStorageValue } from '../app-storage/index';
+import type { AppStorageKeyT, AppStorageReadT } from '../app-storage/index';
+import { logAndThrow } from '../client_utils/index';
 
 export type VscodeWorkspaceFolderT = WorkspaceFolderT;
 
@@ -168,3 +169,5 @@ export async function connectToVscodeBridge(connectionLink: string, projectName:
     throw error;
   }
 }
+
+export declare abstract class VscodeBridgeModule extends ArchitecturalModule {}

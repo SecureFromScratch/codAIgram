@@ -83,7 +83,7 @@
     "@codaigram/bridge-protocol": "file:../bridge-protocol",
     "@codaigram/scan-shared": "file:../scan_shared",
     "@untrust/mandate-core": "file:../../mandate/packages/core",
-    "@untrust/vv": "file:../../mandate/.artifacts/untrust-vv-0.1.16.tgz",
+    "@untrust/vv": "file:../../mandate/.artifacts/untrust-vv-0.1.19.tgz",
     "codaigram": "file:..",
     "esbuild": "^0.25.12",
     "neverthrow": "^8.2.0",

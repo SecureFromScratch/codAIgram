@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
-import type { WorkspaceFolder } from '@codaigram/bridge-protocol/client';
-import { buildChatPromptOptions } from '../src/chat-workspace';
+import type { WorkspaceFolderT } from '@codaigram/bridge-protocol/client';
+import { buildChatPromptOptions } from '../src/chat-workspace/index';
 import type { TestCaseMetadataT } from './test-case-metadata';
 
-const WORKSPACES: readonly WorkspaceFolder[] = [
+const WORKSPACES: readonly WorkspaceFolderT[] = [
   {
     name: 'one',
     uri: 'file:///C:/work/one',

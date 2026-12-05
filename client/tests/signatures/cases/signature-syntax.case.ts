@@ -15,7 +15,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 
 export function registerSignatureSyntaxCase(): void {
   test(TEST_CASE_METADATA.title, () => {
-    const sourcePath: string = fileURLToPath(new URL('../../../src/signatures.ts', import.meta.url));
+    const sourcePath: string = fileURLToPath(new URL('../../../src/signatures/index.ts', import.meta.url));
     const source: string = readFileSync(sourcePath, 'utf8');
     const parsedSource: ts.SourceFile = ts.createSourceFile(
       sourcePath,
@@ -24,7 +24,10 @@ export function registerSignatureSyntaxCase(): void {
       true,
       ts.ScriptKind.TS,
     );
-    const syntaxErrors: readonly ts.Diagnostic[] = parsedSource.parseDiagnostics;
+    const host: ts.CompilerHost = ts.createCompilerHost({});
+    host.getSourceFile = (fileName: string): ts.SourceFile | undefined => fileName === sourcePath ? parsedSource : undefined;
+    const program: ts.Program = ts.createProgram([sourcePath], {}, host);
+    const syntaxErrors: readonly ts.Diagnostic[] = program.getSyntacticDiagnostics(parsedSource);
     const syntaxMessages: readonly string[] = syntaxErrors.map((diagnostic: ts.Diagnostic): string =>
       ts.flattenDiagnosticMessageText(diagnostic.messageText, '\n'));
     const expectedSyntaxMessages: readonly string[] = [];

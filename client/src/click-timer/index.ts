@@ -3,3 +3,6 @@ export function scheduleClick(callback: () => void): number { return window.setT
 
 /** The caller owns the returned timeout and must cancel it when the operation settles. */
 export function scheduleTimeout(callback: () => void, delayMs: number): number { return window.setTimeout(callback, delayMs); }
+import type { ArchitecturalModule } from '../architecture/index';
+
+export declare abstract class ClickTimerModule extends ArchitecturalModule {}

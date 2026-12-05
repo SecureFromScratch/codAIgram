@@ -2,8 +2,8 @@
 
 This document describes the current codAIgram browser client, rather than a
 planned architecture. The diagrams show responsibilities and dependencies;
-several boxes are logical components implemented together in `client/src/main.tsx`,
-not separate packages or independently deployed services.
+the layer 2 boxes are represented by client folder modules. They are not
+independently deployed services.
 
 ## Layer 1: high-level view
 
@@ -136,12 +136,12 @@ flowchart TB
 
 ### Shell and project lifecycle
 
-`App` in `client/src/main.tsx` owns the selected mode and project, loading and
+`App` in `client/src/app/index.tsx` owns the selected mode and project, loading and
 error states, dialogs, bridge connection, chat context, and test-flow state.
 It loads the project list, restores a saved selection when it is still
 available, and loads classes and tests for the selected project. A project
 change replaces the active class model and resets the relevant views. HTTP
-requests use `client_utils.ts`, which logs requests and responses.
+requests use `client/src/client_utils/index.ts`, which logs requests and responses.
 
 ### Classes, editor and model
 
@@ -159,9 +159,9 @@ model. Selection and chain actions use model data and `Model.decompile` to put
 class descriptions back into the editor. Clearing the editor does not clear
 hidden classes from the model.
 
-The canvas is a JointJS projection. `class-details.ts`, `model.ts`, and
-`signatures.ts` translate class details and DSL into diagram and display
-information; `Canvas` in `main.tsx` manages shapes, links, interaction and
+The canvas is a JointJS projection. `class-projection`, `model`, and
+`signatures` translate class details and DSL into diagram and display
+information; `Canvas` in `canvas/index.tsx` manages shapes, links, interaction and
 hover tooltips. This is not yet a pure subscription-driven renderer: the
 workspace also maintains React diagram/selection state and explicitly updates
 the projection during editor changes. Invalid text can preserve the last
@@ -174,40 +174,56 @@ is translated into display annotations for changed and deleted members.
 
 ### Tests and sequence diagrams
 
-`tests-inventory.ts` fetches and checks project test details. The Tests page
+`tests-inventory/index.ts` fetches and checks project test details. The Tests page
 organizes them into groups. When a test is selected, `App` requests its flow
 file through the bridge client using the selected workspace; loading failures
-are represented in the page state. `test-sequence.ts` converts the flow into
+are represented in the page state. `test-sequence/index.ts` converts the flow into
 participants and call, return, recursion, assertion, and resume messages.
 `AssertionsPretifier` formats supported assertions, and `SequenceDiagram` in
-`main.tsx` renders the result. The flow is supplied by the bridge, not by the
+`sequence-diagram/index.tsx` renders the result. The flow is supplied by the bridge, not by the
 class model.
 
 ### Integration and storage boundaries
 
-`projects.ts`, `class-details.ts`, and `tests-inventory.ts` access the server's
-HTTP API. `vscode-bridge.ts` manages connection/session details through
+The `projects`, `class-inventory-api`, and `tests-inventory` modules access the server's
+HTTP API. `vscode-bridge/index.ts` manages connection/session details through
 `@codaigram/bridge-protocol/client`; `App` calls that client for workspace
-folders, test flows, source code and AI prompts. `chat-workspace.ts` derives
+folders, test flows, source code and AI prompts. `chat-workspace/index.ts` derives
 prompt workspace options. Source code shown in a tooltip is fetched via the
 bridge rather than stored in class details.
 
-`app-storage.ts` namespaces browser local-storage keys. The bridge endpoint
+`app-storage/index.ts` namespaces browser local-storage keys. The bridge endpoint
 and opaque session ID can be restored for reconnection; the pairing link is
 not persisted as the session. Workspace selections, project selection and
 panel width are also local preferences. Server data, bridge data and local
 preferences have separate lifetimes.
 
-### Source map
+### Module organization
 
-| Responsibility | Main source files |
+Each client folder module exposes its public declarations through its
+`index.ts` or `index.tsx`; other client modules import through that entry
+point. The browser entry point is `client/src/main.tsx`.
+
+Module marker types extend `ArchitecturalModule` in `architecture/index.ts`.
+They are declared as type-only abstract classes, so the markers do not create
+runtime instances. The base currently has no abstract requirements: the
+information each module must provide has not yet been chosen. TypeScript
+also supports using an interface for that contract.
+
+| Layer 2 responsibility | Client module folders |
 | --- | --- |
-| Shell, pages, editor and canvas | `client/src/main.tsx`, `client/src/style.css` |
-| Class model and DSL | `client/src/workspace-model.ts`, `client/src/model.ts`, `client/src/dsl-highlighting.ts` |
-| Class loading and display | `client/src/class-details.ts`, `client/src/signatures.ts` |
-| Tests and sequence diagrams | `client/src/tests-inventory.ts`, `client/src/test-sequence.ts`, `client/src/assertions-pretifier.ts` |
-| Projects, bridge and persistence | `client/src/projects.ts`, `client/src/vscode-bridge.ts`, `client/src/chat-workspace.ts`, `client/src/app-storage.ts`, `client/src/client_utils.ts` |
-| Shared contracts | `shared/src/class-types.ts`, `shared/src/model/test.ts`, `bridge-protocol/src/` |
+| Shell, top bar, dialogs and chat | `app`, `topbar`, `project-dialogs`, `chat-panel` |
+| Classes workspace, editor, diagnostics and canvas | `classes-workspace`, `editor`, `dsl-highlighting`, `canvas` |
+| Class projection and signatures | `class-projection`, `signatures` |
+| Active model, inventory, parsing, decompilation and events | `model-current`, `class-model`, `class-parser`, `model`, `class-decompiler`, `model-events` |
+| Tests workspace and sequence diagram | `tests-workspace`, `sequence-diagram`, `test-sequence`, `assertions-pretifier` |
+| Semantics placeholders | `semantics-workspace`, `glossary`, `references` |
+| Project, class and test API clients | `projects`, `class-inventory-api`, `tests-inventory` |
+| Bridge and chat workspace | `vscode-bridge`, `bridge-protocol`, `chat-workspace`, `workspace-folders` |
+| Local storage and shared UI utilities | `app-storage`, `ui-state`, `click-timer`, `client_utils` |
+
+Shared contracts are in `shared/src/class-types.ts`,
+`shared/src/model/test.ts`, and `bridge-protocol/src/`.
 
 For startup and local services see [startup.md](startup.md); server storage and
 response details are in [class-storage-and-api.md](class-storage-and-api.md).

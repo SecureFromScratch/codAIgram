@@ -1,4 +1,5 @@
-import type { TestFlowCall, TestFlowNode, TestFlowProperty } from '@codaigram/bridge-protocol/test-flow';
+import type { ArchitecturalModule } from '../architecture/index';
+import type { TestFlowCall, TestFlowNode, TestFlowProperty } from '../bridge-protocol/index';
 
 const EXPECT_MATCHER_PATTERN: RegExp = /^to(?:Be|Equal|StrictEqual|Contain|Match|Throw|Have|BeDefined|BeUndefined|BeNull|BeTruthy|BeFalsy|BeGreaterThan|BeLessThan|BeInstanceOf|BeCloseTo)/u;
 const CHAI_MATCHER_NAMES: ReadonlySet<string> = new Set([
@@ -138,3 +139,5 @@ export class AssertionsPretifier {
   }
 }
 
+
+export declare abstract class AssertionsPretifierModule extends ArchitecturalModule {}

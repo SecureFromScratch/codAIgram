@@ -1,11 +1,12 @@
 import { expect, test } from 'vitest';
-import { ClassWorkspaceModel, Model, type ModelChangeT } from '../../../src/workspace-model';
+import { ClassWorkspaceModel, type ModelChangeT } from '../../../src/class-model/index';
+import { Model } from '../../../src/model-current/index';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
-const CLASS_A: ClassDetails = { name: 'A', methods: [], relations: [] };
-const CLASS_A_UPDATED: ClassDetails = { name: 'A', usage: 'dto', methods: [], relations: [] };
-const CLASS_B: ClassDetails = { name: 'B', methods: [], relations: [] };
+const CLASS_A: ClassDetails = { name: 'A', component: '', methods: [], relations: [] };
+const CLASS_A_UPDATED: ClassDetails = { name: 'A', component: '', usage: 'dto', methods: [], relations: [] };
+const CLASS_B: ClassDetails = { name: 'B', component: '', methods: [], relations: [] };
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'notifies registered change callbacks for updates, additions, and removals',

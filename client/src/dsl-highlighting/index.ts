@@ -1,6 +1,7 @@
+import type { ArchitecturalModule } from '../architecture/index';
 import { EditorState, RangeSetBuilder, StateField, type Transaction } from '@codemirror/state';
 import { Decoration, EditorView, hoverTooltip, type DecorationSet, type Tooltip } from '@codemirror/view';
-import { parseDiagram } from './model';
+import { parseDiagram } from '../model/index';
 
 const CLASS_NAME: Decoration = Decoration.mark({ class: 'dsl-class-name' });
 const METHOD_NAME: Decoration = Decoration.mark({ class: 'dsl-method-name' });
@@ -175,3 +176,5 @@ function diagnosticTooltip(view: EditorView, position: number): Tooltip | readon
 }
 
 export const dslErrorTooltip: ReturnType<typeof hoverTooltip> = hoverTooltip(diagnosticTooltip);
+
+export declare abstract class DslHighlightingModule extends ArchitecturalModule {}

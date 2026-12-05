@@ -1,5 +1,6 @@
-import type { TestFlow, TestFlowCall, TestFlowNode } from '@codaigram/bridge-protocol/test-flow';
-import { AssertionsPretifier } from './assertions-pretifier';
+import type { ArchitecturalModule } from '../architecture/index';
+import type { TestFlow, TestFlowCall, TestFlowNode } from '../bridge-protocol/index';
+import { AssertionsPretifier } from '../assertions-pretifier/index';
 
 export interface TestSequenceMessage {
   readonly from: string;
@@ -30,13 +31,14 @@ export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagramT {
     }
     if (isAssertion(node)) return;
     participants.add(participantForCall(node));
-    if (typeof node.object === 'object' && node.object !== null) collectParticipants(node.object);
+    if (node.object && typeof node.object === 'object') collectParticipants(node.object);
     node.parameters.forEach((parameter: TestFlowCall['parameters'][number]) => {
       if (typeof parameter.value === 'object') collectParticipants(parameter.value);
     });
   }
 
   function isAssertion(call: TestFlowCall): boolean {
+    // UNTRUST-ALLOW-NULLISH: The assertion recognizer uses null to represent the absence of a string receiver; flow nodes can also have object-valued receivers that must not be treated as strings.
     return assertionPretifier.isAssertion(typeof call.object === 'string' ? call.object : null, call.call);
   }
 
@@ -50,7 +52,12 @@ export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagramT {
 
   function visit(call: TestFlowCall, caller: string, parentRoute: readonly string[]): void {
     if (isAssertion(call)) {
-      messages.push({ from: '', to: '', label: assertionPretifier.pretify(call), kind: 'assertion' });
+      messages.push({
+        from: '',
+        to: '',
+        label: assertionPretifier.pretify(call),
+        kind: 'assertion',
+      });
       return;
     }
     const currentRoute: readonly string[] = [...parentRoute, call.call];
@@ -67,7 +74,7 @@ export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagramT {
     });
     if (!call.recursiveCall) {
       routeParticipants.set(JSON.stringify(currentRoute), target);
-      if (typeof call.object === 'object' && call.object !== null) visitNode(call.object, target, currentRoute);
+      if (call.object && typeof call.object === 'object') visitNode(call.object, target, currentRoute);
       call.parameters.forEach((parameter: TestFlowCall['parameters'][number]) => {
         if (typeof parameter.value === 'object') visitNode(parameter.value, target, currentRoute);
       });
@@ -81,18 +88,24 @@ export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagramT {
   }
 
   let needsResumeLabels: boolean = false;
-  flow.calls.forEach((call: TestFlowCall) => {
+  for (const call of flow.calls) {
     if (isAssertion(call)) {
       visit(call, 'Test', []);
       needsResumeLabels = true;
-      return;
+      continue;
     }
     if (needsResumeLabels) {
-      messages.push({ from: '', to: '', label: '', kind: 'resume', participants: Array.from(participants) });
+      messages.push({
+        from: '',
+        to: '',
+        label: '',
+        kind: 'resume',
+        participants: Array.from(participants),
+      });
       needsResumeLabels = false;
     }
     visit(call, 'Test', []);
-  });
+  }
   return { participants: Array.from(participants), messages };
 }
 
@@ -107,8 +120,10 @@ function participantForCall(call: TestFlowCall): string {
 }
 
 function callExpression(call: TestFlowCall): string {
-  const argumentsText: string = call.parameters.map((parameter: TestFlowCall['parameters'][number]) =>
+  const argumentsText: string = call.parameters.map((parameter: TestFlowCall['parameters'][number]): string =>
     typeof parameter.value === 'string' ? parameter.value : '...',
   ).join(', ');
   return `${call.call}(${argumentsText})`;
 }
+
+export declare abstract class TestFlowProjectionModule extends ArchitecturalModule {}

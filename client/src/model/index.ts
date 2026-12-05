@@ -1,4 +1,5 @@
-import { formatMember } from './signatures';
+import type { ArchitecturalModule } from '../architecture/index';
+import { formatMember } from '../signatures/index';
 
 export const INITIAL_TEXT: string = `ClassDiagram
   addClass(name: string, publicMethods: string[])
@@ -203,3 +204,5 @@ function parseClass(text: string): ParseResultT {
   if (isDelegate) diagram.state = 'delegate';
   return { ok: true, diagram };
 }
+
+export declare abstract class DslParserModule extends ArchitecturalModule {}

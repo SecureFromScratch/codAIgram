@@ -27,7 +27,7 @@
   "dependencies": {
     "@codaigram/shared": "file:../shared",
     "@untrust/mandate-core": "file:../../mandate/packages/core",
-    "@untrust/vv": "file:../../mandate/.artifacts/untrust-vv-0.1.16.tgz",
+    "@untrust/vv": "file:../../mandate/.artifacts/untrust-vv-0.1.19.tgz",
     "neverthrow": "^8.2.0"
   }
 }

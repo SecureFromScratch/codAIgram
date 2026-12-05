@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Model } from '../../../src/workspace-model';
+import { Model } from '../../../src/model-current/index';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -32,9 +32,9 @@ const MOCK_PROJECT_CLASSES: readonly ClassDetails[] = [
     methods: [],
     relations: [{ kind: 'REF', name: 'task', target: 'Task', many: false }],
   },
-  { name: 'ChildTask', methods: [], relations: [] },
-  { name: 'AssigneeContract', methods: [], relations: [] },
-  { name: 'Unrelated', methods: [], relations: [] },
+  { name: 'ChildTask', component: '', methods: [], relations: [] },
+  { name: 'AssigneeContract', component: '', methods: [], relations: [] },
+  { name: 'Unrelated', component: '', methods: [], relations: [] },
 ];
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {

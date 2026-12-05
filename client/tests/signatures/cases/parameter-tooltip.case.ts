@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { formatMember } from '../../../src/signatures';
+import { formatMember } from '../../../src/signatures/index';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {

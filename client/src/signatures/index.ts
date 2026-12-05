@@ -1,3 +1,4 @@
+import type { ArchitecturalModule } from '../architecture/index';
 export interface Parameter {
   name: string;
   type: string;
@@ -89,3 +90,5 @@ export function formatMember(member: string, writableFields: readonly string[] =
   const tooltip: string = tooltipLines.join('\n');
   return { text: methodLabel, tooltip, parameters };
 }
+
+export declare abstract class SignaturesModule extends ArchitecturalModule {}

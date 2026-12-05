@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import type { TestFlowCall } from '@codaigram/bridge-protocol/test-flow';
-import { AssertionsPretifier } from '../src/assertions-pretifier';
+import { AssertionsPretifier } from '../src/assertions-pretifier/index';
 import type { TestCaseMetadata } from './test-case-metadata';
 import { NO_ASSERTION_OBJECT } from './assertion-test-support';
 
@@ -97,7 +97,7 @@ export function registerAssertionsPretifierCase(): void {
       { receiver: 'value.should', call: 'save', assertion: 'no' },
     ];
 
-    for (const testCase: AssertionCallCase of cases) {
+    for (const testCase of cases) {
       const recognizedAssertion: boolean = pretifier.isAssertion(testCase.receiver, testCase.call);
       const expectedRecognition: boolean = testCase.assertion === 'yes';
       expect(recognizedAssertion).toBe(expectedRecognition);

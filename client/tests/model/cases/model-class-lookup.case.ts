@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
-import { Model } from '../../../src/workspace-model';
+import { Model } from '../../../src/model-current/index';
 import type { Result } from 'neverthrow';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
-const CLASS_A: ClassDetails = { name: 'A', methods: [], relations: [] };
+const CLASS_A: ClassDetails = { name: 'A', component: '', methods: [], relations: [] };
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'looks up a class model from the current model by class name',

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Model } from '../../../src/workspace-model';
+import { Model } from '../../../src/model-current/index';
 import type { ClassDetails } from '@codaigram/shared/class-types';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
@@ -11,7 +11,7 @@ const CLASS_WITH_SOURCE: ClassDetails = {
   relations: [],
 };
 
-const CLASS_WITHOUT_SOURCE: ClassDetails = { name: 'A', methods: [], relations: [] };
+const CLASS_WITHOUT_SOURCE: ClassDetails = { name: 'A', component: '', methods: [], relations: [] };
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {
   title: 'clears optional attribute history when it returns to the baseline',

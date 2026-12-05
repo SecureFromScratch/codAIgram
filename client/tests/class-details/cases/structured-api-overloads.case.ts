@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { parseClassDetails, type ClassDetails } from '@codaigram/shared/class-types';
-import { classDetailsToText } from '../../../src/class-details';
-import { logAndThrow } from '../../../src/client_utils';
+import { classDetailsToText } from '../../../src/class-projection/index';
+import { logAndThrow } from '../../../src/client_utils/index';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 export const TEST_CASE_METADATA: TestCaseMetadataT = {

@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { Model } from '../../../src/workspace-model';
+import { Model } from '../../../src/model-current/index';
 import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 type ModelParseFunctionT = typeof Model.parse;
