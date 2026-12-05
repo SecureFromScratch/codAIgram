@@ -14,15 +14,16 @@ interface ClassChainWindow extends Window {
 }
 
 function extractedServerTestCallback043(): string[] {
-      const app: ClassChainApplication | undefined = (window as ClassChainWindow).__app;
-      return app?.getClassChain?.('AssigneeContract').map((details) : string => details.name) ?? [];
-    }
+  const app: ClassChainApplication | undefined = (window as ClassChainWindow).__app;
+  return app?.getClassChain?.('AssigneeContract').map((details) : string => details.name) ?? [];
+}
 
 
 
 const MOCK_PROJECT_CLASSES: ClassDetails[] = [
   {
     name: 'Task',
+    component: '',
     methods: [],
     relations: [
       {
@@ -44,6 +45,7 @@ const MOCK_PROJECT_CLASSES: ClassDetails[] = [
   },
   {
     name: 'TaskContract',
+    component: '',
     methods: [],
     relations: [{
       kind: 'REF' as const,
@@ -51,9 +53,9 @@ const MOCK_PROJECT_CLASSES: ClassDetails[] = [
       target: 'Task',
       many: false }],
   },
-  { name: 'ChildTask', methods: [], relations: [] },
-  { name: 'AssigneeContract', methods: [], relations: [] },
-  { name: 'Unrelated', methods: [], relations: [] },
+  { name: 'ChildTask', component: '', methods: [], relations: [] },
+  { name: 'AssigneeContract', component: '', methods: [], relations: [] },
+  { name: 'Unrelated', component: '', methods: [], relations: [] },
 ];
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -75,8 +77,8 @@ export function registerShowChainIncomingOnlyCase(): void {
     await selectedClass.waitFor();
 
     const namesFromModel: string[] = await page.evaluate(extractedServerTestCallback043);
-        const assertionValue1: unknown = ['AssigneeContract', 'Task', 'TaskContract', 'ChildTask'];
-assert.deepEqual(namesFromModel, assertionValue1);
+    const expectedChainedClassNames: string[] = ['AssigneeContract', 'Task', 'TaskContract', 'ChildTask'];
+    assert.deepEqual(namesFromModel, expectedChainedClassNames);
 
     await selectedClass.click({ button: 'right' });
     const menu: Locator = page.getByRole('menu', { name: 'Class actions' });
@@ -89,8 +91,8 @@ assert.deepEqual(namesFromModel, assertionValue1);
       .map((line: string) : string => line.trim())
       .filter((line: string) : unknown => ['AssigneeContract', 'Task', 'TaskContract', 'ChildTask', 'Unrelated'].includes(line));
     assert.equal(displayedClasses[0], 'AssigneeContract');
-        const assertionValue2: unknown = new Set(displayedClasses);
-const assertionValue3: unknown = new Set(['AssigneeContract', 'Task', 'TaskContract', 'ChildTask']);
-assert.deepEqual(assertionValue2, assertionValue3);
+    const displayedClassNameSet: Set<string> = new Set(displayedClasses);
+    const expectedDisplayedClassNameSet: Set<string> = new Set(['AssigneeContract', 'Task', 'TaskContract', 'ChildTask']);
+    assert.deepEqual(displayedClassNameSet, expectedDisplayedClassNameSet);
   });
 }

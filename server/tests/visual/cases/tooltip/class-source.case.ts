@@ -22,21 +22,24 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 const CLASSES: readonly ClassDetails[] = [
   { 
-    name: 'Alpha', 
+    name: 'Alpha',
+    component: '', 
     methods: [{ name: 'work', overloads: [[]] }], 
     relations: [],  
     sourceFile: 'src/alpha.ts', 
     modifiedAt: '2026-11-15T09:35:00.000Z' 
   },
   { 
-    name: 'Beta', 
+    name: 'Beta',
+    component: '', 
     methods: [{ name: 'run', overloads: [[]] }], 
     relations: [],  
     sourceFile: 'src/beta.ts', 
     modifiedAt: '2026-11-14T12:00:00.000Z' 
   },
   { 
-    name: 'Gamma', 
+    name: 'Gamma',
+    component: '', 
     methods: [], 
     relations: [], 
     state: 'partial', 
@@ -45,6 +48,7 @@ const CLASSES: readonly ClassDetails[] = [
   },
   {
     name: 'SharedType',
+    component: '',
     methods: [{
       name: 'source',
       overloads: [[{ arg: '+RO', t: 'string' }]] }],
@@ -71,8 +75,8 @@ export function registerClassSourceCase(): void {
     await page.reload();
     const classSourceChecks: Promise<void> = CLASSES.reduce<Promise<void>>(
       async (previous: Promise<void>, item: ClassDetails) : Promise<void> => {
-        await previous;
-        await checkClassSource(item);
+      await previous;
+      await checkClassSource(item);
       },
       Promise.resolve(),
     );
@@ -82,15 +86,15 @@ export function registerClassSourceCase(): void {
     await sharedTypeName.click({ button: 'right' });
     const classMenu: Locator = page.getByRole('menu', { name: 'Class actions' });
     await classMenu.waitFor();
-        const assertionValue1: unknown = await classMenu.getByRole('menuitemcheckbox', { name: 'Show actual code' }).count();
-assert.equal(assertionValue1, 0);
+    const actualCodeOptionBeforeOpeningContextMenu: number = await classMenu.getByRole('menuitemcheckbox', { name: 'Show actual code' }).count();
+    assert.equal(actualCodeOptionBeforeOpeningContextMenu, 0);
     await classMenu.getByRole('menuitem', { name: 'Show class' }).waitFor();
 
     const mock: RunningMockBridge = await startMockBridgeWithFolders([
       {
-        name: 'mock-get-code-project-one',
-        uri: pathToFileURL(SHARED_TYPE_ROOT).href,
-        index: 0 },
+          name: 'mock-get-code-project-one',
+          uri: pathToFileURL(SHARED_TYPE_ROOT).href,
+          index: 0 },
     ], 0, [], [{
       projectName: 'mock-project',
       expectedWorkFolders: [SHARED_TYPE_ROOT.replace(/\\/g, '/')],
@@ -108,10 +112,10 @@ assert.equal(assertionValue1, 0);
       await sharedTypeName.hover();
       const tooltip: Locator = page.getByRole('tooltip');
       await tooltip.locator('pre.actual-code-snippet').waitFor();
-            const assertionValue2: unknown = await tooltip.locator('hr').count();
-assert.equal(assertionValue2, 1);
-            const assertionValue3: unknown = await tooltip.locator('pre.actual-code-snippet').textContent();
-assert.equal(assertionValue3, ACTUAL_SOURCE);
+      const actualCodeTooltipSeparatorCount: number = await tooltip.locator('hr').count();
+      assert.equal(actualCodeTooltipSeparatorCount, 1);
+      const actualCodeTooltipSourceText: string | null = await tooltip.locator('pre.actual-code-snippet').textContent();
+      assert.equal(actualCodeTooltipSourceText, ACTUAL_SOURCE);
     } finally {
       await page.reload();
       await stopMockBridge(mock.process);
@@ -127,14 +131,14 @@ async function checkClassSource(item: ClassDetails): Promise<void> {
   const tooltip: Locator = page.getByRole('tooltip');
   await tooltip.waitFor();
   const text: string = await tooltip.innerText();
-    const assertionValue4: unknown = text.includes(item.name);
-assert.ok(assertionValue4);
-    const assertionValue5: unknown = item.sourceFile && text.includes(item.sourceFile);
-assert.ok(assertionValue5);
-    const assertionValue6: unknown = item.modifiedAt && text.includes(item.modifiedAt);
-assert.ok(assertionValue6);
-    const assertionValue7: unknown = await tooltip.locator('hr').count();
-assert.equal(assertionValue7, 0);
+  const tooltipIncludesClassName: boolean = text.includes(item.name);
+  assert.ok(tooltipIncludesClassName);
+  const tooltipIncludesSourceFile: string | undefined = item.sourceFile && text.includes(item.sourceFile) ? item.sourceFile : undefined;
+  assert.ok(tooltipIncludesSourceFile);
+  const tooltipIncludesModificationDate: string | undefined = item.modifiedAt && text.includes(item.modifiedAt) ? item.modifiedAt : undefined;
+  assert.ok(tooltipIncludesModificationDate);
+  const tooltipSeparatorCountWithoutActualCode: number = await tooltip.locator('hr').count();
+  assert.equal(tooltipSeparatorCountWithoutActualCode, 0);
 }
 
 async function connectToBridgeInBrowser(connectionUrl: string): Promise<void> {

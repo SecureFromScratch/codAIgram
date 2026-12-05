@@ -28,19 +28,19 @@ export function registerAskAboutPromptCase(): void {
       relatedClass: "Thing",
       relatedMember: ""
     };
-        const assertionValue1: unknown = generator.generate("my-project", noRelatedContext, "Explain this.");
-assert.strictEqual(
-      assertionValue1,
+    const projectPrompt: unknown = generator.generate("my-project", noRelatedContext, "Explain this.");
+    assert.strictEqual(
+      projectPrompt,
       "This is a question about the code in project my-project. You are required to analyze only. No code changes!\n\nExplain this."
     );
-        const assertionValue2: unknown = generator.generate("my-project", completeRelatedContext, "What does it do?");
-assert.strictEqual(
-      assertionValue2,
+    const memberPrompt: unknown = generator.generate("my-project", completeRelatedContext, "What does it do?");
+    assert.strictEqual(
+      memberPrompt,
       "This is a question about the code in project my-project. You are required to analyze only. No code changes!\nWe are focusing on src/a.ts type Thing member run\n\nWhat does it do?"
     );
-        const assertionValue3: unknown = generator.generate("my-project", classRelatedContext, "Explain.");
-assert.strictEqual(
-      assertionValue3,
+    const classPrompt: unknown = generator.generate("my-project", classRelatedContext, "Explain.");
+    assert.strictEqual(
+      classPrompt,
       "This is a question about the code in project my-project. You are required to analyze only. No code changes!\nWe are focusing on type Thing\n\nExplain."
     );
   });

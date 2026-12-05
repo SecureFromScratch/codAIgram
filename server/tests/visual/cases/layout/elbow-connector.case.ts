@@ -23,13 +23,13 @@ export function registerElbowConnectorCase(): void {
     const line: Locator = page.locator('.joint-link path[joint-selector="line"]');
     await line.waitFor();
     const points: ConnectorPoint[] = await line.evaluate(readConnectorPointsInBrowser);
-        const assertionValue1: unknown = points.length >= 3;
-assert.ok(assertionValue1, "the connector should have at least one elbow");
+    const connectorHasAtLeastOneElbow: boolean = points.length >= 3;
+    assert.ok(connectorHasAtLeastOneElbow, "the connector should have at least one elbow");
     for (let index: number = 1; index < points.length; index += 1) {
       const previous: { x: number; y: number } = points[index - 1]!;
       const current: { x: number; y: number } = points[index]!;
-            const assertionValue2: unknown = previous.x === current.x || previous.y === current.y;
-assert.ok(assertionValue2, "every connector segment should be horizontal or vertical");
+      const connectorSegmentIsOrthogonal: boolean = previous.x === current.x || previous.y === current.y;
+      assert.ok(connectorSegmentIsOrthogonal, "every connector segment should be horizontal or vertical");
     }
   });
 }
@@ -43,6 +43,7 @@ function renameDiagramClass(item: ClassDetails): ClassDetails {
   if (item.name !== "ClassDiagram") return item;
   return {
     name: "AClassDiagram",
+    component: '',
     methods: item.methods,
     relations: item.relations,
   };

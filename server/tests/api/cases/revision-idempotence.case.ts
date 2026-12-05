@@ -26,7 +26,7 @@ export function registerRevisionIdempotenceCase(): void {
     const repeated: RevisionResult = reviseClass(INITIAL, created.current, USER);
     assert.equal(created.changes.length, 2);
     assert.deepEqual(repeated.current, created.current);
-        const assertionValue1: unknown = [];
-assert.deepEqual(repeated.changes, assertionValue1);
+    const expectedChangesForRepeatedUpdate: RevisionResult['changes'] = [];
+    assert.deepEqual(repeated.changes, expectedChangesForRepeatedUpdate);
   });
 }

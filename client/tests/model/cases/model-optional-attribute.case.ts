@@ -5,6 +5,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 const CLASS_WITH_SOURCE: ClassDetails = {
   name: 'A',
+  component: '',
   sourceFile: 'a.ts',
   methods: [],
   relations: [],

@@ -7,48 +7,49 @@ import { resetOwnershipEditor } from "../../support/editor-support.js";
 import type { ClassDetails } from "../../../../dist/memory-repository.js";
 
 function extractedServerTestCallback037(): void {
-      const app: { selectClass: (name: string) => void } | undefined =
+  const app: { selectClass: (name: string) => void } | undefined =
         (window as Window & { __app?: { selectClass: (name: string) => void } }).__app;
-      if (!app) window.logAndThrow(new Error("Application command hook is unavailable."));
-      app.selectClass("ClassDiagram");
-    }
+  if (!app) window.logAndThrow(new Error("Application command hook is unavailable."));
+  app.selectClass("ClassDiagram");
+}
 
 function extractedServerTestCallback038(_unused: unknown, index: number): ClassDetails { return ({
   name: `FarClass${String(index + 1).padStart(2, "0")}`,
+  component: '',
   methods: [
-        { 
+      { 
           name: "value", 
           overloads: [[{ arg: "+RO", t: "string" }]] 
         },
-      ],
+    ],
   relations: [],
 }); }
 
 function extractedServerTestCallback039(targetName: string): GraphPosition {
-    const canvas: HTMLElement = document.querySelector<HTMLElement>(".canvas") ?? window.logAndThrow(new Error("Expected the diagram canvas."));
-    const target: Element = Array.from(
-      document.querySelectorAll(".canvas [data-class-name]"),
-    ).find((element: Element) : unknown => element.getAttribute("data-class-name") === targetName) ?? window.logAndThrow(new Error("Expected the target class in the graph."));
-    const canvasBounds: DOMRect = canvas.getBoundingClientRect();
-    const targetBounds: DOMRect = target.getBoundingClientRect();
-    const maxLeft: number = Math.max(0, canvas.scrollWidth - canvas.clientWidth);
-    const maxTop: number = Math.max(0, canvas.scrollHeight - canvas.clientHeight);
-    const contentCenterX: number = targetBounds.left - canvasBounds.left + canvas.scrollLeft + targetBounds.width / 2;
-    const contentCenterY: number = targetBounds.top - canvasBounds.top + canvas.scrollTop + targetBounds.height / 2;
-    const expectedLeft: number = Math.max(0, Math.min(contentCenterX - canvas.clientWidth / 2, maxLeft));
-    const expectedTop: number = Math.max(0, Math.min(contentCenterY - canvas.clientHeight / 2, maxTop));
-    return {
-      scrollLeft: canvas.scrollLeft,
-      scrollTop: canvas.scrollTop,
-      expectedLeft,
-      expectedTop,
-      maxLeft,
-      maxTop,
-      centeredHorizontally: expectedLeft > 0 && expectedLeft < maxLeft ? "centered" : "at-scroll-edge",
-      centeredVertically: expectedTop > 0 && expectedTop < maxTop ? "centered" : "at-scroll-edge",
-      fullyVisible: targetBounds.left >= canvasBounds.left && targetBounds.right <= canvasBounds.right && targetBounds.top >= canvasBounds.top && targetBounds.bottom <= canvasBounds.bottom ? "fully-visible" : "clipped",
-    };
-  }
+  const canvas: HTMLElement = document.querySelector<HTMLElement>(".canvas") ?? window.logAndThrow(new Error("Expected the diagram canvas."));
+  const target: Element = Array.from(
+    document.querySelectorAll(".canvas [data-class-name]"),
+  ).find((element: Element) : unknown => element.getAttribute("data-class-name") === targetName) ?? window.logAndThrow(new Error("Expected the target class in the graph."));
+  const canvasBounds: DOMRect = canvas.getBoundingClientRect();
+  const targetBounds: DOMRect = target.getBoundingClientRect();
+  const maxLeft: number = Math.max(0, canvas.scrollWidth - canvas.clientWidth);
+  const maxTop: number = Math.max(0, canvas.scrollHeight - canvas.clientHeight);
+  const contentCenterX: number = targetBounds.left - canvasBounds.left + canvas.scrollLeft + targetBounds.width / 2;
+  const contentCenterY: number = targetBounds.top - canvasBounds.top + canvas.scrollTop + targetBounds.height / 2;
+  const expectedLeft: number = Math.max(0, Math.min(contentCenterX - canvas.clientWidth / 2, maxLeft));
+  const expectedTop: number = Math.max(0, Math.min(contentCenterY - canvas.clientHeight / 2, maxTop));
+  return {
+    scrollLeft: canvas.scrollLeft,
+    scrollTop: canvas.scrollTop,
+    expectedLeft,
+    expectedTop,
+    maxLeft,
+    maxTop,
+    centeredHorizontally: expectedLeft > 0 && expectedLeft < maxLeft ? "centered" : "at-scroll-edge",
+    centeredVertically: expectedTop > 0 && expectedTop < maxTop ? "centered" : "at-scroll-edge",
+    fullyVisible: targetBounds.left >= canvasBounds.left && targetBounds.right <= canvasBounds.right && targetBounds.top >= canvasBounds.top && targetBounds.bottom <= canvasBounds.bottom ? "fully-visible" : "clipped",
+  };
+}
 
 
 
@@ -86,7 +87,7 @@ export function registerEditorGoToClassCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const additionalClasses: readonly ClassDetails[] = Array.from({ length: 14 }, extractedServerTestCallback038);
     await setVisualClasses([
-      { name: "ClassDiagram", methods: [], relations: [] },
+      { name: "ClassDiagram", component: '', methods: [], relations: [] },
       ...additionalClasses,
     ]);
 
@@ -101,12 +102,12 @@ export function registerEditorGoToClassCase(): void {
     const farClassPosition: GraphPosition = await graphPosition("FarClass13");
     assert.equal(farClassPosition.centeredHorizontally, "centered");
     assert.equal(farClassPosition.centeredVertically, "centered");
-        const assertionValue1: unknown = JSON.stringify(farClassPosition);
-assert.equal(farClassPosition.fullyVisible, "fully-visible", assertionValue1);
-        const assertionValue2: unknown = Math.abs(farClassPosition.scrollLeft - farClassPosition.expectedLeft) <= 1;
-assert.ok(assertionValue2);
-        const assertionValue3: unknown = Math.abs(farClassPosition.scrollTop - farClassPosition.expectedTop) <= 1;
-assert.ok(assertionValue3);
+    const farClassPositionDiagnostic: string = JSON.stringify(farClassPosition);
+    assert.equal(farClassPosition.fullyVisible, "fully-visible", farClassPositionDiagnostic);
+    const farClassScrollLeftIsCentered: boolean = Math.abs(farClassPosition.scrollLeft - farClassPosition.expectedLeft) <= 1;
+    assert.ok(farClassScrollLeftIsCentered);
+    const farClassScrollTopIsCentered: boolean = Math.abs(farClassPosition.scrollTop - farClassPosition.expectedTop) <= 1;
+    assert.ok(farClassScrollTopIsCentered);
 
     await page.evaluate(extractedServerTestCallback037);
     await page.waitForFunction(() =>

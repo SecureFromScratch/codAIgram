@@ -20,6 +20,7 @@ export function registerAddPropertyCase(): void {
     await setVisualClasses([
       {
         name: "ClassDiagram",
+        component: '',
         methods: [
           {
             name: "description",
@@ -37,6 +38,7 @@ export function registerAddPropertyCase(): void {
       },
       {
         name: "Class",
+        component: '',
         methods: [],
         relations: [],
         state: "partial",
@@ -53,17 +55,17 @@ export function registerAddPropertyCase(): void {
 
     await editor.fill(editedText);
     await page.waitForFunction(() =>
-      document
-        .querySelector('[data-class-name="ClassDiagram"]')
-        ?.textContent?.includes("createdAt: datetime") === true,
+        document
+          .querySelector('[data-class-name="ClassDiagram"]')
+          ?.textContent?.includes("createdAt: datetime") === true,
     );
 
     const classText: string = await page
       .locator('[data-class-name="ClassDiagram"]')
       .textContent() ?? "";
-        const assertionValue1: unknown = classText.includes("description: string");
-assert.ok(assertionValue1);
-        const assertionValue2: unknown = classText.includes("createdAt: datetime");
-assert.ok(assertionValue2);
+    const classBoxShowsDescriptionProperty: boolean = classText.includes("description: string");
+    assert.ok(classBoxShowsDescriptionProperty);
+    const classBoxShowsCreatedAtProperty: boolean = classText.includes("createdAt: datetime");
+    assert.ok(classBoxShowsCreatedAtProperty);
   });
 }

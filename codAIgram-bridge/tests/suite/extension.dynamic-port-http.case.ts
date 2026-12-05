@@ -21,12 +21,12 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerDynamicPortHttpCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async () => {
-            const api: BridgeApi = getApi();
-            assert.notStrictEqual(api.port, fixedPort);
-                        const assertionValue1: unknown = (await request(api.port, "GET")).statusCode;
-assert.strictEqual(assertionValue1, 404);
-                        const assertionValue2: unknown = (await request(api.port, "POST")).statusCode;
-assert.strictEqual(assertionValue2, 405);
-        });
+  test(TEST_CASE_METADATA.title, async () => {
+    const api: BridgeApi = getApi();
+    assert.notStrictEqual(api.port, fixedPort);
+    const statusCode: unknown = (await request(api.port, "GET")).statusCode;
+    assert.strictEqual(statusCode, 404);
+    const postRequestStatusCode: unknown = (await request(api.port, "POST")).statusCode;
+    assert.strictEqual(postRequestStatusCode, 405);
+  });
 }

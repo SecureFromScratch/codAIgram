@@ -47,17 +47,17 @@ export function registerWorkspaceProjectsCase(getApi: () => BridgeApi, trustedOr
     const workspaceRoot: string | undefined = process.env.CODAIGRAM_BRIDGE_WORKSPACE_PROJECT_ROOT;
     assert.ok(workspaceRoot, 'the workspace project fixture root is configured');
     const directFolders: readonly WorkspaceProjectInfo[] = api.getWorkspaceFolders('workspace') as unknown as readonly WorkspaceProjectInfo[];
-        const assertionValue1: unknown = [{ name: path.basename(workspaceRoot), subfolders: PROJECTS }];
-assert.deepStrictEqual(projectTree(directFolders), assertionValue1);
+    const expectedProjectTree: unknown = [{ name: path.basename(workspaceRoot), subfolders: PROJECTS }];
+    assert.deepStrictEqual(projectTree(directFolders), expectedProjectTree);
 
     const connectionUrl: string = await vscode.commands.executeCommand('codaigram-bridge.copyConnectionUrl') as string;
     const client: BridgeClient = createBridgeClient(connectionUrl, trustedOrigin, (url, origin) =>
-      new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket,
+        new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket,
     );
     try {
       const wireFolders: readonly WorkspaceProjectInfo[] = await client.getFolders('project-one') as readonly WorkspaceProjectInfo[];
-            const assertionValue2: unknown = [PROJECTS[0]];
-assert.deepStrictEqual(projectTree(wireFolders), assertionValue2);
+      const expectedProjectTree: unknown = [PROJECTS[0]];
+      assert.deepStrictEqual(projectTree(wireFolders), expectedProjectTree);
     } finally {
       await client.close();
     }

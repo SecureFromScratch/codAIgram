@@ -1,13 +1,15 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 
 test('class scan reports an error when no classes or interfaces are found', () => {
   const temporaryDirectory: string = mkdtempSync(path.join(os.tmpdir(), 'codaigram-empty-class-scan-'));
-  const sourcePath: string = path.join(temporaryDirectory, 'functions.ts');
+  const sourceDirectory: string = path.join(temporaryDirectory, 'src');
+  mkdirSync(sourceDirectory);
+  const sourcePath: string = path.join(sourceDirectory, 'functions.ts');
   const logPath: string = path.join(temporaryDirectory, 'scanner.log');
   writeFileSync(sourcePath, 'export function calculate(): number { return 1; }\n', 'utf8');
 
@@ -32,8 +34,10 @@ test('class scan reports an error when no classes or interfaces are found', () =
 
 test('class scan reports duplicate declaration errors to stderr and the log', () => {
   const temporaryDirectory: string = mkdtempSync(path.join(os.tmpdir(), 'codaigram-duplicate-class-scan-'));
-  const firstSourcePath: string = path.join(temporaryDirectory, 'first.ts');
-  const secondSourcePath: string = path.join(temporaryDirectory, 'second.ts');
+  const sourceDirectory: string = path.join(temporaryDirectory, 'src');
+  mkdirSync(sourceDirectory);
+  const firstSourcePath: string = path.join(sourceDirectory, 'first.ts');
+  const secondSourcePath: string = path.join(sourceDirectory, 'second.ts');
   const logPath: string = path.join(temporaryDirectory, 'scanner.log');
   writeFileSync(firstSourcePath, 'export interface DuplicateDeclaration { first: string; }\n', 'utf8');
   writeFileSync(secondSourcePath, 'export interface DuplicateDeclaration { second: string; }\n', 'utf8');

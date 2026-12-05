@@ -64,13 +64,13 @@ function measureActualCodeLayout(element: HTMLElement): ActualCodeLayout {
 }
 
 async function extractedServerTestCallback028(connectionUrl: string): Promise<void> {
-        const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
+  const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
           (window as Window & {
             __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
-        const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-        if (!connect) window.logAndThrow(new Error("The development bridge connection hook is unavailable."));
-        await connect(connectionUrl);
-      }
+  const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
+  if (!connect) window.logAndThrow(new Error("The development bridge connection hook is unavailable."));
+  await connect(connectionUrl);
+}
 
 
 
@@ -114,6 +114,7 @@ const ACTUAL_SOURCE: string = [
 
 const CLASS: ClassDetails = {
   name: CLASS_NAME,
+  component: '',
   methods: [{ name: "run", overloads: [[]] }],
   relations: [],
   sourceFile: "src/wrapped-source.ts",
@@ -139,9 +140,9 @@ export function registerActualCodeWrappingCase(): void {
 
     const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([
       {
-        name: "mock-get-code-project-one",
-        uri: pathToFileURL(WORKSPACE_ROOT).href,
-        index: 0 },
+          name: "mock-get-code-project-one",
+          uri: pathToFileURL(WORKSPACE_ROOT).href,
+          index: 0 },
     ], 0, [], [{
       projectName: "mock-project",
       expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, "/")],
@@ -163,8 +164,8 @@ export function registerActualCodeWrappingCase(): void {
       const tooltip: Locator = page.getByRole("tooltip");
       const codeBlock: Locator = tooltip.locator("pre.actual-code-snippet");
       await codeBlock.waitFor();
-            const assertionValue1: unknown = await codeBlock.textContent();
-assert.equal(assertionValue1, ACTUAL_SOURCE);
+      const renderedActualSource: unknown = await codeBlock.textContent();
+      assert.equal(renderedActualSource, ACTUAL_SOURCE);
 
       const layout: ActualCodeLayout = await codeBlock.evaluate(measureActualCodeLayout);
       let descriptionLine: WrappedLine | undefined;
@@ -175,24 +176,24 @@ assert.equal(assertionValue1, ACTUAL_SOURCE);
       }
       assert.ok(descriptionLine);
       assert.ok(identifierLine);
-            const assertionValue2: unknown = layout.clientWidth > 0;
-assert.ok(assertionValue2);
-            const assertionValue3: unknown = layout.scrollWidth <= layout.clientWidth;
-const assertionValue4: unknown = `long source lines must wrap inside the tooltip width (scrollWidth=${layout.scrollWidth}, clientWidth=${layout.clientWidth})`;
-assert.ok(
-        assertionValue3,
-        assertionValue4,
+      const tooltipHasVisibleWidth: unknown = layout.clientWidth > 0;
+      assert.ok(tooltipHasVisibleWidth);
+      const wrappedSourceFitsTooltipWidth: unknown = layout.scrollWidth <= layout.clientWidth;
+      const sourceOverflowFailureMessage: string = `long source lines must wrap inside the tooltip width (scrollWidth=${layout.scrollWidth}, clientWidth=${layout.clientWidth})`;
+      assert.ok(
+        wrappedSourceFitsTooltipWidth,
+        sourceOverflowFailureMessage,
       );
-            const assertionValue5: unknown = descriptionLine.rows.length > 1;
-assert.ok(assertionValue5, "the line with spaces must wrap");
-            const assertionValue6: unknown = identifierLine.rows.length > 1;
-assert.ok(assertionValue6, "the long unbroken identifier must wrap at character boundaries");
+      const descriptionLineHasWrappedRows: unknown = descriptionLine.rows.length > 1;
+      assert.ok(descriptionLineHasWrappedRows, "the line with spaces must wrap");
+      const longIdentifierHasWrappedRows: unknown = identifierLine.rows.length > 1;
+      assert.ok(longIdentifierHasWrappedRows, "the long unbroken identifier must wrap at character boundaries");
       const longIdentifier: string = "ABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZABCDEFGHIJKLMNOPQRSTUVWXYZ";
       const longIdentifierStart: number = identifierLine.source.indexOf(longIdentifier);
       const longIdentifierEnd: number = longIdentifierStart + longIdentifier.length - 1;
       const identifierRows: readonly VisualLine[] = identifierLine.rows.filter((row: VisualLine) : unknown => row.endIndex >= longIdentifierStart && row.startIndex <= longIdentifierEnd);
-            const assertionValue7: unknown = longIdentifierStart >= 0 && identifierRows.length > 1;
-assert.ok(assertionValue7, "the unbroken identifier itself must split at character boundaries");
+      const longIdentifierSplitsAcrossVisualRows: unknown = longIdentifierStart >= 0 && identifierRows.length > 1;
+      assert.ok(longIdentifierSplitsAcrossVisualRows, "the unbroken identifier itself must split at character boundaries");
 
       const continuationIndent: number = layout.bodyIndent * (descriptionLine.spaceWidth || 1);
       const wrappedLines: readonly WrappedLine[] = [descriptionLine, identifierLine];
@@ -200,20 +201,19 @@ assert.ok(assertionValue7, "the unbroken identifier itself must split at charact
         const firstRow: VisualLine | undefined = line.rows.at(0);
         assert.ok(firstRow);
         for (const row of line.rows.slice(1)) {
-                    const assertionValue8: unknown = row.left >= line.firstContentLeft + continuationIndent - 1;
-assert.ok(assertionValue8, "wrapped continuation lines must be indented one additional body-indent level");
+          const wrappedContinuationHasExtraIndent: unknown = row.left >= line.firstContentLeft + continuationIndent - 1;
+          assert.ok(wrappedContinuationHasExtraIndent, "wrapped continuation lines must be indented one additional body-indent level");
         }
       }
 
       for (let rowIndex: number = 1; rowIndex < descriptionLine.rows.length; rowIndex += 1) {
         const previousRow: VisualLine | undefined = descriptionLine.rows[rowIndex - 1];
         const currentRow: VisualLine | undefined = descriptionLine.rows[rowIndex];
-                const assertionValue9: unknown = previousRow && currentRow;
-assert.ok(assertionValue9);
+        if (!previousRow || !currentRow) throw new Error("Expected adjacent wrapped description rows.");
         const previousCharacter: string = descriptionLine.source[previousRow.endIndex] ?? "";
         const currentCharacter: string = descriptionLine.source[currentRow.startIndex] ?? "";
-                const assertionValue10: unknown = /\s/u.test(previousCharacter) || /\s/u.test(currentCharacter);
-assert.ok(assertionValue10, "word wrapping should break at a nearby space when one is available");
+        const descriptionWrapTouchesWhitespace: unknown = /\s/u.test(previousCharacter) || /\s/u.test(currentCharacter);
+        assert.ok(descriptionWrapTouchesWhitespace, "word wrapping should break at a nearby space when one is available");
       }
     } finally {
       await page.reload();

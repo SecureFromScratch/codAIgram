@@ -11,6 +11,7 @@ function classMemberToUpdate(member: ClassDetails['methods'][number]): ClassUpda
 export function classDetailsToUpdate(value: ClassDetails): ClassUpdate {
   const update: ClassUpdate = {
     name: value.name,
+    component: value.component === '' ? '' : value.component.exposeUnchecked(),
     methods: value.methods.map(classMemberToUpdate),
     relations: value.relations,
   };

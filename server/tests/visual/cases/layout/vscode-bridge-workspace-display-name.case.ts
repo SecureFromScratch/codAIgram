@@ -44,13 +44,13 @@ export function registerVscodeBridgeWorkspaceDisplayNameCase(): void {
 
       const alphaCheckbox: Locator = dialog.getByRole('checkbox', { name: 'Alpha', exact: true });
       await alphaCheckbox.waitFor({ state: 'visible' });
-            const assertionValue1: unknown = await dialog.getByRole('button', { name: 'Cycle selection for Alpha' }).innerText();
-assert.equal(assertionValue1, 'Alpha');
+      const workspaceSelectionButtonLabel: string = await dialog.getByRole('button', { name: 'Cycle selection for Alpha' }).innerText();
+      assert.equal(workspaceSelectionButtonLabel, 'Alpha');
       await alphaCheckbox.check();
       await page.waitForFunction((uri: string) => window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') === JSON.stringify([uri]), FULL_PATH_WORKSPACE.uri);
       const storedUris: readonly string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
-            const assertionValue2: unknown = [FULL_PATH_WORKSPACE.uri];
-assert.deepEqual(storedUris, assertionValue2);
+      const expectedStoredWorkspaceUris: string[] = [FULL_PATH_WORKSPACE.uri];
+      assert.deepEqual(storedUris, expectedStoredWorkspaceUris);
     } finally {
       await page.evaluate(() => window.localStorage.removeItem('codaigram.vscodeBridgeWorkspaceUris'));
       await page.reload();

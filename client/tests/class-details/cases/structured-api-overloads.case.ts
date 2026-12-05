@@ -21,6 +21,7 @@ export function registerStructuredApiOverloadsCase(): void {
     const actor: { kind: string; name: string; version: string } = { kind: 'scan', name: 'scanner', version: 'v1' };
     const response: unknown = {
       name: 'Notebook',
+      component: '',
       methods: [{
         name: 'find',
         origin: actor,

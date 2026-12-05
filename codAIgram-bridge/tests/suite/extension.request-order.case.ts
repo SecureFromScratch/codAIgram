@@ -13,47 +13,47 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerRequestOrderCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async () => {
-        const api: BridgeApi = getApi();
-        const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
-        try {
-                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
-const assertionValue2: unknown = { version: 1, type: "welcome" };
-assert.deepStrictEqual(assertionValue1, assertionValue2);
-            const responses: Promise<string[]> = receiveMessages(connection.socket, 3);
-            connection.socket.send("not json");
-            connection.socket.send(Buffer.from("binary"));
-            connection.socket.send(JSON.stringify({
-              version: 1,
-              type: "wait_for_active_editor_change",
-              id: "ordered-wait"
-            }));
-            connection.socket.send(JSON.stringify({
-              version: 1,
-              type: "cancel",
-              id: "ordered-cancel",
-              targetId: "ordered-wait"
-            }));
-            connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "ordered-ping" }));
-                        const assertionValue3: unknown = (await responses).map((message: string): unknown => JSON.parse(message));
-const assertionValue4: unknown = [
-                {
-                  version: 1,
-                  type: "cancelled",
-                  id: "ordered-cancel",
-                  targetId: "ordered-wait"
-                },
-                {
-                  version: 1,
-                  type: "error",
-                  id: "ordered-wait",
-                  code: "request_cancelled"
-                },
-                { version: 1, type: "pong", id: "ordered-ping" }
-            ];
-assert.deepStrictEqual(assertionValue3, assertionValue4);
-        } finally {
-            await closeWebSocket(connection.socket);
-        }
-    });
+  test(TEST_CASE_METADATA.title, async () => {
+    const api: BridgeApi = getApi();
+    const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
+    try {
+      const parsedResult: unknown = JSON.parse(await connection.firstMessage);
+      const expectedParsedResult: unknown = { version: 1, type: "welcome" };
+      assert.deepStrictEqual(parsedResult, expectedParsedResult);
+      const responses: Promise<string[]> = receiveMessages(connection.socket, 3);
+      connection.socket.send("not json");
+      connection.socket.send(Buffer.from("binary"));
+      connection.socket.send(JSON.stringify({
+        version: 1,
+        type: "wait_for_active_editor_change",
+        id: "ordered-wait"
+      }));
+      connection.socket.send(JSON.stringify({
+        version: 1,
+        type: "cancel",
+        id: "ordered-cancel",
+        targetId: "ordered-wait"
+      }));
+      connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "ordered-ping" }));
+      const mappedItems: unknown = (await responses).map((message: string): unknown => JSON.parse(message));
+      const expectedMappedItems: unknown = [
+        {
+          version: 1,
+          type: "cancelled",
+          id: "ordered-cancel",
+          targetId: "ordered-wait"
+        },
+        {
+          version: 1,
+          type: "error",
+          id: "ordered-wait",
+          code: "request_cancelled"
+        },
+        { version: 1, type: "pong", id: "ordered-ping" }
+      ];
+      assert.deepStrictEqual(mappedItems, expectedMappedItems);
+    } finally {
+      await closeWebSocket(connection.socket);
+    }
+  });
 }

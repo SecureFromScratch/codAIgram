@@ -27,34 +27,30 @@ export function registerEyeBadgeCase(): void {
       () => document.querySelectorAll("[data-eye-badge]").length === 2,
     );
     {
-      const __badgeValues: readonly Locator[] =
+      const renderedEyeBadgeLocators: readonly Locator[] =
         await badges.all();
       for (
         let __badgeIndex: number = 0;
-        __badgeIndex < __badgeValues.length;
+        __badgeIndex < renderedEyeBadgeLocators.length;
         __badgeIndex += 1
       ) {
         const badge: Locator =
-          __badgeValues[__badgeIndex]!;
+          renderedEyeBadgeLocators[__badgeIndex]!;
         const info: EyeBadgeInfo = await badge.evaluate(readEyeBadgeInfo);
-                const assertionValue1: unknown = info.text?.includes("\u{1F441}") === true;
-assert.ok(assertionValue1);
-                const assertionValue2: unknown = info.circle && info.circle !== "none";
-assert.ok(assertionValue2);
-                const assertionValue3: unknown = Math.abs(info.width - info.height) <= 2 && info.width <= 32;
-assert.ok(
-          assertionValue3,
+        const badgeDisplaysEyeGlyph: unknown = info.text?.includes("\u{1F441}") === true;
+        assert.ok(badgeDisplaysEyeGlyph);
+        const badgeHasFilledCircle: unknown = info.circle && info.circle !== "none";
+        assert.ok(badgeHasFilledCircle);
+        const badgeIsCompactAndCircular: unknown = Math.abs(info.width - info.height) <= 2 && info.width <= 32;
+        assert.ok(
+          badgeIsCompactAndCircular,
           "badge is a small circle",
         );
-                const assertionValue4: unknown = typeof info.boxLeft === "number" && typeof info.boxTop === "number";
-assert.ok(
-          assertionValue4,
-          "badge belongs to a class box",
-        );
-                const assertionValue5: unknown = Math.abs(info.left - info.boxLeft) <= info.width &&
-            Math.abs(info.top - info.boxTop) <= info.height;
-assert.ok(
-          assertionValue5,
+        if (typeof info.boxLeft !== "number" || typeof info.boxTop !== "number") throw new Error("Badge belongs to a class box.");
+        const badgeOverlapsClassBoxTopLeft: unknown = Math.abs(info.left - info.boxLeft) <= info.width &&
+          Math.abs(info.top - info.boxTop) <= info.height;
+        assert.ok(
+          badgeOverlapsClassBoxTopLeft,
           "badge is at the class box top left",
         );
       }
@@ -74,21 +70,21 @@ interface EyeBadgeInfo {
 }
 
 function readEyeBadgeInfo(element: Element): EyeBadgeInfo {
-            const circle: ReturnType<Element["querySelector"]> =
+  const circle: ReturnType<Element["querySelector"]> =
               element.querySelector("circle");
-            const box: ReturnType<Element["querySelector"]> | undefined = element
-              .closest(".joint-element")
-              ?.querySelector("rect");
-            const bounds: DOMRect = element.getBoundingClientRect();
-            const boxBounds: DOMRect | undefined = box?.getBoundingClientRect();
-            return {
-              text: element.textContent,
-              circle: circle ? getComputedStyle(circle).fill : "",
-              width: bounds.width,
-              height: bounds.height,
-              left: bounds.left,
-              top: bounds.top,
-              boxLeft: boxBounds?.left,
-              boxTop: boxBounds?.top,
-            };
+  const box: ReturnType<Element["querySelector"]> | undefined = element
+    .closest(".joint-element")
+    ?.querySelector("rect");
+  const bounds: DOMRect = element.getBoundingClientRect();
+  const boxBounds: DOMRect | undefined = box?.getBoundingClientRect();
+  return {
+    text: element.textContent,
+    circle: circle ? getComputedStyle(circle).fill : "",
+    width: bounds.width,
+    height: bounds.height,
+    left: bounds.left,
+    top: bounds.top,
+    boxLeft: boxBounds?.left,
+    boxTop: boxBounds?.top,
+  };
 }

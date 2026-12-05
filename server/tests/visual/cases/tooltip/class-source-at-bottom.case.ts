@@ -11,51 +11,51 @@ import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } fr
 import type { ActualCodeEdgeBounds, ActualCodeTooltipBounds } from '../../support/visual-test-types.js';
 
 function extractedServerTestCallback029(element: HTMLElement): ActualCodeEdgeBounds {
-            const rectangle: DOMRect = element.getBoundingClientRect();
-            return {
-              top: rectangle.top,
-              bottom: rectangle.bottom,
-              viewportHeight: window.innerHeight,
-              scrollHeight: element.scrollHeight,
-              clientHeight: element.clientHeight,
-            };
-          }
+  const rectangle: DOMRect = element.getBoundingClientRect();
+  return {
+    top: rectangle.top,
+    bottom: rectangle.bottom,
+    viewportHeight: window.innerHeight,
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
+  };
+}
 
 function extractedServerTestCallback030(element: HTMLElement): ActualCodeTooltipBounds {
-          const rectangle: DOMRect = element.getBoundingClientRect();
-          // UNTRUST-ALLOW-NULLISH: The tooltip can lack its expected graph-panel ancestor; preserve null so the following test assertion identifies this layout failure.
-          const panel: Element | null = element.closest('.graph-pane');
-          if (!panel) window.logAndThrow(new Error('Expected the tooltip to be inside the graph panel.'));
-          const panelBounds: DOMRect = panel.getBoundingClientRect();
-          return {
-            top: rectangle.top,
-            bottom: rectangle.bottom,
-            viewportHeight: window.innerHeight,
-            panelTop: panelBounds.top,
-            panelBottom: panelBounds.bottom,
-            scrollHeight: element.scrollHeight,
-            clientHeight: element.clientHeight,
-            text: element.innerText,
-          };
-        }
+  const rectangle: DOMRect = element.getBoundingClientRect();
+  // UNTRUST-ALLOW-NULLISH: The tooltip can lack its expected graph-panel ancestor; preserve null so the following test assertion identifies this layout failure.
+  const panel: Element | null = element.closest('.graph-pane');
+  if (!panel) window.logAndThrow(new Error('Expected the tooltip to be inside the graph panel.'));
+  const panelBounds: DOMRect = panel.getBoundingClientRect();
+  return {
+    top: rectangle.top,
+    bottom: rectangle.bottom,
+    viewportHeight: window.innerHeight,
+    panelTop: panelBounds.top,
+    panelBottom: panelBounds.bottom,
+    scrollHeight: element.scrollHeight,
+    clientHeight: element.clientHeight,
+    text: element.innerText,
+  };
+}
 
 function extractedServerTestCallback031(element: HTMLElement): void {
-          // UNTRUST-ALLOW-NULLISH: The DOM query can be absent if the fixture failed to render its class; preserve that result so the test reports the missing diagram node.
-          const classBox: Element | null = element.querySelector('[data-class-name="ClassDiagram"]');
-          if (!classBox) window.logAndThrow(new Error('Expected the ClassDiagram classbox.'));
-          const boxBounds: DOMRect = classBox.getBoundingClientRect();
-          const panelBounds: DOMRect = element.getBoundingClientRect();
-          element.scrollTop += boxBounds.bottom - panelBounds.bottom + 2;
-        }
+  // UNTRUST-ALLOW-NULLISH: The DOM query can be absent if the fixture failed to render its class; preserve that result so the test reports the missing diagram node.
+  const classBox: Element | null = element.querySelector('[data-class-name="ClassDiagram"]');
+  if (!classBox) window.logAndThrow(new Error('Expected the ClassDiagram classbox.'));
+  const boxBounds: DOMRect = classBox.getBoundingClientRect();
+  const panelBounds: DOMRect = element.getBoundingClientRect();
+  element.scrollTop += boxBounds.bottom - panelBounds.bottom + 2;
+}
 
 async function extractedServerTestCallback032(connectionUrl: string): Promise<void> {
-          const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
+  const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
             (window as Window & {
               __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
-          const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-          if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
-          await connect(connectionUrl);
-        }
+  const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
+  if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
+  await connect(connectionUrl);
+}
 
 
 
@@ -75,6 +75,7 @@ function withClassSourceMetadata(item: ClassDetails): ClassDetails {
   if (item.name !== CLASS_NAME) return item;
   const updated: ClassDetails = {
     name: item.name,
+    component: '',
     methods: item.methods,
     relations: item.relations,
     sourceFile: SOURCE_FILE,
@@ -105,9 +106,9 @@ export function registerClassSourceAtBottomCase(): void {
       await page.reload();
       const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([
         {
-          name: 'mock-get-code-project-one',
-          uri: pathToFileURL(WORKSPACE_ROOT).href,
-          index: 0 },
+            name: 'mock-get-code-project-one',
+            uri: pathToFileURL(WORKSPACE_ROOT).href,
+            index: 0 },
       ], 0, [], [{
         projectName: 'mock-project',
         expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
@@ -125,11 +126,11 @@ export function registerClassSourceAtBottomCase(): void {
         await box.locator('text[joint-selector="headerText"], text[joint-selector="label"]').click({ button: 'right' });
         const showActualCode: Locator = page.getByRole('menu', { name: 'Class actions' })
           .getByRole('menuitemcheckbox', { name: 'Show actual code' });
-                const assertionValue1: unknown = await showActualCode.getAttribute('aria-checked');
-assert.equal(assertionValue1, 'false');
+        const actualCodeCheckboxInitiallyUnchecked: unknown = await showActualCode.getAttribute('aria-checked');
+        assert.equal(actualCodeCheckboxInitiallyUnchecked, 'false');
         await showActualCode.click();
-                const assertionValue2: unknown = await showActualCode.getAttribute('aria-checked');
-assert.equal(assertionValue2, 'true');
+        const actualCodeCheckboxCheckedAfterSelection: unknown = await showActualCode.getAttribute('aria-checked');
+        assert.equal(actualCodeCheckboxCheckedAfterSelection, 'true');
 
         await canvas.evaluate(extractedServerTestCallback031);
 
@@ -139,25 +140,25 @@ assert.equal(assertionValue2, 'true');
         const tooltip: Locator = page.getByRole('tooltip');
         const codeBlock: Locator = tooltip.locator('pre.actual-code-snippet');
         await codeBlock.waitFor();
-                const assertionValue3: unknown = await codeBlock.textContent();
-assert.equal(assertionValue3, ACTUAL_SOURCE);
+        const actualCodeTooltipText: unknown = await codeBlock.textContent();
+        assert.equal(actualCodeTooltipText, ACTUAL_SOURCE);
         const bounds: ActualCodeTooltipBounds = await tooltip.evaluate(extractedServerTestCallback030);
-                const assertionValue4: unknown = bounds.text.includes(CLASS_NAME) && bounds.text.includes(SOURCE_FILE);
-assert.ok(assertionValue4);
-                const assertionValue5: unknown = bounds.top >= bounds.panelTop;
-assert.ok(assertionValue5, 'tooltip starts inside the graph panel');
-                const assertionValue6: unknown = bounds.bottom <= bounds.panelBottom;
-assert.ok(assertionValue6, 'tooltip ends inside the graph panel');
-                const assertionValue7: unknown = bounds.top >= 0 && bounds.bottom <= bounds.viewportHeight;
-assert.ok(assertionValue7, 'tooltip fits inside the screen');
-                const assertionValue8: unknown = bounds.scrollHeight <= bounds.clientHeight + 1;
-assert.ok(assertionValue8, 'tooltip content is not clipped');
+        const tooltipShowsClassNameAndSourcePath: unknown = bounds.text.includes(CLASS_NAME) && bounds.text.includes(SOURCE_FILE);
+        assert.ok(tooltipShowsClassNameAndSourcePath);
+        const tooltipStartsInsideGraphPanel: unknown = bounds.top >= bounds.panelTop;
+        assert.ok(tooltipStartsInsideGraphPanel, 'tooltip starts inside the graph panel');
+        const tooltipEndsInsideGraphPanel: unknown = bounds.bottom <= bounds.panelBottom;
+        assert.ok(tooltipEndsInsideGraphPanel, 'tooltip ends inside the graph panel');
+        const tooltipFitsInsideViewport: unknown = bounds.top >= 0 && bounds.bottom <= bounds.viewportHeight;
+        assert.ok(tooltipFitsInsideViewport, 'tooltip fits inside the screen');
+        const tooltipContentIsNotClipped: unknown = bounds.scrollHeight <= bounds.clientHeight + 1;
+        assert.ok(tooltipContentIsNotClipped, 'tooltip content is not clipped');
         const codeBounds: ActualCodeEdgeBounds =
           await codeBlock.evaluate(extractedServerTestCallback029);
-                const assertionValue9: unknown = codeBounds.top >= 0 && codeBounds.bottom <= codeBounds.viewportHeight;
-assert.ok(assertionValue9, 'actual code is visible inside the screen');
-                const assertionValue10: unknown = codeBounds.scrollHeight <= codeBounds.clientHeight + 1;
-assert.ok(assertionValue10, 'actual code is not clipped');
+        const actualCodeFitsInsideViewport: unknown = codeBounds.top >= 0 && codeBounds.bottom <= codeBounds.viewportHeight;
+        assert.ok(actualCodeFitsInsideViewport, 'actual code is visible inside the screen');
+        const actualCodeContentIsNotClipped: unknown = codeBounds.scrollHeight <= codeBounds.clientHeight + 1;
+        assert.ok(actualCodeContentIsNotClipped, 'actual code is not clipped');
       } finally {
         await page.reload();
         await stopMockBridge(mockBridge.process);

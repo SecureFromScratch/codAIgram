@@ -41,39 +41,39 @@ export function registerTestFileTimestampHistoryCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-    const original: TestDetails = {
-      group: 'model',
-      name: 'parse',
-      description: 'parses a model',
-      prompt: 'Keep the existing prompt.',
-      sourceFile: {
-        workspaceFolder: 'mock-project',
-        path: 'tests/model/parse.case.ts'
-      },
-      modifiedAt: '2026-11-28T18:42:17.000Z',
-    };
-    const firstUpdate: Response = await post(base, 'updateTests', [original]);
-    assert.equal(firstUpdate.status, 200);
+  const original: TestDetails = {
+    group: 'model',
+    name: 'parse',
+    description: 'parses a model',
+    prompt: 'Keep the existing prompt.',
+    sourceFile: {
+      workspaceFolder: 'mock-project',
+      path: 'tests/model/parse.case.ts'
+    },
+    modifiedAt: '2026-11-28T18:42:17.000Z',
+  };
+  const firstUpdate: Response = await post(base, 'updateTests', [original]);
+  assert.equal(firstUpdate.status, 200);
 
-    const initialHistoryResponse: Response = await post(base, 'getHistory', [{ group: original.group, name: original.name }]);
-    assert.equal(initialHistoryResponse.status, 200);
-    const initialHistory: TestHistory[] = await initialHistoryResponse.json() as TestHistory[];
-    assert.equal(initialHistory.length, 1);
+  const initialHistoryResponse: Response = await post(base, 'getHistory', [{ group: original.group, name: original.name }]);
+  assert.equal(initialHistoryResponse.status, 200);
+  const initialHistory: TestHistory[] = await initialHistoryResponse.json() as TestHistory[];
+  assert.equal(initialHistory.length, 1);
 
-    const updated: typeof original = { ...original, modifiedAt: '2026-11-29T09:15:32.000Z' };
-    const secondUpdate: Response = await post(base, 'updateTests', [updated]);
-    assert.equal(secondUpdate.status, 200);
+  const updated: typeof original = { ...original, modifiedAt: '2026-11-29T09:15:32.000Z' };
+  const secondUpdate: Response = await post(base, 'updateTests', [updated]);
+  assert.equal(secondUpdate.status, 200);
 
-    const testsResponse: Response = await loggedFetch(`${base}/getTests`);
-    assert.equal(testsResponse.status, 200);
-    const tests: TestSummary[] = await testsResponse.json() as TestSummary[];
-    const storedTest: TestSummary | undefined = tests.find((item: TestSummary) : unknown => item.group === original.group && item.name === original.name);
-    assert.ok(storedTest);
-    assert.equal(storedTest.modifiedAt, updated.modifiedAt);
+  const testsResponse: Response = await loggedFetch(`${base}/getTests`);
+  assert.equal(testsResponse.status, 200);
+  const tests: TestSummary[] = await testsResponse.json() as TestSummary[];
+  const storedTest: TestSummary | undefined = tests.find((item: TestSummary) : unknown => item.group === original.group && item.name === original.name);
+  assert.ok(storedTest);
+  assert.equal(storedTest.modifiedAt, updated.modifiedAt);
 
-    const updatedHistoryResponse: Response = await post(base, 'getHistory', [{ group: original.group, name: original.name }]);
-    assert.equal(updatedHistoryResponse.status, 200);
-    const updatedHistory: TestHistory[] = await updatedHistoryResponse.json() as TestHistory[];
-    assert.deepEqual(updatedHistory, initialHistory, 'a file timestamp change should not add history entries');
-    assert.equal(storedTest.lastChangedAt, initialHistory[0]?.descriptions[0]?.when, 'the test content change timestamp should remain unchanged');
-  }
+  const updatedHistoryResponse: Response = await post(base, 'getHistory', [{ group: original.group, name: original.name }]);
+  assert.equal(updatedHistoryResponse.status, 200);
+  const updatedHistory: TestHistory[] = await updatedHistoryResponse.json() as TestHistory[];
+  assert.deepEqual(updatedHistory, initialHistory, 'a file timestamp change should not add history entries');
+  assert.equal(storedTest.lastChangedAt, initialHistory[0]?.descriptions[0]?.when, 'the test content change timestamp should remain unchanged');
+}

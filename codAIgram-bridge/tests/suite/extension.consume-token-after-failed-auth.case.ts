@@ -21,24 +21,24 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerConsumeTokenAfterFailedAuthCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async () => {
-            const api: BridgeApi = getApi();
-                        const assertionValue1: unknown = await rejectUpgrade(api.port, "/incorrect-token");
-assert.strictEqual(assertionValue1, 401);
-            const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
-            try {
-                                const assertionValue2: unknown = JSON.parse(await connection.firstMessage);
-const assertionValue3: unknown = { version: 1, type: "welcome" };
-assert.deepStrictEqual(assertionValue2, assertionValue3);
-                connection.socket.send("Ping");
-                await Promise.resolve();
-                assert.strictEqual(connection.socket.readyState, NodeWebSocket.OPEN);
-                                const assertionValue4: unknown = await rejectUpgrade(api.port, `/${api.token}`);
-assert.strictEqual(assertionValue4, 401);
-            } finally {
-                await closeWebSocket(connection.socket);
-            }
-                        const assertionValue5: unknown = await rejectUpgrade(api.port, `/${api.token}`);
-assert.strictEqual(assertionValue5, 401);
-        });
+  test(TEST_CASE_METADATA.title, async () => {
+    const api: BridgeApi = getApi();
+    const RejectUpgrade: unknown = await rejectUpgrade(api.port, "/incorrect-token");
+    assert.strictEqual(RejectUpgrade, 401);
+    const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
+    try {
+      const parsedResult: unknown = JSON.parse(await connection.firstMessage);
+      const expectedParsedResult: unknown = { version: 1, type: "welcome" };
+      assert.deepStrictEqual(parsedResult, expectedParsedResult);
+      connection.socket.send("Ping");
+      await Promise.resolve();
+      assert.strictEqual(connection.socket.readyState, NodeWebSocket.OPEN);
+      const RejectUpgrade: unknown = await rejectUpgrade(api.port, `/${api.token}`);
+      assert.strictEqual(RejectUpgrade, 401);
+    } finally {
+      await closeWebSocket(connection.socket);
+    }
+    const consumedTokenRejectionStatus: unknown = await rejectUpgrade(api.port, `/${api.token}`);
+    assert.strictEqual(consumedTokenRejectionStatus, 401);
+  });
 }

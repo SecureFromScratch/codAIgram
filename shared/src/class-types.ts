@@ -1,7 +1,9 @@
 import { JsonMap } from './json-map.js';
+import { CodingIdentifier } from './vv-types.js';
 
 export interface ClassDetails {
   name: string;
+  component: CodingIdentifier | '';
   usage?: 'ex'|'dto';
   sourceFile?: string;
   modifiedAt?: string;
@@ -38,7 +40,11 @@ export type NamedTupleT = JsonMap<string, CompositeTypeT>;
 export type CompositeTypeT = TypeNameT | EnumValuesT | NamedTupleT;
 
 export function isClassDetails(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && !('isPartial' in value) && (!('state' in value) || value.state === 'partial' || value.state === 'deleted' || value.state === 'delegate' || value.state === 'union' || value.state === 'alias') && (!('aliasType' in value) || value.aliasType === undefined || isCompositeType(value.aliasType)) && (!('usage' in value) || value.usage === 'ex' || value.usage === 'dto' || value.usage === undefined) && (!('sourceFile' in value) || value.sourceFile === undefined || typeof value.sourceFile === 'string') && (!('modifiedAt' in value) || value.modifiedAt === undefined || typeof value.modifiedAt === 'string') && 'name' in value && typeof value.name === 'string' && 'methods' in value && Array.isArray(value.methods) && value.methods.every(isClassMember) && 'relations' in value && Array.isArray(value.relations) && value.relations.every(isClassRelation) && ('state' in value && value.state === 'delegate' ? isDelegateMemberList(value.methods) && value.relations.length === 0 : value.methods.every((member: ClassMember) : unknown => member.name !== '' || member.overloads.length > 0 && member.overloads.every(isCallableOverload)));
+  return typeof value === 'object' && value !== null && !('isPartial' in value) && (!('state' in value) || value.state === 'partial' || value.state === 'deleted' || value.state === 'delegate' || value.state === 'union' || value.state === 'alias') && (!('aliasType' in value) || value.aliasType === undefined || isCompositeType(value.aliasType)) && (!('usage' in value) || value.usage === 'ex' || value.usage === 'dto' || value.usage === undefined) && (!('sourceFile' in value) || value.sourceFile === undefined || typeof value.sourceFile === 'string') && (!('modifiedAt' in value) || value.modifiedAt === undefined || typeof value.modifiedAt === 'string') && 'name' in value && typeof value.name === 'string' && 'component' in value && isCodingIdentifierValue(value.component) && 'methods' in value && Array.isArray(value.methods) && value.methods.every(isClassMember) && 'relations' in value && Array.isArray(value.relations) && value.relations.every(isClassRelation) && ('state' in value && value.state === 'delegate' ? isDelegateMemberList(value.methods) && value.relations.length === 0 : value.methods.every((member: ClassMember) : unknown => member.name !== '' || member.overloads.length > 0 && member.overloads.every(isCallableOverload)));
+}
+
+function isCodingIdentifierValue(value: unknown): value is CodingIdentifier | '' {
+  return value === '' || value instanceof CodingIdentifier || typeof value === 'string' && /^[A-Za-z_][A-Za-z0-9_]{0,99}$/u.test(value);
 }
 
 function isDelegateMemberList(value: unknown): boolean {
@@ -90,6 +96,7 @@ export function parseClassDetails(value: unknown, onInvalidInput: (error: Error)
   const details: ClassDetails = value as ClassDetails;
   const result: ClassDetails = {
     name: details.name,
+    component: details.component === '' || details.component instanceof CodingIdentifier ? details.component : new CodingIdentifier(details.component),
     relations: details.relations,
     methods: details.methods.map((member: ClassMember): ClassMember => parseClassMember(member, onInvalidInput)) };
   if (details.usage) result.usage = details.usage;

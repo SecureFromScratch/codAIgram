@@ -21,38 +21,38 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerShowPairingUrlCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async () => {
-            const api: BridgeApi = getApi();
-            const originalCreateInputBox: () => vscode.InputBox = vscode.window.createInputBox;
-            let shownValue: string | undefined;
-            const valueEvents: vscode.EventEmitter<string> = new vscode.EventEmitter<string>();
-            const buttonEvents: vscode.EventEmitter<vscode.QuickInputButton> = new vscode.EventEmitter<vscode.QuickInputButton>();
-            const hideEvents: vscode.EventEmitter<void> = new vscode.EventEmitter<void>();
-            const inputBox: vscode.InputBox = {
-              value: "",
-              buttons: [],
-              onDidChangeValue: valueEvents.event,
-              onDidTriggerButton: buttonEvents.event,
-              onDidHide: hideEvents.event,
-              show: () => { shownValue = inputBox.value; },
-              hide: () => hideEvents.fire(),
-              dispose: () => {}
-            } as unknown as vscode.InputBox;
-            vscode.window.createInputBox = () => {
-                return inputBox;
-            };
+  test(TEST_CASE_METADATA.title, async () => {
+    const api: BridgeApi = getApi();
+    const originalCreateInputBox: () => vscode.InputBox = vscode.window.createInputBox;
+    let parsedDocument: string | undefined;
+    const createdInstance: vscode.EventEmitter<string> = new vscode.EventEmitter<string>();
+    const buttonEvents: vscode.EventEmitter<vscode.QuickInputButton> = new vscode.EventEmitter<vscode.QuickInputButton>();
+    const hideEvents: vscode.EventEmitter<void> = new vscode.EventEmitter<void>();
+    const inputBox: vscode.InputBox = {
+      value: "",
+      buttons: [],
+      onDidChangeValue: createdInstance.event,
+      onDidTriggerButton: buttonEvents.event,
+      onDidHide: hideEvents.event,
+      show: () => { parsedDocument = inputBox.value; },
+      hide: () => hideEvents.fire(),
+      dispose: () => {}
+    } as unknown as vscode.InputBox;
+    vscode.window.createInputBox = () => {
+      return inputBox;
+    };
 
-            try {
-                await vscode.commands.executeCommand("codaigram-bridge.showConnectionUrl");
-            } finally {
-                vscode.window.createInputBox = originalCreateInputBox;
-                hideEvents.fire();
-                valueEvents.dispose();
-                buttonEvents.dispose();
-                hideEvents.dispose();
-            }
+    try {
+      await vscode.commands.executeCommand("codaigram-bridge.showConnectionUrl");
+    } finally {
+      vscode.window.createInputBox = originalCreateInputBox;
+      hideEvents.fire();
+      createdInstance.dispose();
+      buttonEvents.dispose();
+      hideEvents.dispose();
+    }
 
-                        const assertionValue1: unknown = `ws://localhost:${api.port}/${api.token}`;
-assert.strictEqual(shownValue, assertionValue1);
-        });
+    const expectedParsedDocument: unknown = `ws://localhost:${api.port}/${api.token}`;
+    assert.strictEqual(parsedDocument, expectedParsedDocument);
+  });
 }

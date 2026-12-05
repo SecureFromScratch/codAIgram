@@ -44,8 +44,8 @@ function parseArguments(argumentsList: readonly string[]): CliArgumentsT {
   const rootPaths: string[] = candidates.filter((candidate: string) : unknown => !candidates.some((other: string) : unknown => other !== candidate && isInsideDirectory(candidate, other)));
   const typeOptionIndex: number = argumentsList.indexOf('--types');
   const serverUrlOptionIndex: number = argumentsList.indexOf('--server-url');
-  const typeValue: string | undefined = typeOptionIndex === -1 ? FileType.Test : argumentsList[typeOptionIndex + 1];
-  const typeNames: readonly string[] = typeValue?.split(',').map((item: string) : string => item.trim()) ?? [];
+  const requestedFileTypes: string | undefined = typeOptionIndex === -1 ? FileType.Test : argumentsList[typeOptionIndex + 1];
+  const typeNames: readonly string[] = requestedFileTypes?.split(',').map((item: string) : string => item.trim()) ?? [];
   if (typeNames.length === 0 || typeNames.some((item: string) : unknown => item !== FileType.Test && item !== FileType.Class)) logAndThrow(new Error('--types must be test, class, or a comma-separated combination such as test,class.'));
   const fileTypes: readonly FileType[] = typeNames.map((item: string) : FileType => item === FileType.Test ? FileType.Test : FileType.Class);
   const slowtrace: SlowtraceModeT = argumentsList.includes('--slowtrace') ? 'enabled' : 'disabled';
@@ -158,11 +158,12 @@ interface TestFlowCall {
 // UNTRUST-ALLOW-NULLISH: Scanner and TypeScript APIs use null or undefined to represent an absent match, optional source metadata, or a receiver-free call; each affected branch checks that absence before proceeding, and replacing it with a value would alter the source or protocol semantics.
   readonly classOrInterface: string | null;
   // UNTRUST-ALLOW-NULLISH: Calls without a receiver have no object expression to name, so null is required by the flow contract to represent that absence explicitly.
-  readonly object: string | null | TestFlowCallT;
+  readonly object: string | null | TestFlowNodeT;
   // UNTRUST-ALLOW-BOOLEAN: The generated flow document and existing bridge readers define singleton as a JSON boolean; changing its encoding needs a versioned flow-schema migration.
   readonly singleton: boolean;
   readonly calltype: 'static' | 'this' | 'object' | 'module' | 'indirect' | 'function';
   readonly call: string;
+  readonly assignedTo?: string;
   readonly line: number;
   readonly parameters: readonly TestFlowParameterT[];
   readonly 'return-type': string;
@@ -170,11 +171,27 @@ interface TestFlowCall {
 }
 type TestFlowCallT = TestFlowCall;
 
+interface TestFlowProperty {
+  readonly module: null;
+  readonly classOrInterface: null;
+  readonly object: string | TestFlowNodeT;
+  readonly singleton: false;
+  readonly calltype: 'prop';
+  readonly call: null;
+  readonly property: string;
+  readonly line: number;
+  readonly parameters: readonly [];
+  readonly 'return-type': string;
+}
+type TestFlowPropertyT = TestFlowProperty;
+type TestFlowNode = TestFlowCallT | TestFlowPropertyT;
+type TestFlowNodeT = TestFlowNode;
+
 interface TestFlowParameter {
   readonly name: string;
   readonly type: string;
   // UNTRUST-ALLOW-NULLISH: The generated JSON flow must preserve a literal null argument as null, while nested calls and primitive values share this field.
-  readonly value: string | number | boolean | null | TestFlowCallT | readonly TestFlowCallT[];
+  readonly value: string | TestFlowNodeT;
 }
 type TestFlowParameterT = TestFlowParameter;
 
@@ -251,22 +268,51 @@ function callName(expression: ts.Expression): string {
   return expression.getText();
 }
 
-// UNTRUST-ALLOW-NULLISH: Test-flow JSON preserves literal null arguments as JSON null, so this extractor must distinguish them from source text and other primitive argument values.
-function sourceArgumentValue(argument: ts.Expression, checker: ts.TypeChecker): string | number | boolean | null {
-  if (ts.isStringLiteral(argument) || ts.isNoSubstitutionTemplateLiteral(argument)) return argument.text;
-  if (ts.isNumericLiteral(argument)) return Number(argument.text.replaceAll('_', ''));
-  if (argument.kind === ts.SyntaxKind.TrueKeyword) return true;
-  if (argument.kind === ts.SyntaxKind.FalseKeyword) return false;
-  // UNTRUST-ALLOW-NULLISH: A source literal null is represented as JSON null in the generated flow instead of being mistaken for the text "null", so the flow retains the argument's actual source value.
-  if (argument.kind === ts.SyntaxKind.NullKeyword) return null;
+function isAssertionFailureCall(callExpression: ts.CallExpression): boolean {
+  const expression: ts.Expression = callExpression.expression;
+  return ts.isPropertyAccessExpression(expression) &&
+    ts.isIdentifier(expression.expression) &&
+    expression.expression.text === 'assert' &&
+    expression.name.text === 'fail';
+}
+
+function sourceArgumentValue(argument: ts.Expression, checker: ts.TypeChecker): string {
+  if (ts.isStringLiteral(argument) || ts.isNoSubstitutionTemplateLiteral(argument) || ts.isNumericLiteral(argument) || argument.kind === ts.SyntaxKind.TrueKeyword || argument.kind === ts.SyntaxKind.FalseKeyword || argument.kind === ts.SyntaxKind.NullKeyword)
+    return argument.getText();
   if (ts.isIdentifier(argument)) {
     let symbol: ts.Symbol | undefined = checker.getSymbolAtLocation(argument);
     if (symbol && (symbol.flags & ts.SymbolFlags.Alias) !== 0) symbol = checker.getAliasedSymbol(symbol);
     const declaration: ts.VariableDeclaration | undefined = symbol?.declarations?.find(ts.isVariableDeclaration);
-    if (declaration?.initializer && declaration.parent && ts.isVariableDeclarationList(declaration.parent) && (declaration.parent.flags & ts.NodeFlags.Const) !== 0 && (ts.isArrayLiteralExpression(declaration.initializer) || ts.isObjectLiteralExpression(declaration.initializer)))
+    if (symbol && declaration?.initializer && declaration.parent && ts.isVariableDeclarationList(declaration.parent) && (declaration.parent.flags & ts.NodeFlags.Const) !== 0 && (ts.isArrayLiteralExpression(declaration.initializer) || ts.isObjectLiteralExpression(declaration.initializer)) && !isMutatedCollection(symbol, declaration.getSourceFile(), checker))
       return declaration.initializer.getText();
   }
   return argument.getText();
+}
+
+function isMutatedCollection(symbol: ts.Symbol, sourceFile: ts.SourceFile, checker: ts.TypeChecker): boolean {
+  const mutatingMethods: ReadonlySet<string> = new Set(['copyWithin', 'fill', 'pop', 'push', 'reverse', 'shift', 'sort', 'splice', 'unshift']);
+  let isMutated: boolean = false;
+  function visit(node: ts.Node): void {
+    if (isMutated) return;
+    if (ts.isCallExpression(node) && ts.isPropertyAccessExpression(node.expression) && mutatingMethods.has(node.expression.name.text)) {
+      const receiverSymbol: ts.Symbol | undefined = checker.getSymbolAtLocation(node.expression.expression);
+      if (receiverSymbol === symbol) {
+        isMutated = true;
+        return;
+      }
+    }
+    if (ts.isBinaryExpression(node) && node.operatorToken.kind >= ts.SyntaxKind.FirstAssignment && node.operatorToken.kind <= ts.SyntaxKind.LastAssignment) {
+      let target: ts.Expression = node.left;
+      while (ts.isPropertyAccessExpression(target) || ts.isElementAccessExpression(target)) target = target.expression;
+      if (ts.isIdentifier(target) && checker.getSymbolAtLocation(target) === symbol) {
+        isMutated = true;
+        return;
+      }
+    }
+    node.forEachChild(visit);
+  }
+  visit(sourceFile);
+  return isMutated;
 }
 
 function rootIdentifier(expression: ts.Expression): ts.Identifier | undefined {
@@ -391,6 +437,7 @@ function callMetadata(callExpression: ts.CallExpression, checker: ts.TypeChecker
     });
   }
   const returnType: string = signature ? checker.typeToString(checker.getReturnTypeOfSignature(signature), callExpression) : 'unknown';
+  const assignedTo: string | undefined = assignedVariableName(callExpression);
   return {
     module,
     classOrInterface,
@@ -398,10 +445,22 @@ function callMetadata(callExpression: ts.CallExpression, checker: ts.TypeChecker
     singleton,
     calltype,
     call,
+    ...(assignedTo ? { assignedTo } : {}),
     line: callExpression.getSourceFile().getLineAndCharacterOfPosition(callExpression.getStart()).line + 1,
     parameters,
     'return-type': returnType,
   };
+}
+
+function assignedVariableName(callExpression: ts.CallExpression): string | undefined {
+  let expression: ts.Expression = callExpression;
+  while (ts.isAwaitExpression(expression.parent) || ts.isParenthesizedExpression(expression.parent) || ts.isAsExpression(expression.parent) || ts.isTypeAssertionExpression(expression.parent) || ts.isNonNullExpression(expression.parent))
+    expression = expression.parent;
+  const parent: ts.Node = expression.parent;
+  if (ts.isVariableDeclaration(parent) && parent.initializer === expression && ts.isIdentifier(parent.name)) return parent.name.text;
+  if (ts.isBinaryExpression(parent) && parent.right === expression && parent.operatorToken.kind === ts.SyntaxKind.EqualsToken)
+    return parent.left.getText();
+  return undefined;
 }
 
 function testFunctionTarget(call: ts.CallExpression, checker: ts.TypeChecker): TestFunctionT | undefined {
@@ -426,12 +485,12 @@ function testFunctionTarget(call: ts.CallExpression, checker: ts.TypeChecker): T
 }
 
 function testFlowCalls(node: ts.Node, checker: ts.TypeChecker, activeFunctions: readonly ActiveTestFunctionT[], route: readonly string[]): TestFlowCallT[] {
-  if (ts.isCallExpression(node)) return [buildTestFlowCall(node, checker, activeFunctions, route)];
+  if (ts.isCallExpression(node)) return isAssertionFailureCall(node) ? [] : [buildTestFlowCall(node, checker, activeFunctions, route)];
   const calls: TestFlowCallT[] = [];
   function visit(current: ts.Node): void {
     if (ts.isFunctionLike(current) && current !== node) return;
     if (ts.isCallExpression(current)) {
-      calls.push(buildTestFlowCall(current, checker, activeFunctions, route));
+      if (!isAssertionFailureCall(current)) calls.push(buildTestFlowCall(current, checker, activeFunctions, route));
       return;
     }
     current.forEachChild(visit);
@@ -448,6 +507,7 @@ function recursiveTestFlowCall(metadata: Omit<TestFlowCallT, 'recursiveCall'>, r
     singleton: metadata.singleton,
     calltype: metadata.calltype,
     call: metadata.call,
+    ...(metadata.assignedTo ? { assignedTo: metadata.assignedTo } : {}),
     line: metadata.line,
     parameters: metadata.parameters,
     'return-type': metadata['return-type'],
@@ -465,10 +525,11 @@ function buildTestFlowCall(callExpression: ts.CallExpression, checker: ts.TypeCh
   if (activeTarget) return recursiveTestFlowCall(metadata, activeTarget.route);
 
   // UNTRUST-ALLOW-NULLISH: Direct calls have no receiver expression; only chained calls replace the source receiver text with nested call metadata.
-  let object: string | null | TestFlowCallT = metadata.object;
+  let object: string | null | TestFlowNodeT = metadata.object;
   if (ts.isPropertyAccessExpression(callExpression.expression)) {
     const receiver: ts.Expression = callExpression.expression.expression;
-    if (ts.isCallExpression(receiver)) object = buildTestFlowCall(receiver, checker, activeFunctions, callRoute);
+    if (ts.isCallExpression(receiver) || ts.isPropertyAccessExpression(receiver))
+      object = buildTestFlowExpression(receiver, checker, activeFunctions, callRoute);
   }
 
   const nextActive: readonly ActiveTestFunctionT[] = target
@@ -487,6 +548,7 @@ function buildTestFlowCall(callExpression: ts.CallExpression, checker: ts.TypeCh
     singleton: metadata.singleton,
     calltype: metadata.calltype,
     call: metadata.call,
+    ...(metadata.assignedTo ? { assignedTo: metadata.assignedTo } : {}),
     line: metadata.line,
     parameters,
     'return-type': metadata['return-type']
@@ -495,12 +557,31 @@ function buildTestFlowCall(callExpression: ts.CallExpression, checker: ts.TypeCh
 
 function buildTestFlowParameter(argument: ts.Expression, parameter: TestFlowParameterT, checker: ts.TypeChecker, activeFunctions: readonly ActiveTestFunctionT[], nextActive: readonly ActiveTestFunctionT[], callRoute: readonly string[]): TestFlowParameterT {
   const nestedFunctions: boolean = ts.isArrowFunction(argument) || ts.isFunctionExpression(argument);
-  const nestedCalls: TestFlowCallT[] = testFlowCalls(argument, checker, nestedFunctions ? nextActive : activeFunctions, callRoute);
-  let value: TestFlowParameterT['value'] = sourceArgumentValue(argument, checker);
-  const firstNestedCall: TestFlowCallT | undefined = nestedCalls.at(0);
-  if (nestedCalls.length === 1 && firstNestedCall) value = firstNestedCall;
-  else if (nestedCalls.length > 1) value = nestedCalls;
-  return { name: parameter.name, type: parameter.type, value };
+  const callContext: readonly ActiveTestFunctionT[] = nestedFunctions ? nextActive : activeFunctions;
+  const argumentRepresentation: TestFlowParameterT['value'] = ts.isCallExpression(argument) || ts.isPropertyAccessExpression(argument)
+    ? buildTestFlowExpression(argument, checker, callContext, callRoute)
+    : sourceArgumentValue(argument, checker);
+  return { name: parameter.name, type: parameter.type, value: argumentRepresentation };
+}
+
+function buildTestFlowExpression(expression: ts.CallExpression | ts.PropertyAccessExpression, checker: ts.TypeChecker, activeFunctions: readonly ActiveTestFunctionT[], route: readonly string[]): TestFlowNodeT {
+  if (ts.isCallExpression(expression)) return buildTestFlowCall(expression, checker, activeFunctions, route);
+  const receiver: ts.Expression = expression.expression;
+  const object: string | TestFlowNodeT = ts.isCallExpression(receiver) || ts.isPropertyAccessExpression(receiver)
+    ? buildTestFlowExpression(receiver, checker, activeFunctions, route)
+    : receiver.getText();
+  return {
+    module: null,
+    classOrInterface: null,
+    object,
+    singleton: false,
+    calltype: 'prop',
+    call: null,
+    property: expression.name.text,
+    line: expression.getSourceFile().getLineAndCharacterOfPosition(expression.getStart()).line + 1,
+    parameters: [],
+    'return-type': checker.typeToString(checker.getTypeAtLocation(expression), expression),
+  };
 }
 
 function testFlowForCall(sourceFile: ts.SourceFile, title: string, testType: TestTypeT | undefined, call: ts.CallExpression, program: ts.Program): TestFlowT {
@@ -529,8 +610,8 @@ function scanTests(rootPath: string): ScanResultT {
     options: {
       allowJs: true,
       checkJs: false,
-      module: ts.ModuleKind.NodeNext,
-      moduleResolution: ts.ModuleResolutionKind.NodeNext,
+      module: ts.ModuleKind.ESNext,
+      moduleResolution: ts.ModuleResolutionKind.Bundler,
       target: ts.ScriptTarget.ESNext
     }
   });
@@ -669,10 +750,10 @@ function scanMember(member: ts.ClassElement | ts.TypeElement, members: Map<strin
   if (ts.isGetAccessorDeclaration(member) || ts.isSetAccessorDeclaration(member)) {
     const name: string | undefined = memberName(member);
     if (!name) return;
-    const valueParameter: ts.ParameterDeclaration | undefined = member.parameters.at(0);
+    const setterParameter: ts.ParameterDeclaration | undefined = member.parameters.at(0);
     appendMember(members, name, [{
       arg: ts.isGetAccessorDeclaration(member) ? '+GET' : '+SET',
-      t: ts.isGetAccessorDeclaration(member) ? compositeType(member.type) : compositeType(valueParameter?.type) }]);
+      t: ts.isGetAccessorDeclaration(member) ? compositeType(member.type) : compositeType(setterParameter?.type) }]);
   }
 }
 
@@ -736,6 +817,7 @@ function classDetailsFor(declaration: ts.ClassDeclaration | ts.InterfaceDeclarat
   return {
     declaration: ts.isClassDeclaration(declaration) ? 'CLASS' : 'INTERFACE',
     name,
+    component: '',
     methods: Array.from(memberOverloads.entries(), ([name, overloads]: [string, FieldTypeT[][]]) : { name: string; overloads: FieldTypeT[][]; } => ({ name, overloads })),
     relations };
 }
@@ -745,6 +827,7 @@ function typeAliasDetailsFor(declaration: ts.TypeAliasDeclaration): ClassDetails
     return {
       declaration: 'TYPE_ALIAS',
       name: declaration.name.text,
+      component: '',
       state: ts.isUnionTypeNode(declaration.type) ? 'union' : 'alias',
       aliasType: compositeType(declaration.type),
       methods: [],
@@ -758,6 +841,7 @@ function typeAliasDetailsFor(declaration: ts.TypeAliasDeclaration): ClassDetails
   return {
     declaration: 'TYPE_ALIAS',
     name: declaration.name.text,
+    component: '',
     state: 'delegate',
     methods: [{
       name: '',
@@ -960,6 +1044,7 @@ type UploadMemberT = UploadMember;
 
 interface UploadClassUpdate {
   name: string;
+  component: string;
   usage: ClassDetailsT['usage'];
   sourceFile: ClassDetailsT['sourceFile'];
   modifiedAt: ClassDetailsT['modifiedAt'];
@@ -984,6 +1069,7 @@ function uploadMember(member: ClassMemberT): UploadMember {
 function uploadClass(detail: UploadClassT): UploadClassUpdateT {
   return {
     name: detail.name,
+    component: detail.component === '' ? '' : detail.component.exposeUnchecked(),
     usage: detail.usage,
     sourceFile: detail.sourceFile,
     modifiedAt: detail.modifiedAt,
@@ -1044,7 +1130,7 @@ function logSlowtraceUploadFailure(projectName: string, endpoint: URL, batch: re
 }
 
 async function deletedClassesForRemovedDeclarations(projectName: string, classes: readonly ClassDetailsT[], rootPaths: readonly string[], serverUrl: string): Promise<UploadClassT[]> {
-  const response: Response = await loggedFetch(new URL(`/api/${projectName}/getClasses`, serverUrl));
+  const response: Response = await loggedFetch(new URL(`/api/${projectName}/getClasses?component=`, serverUrl));
   if (!response.ok) logAndThrow(new Error(`Class inventory lookup failed with HTTP ${String(response.status)}.`));
   const inventory: { classes: StoredClassT[] } = await response.json() as { classes: StoredClassT[] };
   const currentSourceFiles: ReadonlySet<string> = sourceFilesFor(rootPaths);
@@ -1071,6 +1157,7 @@ function isRemovedDeclaration(item: StoredClassT, currentSourceFiles: ReadonlySe
 function deletedClassUpdate(item: StoredClassT): UploadClassT {
   return {
     name: item.name,
+    component: '',
     methods: [],
     relations: [],
     state: 'deleted',
@@ -1134,10 +1221,10 @@ function typeToText(type: CompositeTypeT): string {
 
 async function run(): Promise<void> {
   if (logOptionIndex >= 0 && (!argumentsList[logOptionIndex + 1] || argumentsList[logOptionIndex + 1]?.startsWith('--'))) logAndThrow(new Error('--logfile requires a file name.'));
-  const argumentsValue: CliArgumentsT = parseArguments(process.argv.slice(2));
-  log('INFO', `Starting scan for project ${argumentsValue.projectName} in ${argumentsValue.rootPaths.join(', ')}`);
-  if (argumentsValue.fileTypes.includes(FileType.Test)) {
-    const results: ScanResultT[] = argumentsValue.rootPaths.map(scanTests);
+  const scanArguments: CliArgumentsT = parseArguments(process.argv.slice(2));
+  log('INFO', `Starting scan for project ${scanArguments.projectName} in ${scanArguments.rootPaths.join(', ')}`);
+  if (scanArguments.fileTypes.includes(FileType.Test)) {
+    const results: ScanResultT[] = scanArguments.rootPaths.map(scanTests);
     const result: ScanResultT = {
       groups: results.flatMap((item: ScanResultT) : string | readonly string[] => item.groups).sort((left: string, right: string) => left.localeCompare(right)),
       cases: results.flatMap((item: ScanResultT) : TestCaseT | readonly TestCaseT[] => item.cases).sort((left: TestCaseT, right: TestCaseT) => `${left.group}.${left.name}`.localeCompare(`${right.group}.${right.name}`)) };
@@ -1155,13 +1242,13 @@ async function run(): Promise<void> {
       console.log(`  DESCRIPTION ${testCase.description}`);
       console.log(`  PROMPT ${testCase.prompt}`);
     }
-    if (argumentsValue.serverUrl) await uploadTests(argumentsValue.projectName, result.cases, argumentsValue.serverUrl);
+    if (scanArguments.serverUrl) await uploadTests(scanArguments.projectName, result.cases, scanArguments.serverUrl);
   }
-  if (argumentsValue.fileTypes.includes(FileType.Class)) {
-    const classes: readonly ClassDetailsT[] = scanClasses(argumentsValue.rootPaths);
+  if (scanArguments.fileTypes.includes(FileType.Class)) {
+    const classes: readonly ClassDetailsT[] = scanClasses(scanArguments.rootPaths);
     log('INFO', `Class scan completed: ${classes.length} declarations`);
     classes.forEach(printClassDetails);
-    if (argumentsValue.serverUrl) await uploadClasses(argumentsValue.projectName, classes, argumentsValue.rootPaths, argumentsValue.serverUrl, argumentsValue.slowtrace);
+    if (scanArguments.serverUrl) await uploadClasses(scanArguments.projectName, classes, scanArguments.rootPaths, scanArguments.serverUrl, scanArguments.slowtrace);
   }
 }
 

@@ -9,23 +9,24 @@ import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 
 function extractedServerTestCallback034(className: string): { x: number; y: number; } {
-        // UNTRUST-ALLOW-NULLISH: The DOM query can be absent when the requested class failed to render; keep that state so the visual test emits a specific missing-header failure.
-        const headerElement: SVGRectElement | null = document.querySelector(`[data-class-name="${className}"] rect[joint-selector="header"]`);
-        // UNTRUST-ALLOW-NULLISH: The DOM query can be absent when the requested class failed to render; keep that state so the visual test emits a specific missing-title failure.
-        const titleElement: SVGTextElement | null = document.querySelector(`[data-class-name="${className}"] text[joint-selector="headerText"]`);
-        if (!headerElement || !titleElement) window.logAndThrow(new Error('Expected the class name bar and title.'));
-        const headerBounds: DOMRect = headerElement.getBoundingClientRect();
-        const titleBounds: DOMRect = titleElement.getBoundingClientRect();
-        const x: number = headerBounds.right - 5;
-        if (x <= titleBounds.right) window.logAndThrow(new Error('The test class title must leave unused space in its name bar.'));
-        return { x, y: headerBounds.top + headerBounds.height / 2 };
-      }
+  // UNTRUST-ALLOW-NULLISH: The DOM query can be absent when the requested class failed to render; keep that state so the visual test emits a specific missing-header failure.
+  const headerElement: SVGRectElement | null = document.querySelector(`[data-class-name="${className}"] rect[joint-selector="header"]`);
+  // UNTRUST-ALLOW-NULLISH: The DOM query can be absent when the requested class failed to render; keep that state so the visual test emits a specific missing-title failure.
+  const titleElement: SVGTextElement | null = document.querySelector(`[data-class-name="${className}"] text[joint-selector="headerText"]`);
+  if (!headerElement || !titleElement) window.logAndThrow(new Error('Expected the class name bar and title.'));
+  const headerBounds: DOMRect = headerElement.getBoundingClientRect();
+  const titleBounds: DOMRect = titleElement.getBoundingClientRect();
+  const x: number = headerBounds.right - 5;
+  if (x <= titleBounds.right) window.logAndThrow(new Error('The test class title must leave unused space in its name bar.'));
+  return { x, y: headerBounds.top + headerBounds.height / 2 };
+}
 
 
 
 const CLASS_NAME: string = 'ShortName';
 const CLASSES: readonly ClassDetails[] = [{
   name: CLASS_NAME,
+  component: '',
   methods: [{ name: 'run', overloads: [[]] }],
   relations: []
 }];
@@ -62,8 +63,8 @@ export function registerClassNameBarContextMenuCase(): void {
       await menu.waitFor();
       const actualCodeOption: Locator = menu.getByRole('menuitemcheckbox', { name: 'Show actual code' });
       await actualCodeOption.waitFor();
-            const assertionValue1: unknown = await actualCodeOption.getAttribute('aria-checked');
-assert.equal(assertionValue1, 'false');
+      const actualCodeOptionStartsUnchecked: string | null = await actualCodeOption.getAttribute('aria-checked');
+      assert.equal(actualCodeOptionStartsUnchecked, 'false');
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

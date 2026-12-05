@@ -19,12 +19,14 @@ export function registerClassShapeCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await setVisualClasses([
       { 
-        name: 'Alpha', 
+        name: 'Alpha',
+        component: '', 
         methods: [], 
         relations: [{ kind: 'REF', name: 'other', target: 'Beta', many: false }], 
       },
       { 
-        name: 'Beta', 
+        name: 'Beta',
+        component: '', 
         methods: [{ name: 'run', overloads: [[]] }], 
         relations: [], 
       },
@@ -33,15 +35,15 @@ export function registerClassShapeCase(): void {
     const alpha: Locator = page.locator('[data-class-name="Alpha"]');
     const beta: Locator = page.locator('[data-class-name="Beta"]');
     await alpha.waitFor();
-        const assertionValue1: unknown = (await alpha.getAttribute('class'))?.includes('joint-type-standard-rectangle');
-assert.ok(assertionValue1);
-        const assertionValue2: unknown = (await beta.getAttribute('class'))?.includes('joint-type-standard-headeredrectangle');
-assert.ok(assertionValue2);
+    const alphaUsesPlainRectangleShape: boolean | undefined = (await alpha.getAttribute('class'))?.includes('joint-type-standard-rectangle');
+    assert.ok(alphaUsesPlainRectangleShape);
+    const betaUsesHeaderedRectangleShape: boolean | undefined = (await beta.getAttribute('class'))?.includes('joint-type-standard-headeredrectangle');
+    assert.ok(betaUsesHeaderedRectangleShape);
     await beta.dblclick();
     await page.waitForFunction(() => document.querySelector('.cm-content')?.textContent?.startsWith('Beta'));
-        const assertionValue3: unknown = (await alpha.getAttribute('class'))?.includes('joint-type-standard-rectangle');
-assert.ok(assertionValue3);
-        const assertionValue4: unknown = (await beta.getAttribute('class'))?.includes('joint-type-standard-headeredrectangle');
-assert.ok(assertionValue4);
+    const alphaShapeRemainsPlainRectangle: boolean | undefined = (await alpha.getAttribute('class'))?.includes('joint-type-standard-rectangle');
+    assert.ok(alphaShapeRemainsPlainRectangle);
+    const betaShapeRemainsHeaderedRectangle: boolean | undefined = (await beta.getAttribute('class'))?.includes('joint-type-standard-headeredrectangle');
+    assert.ok(betaShapeRemainsHeaderedRectangle);
   });
 }

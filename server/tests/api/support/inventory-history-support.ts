@@ -46,11 +46,10 @@ export async function withServer(run: (base: string) => Promise<void>): Promise<
     const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(new MemoryClassRepository()).listen(0, '127.0.0.1');
     await new Promise<void>((resolve) => server.once('listening', resolve));
     const address: ReturnType<Server['address']> = server.address();
-        const assertionValue1: unknown = address && typeof address !== 'string';
-assert.ok(assertionValue1);
+    assert.ok(address && typeof address !== 'string');
     try { await run(`http://127.0.0.1:${address.port}/api/mock-project`); }
     finally { await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve())); }
-  }
+}
 
 export async function post(base: string, route: string, body: unknown): Promise<Response> {
     return loggedFetch(`${base}/${route}`, {
@@ -58,4 +57,4 @@ export async function post(base: string, route: string, body: unknown): Promise<
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(body)
     });
-  }
+}

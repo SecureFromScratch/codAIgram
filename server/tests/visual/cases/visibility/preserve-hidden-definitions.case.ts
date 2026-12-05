@@ -6,10 +6,10 @@ import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 
 function extractedServerTestCallback042(): boolean { return [
-        ...document.querySelectorAll(".joint-type-standard-headeredrectangle"),
-      ].some((item: Element) : unknown =>
+  ...document.querySelectorAll(".joint-type-standard-headeredrectangle"),
+].some((item: Element) : unknown =>
         (item.textContent ?? "").includes("isComplete"),
-      ); }
+); }
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -35,8 +35,8 @@ export function registerPreserveHiddenDefinitionsCase(): void {
     const hidden: Locator = page.locator(
       '[data-class-name="ClassDiagram"]',
     );
-        const assertionValue1: unknown = await hidden.count();
-assert.equal(assertionValue1, 1);
+    const hiddenClassBoxCount: number = await hidden.count();
+    assert.equal(hiddenClassBoxCount, 1);
     await hidden.click();
     await page.waitForFunction(
       () =>
@@ -44,11 +44,11 @@ assert.equal(assertionValue1, 1);
           .querySelector(".cm-content")
           ?.textContent?.includes("addPartialClass") === true,
     );
-        const assertionValue2: unknown = (await editor.locator(".cm-line").allTextContents())
-        .join("\n")
+    const editorTextAfterUpdatingVisibleClass: boolean = (await editor.locator(".cm-line").allTextContents())
+      .join("\n")
         .includes("isComplete: bool");
-assert.ok(
-      assertionValue2,
+    assert.ok(
+      editorTextAfterUpdatingVisibleClass,
     );
   });
 }

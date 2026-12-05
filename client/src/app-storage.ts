@@ -6,9 +6,9 @@ const STORAGE_NAMESPACE: string = "codaigram.";
 
 export function readAppStorageValue(key: AppStorageKeyT): AppStorageReadT {
   const storageKey: string = `${STORAGE_NAMESPACE}${key}`;
-  const storedValue: BrowserStorageReadT = window.localStorage.getItem(storageKey);
-  if (typeof storedValue !== "string") return { state: "missing" };
-  return { state: "present", value: storedValue };
+  const storedText: BrowserStorageReadT = window.localStorage.getItem(storageKey);
+  if (typeof storedText !== "string") return { state: "missing" };
+  return { state: "present", value: storedText };
 }
 
 export function writeAppStorageValue(key: AppStorageKeyT, value: string): void {

@@ -33,11 +33,11 @@ export function registerVscodeBridgeCurrentProjectWorkspacesCase(): void {
       UNRELATED_PROJECT_FOLDER,
     ]);
     try {
-            const assertionValue1: unknown = await page.getByRole('combobox', { name: 'Current project' }).inputValue();
-assert.equal(assertionValue1, 'mock-project');
+      const selectedProjectName: string = await page.getByRole('combobox', { name: 'Current project' }).inputValue();
+      assert.equal(selectedProjectName, 'mock-project');
       const displayedFolders: string[] = await setup.dialog.locator('.vscode-workspace-list > li strong').allTextContents();
-            const assertionValue2: unknown = ['mock-project'];
-assert.deepEqual(displayedFolders, assertionValue2);
+      const expectedDisplayedFolderNames: string[] = ['mock-project'];
+      assert.deepEqual(displayedFolders, expectedDisplayedFolderNames);
     } finally {
       await closeProjectFoldersPopup(setup.mock);
     }

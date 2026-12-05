@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { createLocalFirestore, FirestoreClassRepository } from '../../../dist/firestore-repository.js';
+import type { ClassDetails } from '../../../dist/memory-repository.js';
+import type { CurrentClass } from '../../../dist/class-revision.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'ignores flat legacy class documents and rejects legacy fields in snapshots',
@@ -24,29 +26,31 @@ export function registerClassStorageRejectsRemovedShapeCase(): void {
     try {
       await database.collection(`projects/mock-project/${collection}`).doc(legacyName).set({
         name: legacyName,
+        component: '',
         methods: [],
         relations: [],
         isPartial: true,
       });
       const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
-            const assertionValue1: unknown = await repository.getClasses('mock-project');
-const assertionValue2: unknown = [];
-assert.deepEqual(assertionValue1, assertionValue2);
-            const assertionValue3: unknown = await repository.getDetails('mock-project', [legacyName]);
-const assertionValue4: unknown = [];
-assert.deepEqual(assertionValue3, assertionValue4);
+      const classesAfterInvalidLegacyData: ClassDetails[] = await repository.getClasses('mock-project');
+      const expectedClassesAfterInvalidLegacyData: ClassDetails[] = [];
+      assert.deepEqual(classesAfterInvalidLegacyData, expectedClassesAfterInvalidLegacyData);
+      const detailsAfterInvalidLegacyData: ClassDetails[] = await repository.getDetails('mock-project', [legacyName]);
+      const expectedDetailsAfterInvalidLegacyData: ClassDetails[] = [];
+      assert.deepEqual(detailsAfterInvalidLegacyData, expectedDetailsAfterInvalidLegacyData);
       await database.collection(`projects/mock-project/${collection}_snapshots`).doc(snapshotName).set({
         value: {
-          name: snapshotName,
-          methods: [],
-          relations: [],
-          isPartial: true,
-        },
+            name: snapshotName,
+            component: '',
+            methods: [],
+            relations: [],
+            isPartial: true,
+          },
         revisionCount: 1,
       });
-            const assertionValue5: unknown = repository.getClassSnapshots('mock-project');
-const assertionValue6: unknown = /Stored class snapshot is invalid/;
-await assert.rejects(assertionValue5, assertionValue6);
+      const invalidStoredClassSnapshotRequest: Promise<CurrentClass[]> = repository.getClassSnapshots('mock-project');
+      const invalidClassSnapshotErrorPattern: RegExp = /Stored class snapshot is invalid/;
+      await assert.rejects(invalidStoredClassSnapshotRequest, invalidClassSnapshotErrorPattern);
     } finally {
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}`));
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_snapshots`));

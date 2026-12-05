@@ -30,9 +30,9 @@ function decorations(state: EditorState): DecorationSet {
     blankBefore = false;
     if (!hasHeading || nextClass) {
       const heading: RegExpMatchArray | string[] = text.match(/\S(?:.*\S)?/) ?? [];
-      const value: string = heading.at(0) ?? '';
-      const start: number = text.indexOf(value);
-      if (value) builder.add(line.from + start, line.from + start + value.length, CLASS_NAME);
+      const headingText: string = heading.at(0) ?? '';
+      const start: number = text.indexOf(headingText);
+      if (headingText) builder.add(line.from + start, line.from + start + headingText.length, CLASS_NAME);
       hasHeading = true;
       continue;
     }
@@ -40,23 +40,23 @@ function decorations(state: EditorState): DecorationSet {
     const startsMethod: boolean = parentheses === 0 && /^ {2}\S/.test(text) && !isRelationship;
     const tokens: RegExpMatchArray[] = Array.from(text.matchAll(/[A-Za-z_][A-Za-z0-9_]*|[()[\]<>:,]/g));
     for (const [index, token] of tokens.entries()) {
-      const value: string = token.at(0) ?? '';
+      const tokenText: string = token.at(0) ?? '';
       const position: number = token.index ?? 0;
       let mark: Decoration = PUNCTUATION;
-      if (/^[A-Za-z_]/.test(value)) {
-        if (isRelationship && index === 0 && RELATION_KEYWORDS.has(value)) mark = OWNERSHIP;
+      if (/^[A-Za-z_]/.test(tokenText)) {
+        if (isRelationship && index === 0 && RELATION_KEYWORDS.has(tokenText)) mark = OWNERSHIP;
         else if (startsMethod && index === 0) mark = METHOD_NAME;
-        else if (BUILTIN_TYPES.has(value)) mark = KEYWORD;
+        else if (BUILTIN_TYPES.has(tokenText)) mark = KEYWORD;
         else if (typeContext) mark = TYPE;
         else mark = PARAMETER;
       }
-      builder.add(line.from + position, line.from + position + value.length, mark);
-      if (value === ':') typeContext = true;
-      else if (value === '<') genericDepth++;
-      else if (value === '>') genericDepth = Math.max(0, genericDepth - 1);
-      else if (value === ',' && genericDepth === 0) typeContext = false;
-      if (!isRelationship && value === '(') parentheses++;
-      else if (!isRelationship && value === ')') parentheses = Math.max(0, parentheses - 1);
+      builder.add(line.from + position, line.from + position + tokenText.length, mark);
+      if (tokenText === ':') typeContext = true;
+      else if (tokenText === '<') genericDepth++;
+      else if (tokenText === '>') genericDepth = Math.max(0, genericDepth - 1);
+      else if (tokenText === ',' && genericDepth === 0) typeContext = false;
+      if (!isRelationship && tokenText === '(') parentheses++;
+      else if (!isRelationship && tokenText === ')') parentheses = Math.max(0, parentheses - 1);
     }
     if (isRelationship || parentheses === 0) { typeContext = false; genericDepth = 0; }
   }
@@ -130,10 +130,10 @@ function errors(state: EditorState, hiddenNames: readonly string[]): DecorationS
       if (!parsed.ok) {
         for (let invalidLine: number = lineNumber; invalidLine <= lastLine; invalidLine++) {
           const invalid: ReturnType<EditorState['doc']['line']> = state.doc.line(invalidLine);
-          const value: string = invalid.text.trim();
-          if (value) {
-            const start: number = invalid.text.indexOf(value);
-            builder.add(invalid.from + start, invalid.from + start + value.length, error(parsed.message));
+          const invalidText: string = invalid.text.trim();
+          if (invalidText) {
+            const start: number = invalid.text.indexOf(invalidText);
+            builder.add(invalid.from + start, invalid.from + start + invalidText.length, error(parsed.message));
           }
         }
       }

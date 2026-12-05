@@ -27,42 +27,42 @@ export function registerClassGlobalLastChangeCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-    const empty: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
-        const assertionValue1: unknown = [];
-assert.deepEqual(empty.classes, assertionValue1);
-        const assertionValue2: unknown = !('lastChange' in empty);
-assert.ok(assertionValue2);
-    const first: ClassDto = initial();
-    await update(base, first, SCAN);
-    const before: number = Date.now();
-    const second: ClassDto = { name: 'Other', methods: [], relations: [], };
-    await update(base, second, AI);
-    const after: number = Date.now();
-    const result: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
-        const assertionValue3: unknown = result.classes.map((item: ClassDto) : string => item.name);
-const assertionValue4: unknown = ['Notebook', 'Other'];
-assert.deepEqual(assertionValue3, assertionValue4);
-        const assertionValue5: unknown = result.classes.every((item: ClassDto) : unknown => !('nonCryptoGuid' in item));
-assert.ok(assertionValue5);
-    assert.ok(result.lastChange);
-    assert.deepEqual(result.lastChange.origin, AI);
-    const changedAt: number = Date.parse(result.lastChange.changedAt);
-        const assertionValue6: unknown = changedAt >= before && changedAt <= after;
-assert.ok(assertionValue6);
-    await update(base, second, SCAN);
-    const unchanged: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
-    assert.deepEqual(unchanged.lastChange, result.lastChange);
-    const testsUpdate: Response = await loggedFetch(`${base}/updateTests`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify([{ 
+  const empty: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
+  const expectedEmptyClassInventory: ClassDto[] = [];
+  assert.deepEqual(empty.classes, expectedEmptyClassInventory);
+  const emptyResponseOmitsLastChange: boolean = !('lastChange' in empty);
+  assert.ok(emptyResponseOmitsLastChange);
+  const first: ClassDto = initial();
+  await update(base, first, SCAN);
+  const before: number = Date.now();
+  const second: ClassDto = { name: 'Other', component: '', methods: [], relations: [], };
+  await update(base, second, AI);
+  const after: number = Date.now();
+  const result: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
+  const returnedClassNames: string[] = result.classes.map((item: ClassDto) : string => item.name);
+  const expectedReturnedClassNames: string[] = ['Notebook', 'Other'];
+  assert.deepEqual(returnedClassNames, expectedReturnedClassNames);
+  const responseOmitsInternalClassIds: boolean = result.classes.every((item: ClassDto) : unknown => !('nonCryptoGuid' in item));
+  assert.ok(responseOmitsInternalClassIds);
+  assert.ok(result.lastChange);
+  assert.deepEqual(result.lastChange.origin, AI);
+  const changedAt: number = Date.parse(result.lastChange.changedAt);
+  const lastChangeTimeIsWithinUpdateWindow: boolean = changedAt >= before && changedAt <= after;
+  assert.ok(lastChangeTimeIsWithinUpdateWindow);
+  await update(base, second, SCAN);
+  const unchanged: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
+  assert.deepEqual(unchanged.lastChange, result.lastChange);
+  const testsUpdate: Response = await loggedFetch(`${base}/updateTests`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify([{ 
         group: 'sample', 
         name: 'test', 
         description: 'A test', 
         prompt: 'Test it' 
       }]),
-    });
-    assert.equal(testsUpdate.status, 200);
-    const afterTests: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
-    assert.deepEqual(afterTests.lastChange, result.lastChange);
-  }
+  });
+  assert.equal(testsUpdate.status, 200);
+  const afterTests: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
+  assert.deepEqual(afterTests.lastChange, result.lastChange);
+}

@@ -28,7 +28,7 @@ export function registerEscapeClosesContextMenuCase(): void {
     await page.keyboard.press('Escape');
 
     await menu.waitFor({ state: 'detached' });
-        const assertionValue1: unknown = await classBox.count();
-assert.equal(assertionValue1, 1);
+    const contextMenuClassBoxCount: number = await classBox.count();
+    assert.equal(contextMenuClassBoxCount, 1);
   });
 }

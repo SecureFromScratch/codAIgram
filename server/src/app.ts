@@ -1,11 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import express from '@untrust/mandate-express';
-import type { NextFunction, Request, Response } from '@untrust/mandate-express';
+import type { NextFunction, Request, Response, WrappedApplication } from '@untrust/mandate-express';
 import { RequestValidationError } from '@untrust/mandate-core';
 import { ALLOWDUPS, UNIQUE, CodingIdentifier, PUBLIC, PublicDisclosure, JsonMap as VVJsonMap, ValidatedRegex, ValidatedString, ZodAdapter, vv, vv_CodingIdentifier } from '@untrust/vv/zod';
 import { z } from 'zod';
 import { PrintableAscii } from '@untrust/vv';
 import { JsonMap } from '@codaigram/shared/json-map';
+import { ProjectName } from '@codaigram/shared/project-name';
+import { parseClassDetails } from '@codaigram/shared/class-types';
 import { type ArgsListT, type ClassDetails, type ClassMember, type CompositeTypeT, type FieldType } from '@codaigram/shared/class-types';
 import type { ClassRepository, TestDetails, TestIdentifier, TestInventoryRepository, TestRecord } from './memory-repository.js';
 import type { DatabaseClassChange } from './memory-repository.js';
@@ -13,13 +15,6 @@ import type { ClassHistory, ClassOrigin, ClassUpdate, CurrentClass, MemberUpdate
 import { InvalidClassRevisionError } from './class-revision.js';
 import { logAndThrow, logClientConnectionProblem, logServerRequestFinished, logServerRequestStarted, logUnhandledRequestError, logValueShape } from './server_utils.js';
 import type { ServerRequestLogContext } from './server_utils.js';
-
-class ProjectName extends ValidatedRegex<PublicDisclosure> {
-  public constructor(raw: string) { super(raw, 1, 200, PUBLIC); }
-
-  protected regexp() { return /^[A-Za-z0-9][A-Za-z0-9_-]*$/; }
-  protected validityDescription() { return 'Must start with an alphanumeric character, followed by letters, digits, underscores, or dashes.'; }
-}
 
 class FileName extends ValidatedRegex<PublicDisclosure> {
   public constructor(raw: string) { super(raw, 1, 200, PUBLIC); }
@@ -49,6 +44,7 @@ type ClassNameT = CodingIdentifier;
 const RelationName: typeof CodingIdentifier = CodingIdentifier;
 type RelationNameT = CodingIdentifier;
 const vv_RelationName: z.ZodUnion<readonly [z.ZodType<CodingIdentifier, string, z.core.$ZodTypeInternals<CodingIdentifier, string>>, z.ZodEnum<{ "": ""; }>]> = vv.union([RelationName, vv.enum([''])]);
+const vv_Component: z.ZodUnion<readonly [z.ZodType<CodingIdentifier, string, z.core.$ZodTypeInternals<CodingIdentifier, string>>, z.ZodEnum<{ "": ""; }>]> = vv.union([CodingIdentifier, vv.enum([''])]);
 class TestPrompt extends ValidatedRegex<PublicDisclosure> {
   public constructor(value: string) { super(value, 0, 10000, PUBLIC); }
   protected regexp() { return /^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$/u; }
@@ -65,6 +61,7 @@ interface RequestLogLocals {
 
 interface ClassHistoryResponse {
   name: string;
+  component: string;
   methods: ClassHistory['methods'];
   relations: ClassHistory['relations'];
   renames: ClassHistory['renames'];
@@ -189,14 +186,14 @@ class SourceFilePath extends ValidatedString<PublicDisclosure> {
 function buildVv_ProjectName() { return vv.object({ projectName: ProjectName }); }
 type Vv_ProjectNameSchemaT = ReturnType<typeof buildVv_ProjectName>;
 const vv_ProjectName: Vv_ProjectNameSchemaT = buildVv_ProjectName();
-function buildVv_TestValues() { return vv.object({
+function buildVv_TestInventoryEntry() { return vv.object({
   group: TestGroup,
   name: TestName,
   description: TestDescription,
   prompt: TestPrompt
 }); }
-type Vv_TestValuesSchemaT = ReturnType<typeof buildVv_TestValues>;
-const vv_TestValues: Vv_TestValuesSchemaT = buildVv_TestValues();
+type Vv_TestInventoryEntrySchemaT = ReturnType<typeof buildVv_TestInventoryEntry>;
+const vv_TestInventoryEntry: Vv_TestInventoryEntrySchemaT = buildVv_TestInventoryEntry();
 
 function buildVv_TestIdentifier() { return vv.object({ group: TestGroup, name: TestName }); }
 type Vv_TestIdentifierSchemaT = ReturnType<typeof buildVv_TestIdentifier>;
@@ -268,23 +265,23 @@ const vv_FieldArgument: FieldArgumentSchemaT = vv.union([
 ]);
 type CompositeTypeValueT = TypeExpression | StringLiteral[] | VVJsonMap<CodingIdentifier, CompositeTypeValueT>;
 function buildCompositeTypeSchema(): z.ZodType<CompositeTypeValueT, unknown, z.core.$ZodTypeInternals<CompositeTypeValueT, unknown>> {
-  const enumValues: z.ZodType<StringLiteral[]> = vv.array(StringLiteral, { min: 0, max: 100 }, ALLOWDUPS);
+  const enumLiterals: z.ZodType<StringLiteral[]> = vv.array(StringLiteral, { min: 0, max: 100 }, ALLOWDUPS);
   function buildNamedTuple() { return vv.recordMap(CodingIdentifier, vv_CompositeType, { min: 0, max: 100 }); }
   type NamedTupleSchemaT = ReturnType<typeof buildNamedTuple>;
   const namedTuple: NamedTupleSchemaT = buildNamedTuple();
-  return vv.union([TypeExpression, enumValues, namedTuple]) as z.ZodType<CompositeTypeValueT>;
+  return vv.union([TypeExpression, enumLiterals, namedTuple]) as z.ZodType<CompositeTypeValueT>;
 }
 const vv_CompositeType: z.ZodType<CompositeTypeValueT> = vv.lazy(buildCompositeTypeSchema);
 type FieldMutabilityT = 'm' | 'x' | 'r';
-interface FieldValueShape {
+interface FieldDescriptorSchemaShape {
   t: z.ZodType<CompositeTypeValueT>;
   mutability: z.ZodOptional<z.ZodType<FieldMutabilityT>>;
 }
-const vv_FieldValueShape: FieldValueShape = {
+const vv_FieldDescriptorShape: FieldDescriptorSchemaShape = {
   t: vv_CompositeType,
   mutability: vv.enum(['m', 'x', 'r']).optional() };
 
-const vv_RelationKindDefinition: z.ZodEnum<{ OWNS: "OWNS"; REF: "REF"; UNK: "UNK"; }> = vv.enum(['OWNS', 'REF', 'UNK']);
+const vv_RelationKindDefinition = vv.enum(['OWNS', 'REF', 'UNK']);
 
 function buildVv_ClassOrigin() { return vv.object({
   kind: vv.enum(['scan', 'ai', 'user']),
@@ -293,12 +290,12 @@ function buildVv_ClassOrigin() { return vv.object({
 }).strict(); }
 type Vv_ClassOriginSchemaT = ReturnType<typeof buildVv_ClassOrigin>;
 const vv_ClassOrigin: Vv_ClassOriginSchemaT = buildVv_ClassOrigin();
-function buildVv_FieldType() { return vv.object({ arg: vv_FieldArgument, ...vv_FieldValueShape }).strict(); }
+function buildVv_FieldType() { return vv.object({ arg: vv_FieldArgument, ...vv_FieldDescriptorShape }).strict(); }
 type Vv_FieldTypeSchemaT = ReturnType<typeof buildVv_FieldType>;
 const vv_FieldType: Vv_FieldTypeSchemaT = buildVv_FieldType();
 function buildVv_CallableFieldType() { return vv.object({
   arg: vv.union([vv.enum(['+RET']), CodingIdentifier]),
-  ...vv_FieldValueShape,
+  ...vv_FieldDescriptorShape,
 }).strict(); }
 type Vv_CallableFieldTypeSchemaT = ReturnType<typeof buildVv_CallableFieldType>;
 const vv_CallableFieldType: Vv_CallableFieldTypeSchemaT = buildVv_CallableFieldType();
@@ -338,6 +335,7 @@ type Vv_ClassRelationSchemaT = ReturnType<typeof buildVv_ClassRelation>;
 const vv_ClassRelation: Vv_ClassRelationSchemaT = buildVv_ClassRelation();
 function buildVv_ClassUpdate() { return vv.object({
   name: ClassName,
+  component: vv_Component.default(''),
   renameOf: vv.val(ClassName).optional(),
   state: vv.enum(['partial', 'deleted', 'delegate', 'union', 'alias']).optional(),
   aliasType: vv_CompositeType.optional(),
@@ -429,6 +427,7 @@ function exposeClassRelationUpdate(relation: z.output<typeof vv_ClassUpdate>['re
 function exposeClassUpdate(value: z.output<typeof vv_ClassUpdate>): ClassUpdate {
   const result: ClassUpdate = {
     name: value.name.exposeUnchecked(),
+    component: value.component === '' ? '' : value.component.exposeUnchecked(),
     methods: value.methods.map(exposeClassMemberUpdate),
     relations: value.relations.map(exposeClassRelationUpdate),
   };
@@ -461,6 +460,10 @@ type ErrorMiddlewareT = (
   next: (error: unknown) => void) => void;
 
 type ProjectRequestT = Omit<Request, 'params'> & { readonly params: z.output<typeof vv_ProjectName> };
+type GetClassesRequestT = Omit<Request, 'params' | 'query'> & {
+  readonly params: z.output<typeof vv_ProjectName>;
+  readonly query: { readonly component: CodingIdentifier | ''; };
+};
 type ProjectBodyRequestT<BodyT> = Omit<Request, 'params' | 'body'> & {
   readonly params: z.output<typeof vv_ProjectName>;
   readonly body: BodyT;
@@ -491,16 +494,17 @@ function classRelationFromCurrent(relation: CurrentClass['relations'][number]): 
 }
 
 function classDetailsFromCurrent(value: CurrentClass): ClassDetails {
-  const result: ClassDetails = {
+  const result: ClassDetails = parseClassDetails({
     name: value.name,
+    component: value.component,
     methods: value.methods.map(classMemberFromCurrent),
     relations: value.relations.map(classRelationFromCurrent),
-  };
-  if (value.state) result.state = value.state;
-  if (value.aliasType !== undefined) result.aliasType = value.aliasType;
-  if (value.usage) result.usage = value.usage;
-  if (value.sourceFile) result.sourceFile = value.sourceFile;
-  if (value.modifiedAt) result.modifiedAt = value.modifiedAt;
+    ...(value.state ? { state: value.state } : {}),
+    ...(value.aliasType !== undefined ? { aliasType: value.aliasType } : {}),
+    ...(value.usage ? { usage: value.usage } : {}),
+    ...(value.sourceFile ? { sourceFile: value.sourceFile } : {}),
+    ...(value.modifiedAt ? { modifiedAt: value.modifiedAt } : {}),
+  }, logAndThrow);
   return result;
 }
 
@@ -521,11 +525,12 @@ async function getClassDetailsHandler(repository: ClassRepository & TestInventor
   response.json(details);
 }
 
-async function getClassesHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectRequestT, response: Response): Promise<void> {
+async function getClassesHandler(repository: ClassRepository & TestInventoryRepository, request: GetClassesRequestT, response: Response): Promise<void> {
   const projectName: string = request.params.projectName.exposeUnchecked();
-  const current: CurrentClass[] = await repository.getClassSnapshots(projectName);
+  const component: string = request.query.component === '' ? '' : request.query.component.exposeUnchecked();
+  const current: CurrentClass[] = await repository.getClassSnapshots(projectName, component);
   const names: Set<string> = new Set(current.map((item: CurrentClass) : string => item.name));
-  const unversionedSeeds: ClassDetails[] = (await repository.getClasses(projectName)).filter((item: ClassDetails) : unknown => !names.has(item.name));
+  const unversionedSeeds: ClassDetails[] = (await repository.getClasses(projectName, component)).filter((item: ClassDetails) : unknown => !names.has(item.name));
   const exposed: ClassDetails[] = current.map(classDetailsFromCurrent);
   const result: GetClassesResponse = {
     classes: [...unversionedSeeds, ...exposed].sort((left, right) => left.name.localeCompare(right.name)),
@@ -538,6 +543,7 @@ async function getClassesHandler(repository: ClassRepository & TestInventoryRepo
 function classHistoryResponse(item: ClassHistory): ClassHistoryResponse {
   const result: ClassHistoryResponse = {
     name: item.name,
+    component: item.component,
     methods: item.methods,
     relations: item.relations,
     renames: item.renames,
@@ -671,8 +677,8 @@ function isNonNullObject(value: unknown): value is object {
   return typeof value === 'object' && value !== null;
 }
 
-export function createApp(repository: ClassRepository & TestInventoryRepository): ReturnType<typeof express> {
-  const app: ReturnType<typeof express> = express();
+export function createApp(repository: ClassRepository & TestInventoryRepository): WrappedApplication {
+  const app: WrappedApplication = express();
   app.use(express.trustedMiddleware(logRequestMiddleware));
   app.use(express.json({ limit: '256kb' }));
   app.get('/health', {}, (_request, response) => { response.json({ status: 'ok' }); });
@@ -687,7 +693,7 @@ export function createApp(repository: ClassRepository & TestInventoryRepository)
       classNames: vv.array(vv_CodingIdentifier, { min: 1, max: 100 }, UNIQUE) }) }, async (request, response) : Promise<void> => {
     await getClassDetailsHandler(repository, request, response);
   });
-  app.get('/api/:projectName/getClasses', { params: vv_ProjectName }, (request, response) : Promise<void> => getClassesHandler(repository, request, response));
+  app.get('/api/:projectName/getClasses', { params: vv_ProjectName, query: vv.object({ component: vv_Component.default('') }) }, (request, response) : Promise<void> => getClassesHandler(repository, request, response));
   app.post('/api/:projectName/getClassesHistory', { params: vv_ProjectName, body: vv_ClassHistoryRequest }, (request, response) : Promise<void> => getClassesHistoryHandler(repository, request, response));
   app.post('/api/:projectName/getRevisionIds', { params: vv_ProjectName, body: vv_RevisionRequest }, (request, response) : Promise<void> => getRevisionIdsHandler(repository, request, response));
   app.post('/api/:projectName/updateClasses', { params: vv_ProjectName, body: vv_ClassUpdateBatch }, (request, response) : Promise<void> => updateClassesHandler(repository, request, response));

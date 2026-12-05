@@ -20,21 +20,21 @@ export function registerProjectSelectorCase(): void {
     const selector: Locator = page.getByRole("combobox", { name: "Current project" });
     const toggle: Locator = page.getByRole("button", { name: "Toggle chat panel" });
     await selector.waitFor();
-        const assertionValue1: unknown = await selector.inputValue();
-assert.equal(assertionValue1, "mock-project");
-        const assertionValue2: unknown = await selector.locator("option").allTextContents();
-const assertionValue3: unknown = [
+    const selectedProjectName: string = await selector.inputValue();
+    assert.equal(selectedProjectName, "mock-project");
+    const availableProjectNames: string[] = await selector.locator("option").allTextContents();
+    const expectedProjectNames: string[] = [
       "another",
       "mock-project",
       "New project",
     ];
-assert.deepEqual(assertionValue2, assertionValue3);
+    assert.deepEqual(availableProjectNames, expectedProjectNames);
     const selectorBounds: LocatorBoundsT = await selector.boundingBox();
     const toggleBounds: LocatorBoundsT = await toggle.boundingBox();
     assert.ok(selectorBounds);
     assert.ok(toggleBounds);
     assert.equal(selectorBounds.y, toggleBounds.y);
-        const assertionValue4: unknown = selectorBounds.x + selectorBounds.width <= toggleBounds.x;
-assert.ok(assertionValue4);
+    const projectSelectorDoesNotOverlapSettingsButton: boolean = selectorBounds.x + selectorBounds.width <= toggleBounds.x;
+    assert.ok(projectSelectorDoesNotOverlapSettingsButton);
   });
 }

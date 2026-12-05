@@ -7,6 +7,7 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, visualApiBaseUrl } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type RunningMockBridge } from '../../support/mock-bridge.js';
 
 type VisualPageT = typeof page;
@@ -126,21 +127,20 @@ export function registerScannerUploadedFlowCase(): void {
         workFolderNames: [workspaceName],
       });
       await page.getByRole('tab', { name: 'Tests' }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: new RegExp(CASE_NAME, 'u') }).click();
 
       const diagram: PageRoleLocatorT = page.getByRole('figure', { name: `Sequence diagram for model.${CASE_NAME}` });
       await diagram.waitFor({ state: 'visible' });
-            const assertionValue1: unknown = await diagram.locator('.test-sequence-participant').allTextContents();
-const assertionValue2: unknown = ['Test', 'loadClasses', 'readClassDetails'];
-assert.deepEqual(assertionValue1, assertionValue2);
-            const assertionValue3: unknown = await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents();
-const assertionValue4: unknown = [
-        'Test calls loadClasses: loadClasses',
-        'loadClasses calls readClassDetails: readClassDetails',
-        'readClassDetails returns to loadClasses: void',
+       const renderedParticipantNames: string[] = await diagram.locator('.test-sequence-participant').allTextContents();
+       const expectedParticipantNames: string[] = ['Test', 'loadClasses'];
+       assert.deepEqual(renderedParticipantNames, expectedParticipantNames);
+       const renderedCallSequence: string[] = await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents();
+       const expectedCallSequence: string[] = [
+        'Test calls loadClasses: loadClasses()',
         'loadClasses returns to Test: void',
       ];
-assert.deepEqual(assertionValue3, assertionValue4);
+       assert.deepEqual(renderedCallSequence, expectedCallSequence);
     } finally {
       if (mockBridgeCleanup.process) await stopMockBridge(mockBridgeCleanup.process);
       if (mockBridgeCleanup.configPath) await removeMockBridgeConfig(mockBridgeCleanup.configPath);

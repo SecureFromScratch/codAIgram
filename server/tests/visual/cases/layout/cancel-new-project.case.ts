@@ -22,16 +22,16 @@ export function registerCancelNewProjectCase(): void {
     await selector.selectOption({ label: "New project" });
     const dialog: Locator = page.getByRole("dialog", { name: "New project" });
     await dialog.waitFor();
-        const assertionValue1: unknown = await dialog.getByRole("textbox", { name: "Project name" }).isVisible();
-assert.ok(assertionValue1);
+    const projectNameInputIsVisible: boolean = await dialog.getByRole("textbox", { name: "Project name" }).isVisible();
+    assert.ok(projectNameInputIsVisible);
     await dialog.getByRole("button", { name: "Cancel" }).click();
     await dialog.waitFor({ state: "detached" });
 
-        const assertionValue2: unknown = await selector.inputValue();
-assert.equal(assertionValue2, projectBefore);
-        const assertionValue3: unknown = await page.locator(".cm-content").innerText();
-assert.equal(assertionValue3, editorBefore);
-        const assertionValue4: unknown = await page.locator(".canvas").innerHTML();
-assert.equal(assertionValue4, graphBefore);
+    const selectedProjectAfterCancel: string = await selector.inputValue();
+    assert.equal(selectedProjectAfterCancel, projectBefore);
+    const editorTextAfterCancel: string = await page.locator(".cm-content").innerText();
+    assert.equal(editorTextAfterCancel, editorBefore);
+    const graphMarkupAfterCancel: string = await page.locator(".canvas").innerHTML();
+    assert.equal(graphMarkupAfterCancel, graphBefore);
   });
 }

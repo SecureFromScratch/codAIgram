@@ -21,7 +21,7 @@ export function registerInvalidIndentationCase(): void {
     await editor.fill(text.replace("  addPartialClass", " addPartialClass"));
     await assertRedWavyError(editor, "addPartialClass(name: string)");
     await editor.fill(text);
-        const assertionValue1: unknown = await editor.locator(".dsl-error").count();
-assert.equal(assertionValue1, 0);
+    const initialDslErrorCount: number = await editor.locator(".dsl-error").count();
+    assert.equal(initialDslErrorCount, 0);
   });
 }

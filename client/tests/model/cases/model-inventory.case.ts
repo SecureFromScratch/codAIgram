@@ -14,6 +14,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 
 const CLASS_A: ClassDetails = {
   name: 'A',
+  component: '',
   methods: [{ name: 'run', overloads: [[]] }],
   relations: [],
 };

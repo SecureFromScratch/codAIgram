@@ -52,46 +52,46 @@ export function registerTestSequenceCase(): void {
         calltype: 'function',
         call: 'load',
         parameters: [
-          {
-            name: 'input',
-            type: 'string',
-            value: {
-              module: unknownModule,
-              classOrInterface: unknownClass,
-              object: unknownModule,
-              singleton: false,
-              calltype: 'function',
-              call: 'parse',
-              parameters: [
-                {
-                  name: 'input',
-                  type: 'string',
-                  value: {
-                    module: unknownModule,
-                    classOrInterface: unknownClass,
-                    object: unknownModule,
-                    singleton: false,
-                    calltype: 'function',
-                    call: 'load',
-                    parameters: [],
-                    'return-type': 'void',
-                    recursiveCall: ['load'],
+            {
+              name: 'input',
+              type: 'string',
+              value: {
+                module: unknownModule,
+                classOrInterface: unknownClass,
+                object: unknownModule,
+                singleton: false,
+                calltype: 'function',
+                call: 'parse',
+                parameters: [
+                  {
+                    name: 'input',
+                    type: 'string',
+                    value: {
+                      module: unknownModule,
+                      classOrInterface: unknownClass,
+                      object: unknownModule,
+                      singleton: false,
+                      calltype: 'function',
+                      call: 'load',
+                      parameters: [],
+                      'return-type': 'void',
+                      recursiveCall: ['load'],
+                    },
                   },
-                },
-              ],
-              'return-type': 'void',
+                ],
+                'return-type': 'void',
+              },
             },
-          },
-        ],
+          ],
         'return-type': 'void',
       }],
     } as unknown as TestFlow;
     const diagram: TestSequenceDiagramT = buildSequenceDiagram(flow);
     const nestedCallParticipants: readonly string[] = ['Test', 'load', 'parse'];
     const nestedCallMessages: readonly TestSequenceMessageT[] = [
-      expectedMessage('Test', 'load', 'load', 'call'),
-      expectedMessage('load', 'parse', 'parse', 'call'),
-      expectedMessage('parse', 'load', 'load', 'recursive'),
+      expectedMessage('Test', 'load', 'load(...)', 'call'),
+      expectedMessage('load', 'parse', 'parse(...)', 'call'),
+      expectedMessage('parse', 'load', 'load()', 'recursive'),
       expectedMessage('load', 'parse', 'void', 'return'),
       expectedMessage('parse', 'load', 'void', 'return'),
       expectedMessage('load', 'Test', 'void', 'return'),
@@ -110,19 +110,19 @@ export function registerTestSequenceCase(): void {
         calltype: 'module',
         call: 'join',
         parameters: [
-          {
-            name: 'paths',
-            type: 'string[]',
-            value: "'source', 'index.ts'",
-          },
-        ],
+            {
+              name: 'paths',
+              type: 'string[]',
+              value: "'source', 'index.ts'",
+            },
+          ],
         'return-type': 'string',
       }],
     } as unknown as TestFlow;
     const objectMethodDiagram: TestSequenceDiagramT = buildSequenceDiagram(objectMethodFlow);
     const objectMethodParticipants: readonly string[] = ['Test', 'PlatformPath'];
     const objectMethodMessages: readonly TestSequenceMessageT[] = [
-      expectedMessage('Test', 'PlatformPath', 'path.join', 'call'),
+      expectedMessage('Test', 'PlatformPath', "join('source', 'index.ts')", 'call'),
       expectedMessage('PlatformPath', 'Test', 'string', 'return'),
     ];
     expect(objectMethodDiagram.participants).toEqual(objectMethodParticipants);

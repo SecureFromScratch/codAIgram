@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import type { Locator } from 'playwright';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'opens the Semantics page from the top bar',
@@ -20,16 +21,17 @@ export function registerSemanticsPageCase(): void {
     const semanticsTab: Locator = page.getByRole('tab', { name: 'Semantics' });
     await semanticsTab.waitFor({ state: 'visible' });
     await semanticsTab.click();
+    await assertLoadedPageHasNoScrollbars(page, 'Semantics');
 
-        const assertionValue1: unknown = await semanticsTab.getAttribute('aria-selected');
-assert.equal(assertionValue1, 'true');
-        const assertionValue2: unknown = await page.getByRole('heading', { name: 'Semantics', level: 1 }).isVisible();
-assert.equal(assertionValue2, true);
-        const assertionValue3: unknown = await page.locator('.semantics-workspace').count();
-assert.equal(assertionValue3, 1);
-        const assertionValue4: unknown = await page.locator('.editor').count();
-assert.equal(assertionValue4, 0);
-        const assertionValue5: unknown = await page.locator('.tests-tree').count();
-assert.equal(assertionValue5, 0);
+    const semanticsTabIsSelected: string | null = await semanticsTab.getAttribute('aria-selected');
+    assert.equal(semanticsTabIsSelected, 'true');
+    const semanticsPageHeadingIsVisible: boolean = await page.getByRole('heading', { name: 'Semantics', level: 1 }).isVisible();
+    assert.equal(semanticsPageHeadingIsVisible, true);
+    const semanticsWorkspaceCount: number = await page.locator('.semantics-workspace').count();
+    assert.equal(semanticsWorkspaceCount, 1);
+    const editorCountOnSemanticsPage: number = await page.locator('.editor').count();
+    assert.equal(editorCountOnSemanticsPage, 0);
+    const testsTreeCountOnSemanticsPage: number = await page.locator('.tests-tree').count();
+    assert.equal(testsTreeCountOnSemanticsPage, 0);
   });
 }

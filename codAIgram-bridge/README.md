@@ -49,6 +49,16 @@ The first output is `Hello`. The **CodAIgram Bridge** Output channel reports
 listener and client lifecycle events. Closing the Extension Development Host
 releases the allocated port.
 
+## Local VSIX updates
+
+The extension watches `codaigramBridge.vsixDirectory` for files named
+`codaigram-bridge-<version>.vsix`. When it finds a package newer than the
+running extension, it asks VS Code to install that VSIX through
+`workbench.extensions.installExtension`; VS Code handles the install and
+prompts for a restart when one is needed. The default directory is this local
+CodAIgram Bridge project folder. Change the setting when packaging VSIX files
+elsewhere.
+
 ## Integration test
 
 ```sh

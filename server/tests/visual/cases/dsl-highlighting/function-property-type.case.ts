@@ -6,12 +6,12 @@ import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 
 function extractedServerTestCallback006(expectedText: string): boolean {
-      const actualText: string = Array.from(document.querySelectorAll(".cm-content .cm-line"))
+  const actualText: string = Array.from(document.querySelectorAll(".cm-content .cm-line"))
         .map((line: Element) : string => line.textContent ?? "")
-        .join("\n");
-      const statusText: string = document.querySelector(".text-pane .status")?.textContent ?? "";
-      return actualText === expectedText && (statusText.includes("Diagram is up to date") || statusText.includes("Showing the last valid diagram."));
-    }
+    .join("\n");
+  const statusText: string = document.querySelector(".text-pane .status")?.textContent ?? "";
+  return actualText === expectedText && (statusText.includes("Diagram is up to date") || statusText.includes("Showing the last valid diagram."));
+}
 
 
 
@@ -37,9 +37,9 @@ export function registerFunctionPropertyTypeCase(): void {
     const status: Locator = page.locator(".text-pane .status");
     await page.waitForFunction(extractedServerTestCallback006, BRIDGE_API_TEXT);
 
-        const assertionValue1: unknown = await status.innerText();
-assert.equal(assertionValue1, "Diagram is up to date");
-        const assertionValue2: unknown = await editor.locator(".dsl-error").count();
-assert.equal(assertionValue2, 0);
+    const diagramStatusText: string = await status.innerText();
+    assert.equal(diagramStatusText, "Diagram is up to date");
+    const functionPropertyDslErrorCount: number = await editor.locator(".dsl-error").count();
+    assert.equal(functionPropertyDslErrorCount, 0);
   });
 }

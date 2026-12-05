@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import type { TestFlowCall } from '@codaigram/bridge-protocol/test-flow';
 import { AssertionsPretifier } from '../src/assertions-pretifier';
 import type { TestCaseMetadata } from './test-case-metadata';
+import { NO_ASSERTION_OBJECT } from './assertion-test-support';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'recognizes and prettifies common assertion call shapes',
@@ -13,6 +14,8 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
       { when: '2026/12/03 00:00', text: 'Prettify an assert call by showing the actual expression being asserted, including a nested call stored as a one-element value array.' },
       { when: '2026/12/03 00:00', text: 'Prettify assert.ok by returning its first value parameter when that parameter is a source-expression string.' },
       { when: '2026/12/03 00:00', text: 'Prettify node:assert/strict equal checks with a numeric expected value as an explicit strict equality expression.' },
+      { when: '2026/12/03 00:00', text: 'Prettify an assert.equal check whose actual value contains a nested _unsafeUnwrap call as a property equality.' },
+      { when: '2026/12/03 00:00', text: 'Represent property access as a flow node so the prettifier can omit _unsafeUnwrap() and display scoped.projectName.' },
     ],
   },
 };
@@ -22,9 +25,6 @@ interface AssertionCallCase {
   readonly call: string;
   readonly assertion: 'yes' | 'no';
 }
-
-// UNTRUST-ALLOW-NULLISH: These fixtures use the flow protocol's explicit null sentinel to represent an absent receiver or type. Keeping one named sentinel makes that wire-format meaning clear throughout the cases.
-const NO_ASSERTION_OBJECT: null = null;
 
 export function registerAssertionsPretifierCase(): void {
   test(TEST_CASE_METADATA.title, () => {
@@ -115,21 +115,19 @@ export function registerAssertionsPretifierCase(): void {
         {
           name: 'actual',
           type: 'unknown',
-          value: [
-            {
-              module: 'neverthrow',
-              classOrInterface: 'Ok',
-              object: 'missingProject',
-              singleton: false,
-              calltype: 'object',
-              call: 'isErr',
-              line: 1,
-              parameters: [],
-              'return-type': 'boolean',
-            },
-          ],
+          value: {
+            module: 'neverthrow',
+            classOrInterface: 'Ok',
+            object: 'missingProject',
+            singleton: false,
+            calltype: 'object',
+            call: 'isErr',
+            line: 1,
+            parameters: [],
+            'return-type': 'boolean',
+          },
         },
-        { name: 'expected', type: 'boolean', value: true },
+        { name: 'expected', type: 'boolean', value: 'true' },
       ],
       'return-type': 'void',
     };
@@ -172,12 +170,56 @@ export function registerAssertionsPretifierCase(): void {
           type: 'unknown',
           value: 'response.status',
         },
-        { name: 'expected', type: 'T', value: 200 },
+        { name: 'expected', type: 'T', value: '200' },
       ],
       'return-type': 'void',
     };
 
     const formattedStatusAssertion: string = pretifier.pretify(statusAssertion);
     expect(formattedStatusAssertion).toBe('response.status === 200');
+
+    const workspaceProjectAssertion: TestFlowCall = {
+      module: 'node:assert/strict',
+      classOrInterface: NO_ASSERTION_OBJECT,
+      object: 'assert',
+      singleton: true,
+      calltype: 'module',
+      call: 'equal',
+      line: 29,
+      parameters: [
+        {
+          name: 'actual',
+          type: 'unknown',
+          value: {
+            module: null,
+            classOrInterface: null,
+            object: {
+              module: 'neverthrow',
+              classOrInterface: 'Ok',
+              object: 'scoped',
+              singleton: false,
+              calltype: 'object',
+              call: '_unsafeUnwrap',
+              line: 29,
+              parameters: [],
+              'return-type': 'WorkspaceSyncRequest',
+            },
+            singleton: false,
+            calltype: 'prop',
+            call: null,
+            property: 'projectName',
+            line: 29,
+            parameters: [],
+            'return-type': 'string',
+          },
+        },
+        { name: 'expected', type: 'string', value: '"project-one"' },
+      ],
+      'return-type': 'void',
+    };
+
+    const formattedWorkspaceProjectAssertion: string = pretifier.pretify(workspaceProjectAssertion);
+    expect(formattedWorkspaceProjectAssertion).toBe('scoped.projectName === "project-one"');
+
   });
 }

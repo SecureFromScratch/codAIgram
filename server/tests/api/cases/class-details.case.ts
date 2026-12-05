@@ -22,6 +22,7 @@ export function registerClassDetailsCase(): void {
     const repository: MemoryClassRepository = new MemoryClassRepository();
     const connections: ClassDetails = {
       name: "RelationshipSource",
+      component: '',
       methods: [],
       relations: [
         {
@@ -53,8 +54,7 @@ export function registerClassDetailsCase(): void {
         server.once("listening", resolve),
       );
       const address: ReturnType<Server["address"]> = server.address();
-            const assertionValue1: unknown = address && typeof address !== "string";
-assert.ok(assertionValue1);
+      assert.ok(address && typeof address !== "string");
       const response: Response = await loggedFetch(
         `http://127.0.0.1:${String(address.port)}/api/mock-project/classesDetails`,
         {
@@ -67,15 +67,17 @@ assert.ok(assertionValue1);
       );
       assert.equal(response.status, 200);
       const result: readonly ClassDetails[] = await response.json() as readonly ClassDetails[];
-            const assertionValue2: unknown = result.map((item) : string => item.name);
-const assertionValue3: unknown = ["ClassDiagram", "Class", "RelationshipSource"];
-assert.deepEqual(assertionValue2, assertionValue3);
-            const assertionValue4: unknown = result.find((item: ClassDetails) : unknown => item.name === 'Class')?.state;
-assert.equal(assertionValue4, 'partial');
-            const assertionValue5: unknown = result.every((item: ClassDetails) : unknown => !('isPartial' in item));
-assert.ok(assertionValue5);
+      const returnedClassNames: string[] = result.map((item) : string => item.name);
+      const expectedClassNames: string[] = ["ClassDiagram", "Class", "RelationshipSource"];
+      assert.deepEqual(returnedClassNames, expectedClassNames);
+      const partialClassState: string | undefined = result.find((item: ClassDetails) : unknown => item.name === 'Class')?.state;
+      assert.equal(partialClassState, 'partial');
+      const legacyIsPartialFieldIsAbsent: boolean = result.every((item: ClassDetails) : unknown => !('isPartial' in item));
+      assert.ok(legacyIsPartialFieldIsAbsent);
       const relationshipSource: ClassDetails | undefined = result.find((item: ClassDetails) : unknown => item.name === "RelationshipSource");
       assert.deepEqual(relationshipSource?.relations, connections.relations);
+      const returnedTopLevelComponents: string[] = result.map((item: ClassDetails) : string => String(item.component));
+      assert.deepEqual(returnedTopLevelComponents, ['', '', '']);
     } finally {
       await new Promise<void>((resolve, reject) =>
         server.close((error?: Error) =>

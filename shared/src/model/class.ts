@@ -16,6 +16,7 @@ export type ScannedUnknownRelationT = ScannedUnknownRelation;
 
 export interface StoredScannedClass {
   name: string;
+  component: string;
   sourceFile?: string;
   state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
 }

@@ -5,16 +5,17 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type TestFlow } from '../../support/mock-bridge.js';
 type PageGetByRoleMethodT = Page['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
-  title: 'labels flow participants with their class or module and calls with object.method',
+  title: 'labels flow participants by class or module and shows call names with arguments',
   testType: 'playwright',
   prompt: {
     availability: 'available',
-    history: [{ when: '2026/11/30 00:00', text: 'Render the structured flow object, declaring class and module fields in the sequence diagram.' }],
+    history: [{ when: '2026/12/03 00:00', text: 'Show one lifeline per declaring class or module and show method names with their source arguments between lifelines.' }],
   },
 };
 
@@ -90,16 +91,17 @@ export function registerFlowObjectLabelsCase(): void {
       await page.locator('.canvas').first().waitFor({ state: 'visible' });
       await connectToBridgeViaTestHook(mockBridge.connectionUrl);
       await page.getByRole('tab', { name: 'Tests' }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /object-labels/u }).click();
 
       const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.object-labels' });
       await diagram.waitFor({ state: 'visible' });
-            const assertionValue1: unknown = await diagram.locator('.test-sequence-participant strong').allTextContents();
-const assertionValue2: unknown = ['Test', 'PlatformPath', 'node:fs/promises'];
-assert.deepEqual(assertionValue1, assertionValue2);
-            const assertionValue3: unknown = await diagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents();
-const assertionValue4: unknown = ['path.join', 'fs.readFile'];
-assert.deepEqual(assertionValue3, assertionValue4);
+       const renderedParticipantNames: string[] = await diagram.locator('.test-sequence-participant strong').allTextContents();
+       const expectedParticipantNames: string[] = ['Test', 'PlatformPath', 'node:fs/promises'];
+       assert.deepEqual(renderedParticipantNames, expectedParticipantNames);
+       const renderedCallLabels: string[] = await diagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents();
+       const expectedCallLabels: string[] = ['join(source/index.ts)', 'readFile(source/index.ts)'];
+       assert.deepEqual(renderedCallLabels, expectedCallLabels);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

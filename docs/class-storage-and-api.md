@@ -19,6 +19,7 @@ The snapshot's `value` contains the current class state:
 ```text
 CurrentClass
   name: string
+  component: string
   nonCryptoGuid?: UUID v4-like identifier; never a secret or security token
   usage?: "ex"
   sourceFile?: string
@@ -71,6 +72,7 @@ One revision stores the origin and time once for the complete class update.
 `ClassChange` is one of:
 
 - `rename`: previous and new class name.
+- `component`: previous and new component identifier.
 - `class`: state transition among `complete`, `partial`, and `deleted`.
 - `usage`: transition between `ex` and `none`.
 - `source`: a source-file path change, with previous and new `{ sourceFile, modifiedAt }` context.
@@ -92,6 +94,12 @@ or rescan any data that exists only there before relying on it.
 
 ## `GET /api/{projectName}/getClasses`
 
+The request accepts a `component` query parameter validated as
+`CodingIdentifier | ""`. An empty value selects top-level classes; for example,
+`GET /api/my-project/getClasses?component=` returns only top-level classes.
+The client defaults to the empty component. An omitted parameter has the same
+meaning for existing callers.
+
 The response is deliberately an inventory plus the most recent project-wide
 change. A class entry has no origin, `changedAt`, revision ordinal, or deleted
 member history.
@@ -108,6 +116,7 @@ member history.
 
 ClassDetails
   name: string
+  component: CodingIdentifier | ""
   usage?: "ex"
   sourceFile?: string
   modifiedAt?: ISO-8601 string
@@ -155,6 +164,7 @@ only public endpoint for per-class, per-member, and per-overload provenance:
 ```text
 ClassHistory
   name: string
+  component: CodingIdentifier | ""
   usage?: "ex"
   state?: "partial" | "deleted"
   renames: { from: string, to: string, origin: Origin, when: string }[]

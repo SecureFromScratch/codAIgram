@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
 type PageGetByRoleMethodT = Page['getByRole'];
 
@@ -37,12 +38,12 @@ export function registerKeyboardFlowSelectionCase(): void {
         testType: 'playwright',
         calls: [mockFlowCall('load', {
           parameters: [
-            {
-              name: 'input',
-              type: 'string',
-              value: mockFlowCall('render'),
-            },
-          ],
+              {
+                name: 'input',
+                type: 'string',
+                value: mockFlowCall('render'),
+              },
+            ],
         })],
       },
     };
@@ -58,9 +59,9 @@ export function registerKeyboardFlowSelectionCase(): void {
         description: 'supports keyboard selection',
         prompt: 'Read the flow with keyboard navigation.',
         sourceFile: {
-          workspaceFolder: WORKSPACE_NAME,
-          path: 'tests/keyboard.case.ts'
-        },
+            workspaceFolder: WORKSPACE_NAME,
+            path: 'tests/keyboard.case.ts'
+          },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: { workspaceFolder: WORKSPACE_NAME, path: FLOW_FILE },
       }]);
@@ -71,20 +72,21 @@ export function registerKeyboardFlowSelectionCase(): void {
       const testsTab: ReturnType<PageGetByRoleMethodT> = page.getByRole('tab', { name: 'Tests' });
       await testsTab.focus();
       await testsTab.press('Enter');
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       const testRow: ReturnType<PageGetByRoleMethodT> = page.getByRole('button', { name: /keyboard-flow/u });
       await testRow.focus();
       await testRow.press('Enter');
 
       const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.keyboard-flow' });
       await diagram.waitFor({ state: 'visible' });
-            const assertionValue1: unknown = await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents();
-const assertionValue2: unknown = [
-        'Test calls load: load',
-        'load calls render: render',
+       const renderedCallSequence: string[] = await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents();
+       const expectedCallSequence: string[] = [
+        'Test calls load: load(...)',
+        'load calls render: render()',
         'render returns to load: unknown',
         'load returns to Test: unknown',
       ];
-assert.deepEqual(assertionValue1, assertionValue2);
+       assert.deepEqual(renderedCallSequence, expectedCallSequence);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

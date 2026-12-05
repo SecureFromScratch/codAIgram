@@ -50,12 +50,14 @@ interface Relation {
 }
 export interface ClassDto {
   name: string;
+  component: string;
   methods: Member[];
   relations: Relation[];
   state?: 'partial' | 'deleted';
 }
 export interface CurrentClassDto {
   name: string;
+  component: string;
   methods: { name: string; overloads: { arg: string; t: string }[][]; }[];
   relations: CurrentRelationDto[];
   state?: 'partial' | 'deleted';
@@ -92,24 +94,25 @@ export async function runWithServer(run: (base: string) => Promise<void>): Promi
   const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(new MemoryClassRepository([])).listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const address: ReturnType<Server['address']> = server.address();
-    const assertionValue1: unknown = address && typeof address !== 'string';
-assert.ok(assertionValue1);
+   assert.ok(address && typeof address !== 'string');
   try { await run(`http://127.0.0.1:${address.port}/api/mock-project`); }
   finally { await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve())); }
 }
 
-export async function update(base: string, value: ClassDto, origin: Origin): Promise<void> {
+export async function update(base: string, classDetails: ClassDto, origin: Origin): Promise<void> {
   const snapshot: ClassUpdate = {
-    name: value.name,
-    methods: value.methods.map(toMemberUpdate),
-    relations: value.relations.map(toRelationUpdate),
+    name: classDetails.name,
+    component: '',
+    methods: classDetails.methods.map(toMemberUpdate),
+    relations: classDetails.relations.map(toRelationUpdate),
   };
   const wire: ClassUpdate = {
     name: snapshot.name,
+    component: '',
     methods: snapshot.methods,
     relations: snapshot.relations,
   };
-  if (value.state) wire.state = value.state;
+  if (classDetails.state) wire.state = classDetails.state;
   const response: Response = await loggedFetch(`${base}/updateClasses`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
@@ -121,6 +124,7 @@ export async function update(base: string, value: ClassDto, origin: Origin): Pro
 export function initial(): ClassDto {
   return {
     name: 'Notebook',
+    component: '',
     methods: [
       {
         name: 'title',
@@ -143,11 +147,12 @@ export function initial(): ClassDto {
   };
 }
 
-export function classData(value: ClassDto): CurrentClassDto {
+export function classData(classDetails: ClassDto): CurrentClassDto {
   return {
-    name: value.name,
-    methods: value.methods.map(toCurrentMember),
-    relations: value.relations.map(toCurrentRelation),
+    name: classDetails.name,
+    component: '',
+    methods: classDetails.methods.map(toCurrentMember),
+    relations: classDetails.relations.map(toCurrentRelation),
   };
 }
 

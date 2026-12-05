@@ -8,20 +8,20 @@ import { page, setVisualClasses } from '../../test-support.js';
 import { logAndThrow, logVisualEvent } from '../../logging.js';
 
 function extractedServerTestCallback017(element: Element, names: { source: string; target: string; }): boolean {
-          // UNTRUST-ALLOW-NULLISH: The browser SVG query may not find its connector path until rendering completes; returning false avoids dereferencing an absent graphical element.
-          const line: SVGPathElement | null = element.querySelector('path[joint-selector="line"]');
-          // UNTRUST-ALLOW-NULLISH: The source class element can be absent when the generated graph is incomplete, which is a failed visual assertion rather than a reason to dereference it.
-          const source: Element | null = document.querySelector(`[data-class-name="${names.source}"]`);
-          // UNTRUST-ALLOW-NULLISH: The target class element can be absent when the generated graph is incomplete, which is a failed visual assertion rather than a reason to dereference it.
-          const target: Element | null = document.querySelector(`[data-class-name="${names.target}"]`);
-          // UNTRUST-ALLOW-NULLISH: SVG getScreenCTM can return null for detached or non-rendered paths; this check treats such a connector as not connected.
-          const transform: DOMMatrix | null = line?.getScreenCTM() ?? null;
-          if (!line || !source || !target || !transform) return false;
-          const start: DOMPoint = line.getPointAtLength(0).matrixTransform(transform);
-          const end: DOMPoint = line.getPointAtLength(line.getTotalLength()).matrixTransform(transform);
-          const near: (point: DOMPoint, box: DOMRect) => boolean = (point, box): boolean => point.x >= box.left - 20 && point.x <= box.right + 20 && point.y >= box.top - 20 && point.y <= box.bottom + 20;
-          return near(start, source.getBoundingClientRect()) && near(end, target.getBoundingClientRect());
-        }
+  // UNTRUST-ALLOW-NULLISH: The browser SVG query may not find its connector path until rendering completes; returning false avoids dereferencing an absent graphical element.
+  const line: SVGPathElement | null = element.querySelector('path[joint-selector="line"]');
+  // UNTRUST-ALLOW-NULLISH: The source class element can be absent when the generated graph is incomplete, which is a failed visual assertion rather than a reason to dereference it.
+  const source: Element | null = document.querySelector(`[data-class-name="${names.source}"]`);
+  // UNTRUST-ALLOW-NULLISH: The target class element can be absent when the generated graph is incomplete, which is a failed visual assertion rather than a reason to dereference it.
+  const target: Element | null = document.querySelector(`[data-class-name="${names.target}"]`);
+  // UNTRUST-ALLOW-NULLISH: SVG getScreenCTM can return null for detached or non-rendered paths; this check treats such a connector as not connected.
+  const transform: DOMMatrix | null = line?.getScreenCTM() ?? null;
+  if (!line || !source || !target || !transform) return false;
+  const start: DOMPoint = line.getPointAtLength(0).matrixTransform(transform);
+  const end: DOMPoint = line.getPointAtLength(line.getTotalLength()).matrixTransform(transform);
+  const near: (point: DOMPoint, box: DOMRect) => boolean = (point, box): boolean => point.x >= box.left - 20 && point.x <= box.right + 20 && point.y >= box.top - 20 && point.y <= box.bottom + 20;
+  return near(start, source.getBoundingClientRect()) && near(end, target.getBoundingClientRect());
+}
 
 
 
@@ -36,10 +36,10 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   }
 };
 
-function expectedType(type: CompositeTypeT): string {
-  if (typeof type === 'string') return type;
-  if (Array.isArray(type)) return type.map((value: string) : string => `'${value}'`).join(' | ');
-  return `{ ${Array.from(type, ([name, value]: [string, CompositeTypeT]) : string => `${name}: ${expectedType(value)}`).join(', ')} }`;
+function expectedType(typeDescription: CompositeTypeT): string {
+  if (typeof typeDescription === 'string') return typeDescription;
+  if (Array.isArray(typeDescription)) return typeDescription.map((unionLiteral: string) : string => `'${unionLiteral}'`).join(' | ');
+  return `{ ${Array.from(typeDescription, ([propertyName, propertyType]: [string, CompositeTypeT]) : string => `${propertyName}: ${expectedType(propertyType)}`).join(', ')} }`;
 }
 
 function expectedMemberLines(member: ClassMember): string[] {
@@ -57,9 +57,9 @@ async function checkClass(details: ClassDetails, failures: string[]): Promise<vo
   await page.locator(`[data-class-name="${details.name}"]`).waitFor();
   const box: Locator = page.locator(`[data-class-name="${details.name}"]`);
   try {
-        const assertionValue1: unknown = await box.count();
-const assertionValue2: unknown = `${details.name}: expected one class box`;
-assert.equal(assertionValue1, 1, assertionValue2);
+     const renderedClassBoxCount: number = await box.count();
+     const classBoxCountMessage: string = `${details.name}: expected one class box`;
+     assert.equal(renderedClassBoxCount, 1, classBoxCountMessage);
     const boxText: string = await box.textContent() ?? '';
     for (let index: number = 0; index < details.methods.length; index += 1) {
       const member: ClassMember = details.methods[index]!;
@@ -107,8 +107,8 @@ export function registerClassInventoryVisualCase(): void {
     for (let index: number = 0; index < classes.length; index += 1) {
       await checkClass(classes[index]!, failures);
     }
-        const assertionValue3: unknown = [];
-const assertionValue4: unknown = failures.join('\n');
-assert.deepEqual(failures, assertionValue3, assertionValue4);
+     const expectedVisualVerificationFailures: string[] = [];
+     const visualVerificationFailureMessage: string = failures.join('\n');
+     assert.deepEqual(failures, expectedVisualVerificationFailures, visualVerificationFailureMessage);
   });
 }

@@ -31,3 +31,4 @@
 .sequence-message-arrow.return:after,.sequence-message-arrow.return:before{color:#8598b9}
 .sequence-message-label{left:50%;top:4px;max-width:min(100%,240px);transform:translateX(-50%);white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.25;z-index:3}
 .workspace-selection-partial{opacity:.42;font-size:14px;line-height:1}
+.sequence-assertion-box{z-index:4;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;padding:12px 16px;border:1px solid #171717;border-radius:3px;background:#fff2b8;color:#111;font:600 13px ui-monospace,SFMono-Regular,Consolas,monospace;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}.sequence-resume-participant{z-index:3;justify-self:center;align-self:center;padding:4px 8px;background:#fbfcff;color:#34466c;font:600 12px Inter,system-ui,sans-serif}

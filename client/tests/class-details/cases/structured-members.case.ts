@@ -15,6 +15,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 
 const DETAILS: ClassDetails = {
   name: 'Task',
+  component: '',
   methods: [
     {
       name: 'assign',
@@ -36,7 +37,7 @@ const DETAILS: ClassDetails = {
     }
   ],
   relations: [],
-  };
+};
 
 export function registerStructuredMembersCase(): void {
   test(TEST_CASE_METADATA.title, () => {

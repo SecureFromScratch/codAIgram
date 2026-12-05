@@ -5,32 +5,32 @@ import { page } from "../../test-support.js";
 import type { OwnershipConnectorVisual } from "../../support/visual-test-types.js";
 
 function extractedServerTestCallback015(): OwnershipConnectorVisual {
-      const header: ReturnType<Document["querySelector"]> = document.querySelector(
-        '[data-class-name="ClassDiagram"] rect[joint-selector="header"]',
-      );
-      const partial: ReturnType<Document["querySelector"]> = document.querySelector(
-        '[data-class-name="Class"] rect',
-      );
-      const link: ReturnType<Document["querySelector"]> = document.querySelector(
-        '.joint-link path[joint-selector="line"]',
-      );
-      if (!header || !partial || !link)
-        window.logAndThrow(new Error("Expected class boxes and ownership link."));
-      const markerId: string | undefined = link
+  const header: ReturnType<Document["querySelector"]> = document.querySelector(
+    '[data-class-name="ClassDiagram"] rect[joint-selector="header"]',
+  );
+  const partial: ReturnType<Document["querySelector"]> = document.querySelector(
+    '[data-class-name="Class"] rect',
+  );
+  const link: ReturnType<Document["querySelector"]> = document.querySelector(
+    '.joint-link path[joint-selector="line"]',
+  );
+  if (!header || !partial || !link)
+  window.logAndThrow(new Error("Expected class boxes and ownership link."));
+  const markerId: string | undefined = link
         .getAttribute("marker-start")
         ?.match(/#([^\)]+)/)?.[1];
-      const markerMarkup: string = markerId ? document.getElementById(markerId)?.innerHTML ?? "" : "";
-      return {
-        headerHeight: header.getBoundingClientRect().height,
-        partialHeight: partial.getBoundingClientRect().height,
-        headerFill: header.getAttribute("fill") ?? "",
-        partialFill: partial.getAttribute("fill") ?? "",
-        marker: markerMarkup,
-        labels: [...document.querySelectorAll(".joint-link text")].map(
-          (text) : string => text.textContent ?? "",
-        ),
-      };
-    }
+  const markerMarkup: string = markerId ? document.getElementById(markerId)?.innerHTML ?? "" : "";
+  return {
+    headerHeight: header.getBoundingClientRect().height,
+    partialHeight: partial.getBoundingClientRect().height,
+    headerFill: header.getAttribute("fill") ?? "",
+    partialFill: partial.getAttribute("fill") ?? "",
+    marker: markerMarkup,
+    labels: [...document.querySelectorAll(".joint-link text")].map(
+      (text) : string => text.textContent ?? "",
+    ),
+  };
+}
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -50,11 +50,11 @@ export function registerOwnershipConnectorCase(): void {
     assert.equal(data.headerHeight, 30);
     assert.equal(data.partialHeight, data.headerHeight);
     assert.equal(data.partialFill, data.headerFill);
-        const assertionValue1: unknown = /M 0 0 L 10 -6 L 20 0 L 10 6 Z/;
-assert.match(data.marker, assertionValue1);
-        const assertionValue2: unknown = /fill="#233f73"/;
-assert.match(data.marker, assertionValue2);
-        const assertionValue3: unknown = ["classes", "*"];
-assert.deepEqual(data.labels, assertionValue3);
+    const filledDiamondMarkerPattern: RegExp = /M 0 0 L 10 -6 L 20 0 L 10 6 Z/;
+    assert.match(data.marker, filledDiamondMarkerPattern);
+    const ownershipMarkerFillPattern: RegExp = /fill="#233f73"/;
+    assert.match(data.marker, ownershipMarkerFillPattern);
+    const ownershipRelationLabels: string[] = ["classes", "*"];
+    assert.deepEqual(data.labels, ownershipRelationLabels);
   });
 }

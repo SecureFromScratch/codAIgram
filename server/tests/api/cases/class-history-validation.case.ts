@@ -22,29 +22,30 @@ export function registerClassHistoryValidationCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-    await update(base, initial(), SCAN);
-    const before: unknown = await (await loggedFetch(`${base}/getClasses`)).json();
-    const invalidBatches: unknown[] = [
-      { classes: [] },
-      {
-        origin: { kind: 'unknown', name: 'tester', version: 'v1' },
-        classes: []
-      },
-      {
-        origin: USER,
-        classes: [{ name: 'Notebook', methods: [], relations: [], }, { name: 'Notebook', methods: [], relations: [], }]
-      },
-      {
-        origin: USER,
-        classes: [{ name: 'NewClass', methods: [], relations: [], }, {
+  await update(base, initial(), SCAN);
+  const before: unknown = await (await loggedFetch(`${base}/getClasses`)).json();
+  const invalidBatches: unknown[] = [
+    { classes: [] },
+    {
+      origin: { kind: 'unknown', name: 'tester', version: 'v1' },
+      classes: []
+    },
+    {
+      origin: USER,
+      classes: [{ name: 'Notebook', methods: [], relations: [], }, { name: 'Notebook', methods: [], relations: [], }]
+    },
+    {
+      origin: USER,
+      classes: [{ name: 'NewClass', methods: [], relations: [], }, {
           name: 'Notebook',
+          component: '',
           methods: [{ name: 'search', modifies: 'missing', overloads: [] }],
           relations: [],
-          }]
-      },
-    ];
-    for (const body of invalidBatches) await checkInvalidBatch(base, before, body);
-  }
+        }]
+    },
+  ];
+  for (const body of invalidBatches) await checkInvalidBatch(base, before, body);
+}
 
 async function checkInvalidBatch(base: string, before: unknown, body: unknown): Promise<void> {
   const response: Response = await loggedFetch(`${base}/updateClasses`, {
@@ -53,6 +54,6 @@ async function checkInvalidBatch(base: string, before: unknown, body: unknown): 
     body: JSON.stringify(body),
   });
   assert.equal(response.status, 400);
-    const assertionValue1: unknown = await (await loggedFetch(`${base}/getClasses`)).json();
-assert.deepEqual(assertionValue1, before);
+  const classesAfterRejectedUpdate: unknown = await (await loggedFetch(`${base}/getClasses`)).json();
+  assert.deepEqual(classesAfterRejectedUpdate, before);
 }

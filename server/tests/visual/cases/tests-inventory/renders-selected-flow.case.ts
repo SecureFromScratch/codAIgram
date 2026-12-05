@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
 type PageGetByRoleMethodT = Page['getByRole'];
 type SequenceDiagramLocatorMethodT = Locator['locator'];
@@ -37,12 +38,12 @@ const FLOW: SelectedFlow = {
   testType: 'playwright',
   calls: [mockFlowCall('loadClasses', {
     parameters: [
-      {
-        name: 'project',
-        type: 'string',
-        value: mockFlowCall('fetchClassDetails'),
-      },
-    ],
+        {
+          name: 'project',
+          type: 'string',
+          value: mockFlowCall('fetchClassDetails'),
+        },
+      ],
   })],
 };
 
@@ -79,44 +80,43 @@ export function registerSelectedFlowDiagramCase(): void {
       await page.locator('.canvas').first().waitFor({ state: 'visible' });
       await connectToBridgeViaTestHook(mockBridge.connectionUrl);
       await page.getByRole('tab', { name: 'Tests' }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       const selectedTest: ReturnType<PageGetByRoleMethodT> = page.getByRole('button', { name: /renders-class/u });
       await selectedTest.click();
 
       const sequenceDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.renders-class' });
       await sequenceDiagram.waitFor({ state: 'visible' });
-            const assertionValue1: unknown = await sequenceDiagram.locator('.test-sequence-participant').allTextContents();
-const assertionValue2: unknown = ['Test', 'loadClasses', 'fetchClassDetails'];
-assert.deepEqual(assertionValue1, assertionValue2);
-            const assertionValue3: unknown = await sequenceDiagram.getByRole('list', { name: 'Participants' }).getByRole('listitem').allTextContents();
-const assertionValue4: unknown = ['Test', 'loadClasses', 'fetchClassDetails'];
-assert.deepEqual(assertionValue3, assertionValue4);
-            const assertionValue5: unknown = await sequenceDiagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents();
-const assertionValue6: unknown = [
-        'Test calls loadClasses: loadClasses',
-        'loadClasses calls fetchClassDetails: fetchClassDetails',
+      const renderedParticipantNames: unknown = await sequenceDiagram.locator('.test-sequence-participant').allTextContents();
+      const expectedParticipantNames: unknown = ['Test', 'loadClasses', 'fetchClassDetails'];
+      assert.deepEqual(renderedParticipantNames, expectedParticipantNames);
+      const accessibleParticipantNames: unknown = await sequenceDiagram.getByRole('list', { name: 'Participants' }).getByRole('listitem').allTextContents();
+      assert.deepEqual(accessibleParticipantNames, expectedParticipantNames);
+      const accessibleCallSequence: unknown = await sequenceDiagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents();
+      const expectedCallSequence: unknown = [
+        'Test calls loadClasses: loadClasses(...)',
+        'loadClasses calls fetchClassDetails: fetchClassDetails()',
         'fetchClassDetails returns to loadClasses: unknown',
         'loadClasses returns to Test: unknown',
       ];
-assert.deepEqual(assertionValue5, assertionValue6);
+      assert.deepEqual(accessibleCallSequence, expectedCallSequence);
       const sequenceGrid: ReturnType<SequenceDiagramLocatorMethodT> = sequenceDiagram.locator('.test-sequence-grid');
-            const assertionValue7: unknown = await sequenceGrid.locator('.sequence-message').count();
-assert.equal(assertionValue7, 4);
+      const renderedSequenceMessageCount: unknown = await sequenceGrid.locator('.sequence-message').count();
+      assert.equal(renderedSequenceMessageCount, 4);
       const firstMessage: ReturnType<SequenceGridLocatorMethodT> = sequenceGrid.locator('.sequence-message[data-kind="call"]').first();
-            const assertionValue8: unknown = await firstMessage.getAttribute('data-from');
-assert.equal(assertionValue8, 'Test');
-            const assertionValue9: unknown = await firstMessage.getAttribute('data-to');
-assert.equal(assertionValue9, 'loadClasses');
-            const assertionValue10: unknown = await firstMessage.locator('.sequence-message-label').textContent();
-assert.equal(assertionValue10, 'loadClasses');
+      const firstCallSourceParticipant: unknown = await firstMessage.getAttribute('data-from');
+      assert.equal(firstCallSourceParticipant, 'Test');
+      const firstCallTargetParticipant: unknown = await firstMessage.getAttribute('data-to');
+      assert.equal(firstCallTargetParticipant, 'loadClasses');
+      const firstCallLabel: unknown = await firstMessage.locator('.sequence-message-label').textContent();
+      assert.equal(firstCallLabel, 'loadClasses(...)');
       const sourceBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await sequenceGrid.locator('.test-sequence-lifeline[data-participant="Test"]').boundingBox();
       const targetBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await sequenceGrid.locator('.test-sequence-lifeline[data-participant="loadClasses"]').boundingBox();
       const arrowBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await firstMessage.locator('.sequence-message-arrow').boundingBox();
-            const assertionValue11: unknown = sourceBox && targetBox && arrowBox;
-assert.ok(assertionValue11);
-            const assertionValue12: unknown = Math.abs(arrowBox.x - (sourceBox.x + sourceBox.width / 2)) <= 1;
-assert.ok(assertionValue12);
-            const assertionValue13: unknown = Math.abs(arrowBox.x + arrowBox.width - (targetBox.x + targetBox.width / 2)) <= 1;
-assert.ok(assertionValue13);
+      if (!sourceBox || !targetBox || !arrowBox) throw new Error("Expected call arrow geometry and participant lifelines.");
+      const firstCallArrowStartsAtSourceCenter: unknown = Math.abs(arrowBox.x - (sourceBox.x + sourceBox.width / 2)) <= 1;
+      assert.ok(firstCallArrowStartsAtSourceCenter);
+      const firstCallArrowEndsAtTargetCenter: unknown = Math.abs(arrowBox.x + arrowBox.width - (targetBox.x + targetBox.width / 2)) <= 1;
+      assert.ok(firstCallArrowEndsAtTargetCenter);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

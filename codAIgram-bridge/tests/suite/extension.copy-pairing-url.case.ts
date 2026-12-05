@@ -21,19 +21,19 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerCopyPairingUrlCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async () => {
-            const api: BridgeApi = getApi();
-            const copiedUrl: string = await vscode.commands.executeCommand("codaigram-bridge.copyConnectionUrl") as string;
-                        const assertionValue1: unknown = `ws://localhost:${api.port}/${api.token}`;
-assert.strictEqual(copiedUrl, assertionValue1);
-            const socket: NodeWebSocket = new NodeWebSocket(copiedUrl, { headers: { Origin: trustedOrigin } });
-            const welcome: string = await new Promise<string>((resolve, reject) => {
-                socket.once("message", (data) => resolve(data.toString()));
-                socket.once("error", reject);
-            });
-                        const assertionValue2: unknown = JSON.parse(welcome);
-const assertionValue3: unknown = { version: 1, type: "welcome" };
-assert.deepStrictEqual(assertionValue2, assertionValue3);
-            await closeWebSocket(socket);
-        });
+  test(TEST_CASE_METADATA.title, async () => {
+    const api: BridgeApi = getApi();
+    const copiedUrl: string = await vscode.commands.executeCommand("codaigram-bridge.copyConnectionUrl") as string;
+    const expectedCopiedUrlResult: unknown = `ws://localhost:${api.port}/${api.token}`;
+    assert.strictEqual(copiedUrl, expectedCopiedUrlResult);
+    const socket: NodeWebSocket = new NodeWebSocket(copiedUrl, { headers: { Origin: trustedOrigin } });
+    const welcome: string = await new Promise<string>((resolve, reject) => {
+      socket.once("message", (data) => resolve(data.toString()));
+      socket.once("error", reject);
+    });
+    const parsedResult: unknown = JSON.parse(welcome);
+    const expectedParsedResult: unknown = { version: 1, type: "welcome" };
+    assert.deepStrictEqual(parsedResult, expectedParsedResult);
+    await closeWebSocket(socket);
+  });
 }

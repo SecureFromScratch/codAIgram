@@ -17,13 +17,13 @@ function extractedServerTestCallback020(element: HTMLElement): ActualCodeLayout 
 }); }
 
 async function extractedServerTestCallback021(connectionUrl: string): Promise<void> {
-        const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
+  const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
           (window as Window & {
             __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
-        const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-        if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
-        await connect(connectionUrl);
-      }
+  const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
+  if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
+  await connect(connectionUrl);
+}
 
 
 
@@ -32,6 +32,7 @@ const WORKSPACE_ROOT: string = resolve('codAIgram-bridge/tests/mock-get-code-pro
 const ACTUAL_SOURCE: string = ['class CompactSource {', '  run(): void {}', '}'].join('\n');
 const CLASS: ClassDetails = {
   name: CLASS_NAME,
+  component: '',
   methods: [{ name: 'run', overloads: [[]] }],
   relations: [],
   sourceFile: 'src/compact-source.ts',
@@ -55,9 +56,9 @@ export function registerActualCodeNoExtraLinesCase(): void {
 
     const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([
       {
-        name: 'mock-get-code-project-one',
-        uri: pathToFileURL(WORKSPACE_ROOT).href,
-        index: 0 },
+          name: 'mock-get-code-project-one',
+          uri: pathToFileURL(WORKSPACE_ROOT).href,
+          index: 0 },
     ], 0, [], [{
       projectName: 'mock-project',
       expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
@@ -74,29 +75,29 @@ export function registerActualCodeNoExtraLinesCase(): void {
       await className.click({ button: 'right' });
       const actualCodeOption: Locator = page.getByRole('menu', { name: 'Class actions' })
         .getByRole('menuitemcheckbox', { name: 'Show actual code' });
-            const assertionValue1: unknown = await actualCodeOption.getAttribute('aria-checked');
-assert.equal(assertionValue1, 'false');
+      const actualCodeOptionStartsUnchecked: string | null = await actualCodeOption.getAttribute('aria-checked');
+      assert.equal(actualCodeOptionStartsUnchecked, 'false');
       await actualCodeOption.click();
-            const assertionValue2: unknown = await actualCodeOption.getAttribute('aria-checked');
-assert.equal(assertionValue2, 'true');
+      const actualCodeOptionIsEnabled: string | null = await actualCodeOption.getAttribute('aria-checked');
+      assert.equal(actualCodeOptionIsEnabled, 'true');
 
       await page.mouse.move(0, 0);
       await className.hover();
       const codeBlock: Locator = page.getByRole('tooltip').locator('pre.actual-code-snippet');
       await codeBlock.waitFor();
-            const assertionValue3: unknown = await codeBlock.textContent();
-assert.equal(assertionValue3, ACTUAL_SOURCE);
+      const renderedActualSource: string | null = await codeBlock.textContent();
+      assert.equal(renderedActualSource, ACTUAL_SOURCE);
       const layout: ActualCodeLayout =
         await codeBlock.evaluate(extractedServerTestCallback020);
-            const assertionValue4: unknown = ACTUAL_SOURCE.split('\n').length;
-assert.equal(layout.renderedLineCount, assertionValue4);
-            const assertionValue5: unknown = Number.isFinite(layout.lineHeight) && layout.lineHeight > 0;
-assert.ok(assertionValue5);
-            const assertionValue6: unknown = layout.clientHeight <= layout.renderedLineCount * layout.lineHeight + 1;
-const assertionValue7: unknown = `unwrapped source should occupy one visual line per source line (height=${layout.clientHeight}, expected=${layout.renderedLineCount * layout.lineHeight})`;
-assert.ok(
-        assertionValue6,
-        assertionValue7,
+      const expectedSourceLineCount: number = ACTUAL_SOURCE.split('\n').length;
+      assert.equal(layout.renderedLineCount, expectedSourceLineCount);
+      const tooltipLineHeightIsPositive: boolean = Number.isFinite(layout.lineHeight) && layout.lineHeight > 0;
+      assert.ok(tooltipLineHeightIsPositive);
+      const tooltipHeightFitsSourceLines: boolean = layout.clientHeight <= layout.renderedLineCount * layout.lineHeight + 1;
+      const tooltipHeightDiagnostic: string = `unwrapped source should occupy one visual line per source line (height=${layout.clientHeight}, expected=${layout.renderedLineCount * layout.lineHeight})`;
+      assert.ok(
+        tooltipHeightFitsSourceLines,
+        tooltipHeightDiagnostic,
       );
     } finally {
       await page.reload();

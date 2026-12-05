@@ -31,8 +31,8 @@ export function registerActualCodeScrollbarDragCase(): void {
       const bounds: { x: number; y: number; width: number; height: number; } | null = await fixture.codeBlock.boundingBox();
       assert.ok(bounds, 'the code area has visible bounds');
       const metrics: ActualCodeScrollMetrics = await fixture.codeBlock.evaluate(extractedServerTestCallback024);
-            const assertionValue1: unknown = metrics.scrollHeight > metrics.clientHeight;
-assert.ok(assertionValue1, 'the code area has a scrollbar');
+      const actualCodeAreaOverflowsItsViewport: boolean = metrics.scrollHeight > metrics.clientHeight;
+      assert.ok(actualCodeAreaOverflowsItsViewport, 'the code area has a scrollbar');
       const thumbHeight: number = Math.max(12, metrics.clientHeight * metrics.clientHeight / metrics.scrollHeight);
       const scrollbarX: number = bounds.x + bounds.width - 4;
       const thumbCenterY: number = bounds.y + thumbHeight / 2;
@@ -41,8 +41,8 @@ assert.ok(assertionValue1, 'the code area has a scrollbar');
       await page.mouse.move(scrollbarX, bounds.y + bounds.height - thumbHeight / 2, { steps: 6 });
       await page.mouse.up();
       const endScrollTop: number = await fixture.codeBlock.evaluate((element: HTMLElement) => element.scrollTop);
-            const assertionValue2: unknown = endScrollTop > metrics.scrollTop;
-assert.ok(assertionValue2, 'dragging the scrollbar thumb scrolls the code area');
+      const actualCodeScrollPositionAdvanced: boolean = endScrollTop > metrics.scrollTop;
+      assert.ok(actualCodeScrollPositionAdvanced, 'dragging the scrollbar thumb scrolls the code area');
     } finally {
       await cleanupActualCode(fixture.bridge);
     }

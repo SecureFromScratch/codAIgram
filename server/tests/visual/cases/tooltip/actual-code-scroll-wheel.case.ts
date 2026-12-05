@@ -6,10 +6,10 @@ import { page } from '../../test-support.js';
 import { cleanupActualCode, showActualCode, LONG_SOURCE } from './actual-code-scroll.support.js';
 
 function extractedServerTestCallback022(previousScrollTop: number): boolean {
-        // UNTRUST-ALLOW-NULLISH: The tooltip content may not be mounted during polling; return false until its code block appears so Playwright reports a useful timeout.
-        const element: Element | null = document.querySelector('pre.actual-code-snippet');
-        return element instanceof HTMLElement && element.scrollTop > previousScrollTop;
-      }
+  // UNTRUST-ALLOW-NULLISH: The tooltip content may not be mounted during polling; return false until its code block appears so Playwright reports a useful timeout.
+  const element: Element | null = document.querySelector('pre.actual-code-snippet');
+  return element instanceof HTMLElement && element.scrollTop > previousScrollTop;
+}
 
 
 
@@ -34,8 +34,8 @@ export function registerActualCodeScrollWheelCase(): void {
       await page.mouse.wheel(0, 240);
       await page.waitForFunction(extractedServerTestCallback022, startScrollTop);
       const endScrollTop: number = await fixture.codeBlock.evaluate((element: HTMLElement) => element.scrollTop);
-            const assertionValue1: unknown = endScrollTop > startScrollTop;
-assert.ok(assertionValue1, 'mouse wheel input scrolls the code area');
+      const mouseWheelAdvancedCodeScrollPosition: boolean = endScrollTop > startScrollTop;
+      assert.ok(mouseWheelAdvancedCodeScrollPosition, 'mouse wheel input scrolls the code area');
     } finally {
       await cleanupActualCode(fixture.bridge);
     }

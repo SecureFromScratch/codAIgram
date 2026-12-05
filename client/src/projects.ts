@@ -6,9 +6,9 @@ export const NEW_PROJECT_OPTION: string = '__new_project__';
 export async function loadProjectNames(signal: AbortSignal): Promise<string[]> {
   const response: Response = await loggedFetch('/api/getProjects', { signal });
   if (!response.ok) logAndThrow(new Error('Could not load projects.'));
-  const value: unknown = await response.json();
-  if (!isProjectNames(value)) logAndThrow(new Error('Invalid projects response.'));
-  return value;
+  const projectResponse: unknown = await response.json();
+  if (!isProjectNames(projectResponse)) logAndThrow(new Error('Invalid projects response.'));
+  return projectResponse;
 }
 
 export async function createProject(projectName: string): Promise<void> {

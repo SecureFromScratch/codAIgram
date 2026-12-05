@@ -20,6 +20,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 const CLASSES_OF_MOCK_TEST_PROJECT: readonly ClassDetails[] = [
   {
     name: "Task",
+    component: '',
     methods: [{ name: "complete", overloads: [[]] }],
     relations: [
       {
@@ -32,6 +33,7 @@ const CLASSES_OF_MOCK_TEST_PROJECT: readonly ClassDetails[] = [
   },
   {
     name: "TaskContract",
+    component: '',
     methods: [{
       name: "isSatisfied",
       overloads: [[{ arg: "task", t: "Task" }]],
@@ -43,6 +45,7 @@ const CLASSES_OF_MOCK_TEST_PROJECT: readonly ClassDetails[] = [
 const CLASSES_OF_MOCK_TEST_PROJECT_TWO: readonly ClassDetails[] = [
   {
     name: "Task",
+    component: '',
     methods: [{
       name: "archive",
       overloads: [[{ arg: "reason", t: "string" }]],
@@ -51,6 +54,7 @@ const CLASSES_OF_MOCK_TEST_PROJECT_TWO: readonly ClassDetails[] = [
   },
   {
     name: "ClassDetails",
+    component: '',
     methods: [{ name: "getSummary", overloads: [[]] }],
     relations: [],
   },
@@ -63,8 +67,7 @@ export function registerProjectIsolationCase(): void {
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
       const address: ReturnType<Server["address"]> = server.address();
-            const assertionValue1: unknown = address && typeof address !== "string";
-assert.ok(assertionValue1);
+      assert.ok(address && typeof address !== "string");
       const base: string = `http://127.0.0.1:${String(address.port)}/api`;
 
       async function updateClasses(
@@ -77,9 +80,9 @@ assert.ok(assertionValue1);
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              origin: { kind: "scan", name: "test-scanner", version: "v1" },
-              classes: classes.map(classDetailsToUpdate),
-            }),
+            origin: { kind: "scan", name: "test-scanner", version: "v1" },
+            classes: classes.map(classDetailsToUpdate),
+          }),
           },
         );
         assert.equal(response.status, 200);
@@ -90,29 +93,29 @@ assert.ok(assertionValue1);
           `${base}/${projectName}/getClasses`,
         );
         assert.equal(response.status, 200);
-      const result: ClassesResponse = await response.json() as ClassesResponse;
+        const result: ClassesResponse = await response.json() as ClassesResponse;
         return result.classes;
       }
 
       await updateClasses("mock-project", CLASSES_OF_MOCK_TEST_PROJECT);
       await updateClasses("another", CLASSES_OF_MOCK_TEST_PROJECT_TWO);
 
-            const assertionValue2: unknown = await getClasses("mock-project");
-const assertionValue3: unknown = [...CLASSES_OF_MOCK_TEST_PROJECT].sort((left, right) => left.name.localeCompare(right.name));
-assert.deepEqual(
-        assertionValue2,
-        assertionValue3,
+      const mockProjectClasses: ClassDetails[] = await getClasses("mock-project");
+      const expectedMockProjectClasses: ClassDetails[] = [...CLASSES_OF_MOCK_TEST_PROJECT].sort((left, right) => left.name.localeCompare(right.name));
+      assert.deepEqual(
+        mockProjectClasses,
+        expectedMockProjectClasses,
       );
-            const assertionValue4: unknown = await getClasses("another");
-const assertionValue5: unknown = [...CLASSES_OF_MOCK_TEST_PROJECT_TWO].sort((left, right) => left.name.localeCompare(right.name));
-assert.deepEqual(
-        assertionValue4,
-        assertionValue5,
+      const anotherProjectClasses: ClassDetails[] = await getClasses("another");
+      const expectedAnotherProjectClasses: ClassDetails[] = [...CLASSES_OF_MOCK_TEST_PROJECT_TWO].sort((left, right) => left.name.localeCompare(right.name));
+      assert.deepEqual(
+        anotherProjectClasses,
+        expectedAnotherProjectClasses,
       );
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error?: Error) => {
         if (error) reject(error);
-        else resolve();
+          else resolve();
       }));
     }
   });

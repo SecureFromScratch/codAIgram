@@ -6,16 +6,16 @@ import { page } from "../../test-support.js";
 import type { EditorLineMetrics } from "../../support/visual-test-types.js";
 
 function extractedServerTestCallback008(line: HTMLElement): EditorLineMetrics {
-          const scroller: ReturnType<HTMLElement["closest"]> =
+  const scroller: ReturnType<HTMLElement["closest"]> =
             line.closest<HTMLElement>(".cm-scroller");
-          if (!scroller) window.logAndThrow(new Error("Expected editor scroller."));
-          return {
-            width: line.getBoundingClientRect().width,
-            height: line.getBoundingClientRect().height,
-            whiteSpace: getComputedStyle(line).whiteSpace,
-            viewport: scroller.clientWidth,
-          };
-        }
+  if (!scroller) window.logAndThrow(new Error("Expected editor scroller."));
+  return {
+    width: line.getBoundingClientRect().width,
+    height: line.getBoundingClientRect().height,
+    whiteSpace: getComputedStyle(line).whiteSpace,
+    viewport: scroller.clientWidth,
+  };
+}
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -47,27 +47,27 @@ export function registerLongLinesAndContinuationsCase(): void {
       .locator('[data-class-name="Diagram"] [data-method-tooltip]')
       .first();
     await method.waitFor();
-        const assertionValue1: unknown = await method.getAttribute("data-method-tooltip");
-assert.equal(
-      assertionValue1,
+    const renderedMethodTooltip: string | null = await method.getAttribute("data-method-tooltip");
+    assert.equal(
+      renderedMethodTooltip,
       "f(name, count)\n-name: string\n-count: integer",
     );
     const dimensions: EditorLineMetrics = await page
       .locator(".cm-line")
       .filter({ hasText: longName })
       .evaluate(
-        extractedServerTestCallback008,
-      );
-        const assertionValue2: unknown = dimensions.width > dimensions.viewport;
-assert.ok(
-      assertionValue2,
+      extractedServerTestCallback008,
+    );
+    const methodTooltipExceedsViewportWidth: boolean = dimensions.width > dimensions.viewport;
+    assert.ok(
+      methodTooltipExceedsViewportWidth,
       "long source line overflows horizontally",
     );
-        const assertionValue3: unknown = ["pre", "nowrap"].includes(dimensions.whiteSpace);
-const assertionValue4: unknown = `source line does not wrap: ${dimensions.whiteSpace}`;
-assert.ok(
-      assertionValue3,
-      assertionValue4,
+    const sourceLineUsesNoWrapStyle: boolean = ["pre", "nowrap"].includes(dimensions.whiteSpace);
+    const sourceLineWrapStyleMessage: string = `source line does not wrap: ${dimensions.whiteSpace}`;
+    assert.ok(
+      sourceLineUsesNoWrapStyle,
+      sourceLineWrapStyleMessage,
     );
     await editor.fill("Diagram\n  f(\n  name: string)");
     await page.waitForFunction(
@@ -76,9 +76,9 @@ assert.ok(
           .querySelector(".status")
           ?.textContent?.includes("continuation") === true,
     );
-        const assertionValue5: unknown = await method.getAttribute("data-method-tooltip");
-assert.equal(
-      assertionValue5,
+    const continuationMethodTooltip: string | null = await method.getAttribute("data-method-tooltip");
+    assert.equal(
+      continuationMethodTooltip,
       "f(name, count)\n-name: string\n-count: integer",
       "invalid edit retains the previous valid diagram",
     );

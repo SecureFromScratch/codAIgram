@@ -23,5 +23,7 @@
   "disallowDuplicateArrowTypeAnnotations": true,
   "preferInterfacesForObjectTypes": true,
   "requireSimpleTestAssertionValues": true,
+  "disallowVagueValueVariableNames": true,
+  "disallowNumberedVariableNames": true,
   "testAssertionFunctions": ["expect", "assert.*", "assert", "assert*"]
 }

@@ -15,16 +15,16 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerListenerStartupCase(): void {
-    test(TEST_CASE_METADATA.title, async () => {
-        const server: EventEmitter & Pick<http.Server, "listen" | "address"> = new EventEmitter() as EventEmitter & Pick<http.Server, "listen" | "address">;
-        // UNTRUST-ALLOW-NULLISH: Node Server.address returns null before a listener is bound; this fake deliberately reproduces that external API state while exercising startup failure.
-        server.address = () => null;
-        server.listen = (() => {
-            process.nextTick(() => server.emit("error", new Error("EACCES: listener could not bind.")));
-            return server;
-        }) as http.Server["listen"];
+  test(TEST_CASE_METADATA.title, async () => {
+    const server: EventEmitter & Pick<http.Server, "listen" | "address"> = new EventEmitter() as EventEmitter & Pick<http.Server, "listen" | "address">;
+    // UNTRUST-ALLOW-NULLISH: Node Server.address returns null before a listener is bound; this fake deliberately reproduces that external API state while exercising startup failure.
+    server.address = () => null;
+    server.listen = (() => {
+      process.nextTick(() => server.emit("error", new Error("EACCES: listener could not bind.")));
+      return server;
+    }) as http.Server["listen"];
 
-                const assertionValue1: unknown = /EACCES/;
-await assert.rejects(startLoopbackListener(server as http.Server), assertionValue1);
-    });
+    const expectedStartedLoopbackListener: RegExp = /EACCES/u;
+    await assert.rejects(startLoopbackListener(server as http.Server), expectedStartedLoopbackListener);
+  });
 }

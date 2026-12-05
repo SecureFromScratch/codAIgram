@@ -13,20 +13,20 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerOversizedFragmentsCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async () => {
-        const api: BridgeApi = getApi();
-        const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
-        try {
-                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
-const assertionValue2: unknown = { version: 1, type: "welcome" };
-assert.deepStrictEqual(assertionValue1, assertionValue2);
-            const closed: Promise<number> = waitForSocketClose(connection.socket, 3_000, "Timed out waiting for oversize close.");
-            connection.socket.send(" ".repeat(32_768), { fin: false });
-            connection.socket.send(" ".repeat(32_769), { fin: true });
-                        const assertionValue3: unknown = await closed;
-assert.strictEqual(assertionValue3, 1009);
-        } finally {
-            await closeWebSocket(connection.socket);
-        }
-    });
+  test(TEST_CASE_METADATA.title, async () => {
+    const api: BridgeApi = getApi();
+    const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
+    try {
+      const parsedResult: unknown = JSON.parse(await connection.firstMessage);
+      const expectedParsedResult: unknown = { version: 1, type: "welcome" };
+      assert.deepStrictEqual(parsedResult, expectedParsedResult);
+      const closed: Promise<number> = waitForSocketClose(connection.socket, 3_000, "Timed out waiting for oversize close.");
+      connection.socket.send(" ".repeat(32_768), { fin: false });
+      connection.socket.send(" ".repeat(32_769), { fin: true });
+      const closedResult: unknown = await closed;
+      assert.strictEqual(closedResult, 1009);
+    } finally {
+      await closeWebSocket(connection.socket);
+    }
+  });
 }

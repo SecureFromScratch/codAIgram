@@ -26,13 +26,13 @@ export function registerCodexThreadsCase(): void {
       return ok({ thread: { id: "thread-1" } });
     };
     const manager: CodexThreadManager = new CodexThreadManager(request, mappings);
-        const assertionValue1: unknown = (await manager.start("conversation-1", "C:\\workspace"))._unsafeUnwrap();
-assert.strictEqual(assertionValue1, "thread-1");
-        const assertionValue2: unknown = (await manager.resume("conversation-1"))._unsafeUnwrap();
-assert.strictEqual(assertionValue2, "thread-1");
-        const assertionValue3: unknown = ["thread/start", "thread/resume"];
-assert.deepStrictEqual(calls, assertionValue3);
-        const assertionValue4: unknown = (await manager.resume("missing"))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue4, "missing_mapping");
+    const startedThread: unknown = (await manager.start("conversation-1", "C:\\workspace"))._unsafeUnwrap();
+    assert.strictEqual(startedThread, "thread-1");
+    const resumedThread: unknown = (await manager.resume("conversation-1"))._unsafeUnwrap();
+    assert.strictEqual(resumedThread, "thread-1");
+    const expectedCallsResult: unknown = ["thread/start", "thread/resume"];
+    assert.deepStrictEqual(calls, expectedCallsResult);
+    const resumedResultError: unknown = (await manager.resume("missing"))._unsafeUnwrapErr();
+    assert.strictEqual(resumedResultError, "missing_mapping");
   });
 }

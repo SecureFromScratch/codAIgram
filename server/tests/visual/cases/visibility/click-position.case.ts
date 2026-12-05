@@ -19,61 +19,67 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 const LARGE_CLASSES: readonly ClassDetails[] = [
   { 
-    name: 'AssigneeContract', 
+    name: 'AssigneeContract',
+    component: '', 
     methods: [{ name: 'assign', overloads: [[]] }], 
     relations: [], 
   },
   { 
-    name: 'ChildTask', 
+    name: 'ChildTask',
+    component: '', 
     methods: [], 
     relations: [], 
     state: 'partial' 
   },
   { 
-    name: 'Queue', 
+    name: 'Queue',
+    component: '', 
     methods: [{ name: 'push', overloads: [[]] }], 
     relations: [], 
   },
   { 
-    name: 'Task', 
+    name: 'Task',
+    component: '', 
     methods: [{ name: 'assign', overloads: [[]] }], 
     relations: [
-    { 
+      { 
       kind: 'UNK', 
       name: 'contract', 
       target: 'TaskContract', 
       many: false 
     },
-    { 
+      { 
       kind: 'UNK', 
       name: 'children', 
       target: 'ChildTask', 
       many: true 
     },
-    { 
+      { 
       kind: 'UNK', 
       name: 'assignees', 
       target: 'AssigneeContract', 
       many: true 
     },
-  ], 
+    ], 
   },
   { 
-    name: 'TaskContract', 
+    name: 'TaskContract',
+    component: '', 
     methods: [{ name: 'describe', overloads: [[]] }], 
     relations: [{ kind: 'UNK', name: 'task', target: 'Task', many: false }], 
   },
   { 
-    name: 'TaskAudit', 
+    name: 'TaskAudit',
+    component: '', 
     methods: [{ name: 'record', overloads: [[]] }], 
     relations: [{ kind: 'REF', name: 'task', target: 'Task', many: false }], 
   },
-  { name: 'UnusedError', methods: [], relations: [], },
-  { name: 'DerivedError', methods: [], relations: [], },
-  { name: 'ThrownError', methods: [], relations: [], },
-  { name: 'LoggedError', methods: [], relations: [], },
-  { name: 'VariableError', methods: [], relations: [], },
-  { name: 'ThrownValue', methods: [], relations: [], },
+  { name: 'UnusedError', component: '', methods: [], relations: [], },
+  { name: 'DerivedError', component: '', methods: [], relations: [], },
+  { name: 'ThrownError', component: '', methods: [], relations: [], },
+  { name: 'LoggedError', component: '', methods: [], relations: [], },
+  { name: 'VariableError', component: '', methods: [], relations: [], },
+  { name: 'ThrownValue', component: '', methods: [], relations: [], },
 ];
 
 interface GraphScrollPosition {
@@ -88,11 +94,11 @@ async function verifyClassVisibility(name: string, visible: boolean, box: Locato
   await page.waitForFunction(({ className, expected }) => Boolean(document.querySelector(`[data-class-name="${className}"] [data-eye-badge]`)) === expected, { className: name, expected: visible });
   const current: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
   assert.ok(current);
-    const assertionValue1: unknown = Math.abs(current.x - original.x) < 1 && Math.abs(current.y - original.y) < 1;
-const assertionValue2: unknown = `${name} moved after visibility toggle`;
-assert.ok(assertionValue1, assertionValue2);
-    const assertionValue3: unknown = await page.locator('.canvas').evaluate((element: HTMLElement) => ({ left: element.scrollLeft, top: element.scrollTop }));
-assert.deepEqual(assertionValue3, scroll);
+  const classScreenPositionIsStable: boolean = Math.abs(current.x - original.x) < 1 && Math.abs(current.y - original.y) < 1;
+  const classPositionChangeMessage: string = `${name} moved after visibility toggle`;
+  assert.ok(classScreenPositionIsStable, classPositionChangeMessage);
+  const canvasScrollAfterVisibilityToggle: { left: number; top: number } = await page.locator('.canvas').evaluate((element: HTMLElement): { left: number; top: number } => ({ left: element.scrollLeft, top: element.scrollTop }));
+  assert.deepEqual(canvasScrollAfterVisibilityToggle, scroll);
 }
 
 async function verifyClassPosition(name: string): Promise<void> {
@@ -110,10 +116,10 @@ export function registerClickPositionCase(): void {
     await setVisualClasses(LARGE_CLASSES);
     await page.reload();
     await page.locator('[data-class-name="Task"]').waitFor();
-        const assertionValue4: unknown = await page.locator('[data-class-name]').count();
-assert.equal(assertionValue4, LARGE_CLASSES.length);
-        const assertionValue5: unknown = await page.locator('.joint-link').count() >= 4;
-assert.ok(assertionValue5);
+     const renderedClassBoxCount: number = await page.locator('[data-class-name]').count();
+     assert.equal(renderedClassBoxCount, LARGE_CLASSES.length);
+     const renderedConnectorCountIsSufficient: boolean = await page.locator('.joint-link').count() >= 4;
+     assert.ok(renderedConnectorCountIsSufficient);
     const classNames: readonly string[] = ['Task', 'TaskContract', 'ThrownValue'];
     for (const name of classNames) await verifyClassPosition(name);
   });

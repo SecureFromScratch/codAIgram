@@ -29,15 +29,15 @@ export function registerCodexInitializeCase(): void {
     const clientInfo: CodexClientInfo = { name: "bridge", title: "Bridge", version: "1" };
     const pending: Promise<InitializeResultT> = initializeCodexAppServer(stdin, stdout, clientInfo);
     await Promise.resolve();
-        const assertionValue1: unknown = JSON.parse(writes[0]);
-const assertionValue2: unknown = { id: 1, method: "initialize", params: { clientInfo } };
-assert.deepStrictEqual(assertionValue1, assertionValue2);
+    const parsedResult: unknown = JSON.parse(writes[0]);
+    const expectedParsedResult: unknown = { id: 1, method: "initialize", params: { clientInfo } };
+    assert.deepStrictEqual(parsedResult, expectedParsedResult);
     stdout.write('{"id":1,"result":{"codexHome":"x"}}\n');
-        const assertionValue3: unknown = (await pending)._unsafeUnwrap();
-const assertionValue4: unknown = { codexHome: "x" };
-assert.deepStrictEqual(assertionValue3, assertionValue4);
-        const assertionValue5: unknown = JSON.parse(writes[1]);
-const assertionValue6: unknown = { method: "initialized", params: {} };
-assert.deepStrictEqual(assertionValue5, assertionValue6);
+    const pendingResult: unknown = (await pending)._unsafeUnwrap();
+    const expectedPendingResult: unknown = { codexHome: "x" };
+    assert.deepStrictEqual(pendingResult, expectedPendingResult);
+    const initializedNotification: unknown = JSON.parse(writes[1]);
+    const expectedInitializedNotification: unknown = { method: "initialized", params: {} };
+    assert.deepStrictEqual(initializedNotification, expectedInitializedNotification);
   });
 }

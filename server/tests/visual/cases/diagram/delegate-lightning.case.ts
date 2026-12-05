@@ -10,6 +10,7 @@ const OWNER_NAME: string = 'BridgeClient';
 const CLASSES: readonly ClassDetails[] = [
   {
     name: DELEGATE_NAME,
+    component: '',
     state: 'delegate',
     methods: [{
       name: '',
@@ -19,6 +20,7 @@ const CLASSES: readonly ClassDetails[] = [
   },
   {
     name: OWNER_NAME,
+    component: '',
     methods: [
       {
         name: 'connect',
@@ -49,17 +51,17 @@ export function registerDelegateLightningCase(): void {
 
     const delegateHeader: Locator = page.locator(`[data-class-name="${DELEGATE_NAME}"] text[joint-selector="label"], [data-class-name="${DELEGATE_NAME}"] text[joint-selector="headerText"]`);
     await delegateHeader.waitFor();
-        const assertionValue1: unknown = await delegateHeader.textContent() ?? '';
-const assertionValue2: unknown = /⚡/u;
-assert.match(assertionValue1, assertionValue2);
+    const delegateHeaderText: string = await delegateHeader.textContent() ?? '';
+    const lightningEmojiPattern: RegExp = /⚡/u;
+    assert.match(delegateHeaderText, lightningEmojiPattern);
 
     await page.locator(`[data-class-name="${OWNER_NAME}"] [data-method-tooltip*="factory:"]`).hover();
     const tooltip: Locator = page.getByRole('tooltip');
     await tooltip.waitFor();
-        const assertionValue3: unknown = await tooltip.locator('.tooltip-type').textContent();
-assert.equal(assertionValue3, '⚡BridgeSocketFactory');
+    const delegateArgumentTypeText: string | null = await tooltip.locator('.tooltip-type').textContent();
+    assert.equal(delegateArgumentTypeText, '⚡BridgeSocketFactory');
     await page.locator(`[data-class-name="${OWNER_NAME}"] [data-method-tooltip*="callback:"]`).hover();
-        const assertionValue4: unknown = await tooltip.locator('.tooltip-type').textContent();
-assert.equal(assertionValue4, '⚡(value: string) => void');
+    const functionArgumentTypeText: string | null = await tooltip.locator('.tooltip-type').textContent();
+    assert.equal(functionArgumentTypeText, '⚡(value: string) => void');
   });
 }

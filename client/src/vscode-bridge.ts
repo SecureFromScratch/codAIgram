@@ -37,9 +37,9 @@ export function bridgeConnectionFailureMessage(error: unknown): string {
 export function loadPersistedVscodeBridgeSession(): PersistedVscodeBridgeSessionT | undefined {
   try {
     const key: AppStorageKeyT = 'vscodeBridgeSession';
-    const savedValue: AppStorageReadT = readAppStorageValue(key);
-    if (savedValue.state === 'missing') return noPersistedBridgeSession();
-    const parsed: unknown = JSON.parse(savedValue.value);
+    const persistedSessionStorage: AppStorageReadT = readAppStorageValue(key);
+    if (persistedSessionStorage.state === 'missing') return noPersistedBridgeSession();
+    const parsed: unknown = JSON.parse(persistedSessionStorage.value);
     if (typeof parsed !== 'object' || !parsed || !('endpoint' in parsed) || !('sessionId' in parsed)) {
       clearPersistedVscodeBridgeSession();
       return noPersistedBridgeSession();

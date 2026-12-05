@@ -26,12 +26,12 @@ export function registerDuplicateTestFlowRootsCase(getApi: () => BridgeApi): voi
       filepath: 'cases/sample.case.flow.json',
       testName: 'sample-case',
     });
-        const assertionValue1: unknown = {
-          version: 1,
-          type: 'error',
-          id: 'ambiguous-flow',
-          code: 'ambiguous_test_flow_workspace',
+    const expectedResponseResult: unknown = {
+      version: 1,
+      type: 'error',
+      id: 'ambiguous-flow',
+      code: 'ambiguous_test_flow_workspace',
     };
-assert.deepStrictEqual(response, assertionValue1);
+    assert.deepStrictEqual(response, expectedResponseResult);
   });
 }

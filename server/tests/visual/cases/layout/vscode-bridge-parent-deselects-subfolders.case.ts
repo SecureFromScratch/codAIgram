@@ -24,20 +24,20 @@ export function registerVscodeBridgeParentDeselectsSubfoldersCase(): void {
       await projectTwo.check();
       await dialog.getByRole('button', { name: 'Expand subfolders for Project One' }).click();
       const nestedProject: Locator = dialog.getByRole('checkbox', { name: 'Nested Project' });
-            const assertionValue1: unknown = await projectOne.isChecked();
-assert.equal(assertionValue1, true);
-            const assertionValue2: unknown = await nestedProject.isChecked();
-assert.equal(assertionValue2, true);
-            const assertionValue3: unknown = await projectTwo.isChecked();
-assert.equal(assertionValue3, true);
+      const parentWorkspaceStartsSelected: boolean = await projectOne.isChecked();
+      assert.equal(parentWorkspaceStartsSelected, true);
+      const nestedWorkspaceStartsSelected: boolean = await nestedProject.isChecked();
+      assert.equal(nestedWorkspaceStartsSelected, true);
+      const unrelatedWorkspaceStartsSelected: boolean = await projectTwo.isChecked();
+      assert.equal(unrelatedWorkspaceStartsSelected, true);
 
       await projectOne.uncheck();
-            const assertionValue4: unknown = await projectOne.isChecked();
-assert.equal(assertionValue4, false);
-            const assertionValue5: unknown = await nestedProject.isChecked();
-assert.equal(assertionValue5, false);
-            const assertionValue6: unknown = await projectTwo.isChecked();
-assert.equal(assertionValue6, true);
+      const parentWorkspaceIsDeselected: boolean = await projectOne.isChecked();
+      assert.equal(parentWorkspaceIsDeselected, false);
+      const nestedWorkspaceIsDeselectedWithParent: boolean = await nestedProject.isChecked();
+      assert.equal(nestedWorkspaceIsDeselectedWithParent, false);
+      const unrelatedWorkspaceRemainsSelected: boolean = await projectTwo.isChecked();
+      assert.equal(unrelatedWorkspaceRemainsSelected, true);
     } finally {
       await cleanupProjectWorkspace(mock);
     }

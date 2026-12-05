@@ -54,7 +54,8 @@
                     ]
                 ]
             }
-        ]
+        ],
+        "component": ""
     },
     {
         "name": "ClassMember",
@@ -89,7 +90,8 @@
                     ]
                 ]
             }
-        ]
+        ],
+        "component": ""
     },
     {
         "name": "ClassRepository",
@@ -123,12 +125,14 @@
                     ]
                 ]
             }
-        ]
+        ],
+        "component": ""
     },
     {
         "name": "DuplicateClassError",
         "relations": [],
-        "methods": []
+        "methods": [],
+        "component": ""
     },
     {
         "name": "FieldType",
@@ -163,7 +167,8 @@
                     ]
                 ]
             }
-        ]
+        ],
+        "component": ""
     },
     {
         "name": "FirestoreClassRepository",
@@ -214,7 +219,8 @@
                     ]
                 ]
             }
-        ]
+        ],
+        "component": ""
     },
     {
         "name": "JsonMap",
@@ -249,7 +255,8 @@
                     []
                 ]
             }
-        ]
+        ],
+        "component": ""
     },
     {
         "name": "MemoryClassRepository",
@@ -300,7 +307,8 @@
                     ]
                 ]
             }
-        ]
+        ],
+        "component": ""
     },
     {
         "name": "TestDetails",
@@ -350,7 +358,8 @@
                     ]
                 ]
             }
-        ]
+        ],
+        "component": ""
     },
     {
         "name": "TestInventoryRepository",
@@ -373,6 +382,7 @@
                     ]
                 ]
             }
-        ]
+        ],
+        "component": ""
     }
 ]

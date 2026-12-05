@@ -30,13 +30,13 @@ export function registerMultipleClassesCase(): void {
     const source: string = text + extra;
     await editor.fill(source);
     await page.locator('[data-class-name="ModificationRecord"]').waitFor();
-        const assertionValue1: unknown = await editor.locator(".dsl-error").count();
-assert.equal(assertionValue1, 0);
+    const initialDslErrorCount: number = await editor.locator(".dsl-error").count();
+    assert.equal(initialDslErrorCount, 0);
     const classBox: Locator = page.locator(
       '[data-class-name="Class"]',
     );
-        const assertionValue2: unknown = ((await classBox.textContent()) ?? "").includes("modifications");
-assert.ok(assertionValue2);
+    const classBoxShowsModificationsProperty: boolean = ((await classBox.textContent()) ?? "").includes("modifications");
+    assert.ok(classBoxShowsModificationsProperty);
     await editor.fill(source.replace("isPartial : bool", "isComplete : bool"));
     await page.waitForFunction(() =>
       (document.querySelector('[data-class-name="Class"]')?.textContent ?? "")
@@ -47,8 +47,8 @@ assert.ok(assertionValue2);
     await page
       .locator('[data-class-name="Class"].joint-type-standard-rectangle')
       .waitFor();
-        const assertionValue3: unknown = await page.locator('[data-class-name="Class1"]').count();
-assert.equal(assertionValue3, 1);
+    const renamedClassBoxCount: number = await page.locator('[data-class-name="Class1"]').count();
+    assert.equal(renamedClassBoxCount, 1);
     await editor.fill(source);
     await page
       .locator('[data-class-name="Class"].joint-type-standard-headeredrectangle')
@@ -58,11 +58,11 @@ assert.equal(assertionValue3, 1);
       .locator(".dsl-error")
       .filter({ hasText: "ClassDiagram" });
     await conflict.first().waitFor();
-        const assertionValue4: unknown = (await conflict.first().getAttribute("title")) ?? "";
-const assertionValue5: unknown = /Duplicate class name/;
-assert.match(
-      assertionValue4,
-      assertionValue5,
+    const duplicateClassErrorTooltip: string = (await conflict.first().getAttribute("title")) ?? "";
+    const duplicateClassErrorPattern: RegExp = /Duplicate class name/;
+    assert.match(
+      duplicateClassErrorTooltip,
+      duplicateClassErrorPattern,
     );
     await conflict.first().hover();
     await page
@@ -74,11 +74,11 @@ assert.match(
       .locator(".dsl-error")
       .filter({ hasText: "Class" });
     await separator.first().waitFor();
-        const assertionValue6: unknown = (await separator.first().getAttribute("title")) ?? "";
-const assertionValue7: unknown = /blank line/;
-assert.match(
-      assertionValue6,
-      assertionValue7,
+    const missingClassSeparatorTooltip: string = (await separator.first().getAttribute("title")) ?? "";
+    const missingClassSeparatorPattern: RegExp = /blank line/;
+    assert.match(
+      missingClassSeparatorTooltip,
+      missingClassSeparatorPattern,
     );
   });
 }

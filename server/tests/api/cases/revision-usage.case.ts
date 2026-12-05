@@ -22,7 +22,8 @@ export function registerRevisionUsageCase(): void {
     const origin: ClassOrigin = { kind: 'scan', name: 'scanner', version: 'v1' };
     const initial: ClassUpdate = { name: 'Problem', methods: [], relations: [] };
     const marked: ClassUpdate = {
-      name: 'Problem', 
+      name: 'Problem',
+      component: '', 
       methods: [], 
       relations: [],  
       usage: 'ex', 
@@ -32,7 +33,7 @@ export function registerRevisionUsageCase(): void {
     // UNTRUST-ALLOW-NULLISH: This case creates the class's first revision, so the reducer must receive no previous snapshot and record an initial state.
     const first: RevisionResult = reviseClass(initial, undefined, origin, '2026-11-15T00:00:00Z');
     const second: RevisionResult = reviseClass(marked, first.current, origin, '2026-11-15T00:00:01Z');
-        const assertionValue1: unknown = [
+    const expectedUsageChangeRecord: unknown = [
       { kind: 'usage', before: 'none', after: 'ex' },
       { 
         kind: 'source', 
@@ -40,30 +41,30 @@ export function registerRevisionUsageCase(): void {
         after: { 
           sourceFile: 'src/problem.ts', 
           modifiedAt: '2026-11-15T09:35:00.000Z' 
-      } 
+        } 
       },
     ];
-assert.deepEqual(second.changes, assertionValue1);
+    assert.deepEqual(second.changes, expectedUsageChangeRecord);
     assert.equal(parseStoredClassSnapshot(second.current).usage, 'ex');
     assert.equal(parseStoredClassSnapshot(second.current).sourceFile, marked.sourceFile);
     assert.equal(parseStoredClassSnapshot(second.current).modifiedAt, marked.modifiedAt);
-    const assertionValue2: unknown = parseStoredClassRevision({
+    const reconstructedUsageRevision: unknown = parseStoredClassRevision({
       origin,
       when: '2026-11-15T00:00:01Z',
       changes: second.changes,
     }).changes;
-assert.deepEqual(assertionValue2, second.changes);
+    assert.deepEqual(reconstructedUsageRevision, second.changes);
     const repository: MemoryClassRepository = new MemoryClassRepository([]);
     await repository.updateClassSnapshots("mock-project", [initial], origin);
     await repository.updateClassSnapshots("mock-project", [marked], origin);
-    const assertionValue3: unknown = (await repository.getDetails("mock-project", ['Problem']))[0]?.usage;
-assert.equal(assertionValue3, 'ex');
-        const assertionValue4: unknown = (await repository.getDetails("mock-project", ['Problem']))[0]?.sourceFile;
-assert.equal(assertionValue4, marked.sourceFile);
-        const assertionValue5: unknown = (await repository.getClassHistory("mock-project", ['Problem']))[0]?.usage;
-assert.equal(assertionValue5, 'ex');
+    const currentClassUsage: string | undefined = (await repository.getDetails("mock-project", ['Problem']))[0]?.usage;
+    assert.equal(currentClassUsage, 'ex');
+    const currentClassSourceFile: string | undefined = (await repository.getDetails("mock-project", ['Problem']))[0]?.sourceFile;
+    assert.equal(currentClassSourceFile, marked.sourceFile);
+    const historicalClassUsage: string | undefined = (await repository.getClassHistory("mock-project", ['Problem']))[0]?.usage;
+    assert.equal(historicalClassUsage, 'ex');
     await repository.updateClassSnapshots("mock-project", [initial], origin);
-        const assertionValue6: unknown = (await repository.getDetails("mock-project", ['Problem']))[0] && 'usage' in (await repository.getDetails("mock-project", ['Problem']))[0]!;
-assert.equal(assertionValue6, false);
+    const legacyClassHasUsageField: boolean = 'usage' in (await repository.getDetails("mock-project", ['Problem']))[0]!;
+    assert.equal(legacyClassHasUsageField, false);
   });
 }

@@ -24,46 +24,47 @@ export function registerFileTimestampCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-    async function update(version: string, modifiedAt: string): Promise<void> {
-      const response: Response = await loggedFetch(`${base}/updateClasses`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          origin: { kind: 'scan', name: 'scanner', version, },
-          classes: [{
+  async function update(version: string, modifiedAt: string): Promise<void> {
+    const response: Response = await loggedFetch(`${base}/updateClasses`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        origin: { kind: 'scan', name: 'scanner', version, },
+        classes: [{
             name: 'ScannedClass',
+            component: '',
             sourceFile: 'src/scanned-class.ts',
             modifiedAt,
             methods: [{ name: 'run', overloads: [{ args: [] }], }],
             relations: [],
           }],
-        }),
-      });
-      assert.equal(response.status, 200);
-    }
-
-    await update('first', '2026-11-17T09:30:00.000Z');
-    const first: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
-    assert.equal(first.lastChange?.origin.version, 'first');
-    await update('timestamp-only', '2026-11-17T09:31:00.000Z');
-    const afterTimestamp: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
-    assert.equal(afterTimestamp.classes[0]?.modifiedAt, '2026-11-17T09:31:00.000Z');
-    assert.deepEqual(afterTimestamp.lastChange, first.lastChange);
-    const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ classNames: ['ScannedClass'] }),
+      }),
     });
-    assert.equal(historyResponse.status, 200);
-    const history: { methods: { history: unknown[] }[] }[] = await historyResponse.json() as { methods: { history: unknown[] }[] }[];
-    assert.equal(history[0]?.methods[0]?.history.length, 1);
-    const revisionsResponse: Response = await loggedFetch(`${base}/getRevisionIds`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ howFarBack: 1 }),
-    });
-    assert.equal(revisionsResponse.status, 200);
-        const assertionValue1: unknown = await revisionsResponse.json();
-const assertionValue2: unknown = ['first'];
-assert.deepEqual(assertionValue1, assertionValue2);
+    assert.equal(response.status, 200);
   }
+
+  await update('first', '2026-11-17T09:30:00.000Z');
+  const first: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
+  assert.equal(first.lastChange?.origin.version, 'first');
+  await update('timestamp-only', '2026-11-17T09:31:00.000Z');
+  const afterTimestamp: ClassesResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassesResponse;
+  assert.equal(afterTimestamp.classes[0]?.modifiedAt, '2026-11-17T09:31:00.000Z');
+  assert.deepEqual(afterTimestamp.lastChange, first.lastChange);
+  const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ classNames: ['ScannedClass'] }),
+  });
+  assert.equal(historyResponse.status, 200);
+  const history: { methods: { history: unknown[] }[] }[] = await historyResponse.json() as { methods: { history: unknown[] }[] }[];
+  assert.equal(history[0]?.methods[0]?.history.length, 1);
+  const revisionsResponse: Response = await loggedFetch(`${base}/getRevisionIds`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ howFarBack: 1 }),
+  });
+  assert.equal(revisionsResponse.status, 200);
+  const revisionIdsAfterTimestampOnlyChange: string[] = await revisionsResponse.json();
+  const expectedRevisionIdsAfterTimestampOnlyChange: string[] = ['first'];
+  assert.deepEqual(revisionIdsAfterTimestampOnlyChange, expectedRevisionIdsAfterTimestampOnlyChange);
+}

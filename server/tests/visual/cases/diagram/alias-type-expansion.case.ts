@@ -10,6 +10,7 @@ const ALIAS_NAME: string = 'ArgsListT';
 const CLASSES: readonly ClassDetails[] = [
   {
     name: OWNER_CLASS,
+    component: '',
     methods: [
       {
         name: 'overrides',
@@ -20,6 +21,7 @@ const CLASSES: readonly ClassDetails[] = [
   },
   {
     name: ALIAS_NAME,
+    component: '',
     state: 'alias',
     aliasType: 'FieldType[]',
     methods: [],
@@ -45,10 +47,10 @@ export function registerAliasTypeExpansionCase(): void {
     await box.waitFor();
     const body: Locator = box.locator('text[joint-selector="bodyText"]');
     const renderedText: string = await body.textContent() ?? '';
-        const assertionValue1: unknown = /overrides:\s*ArgsListT/u;
-assert.match(renderedText, assertionValue1);
-        const assertionValue2: unknown = /\(🎭FieldType\[\]\)/u;
-assert.match(renderedText, assertionValue2);
+    const aliasMemberDeclarationPattern: RegExp = /overrides:\s*ArgsListT/u;
+    assert.match(renderedText, aliasMemberDeclarationPattern);
+    const expandedAliasTypePattern: RegExp = /\(🎭FieldType\[\]\)/u;
+    assert.match(renderedText, expandedAliasTypePattern);
 
     const linePositions: { text: string; y: number; x: number }[] = await body.locator('tspan').evaluateAll((spans: SVGElement[]) => spans.map((span: SVGElement) : { text: string; y: number; x: number; } => {
       const bounds: DOMRect = span.getBoundingClientRect();
@@ -58,12 +60,12 @@ assert.match(renderedText, assertionValue2);
     const expandedLine: { text: string; y: number; x: number } | undefined = linePositions.find((line) : unknown => line.text.includes('🎭FieldType[]'));
     assert.ok(aliasLine, 'The aliased field should be visible in its classbox.');
     assert.ok(expandedLine, 'The expanded type should be visible on a separate line.');
-        const assertionValue3: unknown = expandedLine.y > aliasLine.y;
-const assertionValue4: unknown = `The expanded type should appear below the alias field: ${JSON.stringify(linePositions)}.`;
-assert.ok(assertionValue3, assertionValue4);
-        const assertionValue5: unknown = /^\s{9}\(/u;
-assert.match(expandedLine.text, assertionValue5, 'The expanded type should be indented relative to the alias field.');
-        const assertionValue6: unknown = /\(🎭FieldType\[\]\)$/u;
-assert.match(expandedLine.text, assertionValue6, 'The expanded type should be parenthesized.');
+    const expandedTypeIsBelowAliasMember: boolean = expandedLine.y > aliasLine.y;
+    const expandedTypePositionMessage: string = `The expanded type should appear below the alias field: ${JSON.stringify(linePositions)}.`;
+    assert.ok(expandedTypeIsBelowAliasMember, expandedTypePositionMessage);
+    const expandedTypeIndentPattern: RegExp = /^\s{9}\(/u;
+    assert.match(expandedLine.text, expandedTypeIndentPattern, 'The expanded type should be indented relative to the alias field.');
+    const expandedTypeParenthesesPattern: RegExp = /\(🎭FieldType\[\]\)$/u;
+    assert.match(expandedLine.text, expandedTypeParenthesesPattern, 'The expanded type should be parenthesized.');
   });
 }

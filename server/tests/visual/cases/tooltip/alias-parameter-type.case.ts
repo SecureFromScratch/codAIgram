@@ -10,6 +10,7 @@ const ALIAS_NAME: string = 'ArgsListT';
 const CLASSES: readonly ClassDetails[] = [
   {
     name: OWNER_CLASS,
+    component: '',
     methods: [
       {
         name: 'replace',
@@ -20,6 +21,7 @@ const CLASSES: readonly ClassDetails[] = [
   },
   {
     name: ALIAS_NAME,
+    component: '',
     state: 'alias',
     aliasType: 'FieldType[]',
     methods: [],
@@ -49,18 +51,18 @@ export function registerAliasParameterTypeCase(): void {
     await tooltip.waitFor();
     const argumentLine: Locator = tooltip.locator('.tooltip-parameter');
     const expandedLine: Locator = tooltip.locator('.tooltip-parameter-expansion');
-        const assertionValue1: unknown = await argumentLine.textContent() ?? '';
-const assertionValue2: unknown = /overrides:\s*.*ArgsListT/u;
-assert.match(assertionValue1, assertionValue2);
-        const assertionValue3: unknown = await expandedLine.textContent();
-assert.equal(assertionValue3, '(\u{1F3AD}FieldType[])');
+    const aliasedArgumentTooltipText: string = await argumentLine.textContent() ?? '';
+    const aliasNamePattern: RegExp = /overrides:\s*.*ArgsListT/u;
+    assert.match(aliasedArgumentTooltipText, aliasNamePattern);
+    const expandedAliasTooltipText: string | null = await expandedLine.textContent();
+    assert.equal(expandedAliasTooltipText, '(\u{1F3AD}FieldType[])');
 
     const argumentBounds: DOMRect = await argumentLine.evaluate((element: Element) => element.getBoundingClientRect());
     const expandedBounds: DOMRect = await expandedLine.evaluate((element: Element) => element.getBoundingClientRect());
     const indentation: number = await expandedLine.evaluate((element: Element) => Number.parseFloat(window.getComputedStyle(element).paddingLeft));
-        const assertionValue4: unknown = expandedBounds.y > argumentBounds.y;
-assert.ok(assertionValue4, 'The expanded type should be on the line below its argument.');
-        const assertionValue5: unknown = indentation > 0;
-assert.ok(assertionValue5, 'The expanded type should be indented relative to its argument line.');
+    const expandedAliasAppearsBelowArgument: boolean = expandedBounds.y > argumentBounds.y;
+    assert.ok(expandedAliasAppearsBelowArgument, 'The expanded type should be on the line below its argument.');
+    const expandedAliasHasIndentation: boolean = indentation > 0;
+    assert.ok(expandedAliasHasIndentation, 'The expanded type should be indented relative to its argument line.');
   });
 }

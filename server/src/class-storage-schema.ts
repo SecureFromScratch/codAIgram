@@ -67,6 +67,7 @@ function storedRelationDto() { return vv.object({
 const STORED_RELATION_DTO: ReturnType<typeof storedRelationDto> = storedRelationDto();
 function storedClassDto() { return vv.object({
   name: z.string().min(1).max(100).regex(/^[A-Za-z_][A-Za-z0-9_]*$/),
+  component: z.string().regex(/^(?:[A-Za-z_][A-Za-z0-9_]{0,99})?$/).default(''),
   nonCryptoGuid: z.string().uuid().optional(),
   usage: vv.enum(['ex', 'dto']).optional(),
   sourceFile: z.string().min(1).max(1024).optional(),
@@ -103,21 +104,27 @@ function classChangeDto() { return vv.object({
   after: vv.enum(['partial', 'deleted', 'delegate', 'union', 'alias', 'complete']),
 }).strict(); }
 const CLASS_CHANGE_DTO: ReturnType<typeof classChangeDto> = classChangeDto();
+function componentChangeDto() { return vv.object({
+  kind: z.literal('component'),
+  before: z.string().regex(/^(?:[A-Za-z_][A-Za-z0-9_]{0,99})?$/),
+  after: z.string().regex(/^(?:[A-Za-z_][A-Za-z0-9_]{0,99})?$/),
+}).strict(); }
+const COMPONENT_CHANGE_DTO: ReturnType<typeof componentChangeDto> = componentChangeDto();
 function usageChangeDto() { return vv.object({
   kind: z.literal('usage'),
   before: vv.enum(['ex', 'dto', 'none']),
   after: vv.enum(['ex', 'dto', 'none']),
 }).strict(); }
 const USAGE_CHANGE_DTO: ReturnType<typeof usageChangeDto> = usageChangeDto();
-function sourceValueDto() { return vv.object({
+function sourceMetadataDto() { return vv.object({
   sourceFile: z.string().max(1024),
   modifiedAt: z.string().max(100),
 }).strict(); }
-const SOURCE_VALUE_DTO: ReturnType<typeof sourceValueDto> = sourceValueDto();
+const SOURCE_METADATA_DTO: ReturnType<typeof sourceMetadataDto> = sourceMetadataDto();
 function sourceChangeDto() { return vv.object({
   kind: z.literal('source'),
-  before: SOURCE_VALUE_DTO,
-  after: SOURCE_VALUE_DTO,
+  before: SOURCE_METADATA_DTO,
+  after: SOURCE_METADATA_DTO,
 }).strict(); }
 const SOURCE_CHANGE_DTO: ReturnType<typeof sourceChangeDto> = sourceChangeDto();
 function classRenameDto() { return vv.object({
@@ -139,7 +146,7 @@ function relationChangeDto() { return vv.object({
   after: vv.union([REVISION_RELATION_DTO, z.literal('absent')]),
 }).strict(); }
 const RELATION_CHANGE_DTO: ReturnType<typeof relationChangeDto> = relationChangeDto();
-function changeDto() { return vv.union([CLASS_CHANGE_DTO, CLASS_RENAME_DTO, USAGE_CHANGE_DTO, SOURCE_CHANGE_DTO, MEMBER_CHANGE_DTO, RELATION_CHANGE_DTO]); }
+function changeDto() { return vv.union([CLASS_CHANGE_DTO, COMPONENT_CHANGE_DTO, CLASS_RENAME_DTO, USAGE_CHANGE_DTO, SOURCE_CHANGE_DTO, MEMBER_CHANGE_DTO, RELATION_CHANGE_DTO]); }
 const CHANGE_DTO: ReturnType<typeof changeDto> = changeDto();
 interface RevisionValueInput {
   origin: ClassRevision['origin'];
@@ -176,18 +183,19 @@ export function parseStoredClassSnapshot(input: unknown, documentId: string = ''
     logStorageValidationIssues('class snapshot', parsed.error.issues, documentId);
     return logAndThrow(new Error('Stored class snapshot is invalid.'));
   }
-  const value: CurrentClass = {
+  const currentClassSnapshot: CurrentClass = {
     name: parsed.data.name,
+    component: parsed.data.component,
     methods: parsed.data.methods,
     relations: parsed.data.relations,
   };
-  if (parsed.data.usage) value.usage = parsed.data.usage;
-  if (parsed.data.state) value.state = parsed.data.state;
-  if (parsed.data.aliasType !== undefined) value.aliasType = parsed.data.aliasType;
-  if (parsed.data.nonCryptoGuid) value.nonCryptoGuid = parsed.data.nonCryptoGuid;
-  if (parsed.data.sourceFile) value.sourceFile = parsed.data.sourceFile;
-  if (parsed.data.modifiedAt) value.modifiedAt = parsed.data.modifiedAt;
-  return value;
+  if (parsed.data.usage) currentClassSnapshot.usage = parsed.data.usage;
+  if (parsed.data.state) currentClassSnapshot.state = parsed.data.state;
+  if (parsed.data.aliasType !== undefined) currentClassSnapshot.aliasType = parsed.data.aliasType;
+  if (parsed.data.nonCryptoGuid) currentClassSnapshot.nonCryptoGuid = parsed.data.nonCryptoGuid;
+  if (parsed.data.sourceFile) currentClassSnapshot.sourceFile = parsed.data.sourceFile;
+  if (parsed.data.modifiedAt) currentClassSnapshot.modifiedAt = parsed.data.modifiedAt;
+  return currentClassSnapshot;
 }
 
 export function parseStoredClassRevision(input: unknown, documentId: string = ''): ClassRevision {

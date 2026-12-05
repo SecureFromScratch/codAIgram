@@ -34,38 +34,38 @@ export function registerInvalidOwnershipCase(): void {
     const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
       await resetOwnershipEditor();
     {
-      const __invalidValues: readonly string[] = [
+      const invalidRelationshipLines: readonly string[] = [
         "classes: Class[]",
         "OWX classes: Class[]",
       ];
       for (
         let __invalidIndex: number = 0;
-        __invalidIndex < __invalidValues.length;
+        __invalidIndex < invalidRelationshipLines.length;
         __invalidIndex += 1
       ) {
-        const invalid: string = __invalidValues[__invalidIndex]!;
-        await editor.fill(text.replace("OWNS classes: Class[]", invalid));
+        const invalidRelationship: string = invalidRelationshipLines[__invalidIndex]!;
+        await editor.fill(text.replace("OWNS classes: Class[]", invalidRelationship));
         await page.waitForFunction(
           () => document.querySelectorAll(".joint-link").length === 0,
         );
         const error: Locator =
           editor.locator(".dsl-error");
         await error.first().waitFor();
-                const assertionValue1: unknown = (await error.allTextContents()).join("").includes("classes: Class[]");
-assert.ok(
-          assertionValue1,
+        const ownershipTextAppearsInSyntaxError: unknown = (await error.allTextContents()).join("").includes("classes: Class[]");
+        assert.ok(
+          ownershipTextAppearsInSyntaxError,
         );
         const style: EditorDecorationStyle = await error.first().evaluate(
           extractedServerTestCallback013,
         );
-                const assertionValue2: unknown = style.line.includes("underline");
-assert.ok(assertionValue2);
+        const invalidOwnershipLineIsUnderlined: unknown = style.line.includes("underline");
+        assert.ok(invalidOwnershipLineIsUnderlined);
         assert.equal(style.style, "wavy");
         assert.equal(style.color, "rgb(220, 38, 38)");
         await editor.fill(text);
         await waitForLinkLabels(["classes", "*"]);
-                const assertionValue3: unknown = await editor.locator(".dsl-error").count();
-assert.equal(assertionValue3, 0);
+        const syntaxErrorCountAfterRestoringOwnership: unknown = await editor.locator(".dsl-error").count();
+        assert.equal(syntaxErrorCountAfterRestoringOwnership, 0);
       }
     }
   });

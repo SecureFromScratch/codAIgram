@@ -25,38 +25,38 @@ export function registerClassStateValidationCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-      const stateCases: readonly StateValidationCaseT[] = [['partial', 200], ['unknown', 400]];
-      const stateChecks: Promise<void> = stateCases.reduce<Promise<void>>(
-        async (previous: Promise<void>, stateCase: StateValidationCaseT) : Promise<void> => {
-          await previous;
-          await validateState(base, stateCase);
-        },
-        Promise.resolve(),
-      );
-      await stateChecks;
-      const current: ClassResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassResponse;
-      assert.equal(current.classes[0]?.state, 'partial');
-            const assertionValue1: unknown = current.classes.every((item) : unknown => !('isPartial' in item));
-assert.ok(assertionValue1);
-      const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ classNames: ['Example'] }),
-      });
-      const histories: { state?: string }[] = await historyResponse.json() as { state?: string }[];
-      assert.equal(histories[0]?.state, 'partial');
-            const assertionValue2: unknown = histories.every((item) : unknown => !('isPartial' in item));
-assert.ok(assertionValue2);
-      const legacy: Response = await loggedFetch(`${base}/updateClasses`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ 
+  const stateCases: readonly StateValidationCaseT[] = [['partial', 200], ['unknown', 400]];
+  const stateChecks: Promise<void> = stateCases.reduce<Promise<void>>(
+    async (previous: Promise<void>, stateCase: StateValidationCaseT) : Promise<void> => {
+    await previous;
+    await validateState(base, stateCase);
+    },
+    Promise.resolve(),
+  );
+  await stateChecks;
+  const current: ClassResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassResponse;
+  assert.equal(current.classes[0]?.state, 'partial');
+  const currentClassesOmitLegacyIsPartialField: boolean = current.classes.every((item) : unknown => !('isPartial' in item));
+  assert.ok(currentClassesOmitLegacyIsPartialField);
+  const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ classNames: ['Example'] }),
+  });
+  const histories: { state?: string }[] = await historyResponse.json() as { state?: string }[];
+  assert.equal(histories[0]?.state, 'partial');
+  const classHistoriesOmitLegacyIsPartialField: boolean = histories.every((item) : unknown => !('isPartial' in item));
+  assert.ok(classHistoriesOmitLegacyIsPartialField);
+  const legacy: Response = await loggedFetch(`${base}/updateClasses`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ 
           origin: { kind: 'scan', name: 'scanner', version: 'v2' }, 
           classes: [{ name: 'Old', methods: [], relations: [], isPartial: true }] 
         }),
-      });
-      assert.equal(legacy.status, 400);
-    }
+  });
+  assert.equal(legacy.status, 400);
+}
 
 async function validateState(base: string, stateCase: StateValidationCaseT): Promise<void> {
   const [state, expected]: StateValidationCaseT = stateCase;

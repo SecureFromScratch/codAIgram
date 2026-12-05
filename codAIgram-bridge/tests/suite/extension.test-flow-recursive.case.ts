@@ -24,12 +24,12 @@ export function registerInvalidRecursiveTestFlowCase(getApi: () => BridgeApi): v
       filepath: 'cases/invalid.case.flow.json',
       testName: 'invalid-case',
     });
-        const assertionValue1: unknown = {
-          version: 1,
-          type: 'error',
-          id: 'invalid-flow',
-          code: 'invalid_test_flow',
+    const expectedResponseResult: unknown = {
+      version: 1,
+      type: 'error',
+      id: 'invalid-flow',
+      code: 'invalid_test_flow',
     };
-assert.deepStrictEqual(response, assertionValue1);
+    assert.deepStrictEqual(response, expectedResponseResult);
   });
 }

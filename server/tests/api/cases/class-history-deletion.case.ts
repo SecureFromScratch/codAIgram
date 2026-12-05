@@ -23,21 +23,21 @@ export function registerClassHistoryDeletionCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-    await update(base, initial(), SCAN);
-    await update(base, { name: 'Notebook', methods: [], relations: [], }, { kind: 'user', name: 'alice', version: USER.version });
-    const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ classNames: ['Notebook'] }),
-    });
-    assert.equal(response.status, 200);
-    const classes: ClassHistory[] = await response.json() as ClassHistory[];
-    const history: ClassHistory | undefined = classes[0];
-    assert.ok(history);
-        const assertionValue1: unknown = history.methods.every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv');
-assert.ok(assertionValue1);
-        const assertionValue2: unknown = history.relations.every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv');
-assert.ok(assertionValue2);
-        const assertionValue3: unknown = history.methods.flatMap((item) : (Overload & { status: "active" | "deleted"; history: Change[]; }) | readonly (Overload & { status: "active" | "deleted"; history: Change[]; })[] => item.overloads).every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv');
-assert.ok(assertionValue3);
-  }
+  await update(base, initial(), SCAN);
+  await update(base, { name: 'Notebook', component: '', methods: [], relations: [], }, { kind: 'user', name: 'alice', version: USER.version });
+  const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ classNames: ['Notebook'] }),
+  });
+  assert.equal(response.status, 200);
+  const classes: ClassHistory[] = await response.json() as ClassHistory[];
+  const history: ClassHistory | undefined = classes[0];
+  assert.ok(history);
+  const allHistoricalMethodsAreDeletedByUser: boolean = history.methods.every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv');
+  assert.ok(allHistoricalMethodsAreDeletedByUser);
+  const allHistoricalRelationsAreDeletedByUser: boolean = history.relations.every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv');
+  assert.ok(allHistoricalRelationsAreDeletedByUser);
+  const allHistoricalOverloadsAreDeletedByUser: boolean = history.methods.flatMap((item) : (Overload & { status: "active" | "deleted"; history: Change[]; }) | readonly (Overload & { status: "active" | "deleted"; history: Change[]; })[] => item.overloads).every((item) : unknown => item.status === 'deleted' && item.history.at(-1)?.origin.name === 'yariv');
+  assert.ok(allHistoricalOverloadsAreDeletedByUser);
+}

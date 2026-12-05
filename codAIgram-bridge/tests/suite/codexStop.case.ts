@@ -13,26 +13,26 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   }
 };
 export function registerStopCase(): void {
-    test(TEST_CASE_METADATA.title, async () => {
-        const child: ChildProcess = new EventEmitter() as ChildProcess;
-        let kills: number = 0;
-        child.kill = () => { kills += 1; return true; };
-        const first: Promise<boolean> = stopCodexAppServer(child);
-        const second: Promise<boolean> = stopCodexAppServer(child);
-        let settled: boolean = false;
-        void first.then(() => { settled = true; });
-        await Promise.resolve();
-        assert.strictEqual(settled, false);
-        assert.strictEqual(kills, 1);
-        child.emit("exit", 0);
-                const assertionValue1: unknown = await first;
-assert.strictEqual(assertionValue1, true);
-                const assertionValue2: unknown = await second;
-assert.strictEqual(assertionValue2, true);
-                const assertionValue3: unknown = await stopCodexAppServer(child);
-assert.strictEqual(assertionValue3, true);
-        assert.strictEqual(kills, 1);
-    });
+  test(TEST_CASE_METADATA.title, async () => {
+    const child: ChildProcess = new EventEmitter() as ChildProcess;
+    let kills: number = 0;
+    child.kill = () => { kills += 1; return true; };
+    const first: Promise<boolean> = stopCodexAppServer(child);
+    const second: Promise<boolean> = stopCodexAppServer(child);
+    let settled: boolean = false;
+    void first.then(() => { settled = true; });
+    await Promise.resolve();
+    assert.strictEqual(settled, false);
+    assert.strictEqual(kills, 1);
+    child.emit("exit", 0);
+    const firstResult: unknown = await first;
+    assert.strictEqual(firstResult, true);
+    const secondResult: unknown = await second;
+    assert.strictEqual(secondResult, true);
+    const stopCompleted: unknown = await stopCodexAppServer(child);
+    assert.strictEqual(stopCompleted, true);
+    assert.strictEqual(kills, 1);
+  });
 }
 
 

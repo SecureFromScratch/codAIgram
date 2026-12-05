@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualTests } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 type PageGetByRoleMethodT = Page['getByRole'];
 type PageLocatorMethodT = Page['locator'];
 type GraphPanelGetByRoleMethodT = Locator['getByRole'];
@@ -37,6 +38,7 @@ export function registerFlowConnectRequiredActionCase(): void {
     await page.reload();
     await page.locator('.canvas').first().waitFor({ state: 'visible' });
     await page.getByRole('tab', { name: 'Tests' }).click();
+    await assertLoadedPageHasNoScrollbars(page, 'Tests');
     await page.getByRole('button', { name: /connection-required/u }).click();
 
     const settings: ReturnType<PageGetByRoleMethodT> = page.getByRole('dialog', { name: 'VS Code workspaces' });

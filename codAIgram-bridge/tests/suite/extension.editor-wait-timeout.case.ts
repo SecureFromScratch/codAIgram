@@ -13,81 +13,81 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerEditorWaitServerTimeoutCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async function () {
-        this.timeout(45_000);
-        const api: BridgeApi = getApi();
-        const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
-        try {
-                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
-const assertionValue2: unknown = { version: 1, type: "welcome" };
-assert.deepStrictEqual(assertionValue1, assertionValue2);
-            const response: Promise<string[]> = receiveMessages(connection.socket, 1, 38_000);
-            const started: number = Date.now();
-            connection.socket.send(JSON.stringify({
-              version: 1,
-              type: "wait_for_active_editor_change",
-              id: "timeout-id"
-            }));
-                        const assertionValue3: unknown = JSON.parse((await response)[0]);
-const assertionValue4: unknown = {
-  version: 1,
-  type: "error",
-  id: "timeout-id",
-  code: "request_timeout"
-            };
-assert.deepStrictEqual(assertionValue3, assertionValue4);
-                        const assertionValue5: unknown = Date.now() - started >= 29_000;
-assert.ok(assertionValue5, "Production timeout must not fire early.");
-            const lateCancellation: Promise<string[]> = receiveMessages(connection.socket, 1, 3_000);
-            connection.socket.send(JSON.stringify({
-              version: 1,
-              type: "cancel",
-              id: "too-late",
-              targetId: "timeout-id"
-            }));
-                        const assertionValue6: unknown = JSON.parse((await lateCancellation)[0]);
-const assertionValue7: unknown = {
-  version: 1,
-  type: "error",
-  id: "too-late",
-  code: "request_not_pending"
-            };
-assert.deepStrictEqual(assertionValue6, assertionValue7);
-            const barrier: Promise<string[]> = receiveMessages(connection.socket, 1, 3_000);
-            connection.socket.send(JSON.stringify({
-              version: 1,
-              type: "wait_for_active_editor_change",
-              id: "timeout-id"
-            }));
-            connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "after-timeout" }));
-                        const assertionValue8: unknown = JSON.parse((await barrier)[0]);
-const assertionValue9: unknown = { version: 1, type: "pong", id: "after-timeout" };
-assert.deepStrictEqual(assertionValue8, assertionValue9);
-            const cancellation: Promise<string[]> = receiveMessages(connection.socket, 2, 3_000);
-            connection.socket.send(JSON.stringify({
-              version: 1,
-              type: "cancel",
-              id: "cancel-reused",
-              targetId: "timeout-id"
-            }));
-                        const assertionValue10: unknown = (await cancellation).map((message: string): unknown => JSON.parse(message));
-const assertionValue11: unknown = [
-                {
-                  version: 1,
-                  type: "cancelled",
-                  id: "cancel-reused",
-                  targetId: "timeout-id"
-                },
-                {
-                  version: 1,
-                  type: "error",
-                  id: "timeout-id",
-                  code: "request_cancelled"
-                }
-            ];
-assert.deepStrictEqual(assertionValue10, assertionValue11);;
-        } finally {
-            await closeWebSocket(connection.socket);
+  test(TEST_CASE_METADATA.title, async function () {
+    this.timeout(45_000);
+    const api: BridgeApi = getApi();
+    const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
+    try {
+      const parsedResult: unknown = JSON.parse(await connection.firstMessage);
+      const expectedParsedResult: unknown = { version: 1, type: "welcome" };
+      assert.deepStrictEqual(parsedResult, expectedParsedResult);
+      const response: Promise<string[]> = receiveMessages(connection.socket, 1, 38_000);
+      const started: number = Date.now();
+      connection.socket.send(JSON.stringify({
+        version: 1,
+        type: "wait_for_active_editor_change",
+        id: "timeout-id"
+      }));
+      const waitTimeoutErrorResponse: unknown = JSON.parse((await response)[0]);
+      const expectedWaitTimeoutErrorResponse: unknown = {
+        version: 1,
+        type: "error",
+        id: "timeout-id",
+        code: "request_timeout"
+      };
+      assert.deepStrictEqual(waitTimeoutErrorResponse, expectedWaitTimeoutErrorResponse);
+      const NowMatchesConditionMatchesCondition: unknown = Date.now() - started >= 29_000;
+      assert.ok(NowMatchesConditionMatchesCondition, "Production timeout must not fire early.");
+      const lateCancellation: Promise<string[]> = receiveMessages(connection.socket, 1, 3_000);
+      connection.socket.send(JSON.stringify({
+        version: 1,
+        type: "cancel",
+        id: "too-late",
+        targetId: "timeout-id"
+      }));
+      const lateCancellationErrorResponse: unknown = JSON.parse((await lateCancellation)[0]);
+      const expectedLateCancellationErrorResponse: unknown = {
+        version: 1,
+        type: "error",
+        id: "too-late",
+        code: "request_not_pending"
+      };
+      assert.deepStrictEqual(lateCancellationErrorResponse, expectedLateCancellationErrorResponse);
+      const barrier: Promise<string[]> = receiveMessages(connection.socket, 1, 3_000);
+      connection.socket.send(JSON.stringify({
+        version: 1,
+        type: "wait_for_active_editor_change",
+        id: "timeout-id"
+      }));
+      connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "after-timeout" }));
+      const reusedRequestPingResponse: unknown = JSON.parse((await barrier)[0]);
+      const expectedReusedRequestPingResponse: unknown = { version: 1, type: "pong", id: "after-timeout" };
+      assert.deepStrictEqual(reusedRequestPingResponse, expectedReusedRequestPingResponse);
+      const cancellation: Promise<string[]> = receiveMessages(connection.socket, 2, 3_000);
+      connection.socket.send(JSON.stringify({
+        version: 1,
+        type: "cancel",
+        id: "cancel-reused",
+        targetId: "timeout-id"
+      }));
+      const mappedItems: unknown = (await cancellation).map((message: string): unknown => JSON.parse(message));
+      const expectedMappedItems: unknown = [
+        {
+          version: 1,
+          type: "cancelled",
+          id: "cancel-reused",
+          targetId: "timeout-id"
+        },
+        {
+          version: 1,
+          type: "error",
+          id: "timeout-id",
+          code: "request_cancelled"
         }
-    });
+      ];
+      assert.deepStrictEqual(mappedItems, expectedMappedItems);;
+    } finally {
+      await closeWebSocket(connection.socket);
+    }
+  });
 }

@@ -5,13 +5,14 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 const DELEGATE: ClassDetails = {
   name: 'BridgeSocketFactory',
+  component: '',
   state: 'delegate',
   methods: [{
     name: '',
     overloads: [
-      [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }, { arg: 'origin', t: 'string' }],
-      [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'URL' }],
-    ],
+        [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }, { arg: 'origin', t: 'string' }],
+        [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'URL' }],
+      ],
   }],
   relations: [],
 };

@@ -17,13 +17,13 @@ async function openActualCodeContextMenu(name: Locator): Promise<Locator> {
 }
 
 async function extractedServerTestCallback035(connectionUrl: string): Promise<void> {
-        const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
+  const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
           (window as Window & {
             __app?: { connectToVscodeBridge?: (url: string) => Promise<void> } }).__app;
-        const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
-        if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
-        await connect(connectionUrl);
-      }
+  const connect: ((url: string) => Promise<void>) | undefined = app?.connectToVscodeBridge;
+  if (!connect) window.logAndThrow(new Error('The development bridge connection hook is unavailable.'));
+  await connect(connectionUrl);
+}
 
 
 
@@ -41,11 +41,13 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 const CLASSES: readonly ClassDetails[] = [
   {
     name: 'CodeAlpha',
+    component: '',
     methods: [{ name: 'alpha', overloads: [[]] }],
     relations: [],
     sourceFile: 'src/code-alpha.ts' },
   {
     name: 'CodeBeta',
+    component: '',
     methods: [{ name: 'beta', overloads: [[]] }],
     relations: [],
     sourceFile: 'src/code-beta.ts' },
@@ -60,22 +62,22 @@ export function registerClassNameContextMenuToggleActualCodeCase(): void {
     await page.reload();
     const mock: RunningMockBridge = await startMockBridgeWithFolders([
       {
-        name: 'mock-get-code-project-one',
-        uri: pathToFileURL(WORKSPACE_ROOT).href,
-        index: 0 },
+          name: 'mock-get-code-project-one',
+          uri: pathToFileURL(WORKSPACE_ROOT).href,
+          index: 0 },
     ], 0, [], [
       {
-        projectName: 'mock-project',
-        expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
-        filepath: 'src/code-alpha.ts',
-        typeName: 'CodeAlpha',
-        code: CODE_ALPHA },
+          projectName: 'mock-project',
+          expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
+          filepath: 'src/code-alpha.ts',
+          typeName: 'CodeAlpha',
+          code: CODE_ALPHA },
       {
-        projectName: 'mock-project',
-        expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
-        filepath: 'src/code-beta.ts',
-        typeName: 'CodeBeta',
-        code: CODE_BETA },
+          projectName: 'mock-project',
+          expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
+          filepath: 'src/code-beta.ts',
+          typeName: 'CodeBeta',
+          code: CODE_BETA },
     ]);
     try {
       await page.evaluate(extractedServerTestCallback035, mock.connectionUrl);
@@ -86,35 +88,35 @@ export function registerClassNameContextMenuToggleActualCodeCase(): void {
       await alphaName.waitFor();
       await betaName.waitFor();
       const alphaOption: Locator = await openActualCodeContextMenu(alphaName);
-            const assertionValue1: unknown = await alphaOption.getAttribute('aria-checked');
-assert.equal(assertionValue1, 'false');
+      const alphaActualCodeStartsUnchecked: string | null = await alphaOption.getAttribute('aria-checked');
+      assert.equal(alphaActualCodeStartsUnchecked, 'false');
       await alphaOption.click();
-            const assertionValue2: unknown = await alphaOption.getAttribute('aria-checked');
-assert.equal(assertionValue2, 'true');
+      const alphaActualCodeIsEnabled: string | null = await alphaOption.getAttribute('aria-checked');
+      assert.equal(alphaActualCodeIsEnabled, 'true');
 
       const betaOption: Locator = await openActualCodeContextMenu(betaName);
-            const assertionValue3: unknown = await betaOption.getAttribute('aria-checked');
-assert.equal(assertionValue3, 'true');
+      const betaActualCodeIsEnabled: string | null = await betaOption.getAttribute('aria-checked');
+      assert.equal(betaActualCodeIsEnabled, 'true');
       await betaName.hover();
       const betaTooltip: Locator = page.getByRole('tooltip');
       await betaTooltip.locator('pre.actual-code-snippet').waitFor();
-            const assertionValue4: unknown = await betaTooltip.locator('pre.actual-code-snippet').textContent();
-assert.equal(assertionValue4, CODE_BETA);
+      const betaTooltipCodeSnippet: string | null = await betaTooltip.locator('pre.actual-code-snippet').textContent();
+      assert.equal(betaTooltipCodeSnippet, CODE_BETA);
 
       await betaOption.click();
-            const assertionValue5: unknown = await betaOption.getAttribute('aria-checked');
-assert.equal(assertionValue5, 'false');
+      const betaActualCodeIsDisabled: string | null = await betaOption.getAttribute('aria-checked');
+      assert.equal(betaActualCodeIsDisabled, 'false');
       await alphaName.hover();
       const alphaTooltip: Locator = page.getByRole('tooltip');
       await alphaTooltip.waitFor();
-            const assertionValue6: unknown = await alphaTooltip.locator('pre.actual-code-snippet').count();
-assert.equal(assertionValue6, 0);
-            const assertionValue7: unknown = await alphaTooltip.locator('hr').count();
-assert.equal(assertionValue7, 0);
+      const alphaTooltipCodeSnippetCount: number = await alphaTooltip.locator('pre.actual-code-snippet').count();
+      assert.equal(alphaTooltipCodeSnippetCount, 0);
+      const alphaTooltipSeparatorCount: number = await alphaTooltip.locator('hr').count();
+      assert.equal(alphaTooltipSeparatorCount, 0);
 
       const alphaOptionAfterToggle: Locator = await openActualCodeContextMenu(alphaName);
-            const assertionValue8: unknown = await alphaOptionAfterToggle.getAttribute('aria-checked');
-assert.equal(assertionValue8, 'false');
+      const alphaActualCodeIsDisabledAfterSecondToggle: string | null = await alphaOptionAfterToggle.getAttribute('aria-checked');
+      assert.equal(alphaActualCodeIsDisabledAfterSecondToggle, 'false');
     } finally {
       await page.reload();
       await stopMockBridge(mock.process);

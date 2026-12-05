@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
 type PageGetByTextMethodT = Page['getByText'];
 
@@ -52,9 +53,9 @@ export function registerEmptyTestFlowCase(): void {
         description: 'has an empty flow',
         prompt: 'No calls.',
         sourceFile: {
-          workspaceFolder: WORKSPACE_NAME,
-          path: 'server/tests/visual/cases/tests-inventory/empty-flow.case.ts'
-        },
+            workspaceFolder: WORKSPACE_NAME,
+            path: 'server/tests/visual/cases/tests-inventory/empty-flow.case.ts'
+          },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: { workspaceFolder: WORKSPACE_NAME, path: FLOW_FILE },
       }]);
@@ -62,12 +63,13 @@ export function registerEmptyTestFlowCase(): void {
       await page.locator('.canvas').first().waitFor({ state: 'visible' });
       await connectToBridgeViaTestHook(mockBridge.connectionUrl);
       await page.getByRole('tab', { name: 'Tests' }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /empty-flow/u }).click();
 
       const emptyState: ReturnType<PageGetByTextMethodT> = page.getByText('No calls were recorded for this test.', { exact: true });
       await emptyState.waitFor({ state: 'visible' });
-            const assertionValue1: unknown = await page.getByRole('img', { name: 'Sequence diagram for diagram.empty-flow' }).count();
-assert.equal(assertionValue1, 0);
+      const emptyFlowSequenceDiagramCount: number = await page.getByRole('img', { name: 'Sequence diagram for diagram.empty-flow' }).count();
+      assert.equal(emptyFlowSequenceDiagramCount, 0);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

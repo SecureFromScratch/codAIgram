@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -65,15 +66,16 @@ export function registerProjectSwitchClearsFlowCase(): void {
       await page.locator('.canvas').first().waitFor({ state: 'visible' });
       await connectToBridgeViaTestHook(mockBridge.connectionUrl);
       await page.getByRole('tab', { name: 'Tests' }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /project-flow/u }).click();
       await page.getByRole('figure', { name: 'Sequence diagram for diagram.project-flow' }).waitFor({ state: 'visible' });
 
       await page.getByRole('combobox', { name: 'Current project' }).selectOption('another');
       await page.getByRole('button', { name: /other-project-test/u }).waitFor({ state: 'visible' });
-            const assertionValue1: unknown = await page.getByRole('figure', { name: 'Sequence diagram for diagram.project-flow' }).count();
-assert.equal(assertionValue1, 0);
-            const assertionValue2: unknown = await page.getByRole('figure', { name: 'Sequence diagram for other.other-project-test' }).count();
-assert.equal(assertionValue2, 0);
+      const previousProjectFlowDiagramCount: number = await page.getByRole('figure', { name: 'Sequence diagram for diagram.project-flow' }).count();
+      assert.equal(previousProjectFlowDiagramCount, 0);
+      const otherProjectFlowDiagramCount: number = await page.getByRole('figure', { name: 'Sequence diagram for other.other-project-test' }).count();
+      assert.equal(otherProjectFlowDiagramCount, 0);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

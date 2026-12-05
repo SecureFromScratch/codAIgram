@@ -14,6 +14,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 
 const CLASS_A: ClassDetails = {
   name: 'A',
+  component: '',
   sourceFile: 'initial.ts',
   methods: [{ name: 'run', overloads: [[]] }],
   relations: [],
@@ -25,6 +26,7 @@ export function registerModelChangesCase(): void {
     model.current.initClasses([CLASS_A]);
     model.current.updateClasses([{
       name: 'A',
+      component: '',
       sourceFile: 'a.ts',
       methods: [{ name: 'run', overloads: [[]] }],
       relations: [],

@@ -12,14 +12,14 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerBrowserErrorLoggingCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-        const assertionValue1: unknown = page.evaluate(() => window.logAndThrow(new Error("visual logging probe")));
-const assertionValue2: unknown = /visual logging probe/;
-await assert.rejects(
-      assertionValue1,
-      assertionValue2,
+    const visualLoggingProbeRequest: Promise<unknown> = page.evaluate(() => window.logAndThrow(new Error("visual logging probe")));
+    const visualLoggingProbeErrorPattern: RegExp = /visual logging probe/;
+    await assert.rejects(
+       visualLoggingProbeRequest,
+       visualLoggingProbeErrorPattern,
     );
     const logContents: string = readFileSync("logs/visual-tests.log", "utf8");
-        const assertionValue3: unknown = /WARNING Error: visual logging probe/;
-assert.match(logContents, assertionValue3);
+    const visualLoggingWarningPattern: RegExp = /WARNING Error: visual logging probe/;
+    assert.match(logContents, visualLoggingWarningPattern);
   });
 }

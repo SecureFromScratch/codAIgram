@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualTests } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
 type PageGetByRoleMethodT = Page['getByRole'];
 
@@ -50,15 +51,16 @@ export function registerFlowConnectRetriesSelectionCase(): void {
         description: 'retries loading after bridge pairing',
         prompt: 'Show the generated sequence diagram.',
         sourceFile: {
-          workspaceFolder: PROJECT_NAME,
-          path: 'tests/pairing-retry.case.ts'
-        },
+            workspaceFolder: PROJECT_NAME,
+            path: 'tests/pairing-retry.case.ts'
+          },
         modifiedAt: '2026-11-30T00:00:00.000Z',
         flowFile: { workspaceFolder: PROJECT_NAME, path: FLOW_FILE },
       }]);
       await page.reload();
       await page.locator('.canvas').first().waitFor({ state: 'visible' });
       await page.getByRole('tab', { name: 'Tests' }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /retries-after-connect/u }).click();
 
       const settings: ReturnType<PageGetByRoleMethodT> = page.getByRole('dialog', { name: 'VS Code workspaces' });
@@ -71,11 +73,11 @@ export function registerFlowConnectRetriesSelectionCase(): void {
         name: 'Sequence diagram for pairing.retries-after-connect',
       });
       await sequenceDiagram.waitFor({ state: 'visible' });
-            const assertionValue1: unknown = browserConsoleMessages.some((message: string): boolean => message.includes('Requesting generated test flow from VS Code bridge.'));
-assert.ok(assertionValue1);
-            const assertionValue2: unknown = await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents();
-const assertionValue3: unknown = ['loadAfterConnect'];
-assert.deepEqual(assertionValue2, assertionValue3);
+       const flowRequestWasLogged: boolean = browserConsoleMessages.some((message: string): boolean => message.includes('Requesting generated test flow from VS Code bridge.'));
+       assert.ok(flowRequestWasLogged);
+       const renderedFlowCallLabels: string[] = await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents();
+       const expectedFlowCallLabels: string[] = ['loadAfterConnect()'];
+       assert.deepEqual(renderedFlowCallLabels, expectedFlowCallLabels);
     } finally {
       page.removeAllListeners('console');
       await stopMockBridge(mockBridge.process);

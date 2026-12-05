@@ -24,61 +24,62 @@ export function registerClassRenameDeleteCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-      async function update(value: unknown, version: string): Promise<void> {
-        const response: Response = await loggedFetch(`${base}/updateClasses`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ 
+  async function updateClassDetails(classDetails: unknown, version: string): Promise<void> {
+    const response: Response = await loggedFetch(`${base}/updateClasses`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ 
             origin: { kind: 'scan', name: 'scanner', version }, 
-            classes: [value] 
+            classes: [classDetails] 
           }),
-        });
-        assert.equal(response.status, 200);
-      }
-      const methods: ClassUpdate['methods'] = [{ 
-        name: 'find', 
-        overloads: [{ args: [{ arg: 'name', t: 'string' }] }] 
-      }];
-      await update({ 
-        name: 'Original', 
-        methods, 
-        relations: [], 
-        state: 'partial' 
-      }, 'v1');
-      await update({ 
-        name: 'Renamed', 
-        renameOf: 'Original', 
-        methods, 
-        relations: [] 
-      }, 'v2');
-      let current: ClassResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassResponse;
-            const assertionValue1: unknown = current.classes.map((item) : string => item.name);
-const assertionValue2: unknown = ['Renamed'];
-assert.deepEqual(assertionValue1, assertionValue2);
-            const assertionValue3: unknown = current.classes[0] && "state" in current.classes[0];
-assert.equal(assertionValue3, false);
-      assert.equal(current.lastChange.classes[0]?.renameOf, 'Original');
-      await update({ 
-        name: 'Renamed', 
-        methods: [], 
-        relations: [], 
-        state: 'deleted' 
-      }, 'v3');
-      current = await (await loggedFetch(`${base}/getClasses`)).json() as ClassResponse;
-      assert.equal(current.classes[0]?.state, 'deleted');
-      assert.equal(current.lastChange.classes[0]?.status, 'deleted');
-      const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ classNames: ['Renamed'] }),
-      });
-      assert.equal(response.status, 200);
-      const history: ClassHistory[] = await response.json() as ClassHistory[];
-      assert.equal(history[0]?.name, 'Renamed');
-            const assertionValue4: unknown = history[0]?.renames.map((item) : string[] => [item.from, item.to, item.origin.version]);
-const assertionValue5: unknown = [['Original', 'Renamed', 'v2']];
-assert.deepEqual(assertionValue4, assertionValue5);
-            const assertionValue6: unknown = history[0]?.methods.find((item) : unknown => item.name === 'find')?.history.map((item) : string => item.origin.version);
-const assertionValue7: unknown = ['v1', 'v3'];
-assert.deepEqual(assertionValue6, assertionValue7);
-    }
+    });
+    assert.equal(response.status, 200);
+  }
+  const methods: ClassUpdate['methods'] = [{ 
+    name: 'find', 
+    overloads: [{ args: [{ arg: 'name', t: 'string' }] }] 
+  }];
+  await updateClassDetails({ 
+    name: 'Original', 
+    methods, 
+    relations: [], 
+    state: 'partial' 
+  }, 'v1');
+  await updateClassDetails({ 
+    name: 'Renamed', 
+    renameOf: 'Original', 
+    methods, 
+    relations: [] 
+  }, 'v2');
+  let current: ClassResponse = await (await loggedFetch(`${base}/getClasses`)).json() as ClassResponse;
+  const currentClassNames: string[] = current.classes.map((item) : string => item.name);
+  const expectedCurrentClassNames: string[] = ['Renamed'];
+  assert.deepEqual(currentClassNames, expectedCurrentClassNames);
+  const currentClassIsNotDeleted: boolean = Boolean(current.classes[0] && "state" in current.classes[0]);
+  assert.equal(currentClassIsNotDeleted, false);
+  assert.equal(current.lastChange.classes[0]?.renameOf, 'Original');
+  await updateClassDetails({ 
+    name: 'Renamed',
+    component: '', 
+    methods: [], 
+    relations: [], 
+    state: 'deleted' 
+  }, 'v3');
+  current = await (await loggedFetch(`${base}/getClasses`)).json() as ClassResponse;
+  assert.equal(current.classes[0]?.state, 'deleted');
+  assert.equal(current.lastChange.classes[0]?.status, 'deleted');
+  const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ classNames: ['Renamed'] }),
+  });
+  assert.equal(response.status, 200);
+  const history: ClassHistory[] = await response.json() as ClassHistory[];
+  assert.equal(history[0]?.name, 'Renamed');
+  const recordedRenameHistory: string[][] | undefined = history[0]?.renames.map((item) : string[] => [item.from, item.to, item.origin.version]);
+  const expectedRenameHistory: string[][] = [['Original', 'Renamed', 'v2']];
+  assert.deepEqual(recordedRenameHistory, expectedRenameHistory);
+  const findMethodChangeVersions: string[] | undefined = history[0]?.methods.find((item) : unknown => item.name === 'find')?.history.map((item) : string => item.origin.version);
+  const expectedFindMethodChangeVersions: string[] = ['v1', 'v3'];
+  assert.deepEqual(findMethodChangeVersions, expectedFindMethodChangeVersions);
+}

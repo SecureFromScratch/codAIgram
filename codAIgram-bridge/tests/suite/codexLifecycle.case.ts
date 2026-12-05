@@ -31,7 +31,7 @@ export function registerCodexLifecycleCase(): void {
     child.emit("spawn");
     await Promise.resolve();
     stdout.write('{"id":1,"result":{}}\n');
-        const assertionValue1: unknown = (await pending)._unsafeUnwrap();
-assert.strictEqual(assertionValue1, child);
+    const pendingResult: unknown = (await pending)._unsafeUnwrap();
+    assert.strictEqual(pendingResult, child);
   });
 }

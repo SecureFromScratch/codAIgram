@@ -29,6 +29,7 @@ interface ApiClassUpdateMethod {
 }
 interface ApiClassUpdate {
   name: string;
+  component: string;
   usage?: ClassDetails['usage'];
   sourceFile?: string;
   modifiedAt?: string;
@@ -45,12 +46,12 @@ export function registerUpdateClassesCase(): void {
         server.once("listening", resolve),
       );
       const address: ReturnType<Server["address"]> = server.address();
-            const assertionValue1: unknown = address && typeof address !== "string";
-assert.ok(assertionValue1);
+      assert.ok(address && typeof address !== "string");
       const base: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
       const updates: ClassDetails[] = [
         {
           name: "NewClass",
+          component: '',
           usage: "ex",
           sourceFile: "src/new-class.ts",
           modifiedAt: "2026-11-15T09:35:00.000Z",
@@ -58,10 +59,10 @@ assert.ok(assertionValue1);
             { 
               name: "run", 
               overloads: [[
-              { arg: "values", t: "string[]", mutability: "m" },
-              { arg: "value", t: "string", mutability: "x" },
-              { arg: "items", t: "readonly string[]", mutability: "r" },
-            ]] 
+                { arg: "values", t: "string[]", mutability: "m" },
+                { arg: "value", t: "string", mutability: "x" },
+                { arg: "items", t: "readonly string[]", mutability: "r" },
+              ]] 
             },
             {
               name: "lookup",
@@ -87,9 +88,9 @@ assert.ok(assertionValue1);
               overloads: [[{
                 arg: "+RO",
                 t: new JsonMap<string, string | JsonMap<string, string>>([
-                  ["mode", "string"],
-                  ["limits", new JsonMap<string, string>([["maximum", "number"]])],
-                ]),
+                      ["mode", "string"],
+                      ["limits", new JsonMap<string, string>([["maximum", "number"]])],
+                    ]),
               }]],
             },
           ],
@@ -117,6 +118,7 @@ assert.ok(assertionValue1);
         },
         {
           name: "Class",
+          component: '',
           methods: [{ name: "inspect", overloads: [[]] }],
           relations: [],
           
@@ -137,17 +139,17 @@ assert.ok(assertionValue1);
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ classNames: ["NewClass", "Class"] }),
       });
-            const assertionValue2: unknown = await read.json();
-const assertionValue3: unknown = JSON.parse(JSON.stringify(updates));
-assert.deepEqual(assertionValue2, assertionValue3);
+      const persistedClassUpdates: unknown = await read.json();
+      const expectedPersistedClassUpdates: unknown = JSON.parse(JSON.stringify(updates));
+      assert.deepEqual(persistedClassUpdates, expectedPersistedClassUpdates);
       const latest: Response = await loggedFetch(`${base}/getRevisionIds`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ howFarBack: 0 }),
       });
-            const assertionValue4: unknown = await latest.json();
-const assertionValue5: unknown = ["v1"];
-assert.deepEqual(assertionValue4, assertionValue5);
+      const latestRevisionIds: unknown = await latest.json();
+      const expectedLatestRevisionIds: string[] = ["v1"];
+      assert.deepEqual(latestRevisionIds, expectedLatestRevisionIds);
       const second: Response = await loggedFetch(`${base}/updateClasses`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -162,9 +164,9 @@ assert.deepEqual(assertionValue4, assertionValue5);
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ howFarBack: 1 }),
       });
-            const assertionValue6: unknown = await history.json();
-const assertionValue7: unknown = ["v2", "v1"];
-assert.deepEqual(assertionValue6, assertionValue7);
+      const recentRevisionIds: unknown = await history.json();
+      const expectedRecentRevisionIds: string[] = ["v2", "v1"];
+      assert.deepEqual(recentRevisionIds, expectedRecentRevisionIds);
     } finally {
       await new Promise<void>((resolve, reject) =>
         server.close((error?: Error) =>
@@ -178,6 +180,7 @@ assert.deepEqual(assertionValue6, assertionValue7);
 function toApiClassUpdate(item: ClassDetails): ApiClassUpdate {
   const mapped: ApiClassUpdate = {
     name: item.name,
+    component: '',
     methods: item.methods.map(toApiClassUpdateMethod),
     relations: item.relations,
   };

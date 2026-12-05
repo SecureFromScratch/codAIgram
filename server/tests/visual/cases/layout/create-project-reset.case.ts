@@ -25,16 +25,16 @@ export function registerCreateProjectResetCase(): void {
     await page.waitForFunction(() => {
       return document.querySelector<HTMLSelectElement>(".project-selector")?.value === "VisualCreatedProject";
     });
-        const assertionValue1: unknown = await selector.inputValue();
-assert.equal(assertionValue1, "VisualCreatedProject");
-        const assertionValue2: unknown = await selector.locator("option").getByText("VisualCreatedProject", { exact: true }).count() === 1;
-assert.ok(assertionValue2);
+    const selectedCreatedProjectName: string = await selector.inputValue();
+    assert.equal(selectedCreatedProjectName, "VisualCreatedProject");
+    const createdProjectAppearsOnceInSelector: boolean = await selector.locator("option").getByText("VisualCreatedProject", { exact: true }).count() === 1;
+    assert.ok(createdProjectAppearsOnceInSelector);
 
     const emptyCanvas: Locator = page.getByRole("img", { name: "Empty diagram canvas" });
     await emptyCanvas.waitFor();
-        const assertionValue3: unknown = (await page.locator(".cm-content").innerText()).trim();
-assert.equal(assertionValue3, "");
-        const assertionValue4: unknown = await emptyCanvas.innerHTML();
-assert.equal(assertionValue4, "");
+    const newProjectEditorText: string = (await page.locator(".cm-content").innerText()).trim();
+    assert.equal(newProjectEditorText, "");
+    const newProjectCanvasMarkup: string = await emptyCanvas.innerHTML();
+    assert.equal(newProjectCanvasMarkup, "");
   });
 }

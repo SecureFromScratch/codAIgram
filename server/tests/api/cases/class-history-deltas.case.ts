@@ -24,32 +24,33 @@ export function registerClassHistoryDeltasCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-    await update(base, initial(), SCAN);
-    const second: ClassDto = {
-      name: 'Notebook',
-      methods: [
-        {
-          name: 'heading',
-          modifies: 'title',
-          origin: AI,
-          overloads: [{
+  await update(base, initial(), SCAN);
+  const second: ClassDto = {
+    name: 'Notebook',
+    component: '',
+    methods: [
+      {
+        name: 'heading',
+        modifies: 'title',
+        origin: AI,
+        overloads: [{
             args: [{ arg: '+RW', t: 'string' }],
             origin: AI,
             modifies: '+RO: string'
           }]
-        },
-        {
-          name: 'find',
-          origin: AI,
-          overloads: [{ args: [{ arg: 'name', t: 'string' }], origin: SCAN }, { args: [{ arg: 'index', t: 'number' }], origin: AI }]
-        },
-        {
-          name: 'size',
-          origin: AI,
-          overloads: [{ args: [{ arg: '+RO', t: 'number' }], origin: AI }]
-        },
-      ],
-      relations: [{
+      },
+      {
+        name: 'find',
+        origin: AI,
+        overloads: [{ args: [{ arg: 'name', t: 'string' }], origin: SCAN }, { args: [{ arg: 'index', t: 'number' }], origin: AI }]
+      },
+      {
+        name: 'size',
+        origin: AI,
+        overloads: [{ args: [{ arg: '+RO', t: 'number' }], origin: AI }]
+      },
+    ],
+    relations: [{
         kind: 'REF',
         name: 'entries',
         modifies: 'pages',
@@ -58,61 +59,60 @@ async function runServerFixtureBody0(base: string): Promise<void> {
         origin: AI
       }],
       
-    };
-    await update(base, second, AI);
-    const third: ClassDto = {
-      name: 'Notebook',
-      methods: [{
+  };
+  await update(base, second, AI);
+  const third: ClassDto = {
+    name: 'Notebook',
+    component: '',
+    methods: [{
         name: 'find',
         origin: USER,
         overloads: [{ args: [{ arg: 'index', t: 'number' }], origin: AI }]
       }],
-      relations: [],
+    relations: [],
       
-    };
-    await update(base, third, USER);
-    const current: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
-        const assertionValue1: unknown = [classData(third)];
-assert.deepEqual(current, assertionValue1);
-    const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ classNames: ['Notebook'] }),
-    });
-    assert.equal(response.status, 200);
-    const classes: ClassHistory[] = await response.json() as ClassHistory[];
-    const record: ClassHistory | undefined = classes.find((item) : unknown => item.name === 'Notebook');
-    assert.ok(record);
-    const heading: HistoryMemberT | undefined = record.methods.find((item) : unknown => item.name === 'heading');
-    const find: HistoryMemberT | undefined = record.methods.find((item) : unknown => item.name === 'find');
-    const entries: HistoryRelationT | undefined = record.relations.find((item) : unknown => item.name === 'entries');
-        const assertionValue2: unknown = heading && find && entries;
-assert.ok(assertionValue2);
-    assert.equal(heading.status, 'deleted');
-    assert.equal(entries.status, 'deleted');
-    assert.equal(find.status, 'active');
-        const assertionValue3: unknown = heading.history.map((item) : Origin => item.origin);
-const assertionValue4: unknown = [SCAN, AI, USER];
-assert.deepEqual(assertionValue3, assertionValue4);
-        const assertionValue5: unknown = entries.history.map((item) : Origin => item.origin);
-const assertionValue6: unknown = [SCAN, AI, USER];
-assert.deepEqual(assertionValue5, assertionValue6);
-        const assertionValue7: unknown = heading.history.every((item) : unknown => !Number.isNaN(Date.parse(item.when)));
-assert.ok(assertionValue7);
-        const assertionValue8: unknown = entries.history.every((item) : unknown => !Number.isNaN(Date.parse(item.when)));
-assert.ok(assertionValue8);
-        const assertionValue9: unknown = find.overloads.some((item) : unknown => item.args[0]?.arg === 'name');
-assert.ok(assertionValue9);
-        const assertionValue10: unknown = find.overloads.some((item) : unknown => item.args[0]?.arg === 'index');
-assert.ok(assertionValue10);
-        const assertionValue11: unknown = find.overloads.find((item) : unknown => item.args[0]?.arg === 'name')?.status;
-assert.equal(assertionValue11, 'deleted');
-        const assertionValue12: unknown = find.overloads.find((item) : unknown => item.args[0]?.arg === 'index')?.status;
-assert.equal(assertionValue12, 'active');
-        const assertionValue13: unknown = find.overloads.find((item) : unknown => item.args[0]?.arg === 'name')?.history.map((item) : Origin => item.origin);
-const assertionValue14: unknown = [SCAN, USER];
-assert.deepEqual(assertionValue13, assertionValue14);
-        const assertionValue15: unknown = find.overloads.find((item) : unknown => item.args[0]?.arg === 'index')?.history.map((item) : Origin => item.origin);
-const assertionValue16: unknown = [AI];
-assert.deepEqual(assertionValue15, assertionValue16);
-  }
+  };
+  await update(base, third, USER);
+  const current: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
+  const expectedCurrentClassAfterUpdate: unknown = [classData(third)];
+  assert.deepEqual(current, expectedCurrentClassAfterUpdate);
+  const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ classNames: ['Notebook'] }),
+  });
+  assert.equal(response.status, 200);
+  const classes: ClassHistory[] = await response.json() as ClassHistory[];
+  const record: ClassHistory | undefined = classes.find((item) : unknown => item.name === 'Notebook');
+  assert.ok(record);
+  const heading: HistoryMemberT | undefined = record.methods.find((item) : unknown => item.name === 'heading');
+  const find: HistoryMemberT | undefined = record.methods.find((item) : unknown => item.name === 'find');
+  const entries: HistoryRelationT | undefined = record.relations.find((item) : unknown => item.name === 'entries');
+  assert.ok(heading && find && entries);
+  assert.equal(heading.status, 'deleted');
+  assert.equal(entries.status, 'deleted');
+  assert.equal(find.status, 'active');
+  const headingOriginHistory: unknown = heading.history.map((item) : Origin => item.origin);
+  const expectedMemberOriginHistory: unknown = [SCAN, AI, USER];
+  assert.deepEqual(headingOriginHistory, expectedMemberOriginHistory);
+  const entriesOriginHistory: unknown = entries.history.map((item) : Origin => item.origin);
+  assert.deepEqual(entriesOriginHistory, expectedMemberOriginHistory);
+  const everyHeadingTimestampIsValid: unknown = heading.history.every((item) : unknown => !Number.isNaN(Date.parse(item.when)));
+  assert.ok(everyHeadingTimestampIsValid);
+  const everyEntriesTimestampIsValid: unknown = entries.history.every((item) : unknown => !Number.isNaN(Date.parse(item.when)));
+  assert.ok(everyEntriesTimestampIsValid);
+  const nameOverloadRemainsInHistory: unknown = find.overloads.some((item) : unknown => item.args[0]?.arg === 'name');
+  assert.ok(nameOverloadRemainsInHistory);
+  const indexOverloadRemainsInHistory: unknown = find.overloads.some((item) : unknown => item.args[0]?.arg === 'index');
+  assert.ok(indexOverloadRemainsInHistory);
+  const nameOverloadHistoryStatus: unknown = find.overloads.find((item) : unknown => item.args[0]?.arg === 'name')?.status;
+  assert.equal(nameOverloadHistoryStatus, 'deleted');
+  const indexOverloadHistoryStatus: unknown = find.overloads.find((item) : unknown => item.args[0]?.arg === 'index')?.status;
+  assert.equal(indexOverloadHistoryStatus, 'active');
+  const nameOverloadOriginHistory: unknown = find.overloads.find((item) : unknown => item.args[0]?.arg === 'name')?.history.map((item) : Origin => item.origin);
+  const expectedNameOverloadOrigins: unknown = [SCAN, USER];
+  assert.deepEqual(nameOverloadOriginHistory, expectedNameOverloadOrigins);
+  const indexOverloadOriginHistory: unknown = find.overloads.find((item) : unknown => item.args[0]?.arg === 'index')?.history.map((item) : Origin => item.origin);
+  const expectedIndexOverloadOrigins: unknown = [AI];
+  assert.deepEqual(indexOverloadOriginHistory, expectedIndexOverloadOrigins);
+}

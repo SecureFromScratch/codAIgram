@@ -16,6 +16,7 @@ export function registerCallableObjectRoundtripCase(): void {
   test(TEST_CASE_METADATA.title, () => {
     const callable: ClassDetails = {
       name: 'CallableObject',
+      component: '',
       methods: [
         {
           name: '',

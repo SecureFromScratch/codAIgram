@@ -10,6 +10,7 @@ const DELEGATE_NAME: string = 'SocketFactory';
 const CLASSES: readonly ClassDetails[] = [
   {
     name: OWNER_CLASS,
+    component: '',
     methods: [
       {
         name: 'factory',
@@ -20,6 +21,7 @@ const CLASSES: readonly ClassDetails[] = [
   },
   {
     name: DELEGATE_NAME,
+    component: '',
     state: 'delegate',
     methods: [
       { name: '', overloads: [[{ arg: '+RET', t: 'Socket' }]] },
@@ -46,7 +48,7 @@ export function registerDelegateFieldLightningCase(): void {
     await owner.waitFor();
     const body: Locator = owner.locator('text[joint-selector="bodyText"]');
     const renderedText: string = await body.textContent() ?? '';
-        const assertionValue1: unknown = /^\s*\u{26A1}factory:\s*SocketFactory/u;
-assert.match(renderedText, assertionValue1);
+    const delegateFieldLightningPattern: RegExp = /^\s*\u{26A1}factory:\s*SocketFactory/u;
+    assert.match(renderedText, delegateFieldLightningPattern);
   });
 }

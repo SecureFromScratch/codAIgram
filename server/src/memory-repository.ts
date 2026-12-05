@@ -20,8 +20,8 @@ export interface ClassRepository {
   getProjects(): Promise<string[]>;
   createProject(projectName: string): Promise<void>;
   getDetails(projectName: string, names: readonly string[]): Promise<ClassDetails[]>;
-  getClasses(projectName: string): Promise<ClassDetails[]>;
-  getClassSnapshots(projectName: string): Promise<CurrentClass[]>;
+  getClasses(projectName: string, component?: string): Promise<ClassDetails[]>;
+  getClassSnapshots(projectName: string, component?: string): Promise<CurrentClass[]>;
   getClassHistory(projectName: string, names: readonly string[]): Promise<ClassHistory[]>;
   getRevisionIds(projectName: string, howFarBack: number): Promise<string[]>;
   getLastClassChange(projectName: string): Promise<DatabaseClassChange | undefined>;

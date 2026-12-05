@@ -26,9 +26,9 @@ export function registerOwnershipMultiplicityCase(): void {
       text.replace("OWNS classes: Class[]", "OWNS classes: Class"),
     );
     await waitForLinkLabels(["classes"]);
-        const assertionValue1: unknown = await page.locator(".joint-type-standard-rectangle text").textContent();
-assert.equal(
-      assertionValue1,
+    const partialClassBoxText: string | null = await page.locator(".joint-type-standard-rectangle text").textContent();
+    assert.equal(
+      partialClassBoxText,
       "Class",
     );
     await editor.fill(text);

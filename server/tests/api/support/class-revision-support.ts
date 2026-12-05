@@ -8,6 +8,7 @@ export const SCAN: ClassOrigin = { kind: 'scan', name: 'scanner', version: 'v1' 
 export const USER: ClassOrigin = { kind: 'user', name: 'alice', version: 'v2' };
 export const INITIAL: ClassUpdate = {
   name: 'Notebook',
+  component: '',
   methods: [{
     name: 'find',
     overloads: [{ args: [{ arg: 'key', t: 'string' }] }]

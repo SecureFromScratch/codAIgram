@@ -6,7 +6,7 @@ import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 
 function extractedServerTestCallback012(): boolean { return document
-          .querySelector('[data-class-name="ClassDiagram"] [data-method-tooltip^="addClass("]')
+      .querySelector('[data-class-name="ClassDiagram"] [data-method-tooltip^="addClass("]')
           ?.getAttribute("data-method-tooltip") ===
         "addClass(label, option, items)\n-label: number\n-option: boolean\n-items: ✏️Item[]"; }
 
@@ -46,7 +46,7 @@ export function registerMethodTooltipArgumentsCase(): void {
       " ",
     );
     {
-      const __partValues: readonly string[] = [
+      const methodTooltipLinesToCheck: readonly string[] = [
         "addClass(label, option, items)",
         "label: number",
         "option: boolean",
@@ -54,12 +54,12 @@ export function registerMethodTooltipArgumentsCase(): void {
       ];
       for (
         let __partIndex: number = 0;
-        __partIndex < __partValues.length;
+        __partIndex < methodTooltipLinesToCheck.length;
         __partIndex += 1
       ) {
-        const part: string = __partValues[__partIndex]!;
-                const assertionValue1: unknown = content.includes(part);
-assert.ok(assertionValue1, part);
+        const tooltipLine: string = methodTooltipLinesToCheck[__partIndex]!;
+        const tooltipContainsExpectedLine: unknown = content.includes(tooltipLine);
+        assert.ok(tooltipContainsExpectedLine, tooltipLine);
       }
     }
   });

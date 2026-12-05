@@ -27,11 +27,11 @@ export function registerActualCodeScrollbarVisibleCase(): void {
     const fixture: ActualCodeFixture = await showActualCode(LONG_SOURCE);
     try {
       const scrollState: ActualCodeScrollbarMetrics = await fixture.codeBlock.evaluate(extractedServerTestCallback025);
-            const assertionValue1: unknown = scrollState.overflowY === 'auto' || scrollState.overflowY === 'scroll';
-const assertionValue2: unknown = `code area has vertical scrolling enabled (overflow-y=${scrollState.overflowY})`;
-assert.ok(assertionValue1, assertionValue2);
-            const assertionValue3: unknown = scrollState.scrollHeight > scrollState.clientHeight;
-assert.ok(assertionValue3, 'long code overflows the visible code area and exposes its scrollbar');
+      const actualCodeAreaAllowsVerticalScrolling: boolean = scrollState.overflowY === 'auto' || scrollState.overflowY === 'scroll';
+      const actualCodeOverflowStyleMessage: string = `code area has vertical scrolling enabled (overflow-y=${scrollState.overflowY})`;
+      assert.ok(actualCodeAreaAllowsVerticalScrolling, actualCodeOverflowStyleMessage);
+      const actualCodeExceedsVisibleArea: boolean = scrollState.scrollHeight > scrollState.clientHeight;
+      assert.ok(actualCodeExceedsVisibleArea, 'long code overflows the visible code area and exposes its scrollbar');
     } finally {
       await cleanupActualCode(fixture.bridge);
     }

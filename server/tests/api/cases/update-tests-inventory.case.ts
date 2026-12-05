@@ -27,8 +27,7 @@ export function registerUpdateTestsInventoryCase(): void {
         server.once("listening", resolve),
       );
       const address: ReturnType<Server["address"]> = server.address();
-            const assertionValue1: unknown = address && typeof address !== "string";
-assert.ok(assertionValue1);
+      assert.ok(address && typeof address !== "string");
       const baseUrl: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
       const original: TestDetails[] = [
         {
@@ -71,10 +70,10 @@ assert.ok(assertionValue1);
       assert.equal(response.status, 200);
       const read: Response = await loggedFetch(`${baseUrl}/getTests`);
       const entries: TestSummary[] = await read.json() as TestSummary[];
-            const assertionValue2: unknown = entries.map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description }));
-const assertionValue3: unknown = [update[0]!, original[1]!, update[1]!].map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description }));
-assert.deepEqual(assertionValue2, assertionValue3);
-      entries.forEach((entry) => { const assertionValue4: unknown = !('prompt' in entry); assert.ok(assertionValue4); const assertionValue5: unknown = !Number.isNaN(Date.parse(entry.lastChangedAt)); assert.ok(assertionValue5); });
+      const persistedTestDescriptions: { group: string; name: string; description: string }[] = entries.map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description }));
+      const expectedTestDescriptions: { group: string; name: string; description: string }[] = [update[0]!, original[1]!, update[1]!].map(({ group, name, description }) : { group: string; name: string; description: string; } => ({ group, name, description }));
+      assert.deepEqual(persistedTestDescriptions, expectedTestDescriptions);
+      entries.forEach((entry) => { const testInventoryOmitsPrompts: boolean = !('prompt' in entry); assert.ok(testInventoryOmitsPrompts); const testInventoryTimestampIsValid: boolean = !Number.isNaN(Date.parse(entry.lastChangedAt)); assert.ok(testInventoryTimestampIsValid); });
     } finally {
       await new Promise<void>((resolve, reject) =>
         server.close((error?: Error) =>

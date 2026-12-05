@@ -72,8 +72,8 @@ async function waitForBridgeUrl(
   const deadline: number = Date.now() + 120_000;
   while (Date.now() < deadline) {
     if (existsSync(readyFilePath)) {
-      const rawValue: string = await readFile(readyFilePath, 'utf8');
-      const parsed: unknown = JSON.parse(rawValue);
+      const readyFileContents: string = await readFile(readyFilePath, 'utf8');
+      const parsed: unknown = JSON.parse(readyFileContents);
       if (typeof parsed === 'object' && parsed && 'connectionUrl' in parsed && typeof parsed.connectionUrl === 'string') return parsed.connectionUrl;
       logAndThrow(new Error('The isolated VS Code host published an invalid bridge URL record.'));
     }

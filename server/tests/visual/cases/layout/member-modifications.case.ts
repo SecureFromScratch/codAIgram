@@ -23,40 +23,40 @@ const LAST_CHANGE: DatabaseClassChange = {
     name: 'Example',
     status: 'modified',
     changes: [
-      {
-        kind: 'member',
-        before: 'absent',
-        after: { name: 'addedMethod', overloads: [{ args: [] }], },
-        overloadRenames: [],
-      },
-      {
-        kind: 'member',
-        before: {
-          name: 'changedField',
-          overloads: [{ args: [{ arg: '+RO', t: 'string' }] }],
+        {
+          kind: 'member',
+          before: 'absent',
+          after: { name: 'addedMethod', overloads: [{ args: [] }], },
+          overloadRenames: [],
         },
-        after: {
-          name: 'changedField',
-          overloads: [{ args: [{ arg: '+RO', t: 'number' }] }],
+        {
+          kind: 'member',
+          before: {
+            name: 'changedField',
+            overloads: [{ args: [{ arg: '+RO', t: 'string' }] }],
+          },
+          after: {
+            name: 'changedField',
+            overloads: [{ args: [{ arg: '+RO', t: 'number' }] }],
+          },
+          overloadRenames: [],
         },
-        overloadRenames: [],
-      },
-      {
-        kind: 'member',
-        before: { name: 'deletedMethod', overloads: [{ args: [] }], },
-        after: 'absent',
-        overloadRenames: [],
-      },
-      {
-        kind: 'member',
-        before: {
-          name: 'deletedField',
-          overloads: [{ args: [{ arg: '+RO', t: 'string' }] }],
+        {
+          kind: 'member',
+          before: { name: 'deletedMethod', overloads: [{ args: [] }], },
+          after: 'absent',
+          overloadRenames: [],
         },
-        after: 'absent',
-        overloadRenames: [],
-      },
-    ],
+        {
+          kind: 'member',
+          before: {
+            name: 'deletedField',
+            overloads: [{ args: [{ arg: '+RO', t: 'string' }] }],
+          },
+          after: 'absent',
+          overloadRenames: [],
+        },
+      ],
   }],
 };
 
@@ -64,13 +64,14 @@ export function registerMemberModificationsCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await setVisualClasses([{
       name: 'Example',
+      component: '',
       methods: [
-        { name: 'addedMethod', overloads: [[]] },
-        { 
+            { name: 'addedMethod', overloads: [[]] },
+            { 
           name: 'changedField', 
           overloads: [[{ arg: '+RO', t: 'number' }]] 
         },
-      ],
+          ],
       relations: [],
     }], LAST_CHANGE);
     await page.reload();
@@ -78,18 +79,18 @@ export function registerMemberModificationsCase(): void {
     const deleted: Locator = page.locator('[data-class-name="Example"] [data-member-change="deleted"]');
     await changed.first().waitFor({ state: 'visible' });
     await deleted.first().waitFor({ state: 'visible' });
-        const assertionValue1: unknown = await changed.count();
-assert.equal(assertionValue1, 2);
-        const assertionValue2: unknown = await deleted.count();
-assert.equal(assertionValue2, 2);
+    const changedMemberTextCount: number = await changed.count();
+    assert.equal(changedMemberTextCount, 2);
+    const deletedMemberTextCount: number = await deleted.count();
+    assert.equal(deletedMemberTextCount, 2);
     for (let index: number = 0; index < await changed.count(); index += 1) {
-            const assertionValue3: unknown = await changed.nth(index).evaluate((element: Element) => getComputedStyle(element).fill);
-assert.equal(assertionValue3, 'rgb(37, 99, 235)');
+      const changedMemberTextColor: string = await changed.nth(index).evaluate((element: Element): string => getComputedStyle(element).fill);
+      assert.equal(changedMemberTextColor, 'rgb(37, 99, 235)');
     }
     for (let index: number = 0; index < await deleted.count(); index += 1) {
-            const assertionValue4: unknown = await deleted.nth(index).evaluate((element: Element) => getComputedStyle(element).textDecorationLine);
-const assertionValue5: unknown = /line-through/;
-assert.match(assertionValue4, assertionValue5);
+      const deletedMemberTextDecoration: string = await deleted.nth(index).evaluate((element: Element): string => getComputedStyle(element).textDecorationLine);
+      const deletedMemberStrikethroughPattern: RegExp = /line-through/;
+      assert.match(deletedMemberTextDecoration, deletedMemberStrikethroughPattern);
     }
   });
 }

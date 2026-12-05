@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
 type PageGetByRoleMethodT = Page['getByRole'];
 
@@ -75,17 +76,18 @@ export function registerNoFlowAfterSelectedFlowCase(): void {
       await page.locator('.canvas').first().waitFor({ state: 'visible' });
       await connectToBridgeViaTestHook(mockBridge.connectionUrl);
       await page.getByRole('tab', { name: 'Tests' }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /available-flow/u }).click();
       const availableDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.available-flow' });
       await availableDiagram.waitFor({ state: 'visible' });
-            const assertionValue1: unknown = await availableDiagram.locator('.test-sequence-participant').allTextContents();
-const assertionValue2: unknown = ['Test', 'loadResult'];
-assert.deepEqual(assertionValue1, assertionValue2);
+      const availableFlowParticipantNames: string[] = await availableDiagram.locator('.test-sequence-participant').allTextContents();
+      const expectedAvailableFlowParticipantNames: string[] = ['Test', 'loadResult'];
+      assert.deepEqual(availableFlowParticipantNames, expectedAvailableFlowParticipantNames);
 
       await page.getByRole('button', { name: /no-flow/u }).click();
       await page.getByText('No generated flow file is listed for this test.', { exact: true }).waitFor({ state: 'visible' });
-            const assertionValue3: unknown = await page.getByRole('figure', { name: 'Sequence diagram for diagram.available-flow' }).count();
-assert.equal(assertionValue3, 0);
+      const previouslySelectedFlowDiagramCount: number = await page.getByRole('figure', { name: 'Sequence diagram for diagram.available-flow' }).count();
+      assert.equal(previouslySelectedFlowDiagramCount, 0);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

@@ -4,6 +4,7 @@ import { ALLOWDUPS, UNIQUE, CodingIdentifier, PUBLIC, PublicDisclosure, JsonMap 
 import { z } from 'zod';
 import { Archetype, array, defineTypes, defineUncheckedCustomArchetype, DisclosurePolicy, disclosures, issue, noAdditionalValidation, object, PrintableAscii, regexString, type InferValue, type ValidationResult } from '@untrust/vv';
 import { JsonMap } from '@codaigram/shared/json-map';
+import { ProjectName } from '@codaigram/shared/project-name';
 import { type ClassDetails, type CompositeTypeT, type FieldType } from '@codaigram/shared/class-types';
 import type { ClassRepository, TestDetails, TestIdentifier, TestInventoryRepository, TestRecord } from './memory-repository.js';
 import type { DatabaseClassChange } from './memory-repository.js';
@@ -21,13 +22,6 @@ type FieldTypeDefinitionT = {
   archetype: ReturnType<typeof defineUncheckedCustomArchetype<FieldType>>;
   disclosure: PublicFieldTypeDisclosureT;
 };
-
-class ProjectName extends ValidatedRegex<PublicDisclosure> {
-  public constructor(raw: string) { super(raw, 1, 200, PUBLIC); }
-
-  protected regexp() { return /^[A-Za-z0-9][A-Za-z0-9_-]*$/; }
-  protected validityDescription() { return "A project name must start with an alpha-numeric, and can then also have underscore and dash"; }
-}
 
 class ShortDescription extends PrintableAscii<PublicDisclosure> {
   public constructor(value: string) { super(value, PUBLIC); }

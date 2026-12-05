@@ -14,44 +14,44 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 function nextNotification(connection: ConnectedWebSocket): Promise<string> {
-    return receiveMessages(connection.socket, 1, 3_000).then(firstMessage);
+  return receiveMessages(connection.socket, 1, 3_000).then(firstMessage);
 }
 
 function firstMessage(messages: string[]): string {
-    return messages[0] ?? "";
+  return messages[0] ?? "";
 }
 
 export function registerActiveEditorNotificationCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async () => {
-        await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-        const api: BridgeApi = getApi();
-        const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
-        try {
-                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
-const assertionValue2: unknown = { version: 1, type: "welcome" };
-assert.deepStrictEqual(assertionValue1, assertionValue2);
-            const opened: Promise<string> = nextNotification(connection);
-            const document: vscode.TextDocument = await vscode.workspace.openTextDocument({ language: "plaintext" });
-            await vscode.window.showTextDocument(document);
-                        const assertionValue3: unknown = JSON.parse(await opened);
-const assertionValue4: unknown = {
-  version: 1,
-  type: "active_editor_changed",
-  hasActiveEditor: true
-            };
-assert.deepStrictEqual(assertionValue3, assertionValue4);
-            const closed: Promise<string> = nextNotification(connection);
-            await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-                        const assertionValue5: unknown = JSON.parse(await closed);
-const assertionValue6: unknown = {
-  version: 1,
-  type: "active_editor_changed",
-  hasActiveEditor: false
-            };
-assert.deepStrictEqual(assertionValue5, assertionValue6);
-        } finally {
-            await closeWebSocket(connection.socket);
-            await vscode.commands.executeCommand("workbench.action.closeAllEditors");
-        }
-    });
+  test(TEST_CASE_METADATA.title, async () => {
+    await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    const api: BridgeApi = getApi();
+    const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
+    try {
+      const parsedResult: unknown = JSON.parse(await connection.firstMessage);
+      const expectedParsedResult: unknown = { version: 1, type: "welcome" };
+      assert.deepStrictEqual(parsedResult, expectedParsedResult);
+      const opened: Promise<string> = nextNotification(connection);
+      const document: vscode.TextDocument = await vscode.workspace.openTextDocument({ language: "plaintext" });
+      await vscode.window.showTextDocument(document);
+      const openedEditorNotification: unknown = JSON.parse(await opened);
+      const expectedOpenedEditorNotification: unknown = {
+        version: 1,
+        type: "active_editor_changed",
+        hasActiveEditor: true
+      };
+      assert.deepStrictEqual(openedEditorNotification, expectedOpenedEditorNotification);
+      const closed: Promise<string> = nextNotification(connection);
+      await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+      const closedEditorNotification: unknown = JSON.parse(await closed);
+      const expectedClosedEditorNotification: unknown = {
+        version: 1,
+        type: "active_editor_changed",
+        hasActiveEditor: false
+      };
+      assert.deepStrictEqual(closedEditorNotification, expectedClosedEditorNotification);
+    } finally {
+      await closeWebSocket(connection.socket);
+      await vscode.commands.executeCommand("workbench.action.closeAllEditors");
+    }
+  });
 }

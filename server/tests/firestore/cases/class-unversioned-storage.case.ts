@@ -4,6 +4,8 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { createLocalFirestore, FirestoreClassRepository } from '../../../dist/firestore-repository.js';
 import type { ClassOrigin } from '../../../dist/class-revision.js';
+import type { ClassHistory } from '../../../dist/class-revision.js';
+import type { ClassDetails } from '../../../dist/memory-repository.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'does not create revisions from unversioned flat class documents',
@@ -24,6 +26,7 @@ export function registerClassUnversionedStorageCase(): void {
     try {
       await database.collection(`projects/mock-project/${collection}`).doc('OldClass').set({
         name: 'OldClass',
+        component: '',
         methods: [{
           name: 'find',
           overloads: [{ args: [{ arg: 'name', t: 'string' }] }]
@@ -32,26 +35,28 @@ export function registerClassUnversionedStorageCase(): void {
         nonCryptoGuid: '123e4567-e89b-42d3-a456-426614174000',
       });
       const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
-            const assertionValue1: unknown = await repository.getClasses('mock-project');
-const assertionValue2: unknown = [];
-assert.deepEqual(assertionValue1, assertionValue2);
-      const assertionValue3: unknown = repository.updateClassSnapshots('mock-project', [{
+      const classesFromUnversionedStorage: ClassDetails[] = await repository.getClasses('mock-project');
+      const expectedClassesFromUnversionedStorage: ClassDetails[] = [];
+      assert.deepEqual(classesFromUnversionedStorage, expectedClassesFromUnversionedStorage);
+      const rejectedSnapshotUpdateForUnversionedClass: Promise<void> = repository.updateClassSnapshots('mock-project', [{
         name: 'Renamed',
+        component: '',
         renameOf: 'OldClass',
         methods: [],
         relations: [],
       }], origin);
-await assert.rejects(assertionValue3);
-      const assertionValue4: unknown = repository.updateClassSnapshots('mock-project', [{
+      await assert.rejects(rejectedSnapshotUpdateForUnversionedClass);
+      const rejectedSnapshotUpdateForRenamedClass: Promise<void> = repository.updateClassSnapshots('mock-project', [{
         name: 'OldClass',
+        component: '',
         state: 'deleted',
         methods: [],
         relations: [],
       }], origin);
-await assert.rejects(assertionValue4);
-            const assertionValue5: unknown = await repository.getClassHistory('mock-project', ['Renamed', 'OldClass']);
-const assertionValue6: unknown = [];
-assert.deepEqual(assertionValue5, assertionValue6);
+      await assert.rejects(rejectedSnapshotUpdateForRenamedClass);
+      const classHistoryFromUnversionedStorage: ClassHistory[] = await repository.getClassHistory('mock-project', ['Renamed', 'OldClass']);
+      const expectedClassHistoryFromUnversionedStorage: ClassHistory[] = [];
+      assert.deepEqual(classHistoryFromUnversionedStorage, expectedClassHistoryFromUnversionedStorage);
     } finally {
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}`));
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_snapshots`));

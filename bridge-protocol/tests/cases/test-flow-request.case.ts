@@ -27,6 +27,7 @@ interface FlowCallCandidate {
   singleton: unknown;
   calltype: unknown;
   call: unknown;
+  property?: unknown;
   line: unknown;
   parameters: unknown;
   "return-type": unknown;
@@ -34,7 +35,7 @@ interface FlowCallCandidate {
 }
 
 // UNTRUST-ALLOW-NULLISH: The flow format deliberately uses null for absent receiver details, and the validator test must exercise that exact serialized protocol representation written by the scanner rather than inventing a test-only shape.
-const NULL_VALUE: null = null;
+const NULL_PROTOCOL_SENTINEL: null = null;
 
 export const TEST_CASE_METADATA: ProtocolTestCaseMetadata = {
   title: "validates a workspace-scoped request to read a test flow",
@@ -49,9 +50,9 @@ export const TEST_CASE_METADATA: ProtocolTestCaseMetadata = {
 
 function callFixture(name: string, options: FlowCallFixture = {}): FlowCallCandidate {
   const candidate: FlowCallCandidate = {
-    module: NULL_VALUE,
-    classOrInterface: NULL_VALUE,
-    object: NULL_VALUE,
+    module: NULL_PROTOCOL_SENTINEL,
+    classOrInterface: NULL_PROTOCOL_SENTINEL,
+    object: NULL_PROTOCOL_SENTINEL,
     singleton: false,
     calltype: "function",
     call: name,
@@ -84,16 +85,16 @@ export function registerTestFlowRequestCase(): void {
     const rootWithLeaf: FlowCallCandidate = callFixture("root", {
       parameters: [{ name: "source", type: "string", value: leaf }],
     });
-        const assertionValue1: unknown = isTestFlow(flow([rootWithLeaf]));
-assert.equal(assertionValue1, true);
+    const leafParameterFlowIsValid: unknown = isTestFlow(flow([rootWithLeaf]));
+    assert.equal(leafParameterFlowIsValid, true);
 
     const platformPathCall: FlowCallCandidate = callFixture("join", {
       module: "node:path",
       classOrInterface: "PlatformPath",
       object: "path",
     });
-        const assertionValue2: unknown = isTestFlow(flow([platformPathCall], "webapi"));
-assert.equal(assertionValue2, true);
+    const webApiFlowIsValid: unknown = isTestFlow(flow([platformPathCall], "webapi"));
+    assert.equal(webApiFlowIsValid, true);
 
     const nestedActualCall: FlowCallCandidate = callFixture("buildChatPromptOptions", {
       module: "../dist/chat-workspace-options.js",
@@ -128,23 +129,52 @@ assert.equal(assertionValue2, true);
         },
       ],
     });
-        const assertionValue3: unknown = isTestFlow(flow([assertionCall], "internalApi"));
-assert.equal(assertionValue3, true);
+    const assertionFlowIsValid: unknown = isTestFlow(flow([assertionCall], "internalApi"));
+    assert.equal(assertionFlowIsValid, true);
+
+    const unwrapCall: FlowCallCandidate = {
+      ...callFixture("_unsafeUnwrap", { module: "neverthrow", classOrInterface: "Ok", object: "scoped" }),
+      calltype: "object",
+    };
+    const projectNameAccess: FlowCallCandidate = {
+      module: NULL_PROTOCOL_SENTINEL,
+      classOrInterface: NULL_PROTOCOL_SENTINEL,
+      object: unwrapCall,
+      singleton: false,
+      calltype: "prop",
+      call: NULL_PROTOCOL_SENTINEL,
+      property: "projectName",
+      line: 2,
+      parameters: [],
+      "return-type": "string",
+    };
+    const propertyAssertion: FlowCallCandidate = callFixture("equal", {
+      module: "node:assert/strict",
+      object: "assert",
+      parameters: [
+        { name: "actual", type: "unknown", value: projectNameAccess },
+        { name: "expected", type: "string", value: "\"project-one\"" },
+      ],
+    });
+    assert.equal(isTestFlow(flow([propertyAssertion])), true);
+    assert.equal(isTestFlow(flow([callFixture("array-value", {
+      parameters: [{ name: "actual", type: "unknown", value: [projectNameAccess] }],
+    })])), false);
 
     const invalidReceiver: FlowCallCandidate = callFixture("join", { object: 42 });
-        const assertionValue4: unknown = isTestFlow(flow([invalidReceiver], NULL_VALUE));
-assert.equal(assertionValue4, false);
+    const nonStringReceiverIsRejected: unknown = isTestFlow(flow([invalidReceiver], NULL_PROTOCOL_SENTINEL));
+    assert.equal(nonStringReceiverIsRejected, false);
     const invalidLine: FlowCallCandidate = callFixture("join", { line: 0 });
-    const assertionValueInvalidLine: unknown = isTestFlow(flow([invalidLine]));
-    assert.equal(assertionValueInvalidLine, false);
+    const zeroBasedFlowLineIsRejected: unknown = isTestFlow(flow([invalidLine]));
+    assert.equal(zeroBasedFlowLineIsRejected, false);
     const nonIntegerLine: FlowCallCandidate = callFixture("join", { line: 1.5 });
-    const assertionValueNonIntegerLine: unknown = isTestFlow(flow([nonIntegerLine]));
-    assert.equal(assertionValueNonIntegerLine, false);
+    const fractionalFlowLineIsRejected: unknown = isTestFlow(flow([nonIntegerLine]));
+    assert.equal(fractionalFlowLineIsRejected, false);
     const missingLine: FlowCallCandidate = { ...callFixture("join"), line: undefined };
-    const assertionValueMissingLine: unknown = isTestFlow(flow([missingLine]));
-    assert.equal(assertionValueMissingLine, false);
-        const assertionValue5: unknown = isTestFlow(flow([callFixture("root", { recursiveCall: ["root"] })], "playwright"));
-assert.equal(assertionValue5, true);
+    const flowWithoutLineNumberIsRejected: unknown = isTestFlow(flow([missingLine]));
+    assert.equal(flowWithoutLineNumberIsRejected, false);
+    const playwrightFlowWithRecursiveCallIsValid: unknown = isTestFlow(flow([callFixture("root", { recursiveCall: ["root"] })], "playwright"));
+    assert.equal(playwrightFlowWithRecursiveCallIsValid, true);
 
     const unknownRecursiveTarget: FlowCallCandidate = callFixture("leaf", { recursiveCall: ["missing"] });
     const rootWithUnknownRecursiveTarget: FlowCallCandidate = callFixture("root", {
@@ -156,15 +186,15 @@ assert.equal(assertionValue5, true);
         },
       ],
     });
-        const assertionValue6: unknown = isTestFlow(flow([rootWithUnknownRecursiveTarget]));
-assert.equal(assertionValue6, false);
+    const flowWithUnknownRecursiveTargetIsRejected: unknown = isTestFlow(flow([rootWithUnknownRecursiveTarget]));
+    assert.equal(flowWithUnknownRecursiveTargetIsRejected, false);
 
     const recursiveRoot: FlowCallCandidate = callFixture("root", { recursiveCall: ["root"] });
     const rootWithRecursiveLeaf: FlowCallCandidate = callFixture("root", {
       parameters: [{ name: "source", type: "string", value: recursiveRoot }],
     });
-        const assertionValue7: unknown = isTestFlow(flow([rootWithRecursiveLeaf]));
-assert.equal(assertionValue7, true);
+    const flowWithRootRecursiveTargetIsValid: unknown = isTestFlow(flow([rootWithRecursiveLeaf]));
+    assert.equal(flowWithRootRecursiveTargetIsValid, true);
 
     const recursiveLeaf: FlowCallCandidate = callFixture("leaf", { recursiveCall: ["root", "child"] });
     const recursiveChild: FlowCallCandidate = callFixture("child", {
@@ -173,24 +203,24 @@ assert.equal(assertionValue7, true);
     const recursiveTree: FlowCallCandidate = callFixture("root", {
       parameters: [{ name: "source", type: "string", value: recursiveChild }],
     });
-        const assertionValue8: unknown = isTestFlow(flow([recursiveTree]));
-assert.equal(assertionValue8, true);
+    const flowWithNestedRecursiveTargetIsValid: unknown = isTestFlow(flow([recursiveTree]));
+    assert.equal(flowWithNestedRecursiveTargetIsValid, true);
 
     const wrongRouteLeaf: FlowCallCandidate = callFixture("leaf", { recursiveCall: ["root", "missing"] });
     const wrongRouteRoot: FlowCallCandidate = callFixture("root", {
       parameters: [{ name: "source", type: "string", value: wrongRouteLeaf }],
     });
-        const assertionValue9: unknown = isTestFlow(flow([wrongRouteRoot]));
-assert.equal(assertionValue9, false);
+    const flowWithIncorrectRecursiveRouteIsRejected: unknown = isTestFlow(flow([wrongRouteRoot]));
+    assert.equal(flowWithIncorrectRecursiveRouteIsRejected, false);
 
-        const assertionValue10: unknown = isTestFlow(flow([callFixture("root", { recursiveCall: [] })]));
-assert.equal(assertionValue10, false);
-        const assertionValue11: unknown = isTestFlow(flow([callFixture("root", { recursiveCall: ["root"] })]));
-assert.equal(assertionValue11, true);
+    const flowWithEmptyRecursiveRouteIsRejected: unknown = isTestFlow(flow([callFixture("root", { recursiveCall: [] })]));
+    assert.equal(flowWithEmptyRecursiveRouteIsRejected, false);
+    const flowWithSelfRecursiveRouteIsValid: unknown = isTestFlow(flow([callFixture("root", { recursiveCall: ["root"] })]));
+    assert.equal(flowWithSelfRecursiveRouteIsValid, true);
     const legacySubcalls: FlowCallCandidate & { subcalls: readonly unknown[] } = {
-      module: NULL_VALUE,
-      classOrInterface: NULL_VALUE,
-      object: NULL_VALUE,
+      module: NULL_PROTOCOL_SENTINEL,
+      classOrInterface: NULL_PROTOCOL_SENTINEL,
+      object: NULL_PROTOCOL_SENTINEL,
       singleton: false,
       calltype: "function",
       call: "root",
@@ -199,19 +229,19 @@ assert.equal(assertionValue11, true);
       "return-type": "void",
       subcalls: [],
     };
-        const assertionValue12: unknown = isTestFlow(flow([legacySubcalls]));
-assert.equal(assertionValue12, false);
-        const assertionValue13: unknown = isTestFlow(flow([{ call: "legacyOpaqueCall" } as FlowCallCandidate]));
-assert.equal(assertionValue13, false);
+    const flowWithLegacySubcallsIsRejected: unknown = isTestFlow(flow([legacySubcalls]));
+    assert.equal(flowWithLegacySubcallsIsRejected, false);
+    const flowWithOpaqueCallIsRejected: unknown = isTestFlow(flow([{ call: "legacyOpaqueCall" } as FlowCallCandidate]));
+    assert.equal(flowWithOpaqueCallIsRejected, false);
 
     // UNTRUST-ALLOW-NULLISH: This malformed fixture deliberately supplies literal null as the argument payload to verify that the validator rejects an empty parameter type even when its value is a valid JSON null.
     const invalidParameter: FlowCallFixture = { parameters: [{ name: "x", type: "", value: null }] };
-        const assertionValue14: unknown = isTestFlow(flow([callFixture("invalid", invalidParameter)]));
-assert.equal(assertionValue14, false);
-    const parameterWithoutValue: FlowCallCandidate = {
-      module: NULL_VALUE,
-      classOrInterface: NULL_VALUE,
-      object: NULL_VALUE,
+    const flowWithEmptyParameterTypeIsRejected: unknown = isTestFlow(flow([callFixture("invalid", invalidParameter)]));
+    assert.equal(flowWithEmptyParameterTypeIsRejected, false);
+    const parameterMissingSerializedContent: FlowCallCandidate = {
+      module: NULL_PROTOCOL_SENTINEL,
+      classOrInterface: NULL_PROTOCOL_SENTINEL,
+      object: NULL_PROTOCOL_SENTINEL,
       singleton: false,
       calltype: "function",
       call: "missing-value",
@@ -219,15 +249,15 @@ assert.equal(assertionValue14, false);
       parameters: [{ name: "x", type: "string" }],
       "return-type": "void",
     };
-        const assertionValue15: unknown = isTestFlow(flow([parameterWithoutValue]));
-assert.equal(assertionValue15, false);
-        const assertionValue16: unknown = isTestFlow(flow([], NULL_VALUE));
-assert.equal(assertionValue16, true);
-        const assertionValue17: unknown = isTestFlow({ testname: "", testType: "internalApi", calls: [] });
-assert.equal(assertionValue17, false);
-        const assertionValue18: unknown = isTestFlow({ testname: "sample", calls: [] });
-assert.equal(assertionValue18, false);
-        const assertionValue19: unknown = isTestFlow({ testname: "sample", testType: "unknown", calls: [] });
-assert.equal(assertionValue19, false);
+    const flowWithMissingParameterContentIsRejected: unknown = isTestFlow(flow([parameterMissingSerializedContent]));
+    assert.equal(flowWithMissingParameterContentIsRejected, false);
+    const flowWithNullTestTypeUsesDefaultAndIsValid: unknown = isTestFlow(flow([], NULL_PROTOCOL_SENTINEL));
+    assert.equal(flowWithNullTestTypeUsesDefaultAndIsValid, true);
+    const flowWithEmptyNameIsRejected: unknown = isTestFlow({ testname: "", testType: "internalApi", calls: [] });
+    assert.equal(flowWithEmptyNameIsRejected, false);
+    const flowWithMissingTestTypeIsRejected: unknown = isTestFlow({ testname: "sample", calls: [] });
+    assert.equal(flowWithMissingTestTypeIsRejected, false);
+    const flowWithUnknownTestTypeIsRejected: unknown = isTestFlow({ testname: "sample", testType: "unknown", calls: [] });
+    assert.equal(flowWithUnknownTestTypeIsRejected, false);
   });
 }

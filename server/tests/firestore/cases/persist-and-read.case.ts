@@ -29,6 +29,7 @@ export function registerPersistAndReadCase(): void {
     const collection: string = `codaigram_test_${randomUUID().replaceAll("-", "")}`;
     const added: ClassDetails = {
       name: "IntegrationAdded",
+      component: '',
       methods: [{ 
         name: "save", 
         overloads: [[{ arg: "value", t: "string" }]] 
@@ -54,11 +55,11 @@ export function registerPersistAndReadCase(): void {
           server.once("listening", resolve),
         );
         const address: ReturnType<Server["address"]> = server.address();
-                const assertionValue1: unknown = address && typeof address !== "string";
-assert.ok(assertionValue1);
+         assert.ok(address && typeof address !== "string");
         const base: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
         const changed: ClassDetails = {
           name: "Class",
+          component: '',
           methods: [{ name: "inspect", overloads: [[]] }],
           relations: [],
           
@@ -78,9 +79,9 @@ assert.ok(assertionValue1);
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ classNames: [added.name, changed.name] }),
         });
-                const assertionValue2: unknown = await read.json();
-const assertionValue3: unknown = [added, changed];
-assert.deepEqual(assertionValue2, assertionValue3);
+         const persistedClassDetails: unknown = await read.json();
+         const expectedPersistedClassDetails: ClassDetails[] = [added, changed];
+         assert.deepEqual(persistedClassDetails, expectedPersistedClassDetails);
       } finally {
         await new Promise<void>((resolve, reject) =>
           server.close((error?: Error) =>

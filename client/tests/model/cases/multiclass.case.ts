@@ -44,4 +44,3 @@ export function registerMulticlassCase(): void {
     expect(parsedDiagram).toMatchObject(expectedDiagram);
   });
 }
-}

@@ -212,6 +212,7 @@ export class ClassWorkspaceModel {
     if (!details || details.state === 'deleted') return;
     const deleted: ClassDetails = {
       name: details.name,
+      component: details.component,
       methods: details.methods,
       relations: details.relations,
       state: 'deleted',
@@ -261,10 +262,10 @@ export class ClassWorkspaceModel {
         many: relation.multiplicity === 'many',
       });
     }
-    const value: ClassDetails = { name: diagram.title, methods, relations };
-    if (isDelegate) value.state = 'delegate';
-    else if (methods.length === 0 && relations.length === 0) value.state = 'partial';
-    return isClassDetails(value) ? value : new Error('Parsed class is invalid.');
+    const parsedClassDetails: ClassDetails = { name: diagram.title, component: '', methods, relations };
+    if (isDelegate) parsedClassDetails.state = 'delegate';
+    else if (methods.length === 0 && relations.length === 0) parsedClassDetails.state = 'partial';
+    return isClassDetails(parsedClassDetails) ? parsedClassDetails : new Error('Parsed class is invalid.');
   }
 
   #record(classId: string, attribute: keyof ClassDetails, before: unknown, after: unknown): void {

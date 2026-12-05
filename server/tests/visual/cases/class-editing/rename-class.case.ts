@@ -20,7 +20,7 @@ export function registerRenameClassCase(): void {
     await editor.fill(text.replace(/^ClassDiagram/, "NewDiagram"));
     await page.waitForFunction(
       () =>
-        Boolean(document.querySelector('[data-class-name="NewDiagram"]')),
+      Boolean(document.querySelector('[data-class-name="NewDiagram"]')),
     );
   });
 }

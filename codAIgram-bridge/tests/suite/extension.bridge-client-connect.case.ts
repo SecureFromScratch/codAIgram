@@ -17,22 +17,22 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerBridgeClientConnectCase(getApi: () => BridgeApi, trustedOrigin: string): void {
-    test(TEST_CASE_METADATA.title, async () => {
-        getApi();
-        const copiedUrl: string = await vscode.commands.executeCommand("codaigram-bridge.copyConnectionUrl") as string;
-        const client: BridgeClient = createBridgeClient(copiedUrl, trustedOrigin, (url, origin) => new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket);
-        await client.ready;
-        await client.reconnect();
-        const sessionId: string = await client.waitForSessionId();
-                const assertionValue1: unknown = sessionId.length > 0;
-assert.ok(assertionValue1);
-        await client.close();
+  test(TEST_CASE_METADATA.title, async () => {
+    getApi();
+    const copiedUrl: string = await vscode.commands.executeCommand("codaigram-bridge.copyConnectionUrl") as string;
+    const client: BridgeClient = createBridgeClient(copiedUrl, trustedOrigin, (url, origin) => new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket);
+    await client.ready;
+    await client.reconnect();
+    const sessionId: string = await client.waitForSessionId();
+    const sessionIdLengthMatchesExpected: unknown = sessionId.length > 0;
+    assert.ok(sessionIdLengthMatchesExpected);
+    await client.close();
 
-        const restoredClient: BridgeClient = createBridgeClientForSession(copiedUrl, sessionId, trustedOrigin, (url, origin) => new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket);
-        await restoredClient.ready;
-                const assertionValue2: unknown = await restoredClient.waitForSessionId();
-assert.equal(assertionValue2, sessionId);
-        await restoredClient.getFolders("mock-project");
-        await restoredClient.close();
-    });
+    const restoredClient: BridgeClient = createBridgeClientForSession(copiedUrl, sessionId, trustedOrigin, (url, origin) => new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket);
+    await restoredClient.ready;
+    const waitedForForSessionId: unknown = await restoredClient.waitForSessionId();
+    assert.equal(waitedForForSessionId, sessionId);
+    await restoredClient.getFolders("mock-project");
+    await restoredClient.close();
+  });
 }

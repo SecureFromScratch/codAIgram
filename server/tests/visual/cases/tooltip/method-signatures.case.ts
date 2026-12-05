@@ -6,36 +6,36 @@ import { page } from "../../test-support.js";
 import type { MethodTooltipStyle } from "../../support/visual-test-types.js";
 
 function extractedServerTestCallback033(element: HTMLElement): MethodTooltipStyle {
-        const signature: ReturnType<HTMLElement["querySelector"]> =
-          element.querySelector<HTMLElement>(".tooltip-signature");
-        if (!signature)
-          window.logAndThrow(new Error("Expected a tooltip signature."));
-        const parentheses: ReturnType<HTMLElement["querySelector"]> =
-          signature.querySelector<HTMLElement>(".tooltip-paren");
-        if (!parentheses)
-          window.logAndThrow(new Error("Expected tooltip parentheses."));
-        const signatureNames: HTMLElement[] = [
-          ...signature.querySelectorAll<HTMLElement>(
+  const signature: ReturnType<HTMLElement["querySelector"]> =
+    element.querySelector<HTMLElement>(".tooltip-signature");
+  if (!signature)
+  window.logAndThrow(new Error("Expected a tooltip signature."));
+  const parentheses: ReturnType<HTMLElement["querySelector"]> =
+    signature.querySelector<HTMLElement>(".tooltip-paren");
+  if (!parentheses)
+  window.logAndThrow(new Error("Expected tooltip parentheses."));
+  const signatureNames: HTMLElement[] = [
+    ...signature.querySelectorAll<HTMLElement>(
             '[class^="argument-color-"]',
           ),
-        ];
-        const detailNames: HTMLElement[] = [
-          ...element.querySelectorAll<HTMLElement>(
+  ];
+  const detailNames: HTMLElement[] = [
+    ...element.querySelectorAll<HTMLElement>(
             '.tooltip-parameter [class^="argument-color-"]',
           ),
-        ];
-        return {
-          weight: getComputedStyle(signature).fontWeight,
-          parentheses: getComputedStyle(parentheses).color,
-          names: signatureNames.map(
+  ];
+  return {
+    weight: getComputedStyle(signature).fontWeight,
+    parentheses: getComputedStyle(parentheses).color,
+    names: signatureNames.map(
             (name: HTMLElement) : string => getComputedStyle(name).color,
           ),
-          details: detailNames.map(
+    details: detailNames.map(
             (name: HTMLElement) : string => getComputedStyle(name).color,
           ),
-          text: element.innerText,
-        };
-      }
+    text: element.innerText,
+  };
+}
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -58,10 +58,10 @@ export function registerMethodSignaturesCase(): void {
     await page.getByRole("textbox", { name: "Diagram text" }).fill(source);
     await page.waitForFunction(
       () =>
-        Boolean(document.querySelector('[data-class-name="Diagram"]')),
+      Boolean(document.querySelector('[data-class-name="Diagram"]')),
     );
     {
-      const __entryValues: readonly (
+      const expectedMethodSignatureCases: readonly (
         | readonly ["f", "f(name, items)\n-name: string\n-items: ✏️string[]"]
         | readonly ["g", "g(count)\n-count: integer"]
         | readonly ["empty", "empty()"]
@@ -72,22 +72,22 @@ export function registerMethodSignaturesCase(): void {
       ] as const;
       for (
         let __entryIndex: number = 0;
-        __entryIndex < __entryValues.length;
+        __entryIndex < expectedMethodSignatureCases.length;
         __entryIndex += 1
       ) {
         const [name, tooltip]:
           | readonly ["f", "f(name, items)\n-name: string\n-items: ✏️string[]"]
           | readonly ["g", "g(count)\n-count: integer"]
-          | readonly ["empty", "empty()"] = __entryValues[__entryIndex]!;
+          | readonly ["empty", "empty()"] = expectedMethodSignatureCases[__entryIndex]!;
         const method: Locator = page.locator(
           `[data-class-name="Diagram"] [data-method-tooltip^="${name}("]`,
         );
         await method.hover();
-                const assertionValue1: unknown = await method.getAttribute("data-method-tooltip");
-assert.equal(assertionValue1, tooltip);
+        const renderedMethodTooltip: unknown = await method.getAttribute("data-method-tooltip");
+        assert.equal(renderedMethodTooltip, tooltip);
         await page.getByRole("tooltip").waitFor();
-                const assertionValue2: unknown = (await page.getByRole("tooltip").innerText()).includes(name);
-assert.ok(assertionValue2);
+        const tooltipIncludesMethodName: unknown = (await page.getByRole("tooltip").innerText()).includes(name);
+        assert.ok(tooltipIncludesMethodName);
       }
     }
     const first: Locator = page.locator(
@@ -97,8 +97,8 @@ assert.ok(assertionValue2);
     const styles: MethodTooltipStyle = await page.getByRole("tooltip").evaluate(
       extractedServerTestCallback033,
     );
-        const assertionValue3: unknown = Number(styles.weight) >= 700;
-assert.ok(assertionValue3, "signature is bold");
+    const methodSignatureIsBold: boolean = Number(styles.weight) >= 700;
+    assert.ok(methodSignatureIsBold, "signature is bold");
     assert.notEqual(
       styles.parentheses,
       styles.names[0],
@@ -114,29 +114,29 @@ assert.ok(assertionValue3, "signature is bold");
       styles.details,
       "argument colors match their type lines",
     );
-        const assertionValue4: unknown = styles.text.includes("string[]");
-assert.ok(assertionValue4);
+    const signatureShowsReadonlyStringArrayType: boolean = styles.text.includes("string[]");
+    assert.ok(signatureShowsReadonlyStringArrayType);
     await page.mouse.move(2, 2);
-        const assertionValue5: unknown = await page.getByRole("tooltip").count();
-assert.equal(
-      assertionValue5,
+    const tooltipCountAfterHover: number = await page.getByRole("tooltip").count();
+    assert.equal(
+      tooltipCountAfterHover,
       0,
       "tooltip closes after leaving",
     );
     await first.focus();
     await page.getByRole("tooltip").waitFor();
-        const assertionValue6: unknown = await first.getAttribute("aria-describedby");
-assert.equal(
-      assertionValue6,
+    const firstMethodTooltipId: string | null = await first.getAttribute("aria-describedby");
+    assert.equal(
+      firstMethodTooltipId,
       "method-tooltip",
     );
-        const assertionValue7: unknown = (
+    const secondMethodTooltipContainsParameterType: boolean = (
         (await page
           .getByRole("textbox", { name: "Diagram text" })
           .textContent()) ?? ""
-      ).includes("items: string[]");
-assert.ok(
-      assertionValue7,
+    ).includes("items: string[]");
+    assert.ok(
+      secondMethodTooltipContainsParameterType,
     );
     const seven: string = Array.from(
       { length: 7 },
@@ -147,7 +147,7 @@ assert.ok(
       .fill(`Palette\n  f(${seven})\nOWNS classes: Class[]`);
     await page.waitForFunction(
       () =>
-        Boolean(document.querySelector('[data-class-name="Palette"]')),
+      Boolean(document.querySelector('[data-class-name="Palette"]')),
     );
     await page
       .locator('[data-class-name="Palette"] [data-method-tooltip^="f("]')
@@ -159,10 +159,10 @@ assert.ok(
         elements.map(
           (element: HTMLElement) : string => getComputedStyle(element).color,
         ),
-      );
-        const assertionValue8: unknown = new Set(colors).size;
-assert.equal(
-      assertionValue8,
+    );
+    const distinctArgumentColorCount: number = new Set(colors).size;
+    assert.equal(
+      distinctArgumentColorCount,
       7,
       "colors remain distinct beyond six arguments",
     );

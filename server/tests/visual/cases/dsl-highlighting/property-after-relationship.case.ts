@@ -42,20 +42,20 @@ export function registerPropertyAfterRelationshipCase(): void {
       .filter({ hasText: invalidProperty });
     await diagnostic.waitFor();
     const style: EditorDecorationStyle = await diagnostic.evaluate(extractedServerTestCallback009);
-        const assertionValue1: unknown = style.line.includes("underline");
-assert.ok(assertionValue1);
+    const syntaxErrorHasUnderline: boolean = style.line.includes("underline");
+    assert.ok(syntaxErrorHasUnderline);
     assert.equal(style.style, "wavy");
     assert.equal(style.color, "rgb(220, 38, 38)");
-        const assertionValue2: unknown = await diagnostic.getAttribute("title");
-assert.equal(
-      assertionValue2,
+    const propertyOrderingDiagnostic: string | null = await diagnostic.getAttribute("title");
+    assert.equal(
+      propertyOrderingDiagnostic,
       "Properties and methods must precede relationships.",
     );
     const relationshipPosition: number = source.indexOf("OWNS classes: Class[]");
     const propertyPosition: number = source.indexOf(invalidProperty);
-        const assertionValue3: unknown = relationshipPosition >= 0 && propertyPosition > relationshipPosition;
-assert.ok(assertionValue3);
-        const assertionValue4: unknown = !source.slice(relationshipPosition, propertyPosition).includes("\n\n");
-assert.ok(assertionValue4);
+    const propertyFollowsRelationshipInSource: boolean = relationshipPosition >= 0 && propertyPosition > relationshipPosition;
+    assert.ok(propertyFollowsRelationshipInSource);
+    const propertySharesClassBlockWithRelationship: boolean = !source.slice(relationshipPosition, propertyPosition).includes("\n\n");
+    assert.ok(propertySharesClassBlockWithRelationship);
   });
 }

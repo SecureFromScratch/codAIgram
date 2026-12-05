@@ -16,11 +16,11 @@ export function registerCodexRuntimeConfigurationCase(): void {
   test(TEST_CASE_METADATA.title, () => {
     const configuration: CodexWorkspaceConfiguration = normalizeCodexWorkspaceConfiguration("C:\\workspace", []);
     assert.strictEqual(configuration.cwd, "C:\\workspace");
-        const assertionValue1: unknown = ["C:\\workspace"];
-assert.deepStrictEqual(configuration.workFolders, assertionValue1);
+    const expectedWorkFolders: unknown = ["C:\\workspace"];
+    assert.deepStrictEqual(configuration.workFolders, expectedWorkFolders);
     const multiFolderConfiguration: CodexWorkspaceConfiguration = normalizeCodexWorkspaceConfiguration("C:\\workspace-main", ["C:\\workspace-additional"]);
     assert.strictEqual(multiFolderConfiguration.cwd, "C:\\workspace-main");
-        const assertionValue2: unknown = ["C:\\workspace-main", "C:\\workspace-additional"];
-assert.deepStrictEqual(multiFolderConfiguration.workFolders, assertionValue2);
+    const expectedWorkspaceAndAdditionalFolders: unknown = ["C:\\workspace-main", "C:\\workspace-additional"];
+    assert.deepStrictEqual(multiFolderConfiguration.workFolders, expectedWorkspaceAndAdditionalFolders);
   });
 }

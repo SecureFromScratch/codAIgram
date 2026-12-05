@@ -17,7 +17,6 @@ async function extractedServerTestCallback023(connectionUrl: string): Promise<vo
     }
 
 
-
 export interface ActualCodeFixture {
   readonly bridge: RunningMockBridge;
   readonly className: Locator;
@@ -30,6 +29,7 @@ export const SOURCE_FILE: string = 'src/scrollable-source.ts';
 const WORKSPACE_ROOT: string = resolve('codAIgram-bridge/tests/mock-get-code-project-one');
 const CLASS: ClassDetails = {
   name: CLASS_NAME,
+  component: '',
   methods: [{ name: 'run', overloads: [[]] }],
   relations: [],
   sourceFile: SOURCE_FILE,
@@ -66,8 +66,8 @@ export async function showActualCode(source: string): Promise<ActualCodeFixture>
     const showCodeOption: Locator = page.getByRole('menu', { name: 'Class actions' })
       .getByRole('menuitemcheckbox', { name: 'Show actual code' });
     await showCodeOption.click();
-        const assertionValue1: unknown = await showCodeOption.getAttribute('aria-checked');
-assert.equal(assertionValue1, 'true');
+    const showActualCodeOptionIsEnabled: string | null = await showCodeOption.getAttribute('aria-checked');
+    assert.equal(showActualCodeOptionIsEnabled, 'true');
     await page.mouse.move(2, 2);
     await className.hover();
     const tooltip: Locator = page.getByRole('tooltip');

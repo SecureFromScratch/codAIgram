@@ -29,11 +29,11 @@ export function registerUndoDeleteMethodCase(): void {
     await methodLine.click();
     await page.keyboard.press("Home");
     await page.keyboard.press("Shift+End");
-        const assertionValue1: unknown = await page.evaluate(
-        () => window.getSelection()?.toString() ?? "",
-      );
-assert.equal(
-      assertionValue1,
+    const selectedMethodLineText: unknown = await page.evaluate(
+      () => window.getSelection()?.toString() ?? "",
+    );
+    assert.equal(
+      selectedMethodLineText,
       "  addClass(name: string, publicMethods: string[])",
     );
     await page.keyboard.press("Backspace");
@@ -59,9 +59,9 @@ assert.equal(
     const restored: Locator = page.locator(
       '[data-class-name="ClassDiagram"] [data-method-index="0"]',
     );
-        const assertionValue2: unknown = await restored.getAttribute("data-method-tooltip");
-assert.equal(
-      assertionValue2,
+    const restoredMethodTooltipText: unknown = await restored.getAttribute("data-method-tooltip");
+    assert.equal(
+      restoredMethodTooltipText,
       "addClass(name, publicMethods)\n-name: string\n-publicMethods: ✏️string[]",
     );
     await restored.hover();
@@ -72,19 +72,19 @@ assert.equal(
       " ",
     );
     {
-      const __partValues: readonly string[] = [
+      const restoredTooltipLinesToCheck: readonly string[] = [
         "addClass(name, publicMethods)",
         "name: string",
         "-publicMethods: ✏️string[]",
       ];
       for (
         let __partIndex: number = 0;
-        __partIndex < __partValues.length;
+        __partIndex < restoredTooltipLinesToCheck.length;
         __partIndex += 1
       ) {
-        const part: string = __partValues[__partIndex]!;
-                const assertionValue3: unknown = content.includes(part);
-assert.ok(assertionValue3, part);
+        const restoredTooltipLine: string = restoredTooltipLinesToCheck[__partIndex]!;
+        const restoredTooltipContainsExpectedLine: unknown = content.includes(restoredTooltipLine);
+        assert.ok(restoredTooltipContainsExpectedLine, restoredTooltipLine);
       }
     }
   });

@@ -13,7 +13,7 @@ interface DiagramInspection {
   readonly headerText: Bounds;
   readonly bodyText: Bounds;
   readonly headerValue: Node["textContent"];
-  readonly bodyValue: string;
+  readonly memberPanelText: string;
   readonly inHeader: readonly Node["textContent"][];
   readonly target: Bounds;
 }
@@ -80,7 +80,7 @@ function inspectDiagramInBrowser(names: DiagramInspectionNames): DiagramInspecti
     ]
       .filter((element: Element): boolean => intersects(bounds(element), header))
       .map((element: Element) : string => element.textContent);
-    const bodyValue: string = [...bodyText.querySelectorAll(":scope > tspan")]
+    const memberPanelText: string = [...bodyText.querySelectorAll(":scope > tspan")]
       .map(readDiagramRow)
       .join("");
     const targetRectangle: ReturnType<Element["querySelector"]> = target.querySelector("rect");
@@ -92,7 +92,7 @@ function inspectDiagramInBrowser(names: DiagramInspectionNames): DiagramInspecti
       headerText: bounds(headerText),
       bodyText: bounds(bodyText),
       headerValue: headerText.textContent,
-      bodyValue,
+      memberPanelText,
       inHeader,
       target: bounds(targetRectangle),
     };

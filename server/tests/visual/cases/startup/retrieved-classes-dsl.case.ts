@@ -26,6 +26,7 @@ interface ClassDslExpectation {
 const AUDIT_TRAIL: ClassDslExpectation = {
   details: {
     name: "AuditTrail",
+    component: '',
     methods: [
       { 
         name: "record", 
@@ -58,6 +59,7 @@ const AUDIT_TRAIL: ClassDslExpectation = {
 const AUDIT_EVENT: ClassDslExpectation = {
   details: {
     name: "AuditEvent",
+    component: '',
     methods: [{ 
       name: "occurredAt", 
       overloads: [[{ arg: "+RO", t: "datetime" }]] 
@@ -71,6 +73,7 @@ const AUDIT_EVENT: ClassDslExpectation = {
 const AUDIT_SINK: ClassDslExpectation = {
   details: {
     name: "AuditSink",
+    component: '',
     methods: [{ 
       name: "write", 
       overloads: [[{ arg: "event", t: "AuditEvent" }]] 
@@ -104,7 +107,7 @@ async function waitForEditorDsl(expectation: ClassDslExpectation): Promise<void>
     await page.waitForFunction(
       (expected: string) => Array.from(document.querySelectorAll(".cm-content .cm-line"))
         .map((line: Element) : string => line.textContent ?? "")
-        .join("\n") === expected,
+          .join("\n") === expected,
       expectation.dsl,
     );
   } catch (error: unknown) {

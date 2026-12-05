@@ -25,6 +25,7 @@ export function registerRevisionInvalidReferenceCase(): void {
     const created: RevisionResult = reviseClass(INITIAL, undefined, SCAN);
     const invalid: ClassUpdate = {
       name: 'Notebook',
+      component: '',
       methods: [{ name: 'search', modifies: 'missing', overloads: [] }],
       relations: [],
       

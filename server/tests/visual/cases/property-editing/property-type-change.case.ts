@@ -20,6 +20,7 @@ export function registerPropertyTypeChangeCase(): void {
     await setVisualClasses([
       {
         name: "ClassDiagram",
+        component: '',
         methods: [
           {
             name: "description",
@@ -37,6 +38,7 @@ export function registerPropertyTypeChangeCase(): void {
       },
       {
         name: "Class",
+        component: '',
         methods: [],
         relations: [],
         state: "partial",
@@ -44,22 +46,22 @@ export function registerPropertyTypeChangeCase(): void {
     ]);
     const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
       await resetOwnershipEditor();
-        const assertionValue1: unknown = /description: string/;
-assert.match(text, assertionValue1);
+    const initialDescriptionTypePattern: RegExp = /description: string/;
+    assert.match(text, initialDescriptionTypePattern);
 
     await editor.fill(text.replace("description: string", "description: Something"));
     await page.waitForFunction(() =>
-      document
-        .querySelector('[data-class-name="ClassDiagram"]')
-        ?.textContent?.includes("description: Something") === true,
+        document
+          .querySelector('[data-class-name="ClassDiagram"]')
+          ?.textContent?.includes("description: Something") === true,
     );
 
     const classText: string = await page
       .locator('[data-class-name="ClassDiagram"]')
       .textContent() ?? "";
-        const assertionValue2: unknown = classText.includes("description: Something");
-assert.ok(assertionValue2);
-        const assertionValue3: unknown = !classText.includes("description: string");
-assert.ok(assertionValue3);
+    const classBoxShowsUpdatedDescriptionType: boolean = classText.includes("description: Something");
+    assert.ok(classBoxShowsUpdatedDescriptionType);
+    const classBoxOmitsPreviousDescriptionType: boolean = !classText.includes("description: string");
+    assert.ok(classBoxOmitsPreviousDescriptionType);
   });
 }

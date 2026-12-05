@@ -24,12 +24,12 @@ export function registerMalformedTestFlowCase(getApi: () => BridgeApi): void {
       filepath: 'cases/malformed.case.flow.json',
       testName: 'malformed-case',
     });
-        const assertionValue1: unknown = {
-          version: 1,
-          type: 'error',
-          id: 'malformed-flow',
-          code: 'test_flow_read_failed',
+    const expectedResponseResult: unknown = {
+      version: 1,
+      type: 'error',
+      id: 'malformed-flow',
+      code: 'test_flow_read_failed',
     };
-assert.deepStrictEqual(response, assertionValue1);
+    assert.deepStrictEqual(response, expectedResponseResult);
   });
 }

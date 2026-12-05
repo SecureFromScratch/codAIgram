@@ -6,6 +6,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 
 const CLASS_A: ClassDetails = {
   name: 'A',
+  component: '',
   methods: [{
     name: 'run',
     overloads: [[{ arg: 'value', t: 'string' }]],

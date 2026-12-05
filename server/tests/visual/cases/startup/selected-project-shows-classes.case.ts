@@ -8,7 +8,7 @@ import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 import { jsonRoute } from '../../support/json-route.js';
 
 const PROJECT_NAME: string = "mock-project";
-const STARTUP_CLASS: ClassDetails = { name: "StartupVisibleClass", methods: [], relations: [], };
+const STARTUP_CLASS: ClassDetails = { name: "StartupVisibleClass", component: '', methods: [], relations: [], };
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "shows a class on startup when the selected project has classes",
@@ -28,7 +28,7 @@ export function registerSelectedProjectShowsClassesCase(): void {
         (response: Response) => response.url().endsWith("/api/getProjects") && response.status() === 200,
       );
       const classesResponse: Promise<Response> = page.waitForResponse(
-        (response: Response) => response.url().endsWith(`/api/${PROJECT_NAME}/getClasses`) && response.status() === 200,
+        (response: Response) => new URL(response.url()).pathname.endsWith(`/api/${PROJECT_NAME}/getClasses`) && response.status() === 200,
       );
       await page.reload();
 
@@ -40,8 +40,8 @@ export function registerSelectedProjectShowsClassesCase(): void {
       await page.waitForFunction((name: string) => {
         return document.querySelector<HTMLSelectElement>('select[aria-label="Current project"]')?.value === name;
       }, PROJECT_NAME);
-            const assertionValue1: unknown = await selector.inputValue();
-assert.equal(assertionValue1, PROJECT_NAME);
+       const selectedProjectName: string = await selector.inputValue();
+       assert.equal(selectedProjectName, PROJECT_NAME);
       await projectsResponse;
 
       const response: Response = await classesResponse;
@@ -49,11 +49,11 @@ assert.equal(assertionValue1, PROJECT_NAME);
       if (typeof responseBody !== "object" || !responseBody || !("classes" in responseBody) || !Array.isArray(responseBody.classes)) {
         logAndThrow(new Error("getClasses returned an invalid response body."));
       }
-            const assertionValue2: unknown = responseBody.classes.length > 0;
-assert.ok(assertionValue2);
+       const serverReturnedClassDetails: boolean = responseBody.classes.length > 0;
+       assert.ok(serverReturnedClassDetails);
       await page.locator(".canvas [data-class-name]").first().waitFor({ state: "visible" });
-            const assertionValue3: unknown = await page.locator(".canvas [data-class-name]").count() > 0;
-assert.ok(assertionValue3);
+       const classGraphContainsRenderedBox: boolean = await page.locator(".canvas [data-class-name]").count() > 0;
+       assert.ok(classGraphContainsRenderedBox);
     } finally {
       await page.unroute("**/api/getProjects");
     }

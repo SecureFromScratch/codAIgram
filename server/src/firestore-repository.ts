@@ -41,6 +41,7 @@ function classRelationFromCurrent(relation: CurrentRelation): ClassDetails['rela
 function classDetailsFromCurrent(value: CurrentClass): ClassDetails {
   return parseClassDetails(JSON.parse(JSON.stringify({
     name: value.name,
+    component: value.component,
     usage: value.usage,
     sourceFile: value.sourceFile,
     modifiedAt: value.modifiedAt,
@@ -105,14 +106,14 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
       const data: FirebaseFirestore.DocumentData | undefined = snapshot.data();
       if (!data) logAndThrow(new Error('Stored class snapshot is invalid.'));
       if (typeof data.renamedTo === 'string') continue;
-      const value: CurrentClass = parseStoredClassSnapshot(data.value, snapshot.id);
-      if (value.name !== names.at(index)) logAndThrow(new Error('Stored class snapshot is invalid.'));
-      result.push(classDetailsFromCurrent(value));
+      const currentClassSnapshot: CurrentClass = parseStoredClassSnapshot(data.value, snapshot.id);
+      if (currentClassSnapshot.name !== names.at(index)) logAndThrow(new Error('Stored class snapshot is invalid.'));
+      result.push(classDetailsFromCurrent(currentClassSnapshot));
     }
     return result;
   }
-  async getClasses(projectName: string): Promise<ClassDetails[]> {
-    const classes: CurrentClass[] = await this.getClassSnapshots(projectName);
+  async getClasses(projectName: string, component?: string): Promise<ClassDetails[]> {
+    const classes: CurrentClass[] = await this.getClassSnapshots(projectName, component);
     return classes.map(classDetailsFromCurrent);
   }
   async updateClassSnapshots(projectName: string, classes: readonly ClassUpdate[], origin: ClassOrigin): Promise<void> {
@@ -262,14 +263,14 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
     }
     return versions;
   }
-  async getClassSnapshots(projectName: string): Promise<CurrentClass[]> {
+  async getClassSnapshots(projectName: string, component?: string): Promise<CurrentClass[]> {
     const snapshot: FirebaseFirestore.QuerySnapshot = await observeFirestoreOperation('classes/get-snapshots', this.#collectionForProject(projectName, `${this.#collection}_snapshots`).get());
     const classes: CurrentClass[] = [];
     for (const document of snapshot.docs) {
       if (typeof document.data().renamedTo === 'string') continue;
-      const value: CurrentClass = parseStoredClassSnapshot(document.data().value, document.id);
-      if (value.name !== document.id) logAndThrow(new Error('Stored class snapshot is invalid.'));
-      classes.push(value);
+      const currentClassSnapshot: CurrentClass = parseStoredClassSnapshot(document.data().value, document.id);
+      if (currentClassSnapshot.name !== document.id) logAndThrow(new Error('Stored class snapshot is invalid.'));
+      if (component === undefined || currentClassSnapshot.component === component) classes.push(currentClassSnapshot);
     }
     return classes.sort((left: CurrentClass, right: CurrentClass) => left.name.localeCompare(right.name));
   }
@@ -288,19 +289,19 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
         if (!/^[A-Za-z_][A-Za-z0-9_]{0,99}$/.test(historyName)) return logAndThrow(new Error('Stored class history location is invalid.'));
         const revisions: FirebaseFirestore.QuerySnapshot = await transaction.get(this.#collectionForProject(projectName, `${this.#collection}_snapshots`).doc(historyName).collection('revisions').orderBy('ordinal'));
         if (revisions.size !== data.revisionCount) return logAndThrow(new StorageError(ERROR_CODES.CLASS_HISTORY_INCOMPLETE, 'Stored class history is incomplete.'));
-        const value: CurrentClass = parseStoredClassSnapshot(data.value, current.id);
-        if (value.name !== name) return logAndThrow(new Error('Stored class snapshot is invalid.'));
+        const currentClassSnapshot: CurrentClass = parseStoredClassSnapshot(data.value, current.id);
+        if (currentClassSnapshot.name !== name) return logAndThrow(new Error('Stored class snapshot is invalid.'));
         const history: ClassRevision[] = [];
         for (let ordinal: number = 0; ordinal < revisions.docs.length; ordinal += 1) {
           const item: FirebaseFirestore.QueryDocumentSnapshot = revisions.docs[ordinal]!;
           const revision: { ordinal: number; value: ClassRevision } = parseStoredClassRevisionEnvelope(item.data(), `${name}/revisions/${item.id}`);
           if (revision.ordinal !== ordinal + 1) return logAndThrow(new Error('Stored class history is invalid.'));
-          if (value.nonCryptoGuid && revision.value.nonCryptoGuid && value.nonCryptoGuid !== revision.value.nonCryptoGuid) return logAndThrow(new Error('Stored class history identifier is invalid.'));
+          if (currentClassSnapshot.nonCryptoGuid && revision.value.nonCryptoGuid && currentClassSnapshot.nonCryptoGuid !== revision.value.nonCryptoGuid) return logAndThrow(new Error('Stored class history identifier is invalid.'));
           history.push(revision.value);
         }
         return {
           found: true as const,
-          value: rebuildClassHistory(value, history),
+          value: rebuildClassHistory(currentClassSnapshot, history),
         };
       }));
       if (read.found) result.push(read.value);

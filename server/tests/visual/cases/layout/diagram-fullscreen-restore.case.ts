@@ -19,15 +19,15 @@ export function registerDiagramFullscreenRestoreCase(): void {
     await page.getByRole('button', { name: 'Exit full screen diagram' }).click();
     await page.getByRole('button', { name: 'Expand diagram to full screen' }).waitFor();
     const bounds: PanelBounds = await diagramBounds();
-        const assertionValue1: unknown = bounds.left > 0;
-assert.ok(assertionValue1);
-        const assertionValue2: unknown = bounds.top > 0;
-assert.ok(assertionValue2);
-        const assertionValue3: unknown = bounds.width < bounds.viewportWidth;
-assert.ok(assertionValue3);
-        const assertionValue4: unknown = bounds.height < bounds.viewportHeight;
-assert.ok(assertionValue4);
-        const assertionValue5: unknown = await page.locator('.text-pane').isVisible();
-assert.equal(assertionValue5, true);
+    const restoredDiagramLeftEdgeIsVisible: boolean = bounds.left > 0;
+    assert.ok(restoredDiagramLeftEdgeIsVisible);
+    const restoredDiagramTopEdgeIsVisible: boolean = bounds.top > 0;
+    assert.ok(restoredDiagramTopEdgeIsVisible);
+    const restoredDiagramIsNarrowerThanViewport: boolean = bounds.width < bounds.viewportWidth;
+    assert.ok(restoredDiagramIsNarrowerThanViewport);
+    const restoredDiagramIsShorterThanViewport: boolean = bounds.height < bounds.viewportHeight;
+    assert.ok(restoredDiagramIsShorterThanViewport);
+    const textPaneIsVisibleAfterRestore: boolean = await page.locator('.text-pane').isVisible();
+    assert.equal(textPaneIsVisibleAfterRestore, true);
   });
 }

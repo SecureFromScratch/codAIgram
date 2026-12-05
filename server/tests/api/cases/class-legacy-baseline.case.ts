@@ -1,4 +1,5 @@
 import type { ClassHistory } from "../../../dist/class-revision.js";
+import type { ClassDetails } from "../../../dist/memory-repository.js";
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
@@ -19,31 +20,33 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerClassLegacyBaselineCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-      const repository: MemoryClassRepository = new MemoryClassRepository([{
-        name: 'Old',
-        methods: [{ 
+    const repository: MemoryClassRepository = new MemoryClassRepository([{
+      name: 'Old',
+      component: '',
+      methods: [{ 
           name: 'find', 
           overloads: [[{ arg: 'name', t: 'string' }]] 
         }],
-        relations: [],
-      }]);
-      await repository.updateClassSnapshots("mock-project", [{
-        name: 'New',
-        renameOf: 'Old',
-        methods: [{ 
+      relations: [],
+    }]);
+    await repository.updateClassSnapshots("mock-project", [{
+      name: 'New',
+      component: '',
+      renameOf: 'Old',
+      methods: [{ 
           name: 'find', 
           overloads: [{ args: [{ arg: 'name', t: 'string' }] }] 
         }],
-        relations: [],
-      }], { kind: 'user', name: 'yariv', version: 'v1' });
-      const history: ClassHistory[] = await repository.getClassHistory("mock-project", ['New']);
-      assert.equal(history[0]?.methods[0]?.history[0]?.origin.kind, 'legacy');
-      assert.equal(history[0]?.methods[0]?.history[0]?.origin.name, 'unknown');
-            const assertionValue1: unknown = history[0]?.renames.map((item) : string[] => [item.from, item.to]);
-const assertionValue2: unknown = [['Old', 'New']];
-assert.deepEqual(assertionValue1, assertionValue2);
-            const assertionValue3: unknown = await repository.getDetails("mock-project", ['Old']);
-const assertionValue4: unknown = [];
-assert.deepEqual(assertionValue3, assertionValue4);
-    });
+      relations: [],
+    }], { kind: 'user', name: 'yariv', version: 'v1' });
+    const history: ClassHistory[] = await repository.getClassHistory("mock-project", ['New']);
+    assert.equal(history[0]?.methods[0]?.history[0]?.origin.kind, 'legacy');
+    assert.equal(history[0]?.methods[0]?.history[0]?.origin.name, 'unknown');
+    const legacyRenameHistory: string[][] | undefined = history[0]?.renames.map((item) : string[] => [item.from, item.to]);
+    const expectedLegacyRenameHistory: string[][] = [['Old', 'New']];
+    assert.deepEqual(legacyRenameHistory, expectedLegacyRenameHistory);
+    const detailsForPreviousClassName: ClassDetails[] = await repository.getDetails("mock-project", ['Old']);
+    const expectedPreviousClassDetails: ClassDetails[] = [];
+    assert.deepEqual(detailsForPreviousClassName, expectedPreviousClassDetails);
+  });
 }

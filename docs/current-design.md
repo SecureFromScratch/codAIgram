@@ -1,6 +1,8 @@
 # Current design
 
-`GET /api/{projectName}/getClasses` returns `{ classes, lastChange }`. `lastChange` contains
+`GET /api/{projectName}/getClasses?component=...` returns `{ classes, lastChange }`. The
+component query is a `CodingIdentifier | ""`; an empty value selects top-level classes.
+`lastChange` contains
 `origin` (kind, name, and version) and `changedAt`, the project-wide time of
 the latest class update that changed data. It is omitted until such a change
 has been recorded; older stored classes do not by themselves establish this
@@ -75,3 +77,5 @@ These hooks are unavailable in production builds. Visual tests use them to
 inspect application state without relying on UI setup for internal state.
 
 
+
+For the client component breakdown and data flows, see [client architecture](client-architecture.md).

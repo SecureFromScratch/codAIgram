@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
 type PageGetByRoleMethodT = Page['getByRole'];
 
@@ -43,10 +44,10 @@ export function registerWorkspaceChangeDuringFlowCase(): void {
     };
     const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([
       {
-        name: SOURCE_WORKSPACE,
-        uri: 'file:///C:/alpha',
-        index: 0
-      },
+          name: SOURCE_WORKSPACE,
+          uri: 'file:///C:/alpha',
+          index: 0
+        },
       { name: 'beta', uri: 'file:///C:/beta', index: 1 },
     ], 0, [], [], [testFlowResponse]);
     try {
@@ -56,9 +57,9 @@ export function registerWorkspaceChangeDuringFlowCase(): void {
         description: 'belongs to the alpha workspace',
         prompt: 'Keep this selection scoped to alpha.',
         sourceFile: {
-          workspaceFolder: SOURCE_WORKSPACE,
-          path: 'tests/alpha.case.ts'
-        },
+            workspaceFolder: SOURCE_WORKSPACE,
+            path: 'tests/alpha.case.ts'
+          },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: { workspaceFolder: SOURCE_WORKSPACE, path: FLOW_FILE },
       }]);
@@ -69,6 +70,7 @@ export function registerWorkspaceChangeDuringFlowCase(): void {
         workFolderNames: [SOURCE_WORKSPACE],
       });
       await page.getByRole('tab', { name: 'Tests' }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /alpha-flow/u }).click();
 
       const projectSelector: ReturnType<PageGetByRoleMethodT> = page.getByRole('combobox', { name: 'Current project' });
@@ -82,8 +84,8 @@ export function registerWorkspaceChangeDuringFlowCase(): void {
 
       await page.getByText('Workspace selection changed. Select the test again to load its flow.', { exact: true }).waitFor({ state: 'visible' });
       await page.waitForTimeout(2_100);
-            const assertionValue1: unknown = await page.getByRole('figure', { name: 'Sequence diagram for diagram.alpha-flow' }).count();
-assert.equal(assertionValue1, 0);
+      const alphaFlowDiagramCountAfterWorkspaceChange: number = await page.getByRole('figure', { name: 'Sequence diagram for diagram.alpha-flow' }).count();
+      assert.equal(alphaFlowDiagramCountAfterWorkspaceChange, 0);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

@@ -12,8 +12,8 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerHttpsSupportCase(): void {
-    test(TEST_CASE_METADATA.title, () => {
-        assert.strictEqual(supportsHttpsFixture("linux"), false);
-        assert.strictEqual(supportsHttpsFixture("win32"), true);
-    });
+  test(TEST_CASE_METADATA.title, () => {
+    assert.strictEqual(supportsHttpsFixture("linux"), false);
+    assert.strictEqual(supportsHttpsFixture("win32"), true);
+  });
 }

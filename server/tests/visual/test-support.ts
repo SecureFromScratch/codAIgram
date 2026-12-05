@@ -18,6 +18,7 @@ export let page: Page;
 export const VISUAL_CLASSES: readonly ClassDetails[] = [
   {
     name: "ClassDiagram",
+    component: '',
     methods: [
       {
         name: "addClass",
@@ -48,6 +49,7 @@ export const VISUAL_CLASSES: readonly ClassDetails[] = [
   },
   {
     name: "Class",
+    component: '',
     methods: [],
     relations: [],
     state: 'partial' 
@@ -93,7 +95,7 @@ export async function setVisualClasses(classes: readonly ClassDetails[], lastCha
     },
   ]);
   const otherProjectClasses: readonly ClassDetails[] = [
-    { name: "AnotherProjectClass", methods: [], relations: [] },
+    { name: "AnotherProjectClass", component: '', methods: [], relations: [] },
   ];
   await repository.updateClasses("another", otherProjectClasses);
 }
@@ -105,8 +107,7 @@ export async function setVisualTests(tests: Parameters<MemoryClassRepository['up
 export function visualApiBaseUrl(): string {
   assert.ok(api, 'the visual API server has started');
   const address: ReturnType<NonNullable<typeof api>['address']> = api.address();
-    const assertionValue1: unknown = address && typeof address !== 'string';
-assert.ok(assertionValue1);
+  assert.ok(address && typeof address !== 'string');
   return `http://127.0.0.1:${String(address.port)}`;
 }
 
@@ -150,8 +151,7 @@ async function startVisualSuite(): Promise<void> {
     await new Promise<void>((resolve) => api?.once("listening", resolve));
     const apiAddress: ReturnType<NonNullable<typeof api>["address"]> =
       api.address();
-        const assertionValue2: unknown = apiAddress && typeof apiAddress !== "string";
-assert.ok(assertionValue2);
+      assert.ok(apiAddress && typeof apiAddress !== "string");
     await build({
       configFile: "client/vite.config.ts",
       configLoader: "runner",
@@ -173,8 +173,7 @@ assert.ok(assertionValue2);
     const httpServer: PreviewServer["httpServer"] = server.httpServer;
     assert.ok(httpServer);
     const address: ReturnType<Server["address"]> = httpServer.address();
-        const assertionValue3: unknown = address && typeof address !== "string";
-assert.ok(assertionValue3);
+    assert.ok(address && typeof address !== "string");
     browser = await chromium.launch({ headless: true });
     page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
     page.on("console", (message) : any => logVisualEvent(message.type().toUpperCase(), message.text()));

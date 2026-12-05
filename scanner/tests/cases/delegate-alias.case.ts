@@ -56,18 +56,18 @@ export function registerDelegateAliasCase(): void {
       assert.deepEqual(callable.methods, [{
         name: '',
         overloads: [
-          [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }],
-          [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'URL' }],
-        ],
+            [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }],
+            [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'URL' }],
+          ],
       }]);
       const formatter: DelegateDetailsT | undefined = classes.find((item: DelegateDetailsT) => item.name === 'Formatter');
       assert.ok(formatter);
       assert.deepEqual(formatter.methods, [{
         name: 'format',
         overloads: [
-          [{ arg: '+RET', t: 'string' }, { arg: 'value', t: 'string' }],
-          [{ arg: '+RET', t: 'number' }, { arg: 'value', t: 'number' }],
-        ],
+            [{ arg: '+RET', t: 'string' }, { arg: 'value', t: 'string' }],
+            [{ arg: '+RET', t: 'number' }, { arg: 'value', t: 'number' }],
+          ],
       }]);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve()));

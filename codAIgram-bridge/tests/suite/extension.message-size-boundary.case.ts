@@ -13,24 +13,24 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerMessageSizeBoundaryCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async () => {
-        const api: BridgeApi = getApi();
-        const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
-        try {
-                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
-const assertionValue2: unknown = { version: 1, type: "welcome" };
-assert.deepStrictEqual(assertionValue1, assertionValue2);
-            const request: string = JSON.stringify({ version: 1, type: "ping", id: "Ã©" });
-            const payload: string = request + " ".repeat(65_536 - Buffer.byteLength(request, "utf8"));
-                        const assertionValue3: unknown = Buffer.byteLength(payload, "utf8");
-assert.strictEqual(assertionValue3, 65_536);
-            const response: Promise<string[]> = receiveMessages(connection.socket, 1, 3_000);
-            connection.socket.send(payload);
-                        const assertionValue4: unknown = JSON.parse((await response)[0]!);
-const assertionValue5: unknown = { version: 1, type: "pong", id: "Ã©" };
-assert.deepStrictEqual(assertionValue4, assertionValue5);
-        } finally {
-            await closeWebSocket(connection.socket);
-        }
-    });
+  test(TEST_CASE_METADATA.title, async () => {
+    const api: BridgeApi = getApi();
+    const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
+    try {
+      const parsedResult: unknown = JSON.parse(await connection.firstMessage);
+      const expectedParsedResult: unknown = { version: 1, type: "welcome" };
+      assert.deepStrictEqual(parsedResult, expectedParsedResult);
+      const request: string = JSON.stringify({ version: 1, type: "ping", id: "Ã©" });
+      const payload: string = request + " ".repeat(65_536 - Buffer.byteLength(request, "utf8"));
+      const ByteLength: unknown = Buffer.byteLength(payload, "utf8");
+      assert.strictEqual(ByteLength, 65_536);
+      const response: Promise<string[]> = receiveMessages(connection.socket, 1, 3_000);
+      connection.socket.send(payload);
+      const boundaryPongResponse: unknown = JSON.parse((await response)[0]!);
+      const expectedBoundaryPongResponse: unknown = { version: 1, type: "pong", id: "Ã©" };
+      assert.deepStrictEqual(boundaryPongResponse, expectedBoundaryPongResponse);
+    } finally {
+      await closeWebSocket(connection.socket);
+    }
+  });
 }

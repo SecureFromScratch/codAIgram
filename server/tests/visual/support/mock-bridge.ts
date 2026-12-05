@@ -2,34 +2,43 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+export type TestFlowNode = TestFlowCall | TestFlowProperty;
+
+export interface TestFlowParameter {
+  readonly name: string;
+  readonly type: string;
+  readonly value: string | TestFlowNode;
+}
 
 export interface TestFlowCall {
-  // UNTRUST-ALLOW-NULLISH: This mock represents free-function calls without source-module attribution, so the flow contract must retain null as the explicit unknown-module value for these fixtures.
   readonly module: string | null;
-  // UNTRUST-ALLOW-NULLISH: This mock represents free-function calls without a declaring type, so the flow contract must retain null as the explicit unknown-type value for these fixtures.
   readonly classOrInterface: string | null;
-  // UNTRUST-ALLOW-NULLISH: Synthetic calls have no receiver object, so null records the absent object value required by their structured flow metadata.
-  readonly object: string | null | TestFlowCall;
-  // UNTRUST-ALLOW-BOOLEAN: The flow wire contract explicitly requires singleton to represent the two meaningful states true and false, so a boolean preserves this specified metadata field.
+  readonly object: string | TestFlowNode | null;
   readonly singleton: boolean;
-  readonly calltype: 'static' | 'this' | 'object' | 'module' | 'indirect' | 'function';
+  readonly calltype: 'module' | 'object' | 'function';
   readonly call: string;
+  readonly assignedTo?: string;
   readonly line: number;
   readonly parameters: readonly TestFlowParameter[];
   readonly 'return-type': string;
   readonly recursiveCall?: readonly string[];
 }
 
-interface TestFlowParameter {
-  readonly name: string;
-  readonly type: string;
-  // UNTRUST-ALLOW-NULLISH: Generated flow fixtures preserve literal null values from test inputs and use nested calls in this same tagged value field.
-  readonly value: string | number | boolean | null | TestFlowCall | readonly TestFlowCall[];
+export interface TestFlowProperty {
+  readonly module: null;
+  readonly classOrInterface: null;
+  readonly object: string | TestFlowNode;
+  readonly singleton: false;
+  readonly calltype: 'prop';
+  readonly call: null;
+  readonly property: string;
+  readonly line: number;
+  readonly parameters: readonly [];
+  readonly 'return-type': string;
 }
 
 export interface TestFlow {
   readonly testname: string;
-  // UNTRUST-ALLOW-NULLISH: The test-flow schema always carries this field; null explicitly means the scanner found no metadata category, and these fixtures exercise that wire-contract case.
   readonly testType: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | null;
   readonly calls: readonly TestFlowCall[];
 }

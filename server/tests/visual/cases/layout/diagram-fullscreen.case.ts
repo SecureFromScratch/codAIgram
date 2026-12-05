@@ -26,13 +26,13 @@ export function registerDiagramFullscreenCase(): void {
       .waitFor();
 
     const bounds: PanelBounds = await diagramBounds();
-        const assertionValue1: unknown = Math.abs(bounds.left) <= 1;
-assert.ok(assertionValue1);
-        const assertionValue2: unknown = Math.abs(bounds.top) <= 1;
-assert.ok(assertionValue2);
-        const assertionValue3: unknown = Math.abs(bounds.width - bounds.viewportWidth) <= 1;
-assert.ok(assertionValue3);
-        const assertionValue4: unknown = Math.abs(bounds.height - bounds.viewportHeight) <= 1;
-assert.ok(assertionValue4);
+    const fullscreenDiagramIsAlignedLeft: boolean = Math.abs(bounds.left) <= 1;
+    assert.ok(fullscreenDiagramIsAlignedLeft);
+    const fullscreenDiagramIsAlignedTop: boolean = Math.abs(bounds.top) <= 1;
+    assert.ok(fullscreenDiagramIsAlignedTop);
+    const fullscreenDiagramMatchesViewportWidth: boolean = Math.abs(bounds.width - bounds.viewportWidth) <= 1;
+    assert.ok(fullscreenDiagramMatchesViewportWidth);
+    const fullscreenDiagramMatchesViewportHeight: boolean = Math.abs(bounds.height - bounds.viewportHeight) <= 1;
+    assert.ok(fullscreenDiagramMatchesViewportHeight);
   });
 }

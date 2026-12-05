@@ -25,11 +25,11 @@ export async function assertRedWavyError(
 ): Promise<void> {
   const errors: Locator = editor.locator(".dsl-error");
   await errors.first().waitFor();
-    const assertionValue1: unknown = (await errors.allTextContents()).join("").includes(expected);
-assert.ok(assertionValue1);
+  const expectedMethodDiagnosticIsVisible: boolean = (await errors.allTextContents()).join("").includes(expected);
+  assert.ok(expectedMethodDiagnosticIsVisible);
   const style: EditorDecorationStyle = await errors.first().evaluate(readErrorUnderlineStyle);
-    const assertionValue2: unknown = style.line.includes("underline");
-assert.ok(assertionValue2);
+  const methodDiagnosticHasUnderline: boolean = style.line.includes("underline");
+  assert.ok(methodDiagnosticHasUnderline);
   assert.equal(style.style, "wavy");
   assert.equal(style.color, "rgb(220, 38, 38)");
 }

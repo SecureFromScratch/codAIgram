@@ -31,9 +31,14 @@ function cloneClassDetails(value: ClassDetails): ClassDetails {
   return parseClassDetails(JSON.parse(JSON.stringify(value)) as unknown, logAndThrow);
 }
 
+function componentValue(component: ClassDetails['component']): string {
+  return component === '' ? '' : component.exposeUnchecked();
+}
+
 export const INITIAL_CLASSES: readonly ClassDetails[] = [
   {
     name: 'ClassDiagram',
+    component: '',
     methods: [
       {
         name: 'addClass',
@@ -65,6 +70,7 @@ export const INITIAL_CLASSES: readonly ClassDetails[] = [
     },
   {
     name: 'Class',
+    component: '',
     methods: [],
     relations: [],
     state: 'partial' }
@@ -118,6 +124,7 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
       if (snapshot) {
         result.push(parseClassDetails(JSON.parse(JSON.stringify({
           name: snapshot.name,
+          component: snapshot.component,
           usage: snapshot.usage,
           sourceFile: snapshot.sourceFile,
           modifiedAt: snapshot.modifiedAt,
@@ -129,15 +136,15 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
         return;
       }
       // UNTRUST-ALLOW-NULLISH: A class can be absent from the fixture or reserved after a rename; the explicit check omits both while preserving the requested order.
-      const value: ClassDetails | undefined = this.#renamedNames.has(name) ? undefined : this.#classes.get(name);
-      if (value) result.push(cloneClassDetails(value));
+      const matchingClassDetails: ClassDetails | undefined = this.#renamedNames.has(name) ? undefined : this.#classes.get(name);
+      if (matchingClassDetails) result.push(cloneClassDetails(matchingClassDetails));
     });
     return result;
   }
-  async getClasses(projectName: string): Promise<ClassDetails[]> {
+  async getClasses(projectName: string, component?: string): Promise<ClassDetails[]> {
     const repository: MemoryClassRepository = this.projectRepository(projectName);
-    if (repository !== this) return repository.getClasses('local');
-    return Array.from(this.#classes.values()).filter((item: ClassDetails) : unknown => !this.#renamedNames.has(item.name)).map((item: ClassDetails) : ClassDetails => cloneClassDetails(item)).sort((left: ClassDetails, right: ClassDetails) => left.name.localeCompare(right.name));
+    if (repository !== this) return repository.getClasses('local', component);
+    return Array.from(this.#classes.values()).filter((item: ClassDetails) : unknown => !this.#renamedNames.has(item.name) && (component === undefined || componentValue(item.component) === component)).map((item: ClassDetails) : ClassDetails => cloneClassDetails(item)).sort((left: ClassDetails, right: ClassDetails) => left.name.localeCompare(right.name));
   }
   async updateClasses(projectName: string, classes: readonly ClassDetails[]): Promise<void> {
     const repository: MemoryClassRepository = this.projectRepository(projectName, true);
@@ -257,10 +264,10 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
     if (repository !== this) return repository.getRevisionIds('local', howFarBack);
     return this.#revisionIds.slice(0, howFarBack + 1);
   }
-  async getClassSnapshots(projectName: string): Promise<CurrentClass[]> {
+  async getClassSnapshots(projectName: string, component?: string): Promise<CurrentClass[]> {
     const repository: MemoryClassRepository = this.projectRepository(projectName);
-    if (repository !== this) return repository.getClassSnapshots('local');
-    return Array.from(this.#classSnapshots.values(), (item: CurrentClass) : CurrentClass => cloneClassSnapshot(item)).sort((left: CurrentClass, right: CurrentClass) => left.name.localeCompare(right.name));
+    if (repository !== this) return repository.getClassSnapshots('local', component);
+    return Array.from(this.#classSnapshots.values()).filter((item: CurrentClass) : unknown => component === undefined || item.component === component).map((item: CurrentClass) : CurrentClass => cloneClassSnapshot(item)).sort((left: CurrentClass, right: CurrentClass) => left.name.localeCompare(right.name));
   }
   async getClassHistory(projectName: string, names: readonly string[]): Promise<ClassHistory[]> {
     const repository: MemoryClassRepository = this.projectRepository(projectName);

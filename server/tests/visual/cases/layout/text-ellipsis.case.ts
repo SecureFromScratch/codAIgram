@@ -51,22 +51,22 @@ interface DiagramTextQuery {
 }
 
 function inspectDiagramTextInBrowser(query: DiagramTextQuery): DiagramText {
-    const { heading: expectedClassName, targetName }: DiagramTextQuery = query;
-    const source: Element | undefined = [...document.querySelectorAll(
-      ".joint-type-standard-headeredrectangle",
-    )].find((item: Element) : unknown => item.getAttribute("data-class-name") === expectedClassName);
-    const target: Element | undefined = [...document.querySelectorAll(
-      ".joint-type-standard-rectangle",
-    )].find((item: Element) : unknown => item.getAttribute("data-class-name") === targetName);
-    if (!source || !target)
-      window.logAndThrow(new Error("Expected both class boxes."));
-    const heading: SVGTextElement = source.querySelectorAll("text").item(0);
-    const body: SVGTextElement = source.querySelectorAll("text").item(1);
-    const targetText: ReturnType<Element["querySelector"]> = target.querySelector("text");
-    const header: SVGRectElement = source.querySelectorAll("rect").item(1);
-    const sourceBox: ReturnType<Element["querySelector"]> = source.querySelector("rect");
-    const targetBox: ReturnType<Element["querySelector"]> = target.querySelector("rect");
-    if (
+  const { heading: expectedClassName, targetName }: DiagramTextQuery = query;
+  const source: Element | undefined = [...document.querySelectorAll(
+    ".joint-type-standard-headeredrectangle",
+  )].find((item: Element) : unknown => item.getAttribute("data-class-name") === expectedClassName);
+  const target: Element | undefined = [...document.querySelectorAll(
+    ".joint-type-standard-rectangle",
+  )].find((item: Element) : unknown => item.getAttribute("data-class-name") === targetName);
+  if (!source || !target)
+  window.logAndThrow(new Error("Expected both class boxes."));
+  const heading: SVGTextElement = source.querySelectorAll("text").item(0);
+  const body: SVGTextElement = source.querySelectorAll("text").item(1);
+  const targetText: ReturnType<Element["querySelector"]> = target.querySelector("text");
+  const header: SVGRectElement = source.querySelectorAll("rect").item(1);
+  const sourceBox: ReturnType<Element["querySelector"]> = source.querySelector("rect");
+  const targetBox: ReturnType<Element["querySelector"]> = target.querySelector("rect");
+  if (
       !heading ||
       !body ||
       !targetText ||
@@ -74,26 +74,26 @@ function inspectDiagramTextInBrowser(query: DiagramTextQuery): DiagramText {
       !sourceBox ||
       !targetBox
     )
-      window.logAndThrow(new Error("Diagram text or bounds are missing."));
-    const rows: TextRow[] = [...body.querySelectorAll(":scope > tspan")].map(
-      (row: Element) : { text: string; rect: DOMRect; } => ({
+  window.logAndThrow(new Error("Diagram text or bounds are missing."));
+  const rows: TextRow[] = [...body.querySelectorAll(":scope > tspan")].map(
+    (row: Element) : { text: string; rect: DOMRect; } => ({
         text: row.textContent,
         rect: row.getBoundingClientRect(),
       }),
-    );
-    return {
-      heading: heading.textContent,
-      headingRect: heading.getBoundingClientRect(),
-      headerRect: header.getBoundingClientRect(),
-      rows,
-      sourceRect: sourceBox.getBoundingClientRect(),
-      target: targetText.textContent,
-      targetRect: targetText.getBoundingClientRect(),
-      targetBoxRect: targetBox.getBoundingClientRect(),
-      marker: [...document.querySelectorAll(".joint-link text")].map(
-        (text: Element) : string => text.textContent,
-      ),
-    };
+  );
+  return {
+    heading: heading.textContent,
+    headingRect: heading.getBoundingClientRect(),
+    headerRect: header.getBoundingClientRect(),
+    rows,
+    sourceRect: sourceBox.getBoundingClientRect(),
+    target: targetText.textContent,
+    targetRect: targetText.getBoundingClientRect(),
+    targetBoxRect: targetBox.getBoundingClientRect(),
+    marker: [...document.querySelectorAll(".joint-link text")].map(
+      (text: Element) : string => text.textContent,
+    ),
+  };
 }
 function fitsOrIsEllipsized(shown: Node["textContent"], full: string): boolean {
   return (
@@ -110,9 +110,9 @@ async function verifyText(
     expectedHeading,
     expectedTarget,
   );
-    const assertionValue1: unknown = fitsOrIsEllipsized(actual.heading, expectedHeading);
-assert.ok(
-    assertionValue1,
+  const headingIsCompleteOrEllipsized: unknown = fitsOrIsEllipsized(actual.heading, expectedHeading);
+  assert.ok(
+    headingIsCompleteOrEllipsized,
     "heading is complete or ellipsized",
   );
   assert.equal(
@@ -121,52 +121,52 @@ assert.ok(
     "each source line has exactly one visual line",
   );
   {
-    const __entryValues: readonly [number, string][] = Array.from(
+    const indexedExpectedMemberLines: readonly [number, string][] = Array.from(
       expectedMembers.entries(),
     );
     for (
       let __entryIndex: number = 0;
-      __entryIndex < __entryValues.length;
+      __entryIndex < indexedExpectedMemberLines.length;
       __entryIndex += 1
     ) {
-      const [index, expected]: [number, string] = __entryValues[__entryIndex]!;
+      const [index, expected]: [number, string] = indexedExpectedMemberLines[__entryIndex]!;
       const row: TextRow | undefined = actual.rows[index];
       if (!row) logAndThrow(new Error("Expected text row."));
-            const assertionValue2: unknown = fitsOrIsEllipsized(row.text, expected);
-const assertionValue3: unknown = `source line ${index + 1} is complete or ellipsized`;
-assert.ok(
-        assertionValue2,
-        assertionValue3,
+      const memberLineIsCompleteOrEllipsized: unknown = fitsOrIsEllipsized(row.text, expected);
+       const memberLineEllipsisFailureMessage: string = `source line ${index + 1} is complete or ellipsized`;
+      assert.ok(
+        memberLineIsCompleteOrEllipsized,
+        memberLineEllipsisFailureMessage,
       );
-            const assertionValue4: unknown = row.rect.left >= actual.sourceRect.left &&
+      const memberLineFitsInsideSourceBox: unknown = row.rect.left >= actual.sourceRect.left &&
           row.rect.right <= actual.sourceRect.right;
-const assertionValue5: unknown = `source line ${index + 1} fits`;
-assert.ok(
-        assertionValue4,
-        assertionValue5,
+       const memberLineBoundsFailureMessage: string = `source line ${index + 1} fits`;
+      assert.ok(
+        memberLineFitsInsideSourceBox,
+        memberLineBoundsFailureMessage,
       );
     }
   }
-    const assertionValue6: unknown = fitsOrIsEllipsized(actual.target, expectedTarget);
-assert.ok(
-    assertionValue6,
+  const targetNameIsCompleteOrEllipsized: unknown = fitsOrIsEllipsized(actual.target, expectedTarget);
+  assert.ok(
+    targetNameIsCompleteOrEllipsized,
     "target name is complete or ellipsized",
   );
-    const assertionValue7: unknown = actual.headingRect.left >= actual.headerRect.left &&
-      actual.headingRect.right <= actual.headerRect.right;
-assert.ok(
-    assertionValue7,
+  const headingBoundsFitInsideHeader: unknown = actual.headingRect.left >= actual.headerRect.left &&
+    actual.headingRect.right <= actual.headerRect.right;
+  assert.ok(
+    headingBoundsFitInsideHeader,
     "heading fits",
   );
-    const assertionValue8: unknown = actual.targetRect.left >= actual.targetBoxRect.left &&
-      actual.targetRect.right <= actual.targetBoxRect.right;
-assert.ok(
-    assertionValue8,
+  const targetNameBoundsFitInsideClassBox: unknown = actual.targetRect.left >= actual.targetBoxRect.left &&
+    actual.targetRect.right <= actual.targetBoxRect.right;
+  assert.ok(
+    targetNameBoundsFitInsideClassBox,
     "target fits",
   );
-    const assertionValue9: unknown = actual.marker.includes("classes") && actual.marker.includes("*");
-assert.ok(
-    assertionValue9,
+  const ownershipNameAndMultiplicityAreVisible: unknown = actual.marker.includes("classes") && actual.marker.includes("*");
+  assert.ok(
+    ownershipNameAndMultiplicityAreVisible,
     "relationship name and multiplicity remain visible",
   );
 }
@@ -188,17 +188,17 @@ export function registerTextEllipsisCase(): void {
       .fill(`${heading}\n  ${member}\nOWNS classes: ${target}[]`);
     await page.waitForFunction(
       () =>
-        [...document.querySelectorAll(".joint-type-standard-headeredrectangle")].some(
-          (element: Element) : unknown => element.getAttribute("data-class-name") === "VeryWideClassDiagramNameWithManyCharacters",
-        ),
+      [...document.querySelectorAll(".joint-type-standard-headeredrectangle")].some(
+        (element: Element) : unknown => element.getAttribute("data-class-name") === "VeryWideClassDiagramNameWithManyCharacters",
+      ),
     );
-        const assertionValue10: unknown = (
+    const editorPreservesFullMethodSignature: unknown = (
         (await page
           .getByRole("textbox", { name: "Diagram text" })
           .textContent()) ?? ""
       ).includes(member);
-assert.ok(
-      assertionValue10,
+    assert.ok(
+      editorPreservesFullMethodSignature,
       "editor preserves the full source",
     );
     await verifyText(

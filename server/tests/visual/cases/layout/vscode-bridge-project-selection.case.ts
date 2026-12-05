@@ -23,24 +23,24 @@ export function registerVscodeBridgeProjectSelectionCase(): void {
       const projectTwo: Locator = dialog.getByRole('checkbox', { name: 'Project Two' });
       await projectTwo.check();
       await projectOne.check();
-            const assertionValue1: unknown = await projectOne.isChecked();
-assert.equal(assertionValue1, true);
+      const firstWorkspaceInitiallySelected: boolean = await projectOne.isChecked();
+      assert.equal(firstWorkspaceInitiallySelected, true);
       await projectOne.uncheck();
-            const assertionValue2: unknown = await projectOne.isChecked();
-assert.equal(assertionValue2, false);
+      const firstWorkspaceDeselected: boolean = await projectOne.isChecked();
+      assert.equal(firstWorkspaceDeselected, false);
       await projectOne.check();
-            const assertionValue3: unknown = await projectOne.isChecked();
-assert.equal(assertionValue3, true);
-            const assertionValue4: unknown = await projectTwo.isChecked();
-assert.equal(assertionValue4, true);
+      const firstWorkspaceReselected: boolean = await projectOne.isChecked();
+      assert.equal(firstWorkspaceReselected, true);
+      const secondWorkspaceRemainsSelected: boolean = await projectTwo.isChecked();
+      assert.equal(secondWorkspaceRemainsSelected, true);
 
       await dialog.getByRole('button', { name: 'Close VS Code bridge settings' }).click();
       await page.getByRole('button', { name: 'Toggle chat panel' }).click();
       await page.getByRole('textbox', { name: 'Message' }).fill(PROMPT_RESPONSE.prompt);
       await page.getByRole('button', { name: 'Send' }).click();
       await page.getByText(PROMPT_RESPONSE.response, { exact: true }).waitFor({ state: 'visible' });
-            const assertionValue5: unknown = await page.getByRole('alert').count();
-assert.equal(assertionValue5, 0);
+      const projectSelectionAlertCount: number = await page.getByRole('alert').count();
+      assert.equal(projectSelectionAlertCount, 0);
     } finally {
       await cleanupProjectWorkspace(mock);
     }

@@ -21,6 +21,7 @@ export function registerRenameGenericPropertyCase(): void {
     await setVisualClasses([
       {
         name: "Archetype",
+        component: '',
         methods: [
           { name: "kind", overloads: [[{ arg: "+RO", t: "string" }]] },
           {
@@ -46,6 +47,7 @@ export function registerRenameGenericPropertyCase(): void {
       },
       {
         name: "ArchetypeContext",
+        component: '',
         methods: [
           { 
             name: "typeName", 
@@ -55,7 +57,8 @@ export function registerRenameGenericPropertyCase(): void {
         relations: [],
       },
       { 
-        name: "ValueDescription", 
+        name: "ValueDescription",
+        component: '', 
         methods: [], 
         relations: [], 
         state: "partial" 
@@ -76,13 +79,13 @@ export function registerRenameGenericPropertyCase(): void {
       '[data-class-name="Archetype"]',
     );
     await page.waitForFunction(() =>
-      document
-        .querySelector('[data-class-name="Archetype"]')
-        ?.textContent?.includes("desc1: ValueDescription") === true,
+        document
+          .querySelector('[data-class-name="Archetype"]')
+          ?.textContent?.includes("desc1: ValueDescription") === true,
     );
-        const assertionValue1: unknown = (await classBox.textContent())?.includes("desc1: ValueDescription");
-assert.ok(assertionValue1);
-        const assertionValue2: unknown = await editor.locator(".dsl-error").count();
-assert.equal(assertionValue2, 0);
+    const classBoxShowsRenamedDescriptionProperty: boolean | undefined = (await classBox.textContent())?.includes("desc1: ValueDescription");
+    assert.ok(classBoxShowsRenamedDescriptionProperty);
+    const dslErrorCountAfterRenamingProperty: number = await editor.locator(".dsl-error").count();
+    assert.equal(dslErrorCountAfterRenamingProperty, 0);
   });
 }

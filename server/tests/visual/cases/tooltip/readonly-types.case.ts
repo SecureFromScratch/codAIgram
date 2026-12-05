@@ -19,20 +19,21 @@ export function registerReadonlyTypesCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await setVisualClasses([{
       name: 'Example',
+      component: '',
       methods: [
-        { 
+          { 
           name: 'first', 
           overloads: [[{ arg: '+RO', t: 'Readonly<Widget>' }]] 
         },
-        { 
+          { 
           name: 'second', 
           overloads: [[{ arg: '+RO', t: 'readonly string[]' }]] 
         },
-        { 
+          { 
           name: 'run', 
           overloads: [[{ arg: 'widget', t: 'Readonly<Widget>' }, { arg: 'names', t: 'readonly string[]' }]] 
         },
-      ],
+        ],
       relations: [],
       
     }]);
@@ -40,23 +41,23 @@ export function registerReadonlyTypesCase(): void {
     const box: Locator = page.locator('[data-class-name="Example"]');
     await box.waitFor();
     const text: string = await box.locator('text[joint-selector="bodyText"]').textContent() ?? '';
-        const assertionValue1: unknown = text.includes('first: Widget');
-assert.ok(assertionValue1);
-        const assertionValue2: unknown = text.includes('second: string[]');
-assert.ok(assertionValue2);
-        const assertionValue3: unknown = !text.includes('Readonly');
-assert.ok(assertionValue3, text);
-        const assertionValue4: unknown = !text.includes('readonly');
-assert.ok(assertionValue4);
+    const memberTooltipShowsFirstArgumentType: boolean = text.includes('first: Widget');
+    assert.ok(memberTooltipShowsFirstArgumentType);
+    const memberTooltipShowsSecondArgumentType: boolean = text.includes('second: string[]');
+    assert.ok(memberTooltipShowsSecondArgumentType);
+    const memberTooltipOmitsReadonlyWrapper: boolean = !text.includes('Readonly');
+    assert.ok(memberTooltipOmitsReadonlyWrapper, text);
+    const memberTooltipOmitsReadonlyModifier: boolean = !text.includes('readonly');
+    assert.ok(memberTooltipOmitsReadonlyModifier);
     await box.locator('[data-method-tooltip^="run("]').hover();
     const tooltip: string = await page.getByRole('tooltip').innerText();
-        const assertionValue5: unknown = tooltip.includes('Widget');
-assert.ok(assertionValue5);
-        const assertionValue6: unknown = tooltip.includes('string[]');
-assert.ok(assertionValue6);
-        const assertionValue7: unknown = !tooltip.includes('Readonly');
-assert.ok(assertionValue7);
-        const assertionValue8: unknown = !tooltip.includes('readonly');
-assert.ok(assertionValue8);
+    const methodTooltipShowsWidgetType: boolean = tooltip.includes('Widget');
+    assert.ok(methodTooltipShowsWidgetType);
+    const methodTooltipShowsStringArrayType: boolean = tooltip.includes('string[]');
+    assert.ok(methodTooltipShowsStringArrayType);
+    const methodTooltipOmitsReadonlyWrapper: boolean = !tooltip.includes('Readonly');
+    assert.ok(methodTooltipOmitsReadonlyWrapper);
+    const methodTooltipOmitsReadonlyModifier: boolean = !tooltip.includes('readonly');
+    assert.ok(methodTooltipOmitsReadonlyModifier);
   });
 }

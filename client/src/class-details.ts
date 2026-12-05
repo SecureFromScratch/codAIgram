@@ -3,6 +3,7 @@ import type { Result } from 'neverthrow';
 import { isClassDetails, isClassMember, parseClassDetails, type ArgsListT, type ClassDetails, type ClassMember, type CompositeTypeT, type FieldType } from '@codaigram/shared/class-types';
 import { Model } from './workspace-model';
 import type { Diagram, Relation } from './model';
+import type { UnknownJsonRecord } from '@codaigram/shared/unknown-json-record';
 export type { ClassDetails } from '@codaigram/shared/class-types';
 
 export type MemberChangeStatusT = 'changed' | 'deleted';
@@ -19,49 +20,74 @@ export interface ClassInventory {
 }
 export type ClassInventoryT = ClassInventory;
 
-export async function loadClassDetails(signal: AbortSignal, projectName: string): Promise<ClassInventoryT> {
-  const response: Response = await loggedFetch(`/api/${encodeURIComponent(projectName)}/getClasses`, { signal });
+interface GetClassesResponseJson {
+  readonly classes: unknown[];
+  readonly lastChange?: unknown;
+}
+
+interface LastClassChangeJson {
+  readonly classes: unknown[];
+}
+
+interface ChangedClassJson {
+  readonly name: string;
+  readonly changes: unknown[];
+}
+
+interface MemberDeltaJson {
+  readonly kind: 'member';
+  readonly before: unknown;
+  readonly after: unknown;
+}
+
+export async function loadClassDetails(signal: AbortSignal, projectName: string, component: string = ''): Promise<ClassInventoryT> {
+  const response: Response = await loggedFetch(`/api/${encodeURIComponent(projectName)}/getClasses?component=${encodeURIComponent(component)}`, { signal });
   if (!response.ok) logAndThrow(new Error('Could not load class details.'));
   const data: unknown = await response.json();
-  if (!data || typeof data !== 'object' || !('classes' in data) || !Array.isArray(data.classes) || !data.classes.every(isClassDetails)) logAndThrow(new Error('Invalid class details response.'));
+  if (!isGetClassesResponseJson(data) || !data.classes.every(isClassDetails)) logAndThrow(new Error('Invalid class details response.'));
   return {
     classes: data.classes.map((item: unknown) : ClassDetails => parseClassDetails(item, logAndThrow)),
     memberChanges: memberChanges(data),
   };
 }
 
-interface JsonObject {
-  lastChange?: unknown;
-  classes?: unknown;
-  name?: unknown;
-  changes?: unknown;
-  kind?: unknown;
-  before?: unknown;
-  after?: unknown;
+function isGetClassesResponseJson(value: unknown): value is UnknownJsonRecord & GetClassesResponseJson {
+  return isRecord(value) && 'classes' in value && Array.isArray(value.classes);
 }
-type JsonObjectT = JsonObject;
 
-function isRecord(value: unknown): value is JsonObjectT {
+function isLastClassChangeJson(value: unknown): value is UnknownJsonRecord & LastClassChangeJson {
+  return isRecord(value) && 'classes' in value && Array.isArray(value.classes);
+}
+
+function isChangedClassJson(value: unknown): value is UnknownJsonRecord & ChangedClassJson {
+  return isRecord(value) && typeof value.name === 'string' && Array.isArray(value.changes);
+}
+
+function isMemberDeltaJson(value: unknown): value is UnknownJsonRecord & MemberDeltaJson {
+  return isRecord(value) && value.kind === 'member' && 'before' in value && 'after' in value;
+}
+
+function isRecord(value: unknown): value is UnknownJsonRecord {
   // UNTRUST-ALLOW-NULLISH: HTTP JSON can contain null at every object position, so this boundary helper rejects null before later code reads named fields from an untrusted value.
-  return typeof value === 'object' && value !== null;
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
-function memberChanges(data: object): ClassMemberChangesT {
+function memberChanges(data: GetClassesResponseJson): ClassMemberChangesT {
   const result: Map<string, MemberChangeT[]> = new Map();
-  if (!('lastChange' in data) || !isRecord(data.lastChange) || !('classes' in data.lastChange) || !Array.isArray(data.lastChange.classes)) return result;
+  if (!('lastChange' in data) || !isLastClassChangeJson(data.lastChange)) return result;
   data.lastChange.classes.forEach((classChange: unknown): void => collectClassMemberChanges(classChange, result));
   return result;
 }
 
 function collectClassMemberChanges(classChange: unknown, result: Map<string, MemberChangeT[]>): void {
-  if (!isRecord(classChange) || typeof classChange.name !== 'string' || !Array.isArray(classChange.changes)) return;
+  if (!isChangedClassJson(classChange)) return;
   const changes: MemberChangeT[] = [];
   classChange.changes.forEach((change: unknown): void => collectMemberChange(change, changes));
   if (changes.length > 0) result.set(classChange.name, changes);
 }
 
 function collectMemberChange(change: unknown, changes: MemberChangeT[]): void {
-  if (!isRecord(change) || change.kind !== 'member' || !('before' in change) || !('after' in change)) return;
+  if (!isMemberDeltaJson(change)) return;
   const before: unknown = change.before;
   const after: unknown = change.after;
   if (after === 'absent' && isClassMember(before)) {

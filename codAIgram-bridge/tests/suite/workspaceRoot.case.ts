@@ -13,21 +13,21 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerWorkspaceRootCase(): void {
-    test(TEST_CASE_METADATA.title, () => {
-        const first: vscode.Uri = vscode.Uri.file("/workspace/first");
-        const second: vscode.Uri = vscode.Uri.file("/workspace/second");
-        if (process.env.CODAIGRAM_BRIDGE_SCENARIO === "shutdown") {
-            assert.ok(resolveWorkspaceRoot().isOk());
-        } else {
-            assert.strictEqual(resolveWorkspaceRoot()._unsafeUnwrapErr(), "no_workspace");
-        }
-                const assertionValue1: unknown = resolveWorkspaceFolders([])._unsafeUnwrapErr();
-assert.deepStrictEqual(assertionValue1, "no_workspace");
-                const assertionValue2: unknown = resolveWorkspaceFolders([{ uri: first }])._unsafeUnwrap();
-assert.strictEqual(assertionValue2, first.fsPath);
-                const assertionValue3: unknown = resolveWorkspaceFolders([{ uri: first }, { uri: second }])._unsafeUnwrapErr();
-assert.strictEqual(assertionValue3, "ambiguous_workspace");
-                const assertionValue4: unknown = resolveWorkspaceFolders([{ uri: vscode.Uri.parse("vscode-remote://host/workspace") }])._unsafeUnwrapErr();
-assert.strictEqual(assertionValue4, "unsupported_workspace_uri");
-    });
+  test(TEST_CASE_METADATA.title, () => {
+    const first: vscode.Uri = vscode.Uri.file("/workspace/first");
+    const second: vscode.Uri = vscode.Uri.file("/workspace/second");
+    if (process.env.CODAIGRAM_BRIDGE_SCENARIO === "shutdown") {
+      assert.ok(resolveWorkspaceRoot().isOk());
+    } else {
+      assert.strictEqual(resolveWorkspaceRoot()._unsafeUnwrapErr(), "no_workspace");
+    }
+    const resolveWorkspaceFoldersResultError: unknown = resolveWorkspaceFolders([])._unsafeUnwrapErr();
+    assert.deepStrictEqual(resolveWorkspaceFoldersResultError, "no_workspace");
+    const resolvedWorkspaceFolders: unknown = resolveWorkspaceFolders([{ uri: first }])._unsafeUnwrap();
+    assert.strictEqual(resolvedWorkspaceFolders, first.fsPath);
+    const ambiguousWorkspaceResolutionError: unknown = resolveWorkspaceFolders([{ uri: first }, { uri: second }])._unsafeUnwrapErr();
+    assert.strictEqual(ambiguousWorkspaceResolutionError, "ambiguous_workspace");
+    const remoteWorkspaceResolutionError: unknown = resolveWorkspaceFolders([{ uri: vscode.Uri.parse("vscode-remote://host/workspace") }])._unsafeUnwrapErr();
+    assert.strictEqual(remoteWorkspaceResolutionError, "unsupported_workspace_uri");
+  });
 }

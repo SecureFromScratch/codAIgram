@@ -24,34 +24,34 @@ export function registerClassIdempotenceCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-    const input: ClassDto = initial();
-    await update(base, input, SCAN);
-    const first: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
-    await update(base, input, SCAN);
-    const second: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
-    assert.deepEqual(second, first);
-        const assertionValue1: unknown = [classData(input)];
-assert.deepEqual(second, assertionValue1);
-    const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ classNames: ['Notebook'] }),
-    });
-    assert.equal(historyResponse.status, 200);
-    const history: ClassHistory[] = await historyResponse.json() as ClassHistory[];
-    const notebook: ClassHistory | undefined = history[0];
-    assert.ok(notebook);
-    const expectedScanOrigins: readonly Origin[] = [SCAN];
-    for (const member of notebook.methods) {
-      const memberOrigins: Origin[] = member.history.map((entry): Origin => entry.origin);
-      assert.deepEqual(memberOrigins, expectedScanOrigins);
-      const memberHistoryDatesAreValid: boolean = member.history.every((entry): boolean => !Number.isNaN(Date.parse(entry.when)));
-      assert.ok(memberHistoryDatesAreValid);
-    }
-    for (const relation of notebook.relations) {
-      const relationOrigins: Origin[] = relation.history.map((entry): Origin => entry.origin);
-      assert.deepEqual(relationOrigins, expectedScanOrigins);
-      const relationHistoryDatesAreValid: boolean = relation.history.every((entry): boolean => !Number.isNaN(Date.parse(entry.when)));
-      assert.ok(relationHistoryDatesAreValid);
-    }
+  const input: ClassDto = initial();
+  await update(base, input, SCAN);
+  const first: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
+  await update(base, input, SCAN);
+  const second: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
+  assert.deepEqual(second, first);
+  const expectedIdempotentClassData: CurrentClassDto[] = [classData(input)];
+  assert.deepEqual(second, expectedIdempotentClassData);
+  const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ classNames: ['Notebook'] }),
+  });
+  assert.equal(historyResponse.status, 200);
+  const history: ClassHistory[] = await historyResponse.json() as ClassHistory[];
+  const notebook: ClassHistory | undefined = history[0];
+  assert.ok(notebook);
+  const expectedScanOrigins: readonly Origin[] = [SCAN];
+  for (const member of notebook.methods) {
+    const memberOrigins: Origin[] = member.history.map((entry): Origin => entry.origin);
+    assert.deepEqual(memberOrigins, expectedScanOrigins);
+    const memberHistoryDatesAreValid: boolean = member.history.every((entry): boolean => !Number.isNaN(Date.parse(entry.when)));
+    assert.ok(memberHistoryDatesAreValid);
   }
+  for (const relation of notebook.relations) {
+    const relationOrigins: Origin[] = relation.history.map((entry): Origin => entry.origin);
+    assert.deepEqual(relationOrigins, expectedScanOrigins);
+    const relationHistoryDatesAreValid: boolean = relation.history.every((entry): boolean => !Number.isNaN(Date.parse(entry.when)));
+    assert.ok(relationHistoryDatesAreValid);
+  }
+}

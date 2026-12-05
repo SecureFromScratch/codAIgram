@@ -8,6 +8,7 @@ import type { ClassDetails } from "../../../../dist/memory-repository.js";
 function withoutOwnedRelations(item: ClassDetails): ClassDetails {
   return {
     name: item.name,
+    component: '',
     methods: item.methods,
     relations: item.relations,
   };
@@ -30,20 +31,20 @@ export function registerMissingOwnedNonpartialCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const classes: ClassDetails[] = VISUAL_CLASSES.map(withoutOwnedRelations);
     await setVisualClasses(classes);
-      const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
-        await resetOwnershipEditor();
-      await editor.fill(text.replace("OWNS classes: Class[]", "OWNS classes:"));
-      await page.waitForFunction(() =>
+    const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
+      await resetOwnershipEditor();
+    await editor.fill(text.replace("OWNS classes: Class[]", "OWNS classes:"));
+    await page.waitForFunction(() =>
         [
           ...document.querySelectorAll(".joint-type-standard-rectangle text"),
         ].some((item: Element) : unknown => item.textContent === "?"),
-      );
-      const targets: string[] = await page
-        .locator(".joint-type-standard-rectangle text")
+    );
+    const targets: string[] = await page
+      .locator(".joint-type-standard-rectangle text")
         .allTextContents();
-            const assertionValue1: unknown = targets.includes("Class");
-assert.ok(assertionValue1);
-            const assertionValue2: unknown = targets.includes("?");
-assert.ok(assertionValue2);
+    const existingOwnedClassRemainsVisible: boolean = targets.includes("Class");
+    assert.ok(existingOwnedClassRemainsVisible);
+    const missingOwnedTypePlaceholderIsVisible: boolean = targets.includes("?");
+    assert.ok(missingOwnedTypePlaceholderIsVisible);
   });
 }

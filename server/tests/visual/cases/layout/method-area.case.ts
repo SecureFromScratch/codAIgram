@@ -18,7 +18,7 @@ export function registerMethodAreaCase(): void {
     const data: Awaited<ReturnType<typeof inspectDiagram>> =
       await inspectDiagram("ClassDiagram", "Class");
     {
-      const __memberValues: readonly string[] = [
+      const expectedMethodNames: readonly string[] = [
         "addClass()",
         "addPartialClass()",
         "connectClasses()",
@@ -26,34 +26,34 @@ export function registerMethodAreaCase(): void {
       ];
       for (
         let __memberIndex: number = 0;
-        __memberIndex < __memberValues.length;
+        __memberIndex < expectedMethodNames.length;
         __memberIndex += 1
       ) {
-        const member: string = __memberValues[__memberIndex]!;
-                const assertionValue1: unknown = data.bodyValue.includes(member);
-const assertionValue2: unknown = `${member} is present`;
-assert.ok(assertionValue1, assertionValue2);
+        const methodName: string = expectedMethodNames[__memberIndex]!;
+        const methodNameAppearsInDiagramPanel: unknown = data.memberPanelText.includes(methodName);
+        const methodNameMissingMessage: string = `${methodName} is present`;
+        assert.ok(methodNameAppearsInDiagramPanel, methodNameMissingMessage);
       }
     }
-        const assertionValue3: unknown = !data.bodyValue.includes("OWNS");
-assert.ok(
-      assertionValue3,
+    const ownershipKeywordIsOmittedFromDiagramPanel: unknown = !data.memberPanelText.includes("OWNS");
+    assert.ok(
+      ownershipKeywordIsOmittedFromDiagramPanel,
       "ownership is not displayed as a method",
     );
-        const assertionValue4: unknown = data.bodyText.top >= data.header.bottom;
-assert.ok(
-      assertionValue4,
+    const memberPanelStartsBelowHeader: unknown = data.bodyText.top >= data.header.bottom;
+    assert.ok(
+      memberPanelStartsBelowHeader,
       "body text does not overlap the heading area",
     );
-        const assertionValue5: unknown = data.bodyText.left >= data.box.left &&
+    const memberPanelFitsHorizontallyInsideClassBox: unknown = data.bodyText.left >= data.box.left &&
         data.bodyText.right <= data.box.right;
-assert.ok(
-      assertionValue5,
+    assert.ok(
+      memberPanelFitsHorizontallyInsideClassBox,
       "body text fits horizontally",
     );
-        const assertionValue6: unknown = data.bodyText.bottom <= data.box.bottom;
-assert.ok(
-      assertionValue6,
+    const memberPanelFitsVerticallyInsideClassBox: unknown = data.bodyText.bottom <= data.box.bottom;
+    assert.ok(
+      memberPanelFitsVerticallyInsideClassBox,
       "body text fits vertically",
     );
   });

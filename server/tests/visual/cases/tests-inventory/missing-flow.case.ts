@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 type PageGetByRoleMethodT = Page['getByRole'];
 
@@ -34,25 +35,26 @@ export function registerMissingTestFlowCase(): void {
         description: 'has a generated flow path',
         prompt: 'Missing flow fixture.',
         sourceFile: {
-          workspaceFolder: 'mock-project',
-          path: 'cases/missing-flow.case.ts'
-        },
+            workspaceFolder: 'mock-project',
+            path: 'cases/missing-flow.case.ts'
+          },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: {
-          workspaceFolder: 'mock-project',
-          path: 'cases/missing-flow.case.flow.json'
-        },
+            workspaceFolder: 'mock-project',
+            path: 'cases/missing-flow.case.flow.json'
+          },
       }]);
       await page.reload();
       await page.locator('.canvas').first().waitFor({ state: 'visible' });
       await connectToBridgeViaTestHook(mockBridge.connectionUrl);
       await page.getByRole('tab', { name: 'Tests' }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /missing-flow/u }).click();
 
       const failure: ReturnType<PageGetByRoleMethodT> = page.getByRole('alert');
       await failure.waitFor({ state: 'visible' });
-            const assertionValue1: unknown = await failure.textContent();
-assert.equal(assertionValue1, 'Generated flow file was not found in the selected workspace.');
+      const missingFlowErrorText: string | null = await failure.textContent();
+      assert.equal(missingFlowErrorText, 'Generated flow file was not found in the selected workspace.');
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

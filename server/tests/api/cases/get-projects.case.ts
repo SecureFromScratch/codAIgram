@@ -22,20 +22,19 @@ export function registerGetProjectsCase(): void {
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
       const address: ReturnType<Server["address"]> = server.address();
-            const assertionValue1: unknown = address && typeof address !== "string";
-assert.ok(assertionValue1);
+      assert.ok(address && typeof address !== "string");
       const url: string = `http://127.0.0.1:${String(address.port)}/api`;
       await registerProject(url, "mock-project", "MockTask");
       await registerProject(url, "another", "AnotherTask");
       const response: Response = await loggedFetch(`${url}/getProjects`);
       assert.equal(response.status, 200);
       const projectNames: string[] = await response.json() as string[];
-            const assertionValue2: unknown = ["another", "mock-project"];
-assert.deepEqual(projectNames, assertionValue2);
+      const expectedProjectNames: string[] = ["another", "mock-project"];
+      assert.deepEqual(projectNames, expectedProjectNames);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error?: Error) => {
         if (error) reject(error);
-        else resolve();
+          else resolve();
       }));
     }
   });

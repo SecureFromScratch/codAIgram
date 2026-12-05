@@ -19,10 +19,10 @@ export function registerProjectShortNameNoTooltipCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const selector: Locator = page.getByRole("combobox", { name: "Current project" });
     await selector.waitFor();
-        const assertionValue1: unknown = await selector.inputValue();
-assert.equal(assertionValue1, "mock-project");
+    const selectedProjectName: string = await selector.inputValue();
+    assert.equal(selectedProjectName, "mock-project");
     await selector.hover();
-        const assertionValue2: unknown = await page.getByRole("tooltip").count();
-assert.equal(assertionValue2, 0);
+    const tooltipCountForUntruncatedProjectName: number = await page.getByRole("tooltip").count();
+    assert.equal(tooltipCountForUntruncatedProjectName, 0);
   });
 }

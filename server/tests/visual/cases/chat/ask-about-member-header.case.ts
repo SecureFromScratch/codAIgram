@@ -20,6 +20,7 @@ export function registerAskAboutMemberHeaderCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await setVisualClasses([{
       name: 'AskHeaderClass',
+      component: '',
       methods: [{ name: 'execute', overloads: [[]] }],
       relations: [],
     }]);
@@ -43,15 +44,15 @@ export function registerAskAboutMemberHeaderCase(): void {
       await chat.waitFor();
       const heading: Locator = chat.getByRole('heading', { name: 'Ask about execute in AskHeaderClass' });
       await heading.waitFor();
-            const assertionValue1: unknown = await heading.innerText();
-assert.equal(assertionValue1, 'Ask about execute in AskHeaderClass');
+      const askAboutMemberHeading: string = await heading.innerText();
+      assert.equal(askAboutMemberHeading, 'Ask about execute in AskHeaderClass');
       const italicizedNames: Locator = heading.locator('em');
-            const assertionValue2: unknown = await italicizedNames.count();
-assert.equal(assertionValue2, 2);
-            const assertionValue3: unknown = await italicizedNames.nth(0).innerText();
-assert.equal(assertionValue3, 'execute');
-            const assertionValue4: unknown = await italicizedNames.nth(1).innerText();
-assert.equal(assertionValue4, 'AskHeaderClass');
+      const italicizedMemberAndClassCount: number = await italicizedNames.count();
+      assert.equal(italicizedMemberAndClassCount, 2);
+      const italicizedMemberName: string = await italicizedNames.nth(0).innerText();
+      assert.equal(italicizedMemberName, 'execute');
+      const italicizedClassName: string = await italicizedNames.nth(1).innerText();
+      assert.equal(italicizedClassName, 'AskHeaderClass');
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

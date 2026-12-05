@@ -24,6 +24,7 @@ export function registerRevisionCompositeIdempotenceCase(): void {
     const reorderedType: JsonMap<string, CompositeTypeT> = new JsonMap<string, CompositeTypeT>([['second', 'number'], ['first', 'string']]);
     const first: ClassUpdate = {
       name: 'Notebook',
+      component: '',
       methods: [{ 
         name: 'settings', 
         overloads: [{ args: [{ arg: '+RO', t: firstType }] }] 
@@ -33,6 +34,7 @@ export function registerRevisionCompositeIdempotenceCase(): void {
     };
     const second: ClassUpdate = {
       name: 'Notebook',
+      component: '',
       methods: [{ 
         name: 'settings', 
         overloads: [{ args: [{ arg: '+RO', t: reorderedType }] }] 
@@ -42,11 +44,11 @@ export function registerRevisionCompositeIdempotenceCase(): void {
     };
     const created: RevisionResult = createInitialRevision(first, SCAN);
     const repeated: RevisionResult = reviseClass(second, created.current, USER);
-        const assertionValue1: unknown = [];
-assert.deepEqual(repeated.changes, assertionValue1);
+    const expectedChangesForUnmodifiedRepeat: RevisionResult['changes'] = [];
+    assert.deepEqual(repeated.changes, expectedChangesForUnmodifiedRepeat);
     assert.deepEqual(repeated.current, created.current);
-        const assertionValue2: unknown = JSON.stringify(repeated.current);
-const assertionValue3: unknown = JSON.stringify(created.current);
-assert.equal(assertionValue2, assertionValue3);
+    const repeatedClassSnapshotJson: string = JSON.stringify(repeated.current);
+    const originalClassSnapshotJson: string = JSON.stringify(created.current);
+    assert.equal(repeatedClassSnapshotJson, originalClassSnapshotJson);
   });
 }

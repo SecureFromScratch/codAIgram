@@ -27,8 +27,8 @@ export function registerCompleteHiddenPartialCase(): void {
       () => document.querySelectorAll("[data-eye-badge]").length === 1,
     );
     await editor.fill(`${text}\n\nClass`);
-        const assertionValue1: unknown = await editor.locator(".dsl-error").count();
-assert.equal(assertionValue1, 0);
+    const initialDslErrorCount: number = await editor.locator(".dsl-error").count();
+    assert.equal(initialDslErrorCount, 0);
     await editor.fill(`${text}\n\nClass\n  added()`);
     await page.waitForFunction(
       () =>
@@ -36,7 +36,7 @@ assert.equal(assertionValue1, 0);
           .querySelector('[data-class-name="Class"]')
           ?.textContent?.includes("added") === true,
     );
-        const assertionValue2: unknown = await editor.locator(".dsl-error").count();
-assert.equal(assertionValue2, 0);
+    const completedPartialClassDslErrorCount: number = await editor.locator(".dsl-error").count();
+    assert.equal(completedPartialClassDslErrorCount, 0);
   });
 }

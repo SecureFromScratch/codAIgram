@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 type PageGetByRoleMethodT = Page['getByRole'];
 
 
@@ -20,14 +21,15 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerTestFlowSelectionCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await page.getByRole('tab', { name: 'Tests' }).click();
+    await assertLoadedPageHasNoScrollbars(page, 'Tests');
 
     const selectedTest: ReturnType<PageGetByRoleMethodT> = page.getByRole('button', { name: /renders-class/u });
     await selectedTest.click();
 
-        const assertionValue1: unknown = await selectedTest.getAttribute('aria-pressed');
-assert.equal(assertionValue1, 'true');
-        const assertionValue2: unknown = await page.getByRole('heading', { name: 'diagram.renders-class', level: 2 }).count();
-assert.equal(assertionValue2, 1);
+    const selectedTestIsPressed: string | null = await selectedTest.getAttribute('aria-pressed');
+    assert.equal(selectedTestIsPressed, 'true');
+    const selectedTestHeadingCount: number = await page.getByRole('heading', { name: 'diagram.renders-class', level: 2 }).count();
+    assert.equal(selectedTestHeadingCount, 1);
   });
 }
 

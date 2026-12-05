@@ -23,7 +23,7 @@ export function registerReferencedPartialClassesCase(): void {
       "  property: PropertyType\n  use(value: ArgumentType)\nOWNS classes: Class[]",
     )}\nOWNS owned: OwnedType[]`;
     {
-      const __nameValues: readonly string[] = [
+      const referencedOrFreshClassNames: readonly string[] = [
         "FreshClass",
         "PropertyType",
         "ArgumentType",
@@ -31,18 +31,18 @@ export function registerReferencedPartialClassesCase(): void {
       ];
       for (
         let __nameIndex: number = 0;
-        __nameIndex < __nameValues.length;
+        __nameIndex < referencedOrFreshClassNames.length;
         __nameIndex += 1
       ) {
-        const name: string = __nameValues[__nameIndex]!;
-        const source: string = `${references}\n\n${name}`;
+        const className: string = referencedOrFreshClassNames[__nameIndex]!;
+        const source: string = `${references}\n\n${className}`;
         await editor.fill(source);
-                const assertionValue1: unknown = await editor.locator(".dsl-error").count();
-const assertionValue2: unknown = `${name} can be declared`;
-assert.equal(
-          assertionValue1,
+        const classDeclarationErrorCount: unknown = await editor.locator(".dsl-error").count();
+        const classDeclarationSuccessMessage: string = `${className} can be declared`;
+        assert.equal(
+          classDeclarationErrorCount,
           0,
-          assertionValue2,
+          classDeclarationSuccessMessage,
         );
         await editor.fill(`${source}\n  added()`);
         await page.waitForFunction(
@@ -50,10 +50,10 @@ assert.equal(
             document
               .querySelector(`[data-class-name="${className}"]`)
               ?.textContent?.includes("added") === true,
-          name,
+          className,
         );
-                const assertionValue3: unknown = await editor.locator(".dsl-error").count();
-assert.equal(assertionValue3, 0);
+        const errorsAfterAddingMethod: unknown = await editor.locator(".dsl-error").count();
+        assert.equal(errorsAfterAddingMethod, 0);
       }
     }
   });

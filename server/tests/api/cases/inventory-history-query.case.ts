@@ -32,25 +32,26 @@ export function registerInventoryHistoryQueryCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-        const assertionValue1: unknown = (await post(base, 'updateTests', INITIAL_TESTS)).status;
-assert.equal(assertionValue1, 200);
-        const assertionValue2: unknown = (await post(base, 'updateTests', UPDATED_TESTS)).status;
-assert.equal(assertionValue2, 200);
-        const assertionValue3: unknown = (await post(base, 'updateTests', UPDATED_TESTS)).status;
-assert.equal(assertionValue3, 200);
-    const response: Response = await post(base, 'getHistory', [{ group: 'model', name: 'edit' }]);
-    assert.equal(response.status, 200);
-    const result: HistoryResult[] = await response.json() as HistoryResult[];
-    assert.equal(result.length, 1);
-    assert.equal(result[0]?.group, 'model');
-    assert.equal(result[0]?.name, 'edit');
-        const assertionValue4: unknown = result[0]?.prompts.map((item: HistoryEntry): string => item.text);
-const assertionValue5: unknown = ['first prompt', 'second prompt'];
-assert.deepEqual(assertionValue4, assertionValue5);
-        const assertionValue6: unknown = result[0]?.descriptions.map((item: HistoryEntry): string => item.text);
-const assertionValue7: unknown = ['original', 'revised'];
-assert.deepEqual(assertionValue6, assertionValue7);
-    const entries: readonly HistoryEntry[] = [...result[0]!.prompts, ...result[0]!.descriptions];
-        const assertionValue8: unknown = !Number.isNaN(Date.parse(item.when));
-entries.forEach((item: HistoryEntry) => assert.ok(assertionValue8));
-  }
+  const initialInventoryUpdateStatus: number = (await post(base, 'updateTests', INITIAL_TESTS)).status;
+  assert.equal(initialInventoryUpdateStatus, 200);
+  const revisedInventoryUpdateStatus: number = (await post(base, 'updateTests', UPDATED_TESTS)).status;
+  assert.equal(revisedInventoryUpdateStatus, 200);
+  const repeatedInventoryUpdateStatus: number = (await post(base, 'updateTests', UPDATED_TESTS)).status;
+  assert.equal(repeatedInventoryUpdateStatus, 200);
+  const response: Response = await post(base, 'getHistory', [{ group: 'model', name: 'edit' }]);
+  assert.equal(response.status, 200);
+  const result: HistoryResult[] = await response.json() as HistoryResult[];
+  assert.equal(result.length, 1);
+  assert.equal(result[0]?.group, 'model');
+  assert.equal(result[0]?.name, 'edit');
+  const recordedPromptHistory: string[] | undefined = result[0]?.prompts.map((item: HistoryEntry): string => item.text);
+  const expectedPromptHistory: string[] = ['first prompt', 'second prompt'];
+  assert.deepEqual(recordedPromptHistory, expectedPromptHistory);
+  const recordedDescriptionHistory: string[] | undefined = result[0]?.descriptions.map((item: HistoryEntry): string => item.text);
+  const expectedDescriptionHistory: string[] = ['original', 'revised'];
+  assert.deepEqual(recordedDescriptionHistory, expectedDescriptionHistory);
+  const entries: readonly HistoryEntry[] = [...result[0]!.prompts, ...result[0]!.descriptions];
+  const historyEntryTimestamps: string[] = entries.map((item: HistoryEntry): string => item.when);
+  const allHistoryTimestampsAreValid: boolean = historyEntryTimestamps.every((timestamp: string): boolean => !Number.isNaN(Date.parse(timestamp)));
+  assert.ok(allHistoryTimestampsAreValid);
+}

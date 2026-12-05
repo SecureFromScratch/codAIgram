@@ -18,9 +18,9 @@ function nextMessage(connection: ConnectedWebSocket): Promise<string> {
 export async function requestTestFlow(api: BridgeApi, request: TestFlowRequest): Promise<unknown> {
   const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
   try {
-        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
-const assertionValue1: unknown = { version: 1, type: 'welcome' };
-assert.deepStrictEqual(assertionValue1, assertionValue1);
+    const receivedWelcomeMessage: unknown = JSON.parse(await connection.firstMessage);
+    const expectedWelcomeMessage: unknown = { version: 1, type: 'welcome' };
+    assert.deepStrictEqual(receivedWelcomeMessage, expectedWelcomeMessage);
     const responseText: Promise<string> = nextMessage(connection);
     connection.socket.send(JSON.stringify({
       version: 1,

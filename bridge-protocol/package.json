@@ -25,6 +25,7 @@
     "test:project-scope": "npm run compile && node --test tests/project-scope.test.ts"
   },
   "dependencies": {
+    "@codaigram/shared": "file:../shared",
     "@untrust/mandate-core": "file:../../mandate/packages/core",
     "@untrust/vv": "file:../../mandate/.artifacts/untrust-vv-0.1.16.tgz",
     "neverthrow": "^8.2.0"

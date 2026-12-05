@@ -17,14 +17,14 @@ export function registerHideLastClassCase(): void {
     await page.waitForFunction(
       () => document.querySelectorAll("[data-eye-badge]").length === 0,
     );
-        const assertionValue1: unknown = (await editor.locator(".cm-line").allTextContents()).join("\n");
-assert.equal(
-      assertionValue1,
+    const editorTextAfterHidingLastClass: string = (await editor.locator(".cm-line").allTextContents()).join("\n");
+    assert.equal(
+      editorTextAfterHidingLastClass,
       "",
     );
-        const assertionValue2: unknown = await page.locator(".joint-type-standard-headeredrectangle").count();
-assert.equal(
-      assertionValue2,
+    const classBoxCountAfterHidingLastClass: number = await page.locator(".joint-type-standard-headeredrectangle").count();
+    assert.equal(
+      classBoxCountAfterHidingLastClass,
       1,
     );
     await page.locator('[data-class-name="ClassDiagram"]').click();

@@ -12,7 +12,7 @@ function extractedServerTestCallback010(element: HTMLElement): PanelBounds {
       viewportWidth: window.innerWidth,
       viewportHeight: window.innerHeight,
     };
-  }
+}
 
 
 

@@ -14,6 +14,7 @@ export const LEGACY_ORIGIN: ClassOrigin = {
 export function legacyClassBaseline(details: ClassDetails): RevisionResult {
   const update: ClassUpdate = {
     name: details.name,
+    component: details.component === '' ? '' : details.component.exposeUnchecked(),
     methods: details.methods.map((member) : { name: string; overloads: { args: ArgsListT; }[]; } => ({
       name: member.name,
       overloads: member.overloads.map((args) : { args: ArgsListT; } => ({ args })),

@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualTests } from '../../test-support.js';
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
 type PageGetByRoleMethodT = Page['getByRole'];
 type SettingsGetByRoleMethodT = Locator['getByRole'];
@@ -49,15 +50,16 @@ export function registerFlowBridgeDialogEnterConnectCase(): void {
         description: 'connects from the pairing input',
         prompt: 'Show the generated sequence diagram.',
         sourceFile: {
-          workspaceFolder: PROJECT_NAME,
-          path: 'tests/enter-connect.case.ts'
-        },
+            workspaceFolder: PROJECT_NAME,
+            path: 'tests/enter-connect.case.ts'
+          },
         modifiedAt: '2026-11-30T00:00:00.000Z',
         flowFile: { workspaceFolder: PROJECT_NAME, path: FLOW_FILE },
       }]);
       await page.reload();
       await page.locator('.canvas').first().waitFor({ state: 'visible' });
       await page.getByRole('tab', { name: 'Tests' }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /enter-connect/u }).click();
 
       const settings: ReturnType<PageGetByRoleMethodT> = page.getByRole('dialog', { name: 'VS Code workspaces' });
@@ -69,9 +71,9 @@ export function registerFlowBridgeDialogEnterConnectCase(): void {
       await settings.waitFor({ state: 'hidden' });
       const sequenceDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for pairing.enter-connect' });
       await sequenceDiagram.waitFor({ state: 'visible' });
-            const assertionValue1: unknown = await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents();
-const assertionValue2: unknown = ['loadOnEnter'];
-assert.deepEqual(assertionValue1, assertionValue2);
+       const renderedBridgeCallLabels: string[] = await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents();
+       const expectedBridgeCallLabels: string[] = ['loadOnEnter()'];
+       assert.deepEqual(renderedBridgeCallLabels, expectedBridgeCallLabels);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

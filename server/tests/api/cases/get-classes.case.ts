@@ -6,6 +6,7 @@ import { createApp } from "../../../dist/app.js";
 import { INITIAL_CLASSES, MemoryClassRepository } from "../../../dist/memory-class-repository.js";
 import type { ClassDetails } from "../../../dist/memory-repository.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
+import { CodingIdentifier } from "@codaigram/shared/vv-types";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "returns every class and its complete details",
@@ -22,6 +23,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 const CATALOG: ClassDetails = {
   name: "Catalog",
+  component: '',
   methods: [{ 
     name: "find", 
     overloads: [[{ arg: "name", t: "string" }]] 
@@ -32,54 +34,65 @@ const CATALOG: ClassDetails = {
     target: "Entry",
     many: true
   }],
-  };
+};
+
+const FEATURE_ENTRY: ClassDetails = {
+  name: "FeatureEntry",
+  component: new CodingIdentifier('feature'),
+  methods: [],
+  relations: [],
+};
 
 export function registerGetClassesCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const repository: MemoryClassRepository = new MemoryClassRepository();
     await repository.updateClasses("mock-project", [CATALOG]);
+    await repository.updateClasses("mock-project", [FEATURE_ENTRY]);
     const server: ReturnType<ReturnType<typeof createApp>["listen"]> = createApp(repository).listen(0, "127.0.0.1");
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
       const address: ReturnType<Server["address"]> = server.address();
-            const assertionValue1: unknown = address && typeof address !== "string";
-assert.ok(assertionValue1);
-      const response: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses`);
+      if (!address || typeof address === "string") throw new Error("Expected the server to listen on a TCP port.");
+      const response: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses?component=`);
       assert.equal(response.status, 200);
       const result: { classes: readonly ClassDetails[] } = await response.json() as { classes: readonly ClassDetails[] };
       const actual: readonly ClassDetails[] = result.classes;
       const expected: readonly ClassDetails[] = [...INITIAL_CLASSES, CATALOG].sort((left: ClassDetails, right: ClassDetails) => left.name.localeCompare(right.name));
       assert.deepEqual(actual, expected);
-            const assertionValue2: unknown = actual.find((item: ClassDetails) : unknown => item.name === 'Class')?.state;
-assert.equal(assertionValue2, 'partial');
-            const assertionValue3: unknown = actual.every((item: ClassDetails) : unknown => !('isPartial' in item));
-assert.ok(assertionValue3);
-            const assertionValue4: unknown = !('state' in CATALOG);
-assert.ok(assertionValue4);
+      const featureResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses?component=feature`);
+      const featureResult: { classes: readonly ClassDetails[] } = await featureResponse.json() as { classes: readonly ClassDetails[] };
+      const featureClassNames: string[] = featureResult.classes.map((item: ClassDetails) : string => item.name);
+      assert.deepEqual(featureClassNames, ["FeatureEntry"]);
+      const partialClassState: unknown = actual.find((item: ClassDetails) : unknown => item.name === 'Class')?.state;
+      assert.equal(partialClassState, 'partial');
+      const everyClassOmitsLegacyIsPartial: unknown = actual.every((item: ClassDetails) : unknown => !('isPartial' in item));
+      assert.ok(everyClassOmitsLegacyIsPartial);
+      const catalogOmitsUnspecifiedState: unknown = !('state' in CATALOG);
+      assert.ok(catalogOmitsUnspecifiedState);
       for (const item of actual) {
-                const assertionValue5: unknown = !('origin' in item);
-assert.ok(assertionValue5);
-                const assertionValue6: unknown = !('changedAt' in item);
-assert.ok(assertionValue6);
+        const classOmitsPerClassOrigin: unknown = !('origin' in item);
+        assert.ok(classOmitsPerClassOrigin);
+        const classOmitsPerClassChangeTime: unknown = !('changedAt' in item);
+        assert.ok(classOmitsPerClassChangeTime);
         for (const member of item.methods) {
-                    const assertionValue7: unknown = !('origin' in member);
-assert.ok(assertionValue7);
-                    const assertionValue8: unknown = !('changedAt' in member);
-assert.ok(assertionValue8);
+          const methodOmitsPerMethodOrigin: unknown = !('origin' in member);
+          assert.ok(methodOmitsPerMethodOrigin);
+          const methodOmitsPerMethodChangeTime: unknown = !('changedAt' in member);
+          assert.ok(methodOmitsPerMethodChangeTime);
           for (const overload of member.overloads) {
             for (const field of overload) {
-                        const assertionValue9: unknown = !('origin' in field);
-assert.ok(assertionValue9);
-                        const assertionValue10: unknown = !('changedAt' in field);
-assert.ok(assertionValue10);
+              const fieldOmitsPerFieldOrigin: unknown = !('origin' in field);
+              assert.ok(fieldOmitsPerFieldOrigin);
+              const fieldOmitsPerFieldChangeTime: unknown = !('changedAt' in field);
+              assert.ok(fieldOmitsPerFieldChangeTime);
             }
           }
         }
         for (const relation of item.relations) {
-                    const assertionValue11: unknown = !('origin' in relation);
-assert.ok(assertionValue11);
-                    const assertionValue12: unknown = !('changedAt' in relation);
-assert.ok(assertionValue12);
+          const relationOmitsPerRelationOrigin: unknown = !('origin' in relation);
+          assert.ok(relationOmitsPerRelationOrigin);
+          const relationOmitsPerRelationChangeTime: unknown = !('changedAt' in relation);
+          assert.ok(relationOmitsPerRelationChangeTime);
         }
       }
     } finally {

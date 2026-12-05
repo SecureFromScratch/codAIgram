@@ -40,6 +40,7 @@ export function registerRevisionStorageValidationCase(): void {
     assert.deepEqual(parseStoredClassSnapshot(created.current), created.current);
     const snapshotWithUnexpectedField: unknown = {
       name: 'Notebook',
+      component: '',
       methods: [],
       relations: [],
       unexpectedSecret: 'must not leak',
@@ -51,6 +52,7 @@ export function registerRevisionStorageValidationCase(): void {
     };
     const snapshotWithLegacyState: unknown = {
       name: 'Notebook',
+      component: '',
       methods: [],
       relations: [],
       isPartial: 'not-a-boolean',
@@ -74,9 +76,9 @@ export function registerRevisionStorageValidationCase(): void {
     assert.ok(entry?.message);
     const details: StorageValidationDetails = JSON.parse(entry.message.slice('Storage validation failed: '.length));
     assert.equal(details.documentId, 'logging-validation-test');
-        const assertionValue6: unknown = details.issues.some((issue) : unknown => issue.code === 'unrecognized_keys' && issue.keys?.includes('isPartial'));
-assert.ok(assertionValue6);
-        const assertionValue7: unknown = !entry.message.includes('must not leak');
-assert.ok(assertionValue7);
+    const validationReportsLegacyIsPartialField: boolean = details.issues.some((issue) : unknown => issue.code === 'unrecognized_keys' && issue.keys?.includes('isPartial'));
+    assert.ok(validationReportsLegacyIsPartialField);
+    const validationMessageExcludesSensitiveText: boolean = !entry.message.includes('must not leak');
+    assert.ok(validationMessageExcludesSensitiveText);
   });
 }

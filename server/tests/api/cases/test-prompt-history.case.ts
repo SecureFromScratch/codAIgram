@@ -23,8 +23,7 @@ export function registerTestPromptHistoryCase(): void {
     const server: Server = createApp(new MemoryClassRepository([])).listen(0, '127.0.0.1');
     await new Promise<void>((resolve) => server.once('listening', resolve));
     const address: ReturnType<Server["address"]> = server.address();
-        const assertionValue1: unknown = address && typeof address !== 'string';
-assert.ok(assertionValue1);
+    assert.ok(address && typeof address !== 'string');
     const base: string = `http://127.0.0.1:${address.port}/api/mock-project`;
     const prompts: TestChange[] = [
       { when: '2026/11/15 09:35', text: 'First original prompt.' },

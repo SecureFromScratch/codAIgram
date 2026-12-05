@@ -17,14 +17,16 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 const DETAILS: readonly ClassDetails[] = [
   {
     name: 'StandardSchemaV1',
+    component: '',
     methods: [{
       name: '~standard',
       overloads: [[{ arg: '+RO', t: 'unknown' }]]
     }],
     relations: [],
-    },
+  },
   {
     name: 'ValueType',
+    component: '',
     methods: [],
     relations: [{
       kind: 'UNK',
@@ -32,7 +34,7 @@ const DETAILS: readonly ClassDetails[] = [
       target: 'ValueDescription',
       many: true
     }],
-    }
+  }
 ];
 
 export function registerDirectProjectionCase(): void {

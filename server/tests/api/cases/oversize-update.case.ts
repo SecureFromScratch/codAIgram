@@ -24,8 +24,7 @@ export function registerOversizeUpdateCase(): void {
         server.once("listening", resolve),
       );
       const address: ReturnType<Server["address"]> = server.address();
-            const assertionValue1: unknown = address && typeof address !== "string";
-assert.ok(assertionValue1);
+      assert.ok(address && typeof address !== "string");
       const response: Response = await loggedFetch(
         `http://127.0.0.1:${String(address.port)}/api/mock-project/updateClasses`,
         {
@@ -34,6 +33,7 @@ assert.ok(assertionValue1);
           body: JSON.stringify([
             {
               name: "TooLarge",
+              component: '',
               methods: ["a".repeat(270000)],
               relations: [],
               

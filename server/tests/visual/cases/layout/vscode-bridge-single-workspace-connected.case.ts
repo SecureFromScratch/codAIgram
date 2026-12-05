@@ -19,11 +19,11 @@ export function registerVscodeBridgeSingleWorkspaceConnectedCase(): void {
     try {
       await dialog.waitFor({ state: 'hidden' });
       await page.waitForFunction((uri: string) => window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') === JSON.stringify([uri]), SINGLE_WORKSPACE.uri);
-            const assertionValue1: unknown = await page.getByRole('button', { name: 'Project settings' }).count();
-assert.equal(assertionValue1, 0);
+      const hiddenProjectSettingsButtonCount: number = await page.getByRole('button', { name: 'Project settings' }).count();
+      assert.equal(hiddenProjectSettingsButtonCount, 0);
       const selectedUris: string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
-            const assertionValue2: unknown = [SINGLE_WORKSPACE.uri];
-assert.deepEqual(selectedUris, assertionValue2);
+      const expectedSelectedWorkspaceUris: string[] = [SINGLE_WORKSPACE.uri];
+      assert.deepEqual(selectedUris, expectedSelectedWorkspaceUris);
     } finally {
       await closeSingleWorkspaceBridge(mock);
     }

@@ -21,24 +21,24 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerTrustedOriginRequiredCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async () => {
-            const api: BridgeApi = getApi();
-            const token: string = api.token;
-                        const assertionValue1: unknown = await rejectUpgrade(api.port, `/${token}`, `127.0.0.1:${api.port}`);
-assert.strictEqual(assertionValue1, 401);
-                        const assertionValue2: unknown = await rejectUpgrade(api.port, `/${token}`, `127.0.0.1:${api.port}`, "null");
-assert.strictEqual(assertionValue2, 401);
-                        const assertionValue3: unknown = await rejectUpgrade(api.port, `/${token}`, `127.0.0.1:${api.port}`, "not-an-origin");
-assert.strictEqual(assertionValue3, 401);
-                        const assertionValue4: unknown = await rejectUpgrade(api.port, `/${token}`, `127.0.0.1:${api.port}`, "https://evil.example");
-assert.strictEqual(assertionValue4, 401);
-            const accepted: ConnectedWebSocket = await connectWebSocket(api.port, token, trustedOrigin);
-            try {
-                                const assertionValue5: unknown = JSON.parse(await accepted.firstMessage);
-const assertionValue6: unknown = { version: 1, type: "welcome" };
-assert.deepStrictEqual(assertionValue5, assertionValue6);
-            } finally {
-                await closeWebSocket(accepted.socket);
-            }
-        });
+  test(TEST_CASE_METADATA.title, async () => {
+    const api: BridgeApi = getApi();
+    const token: string = api.token;
+    const RejectUpgrade: unknown = await rejectUpgrade(api.port, `/${token}`, `127.0.0.1:${api.port}`);
+    assert.strictEqual(RejectUpgrade, 401);
+    const nullOriginRejectionStatus: unknown = await rejectUpgrade(api.port, `/${token}`, `127.0.0.1:${api.port}`, "null");
+    assert.strictEqual(nullOriginRejectionStatus, 401);
+    const malformedOriginRejectionStatus: unknown = await rejectUpgrade(api.port, `/${token}`, `127.0.0.1:${api.port}`, "not-an-origin");
+    assert.strictEqual(malformedOriginRejectionStatus, 401);
+    const untrustedOriginRejectionStatus: unknown = await rejectUpgrade(api.port, `/${token}`, `127.0.0.1:${api.port}`, "https://evil.example");
+    assert.strictEqual(untrustedOriginRejectionStatus, 401);
+    const accepted: ConnectedWebSocket = await connectWebSocket(api.port, token, trustedOrigin);
+    try {
+      const parsedResult: unknown = JSON.parse(await accepted.firstMessage);
+      const expectedParsedResult: unknown = { version: 1, type: "welcome" };
+      assert.deepStrictEqual(parsedResult, expectedParsedResult);
+    } finally {
+      await closeWebSocket(accepted.socket);
+    }
+  });
 }

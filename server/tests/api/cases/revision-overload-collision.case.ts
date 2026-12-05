@@ -23,12 +23,13 @@ export function registerRevisionOverloadCollisionCase(): void {
   test(TEST_CASE_METADATA.title, () => {
     const initial: ClassUpdate = {
       name: 'Notebook',
+      component: '',
       methods: [{
         name: 'find',
         overloads: [
-          { args: [{ arg: 'key', t: 'string' }] },
-          { args: [{ arg: 'index', t: 'number' }] },
-        ],
+            { args: [{ arg: 'key', t: 'string' }] },
+            { args: [{ arg: 'index', t: 'number' }] },
+          ],
       }],
       relations: [],
       
@@ -37,6 +38,7 @@ export function registerRevisionOverloadCollisionCase(): void {
     const current: RevisionResult = reviseClass(initial, undefined, SCAN);
     const conflicting: ClassUpdate = {
       name: 'Notebook',
+      component: '',
       methods: [{
         name: 'find',
         overloads: [{

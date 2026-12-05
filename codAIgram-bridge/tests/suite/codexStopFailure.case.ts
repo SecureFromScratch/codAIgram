@@ -13,12 +13,12 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   }
 };
 export function registerStopFailureCase(): void {
-    test(TEST_CASE_METADATA.title, async () => {
-        const child: ChildProcess = new EventEmitter() as ChildProcess;
-        child.kill = () => false;
-                const assertionValue1: unknown = await stopCodexAppServer(child);
-assert.strictEqual(assertionValue1, false);
-    });
+  test(TEST_CASE_METADATA.title, async () => {
+    const child: ChildProcess = new EventEmitter() as ChildProcess;
+    child.kill = () => false;
+    const stopCompleted: unknown = await stopCodexAppServer(child);
+    assert.strictEqual(stopCompleted, false);
+  });
 }
 
 

@@ -19,6 +19,10 @@ import { registerFlowConnectRetriesSelectionCase } from './cases/tests-inventory
 import { registerFlowConnectRequiredActionCase } from './cases/tests-inventory/flow-connect-required-action.case.js';
 import { registerFlowBridgeDialogEscapeCase } from './cases/tests-inventory/flow-bridge-dialog-escape.case.js';
 import { registerFlowBridgeDialogEnterConnectCase } from './cases/tests-inventory/flow-bridge-dialog-enter-connect.case.js';
+import { registerWorkspaceFoldersAssertionDiagramCase } from './cases/tests-inventory/workspace-folders-assertions.case.js';
+import { registerSequenceLabelBottomAlignmentCase } from './cases/tests-inventory/sequence-label-bottom-alignment.case.js';
+import { registerSequenceLabelAboveArrowsCase } from './cases/tests-inventory/sequence-label-above-arrows.case.js';
+import { registerSequenceArrowSpacingCase } from './cases/tests-inventory/sequence-arrow-spacing.case.js';
 
 describe('selected test sequence diagram', registerSelectedFlowDiagramCases);
 
@@ -43,4 +47,8 @@ function registerSelectedFlowDiagramCases(): void {
   registerFlowConnectRequiredActionCase();
   registerFlowBridgeDialogEscapeCase();
   registerFlowBridgeDialogEnterConnectCase();
+  registerWorkspaceFoldersAssertionDiagramCase();
+  registerSequenceLabelBottomAlignmentCase();
+  registerSequenceLabelAboveArrowsCase();
+  registerSequenceArrowSpacingCase();
 }

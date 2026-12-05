@@ -24,39 +24,38 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 type WorkspaceRootsResultT = Result<readonly string[], WorkspaceRootErrorT>;
 
 export function registerLaunchDirectoryCase(): void {
-    test(TEST_CASE_METADATA.title, async () => {
-        if (process.env.CODAIGRAM_BRIDGE_SCENARIO === "shutdown") {
-            const folders: WorkspaceFoldersT = vscode.workspace.workspaceFolders;
-                        const assertionValue1: unknown = folders && folders.length === 1;
-assert.ok(assertionValue1);
-                        const assertionValue2: unknown = (await resolveLaunchDirectory())._unsafeUnwrap();
-const assertionValue3: unknown = await fs.realpath(folders[0].uri.fsPath);
-assert.strictEqual(assertionValue2, assertionValue3);
-        } else {
-                        const assertionValue4: unknown = (await resolveLaunchDirectory())._unsafeUnwrapErr();
-assert.strictEqual(assertionValue4, "no_workspace");
-        }
-        const first: vscode.Uri = vscode.Uri.file(path.resolve(__dirname, "../../../missing-workspace-first"));
-        const second: vscode.Uri = vscode.Uri.file(path.resolve(__dirname, "../../../missing-workspace-second"));
-                const assertionValue5: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([])))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue5, "no_workspace");
-                const assertionValue6: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: first }, { uri: second }])))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue6, "ambiguous_workspace");
-                const assertionValue7: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: vscode.Uri.parse("virtual://host/root") }])))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue7, "unsupported_workspace_uri");
-                const assertionValue8: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: first }])))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue8, "invalid_workspace_root");
-        const projectRoot: string = path.resolve(__dirname, "../../../../");
-        const firstWorkspaceRoot: string = path.resolve(__dirname, "../../../");
-        const secondWorkspaceRoot: string = path.join(projectRoot, "scanner", "mock-testproject");
-        const workspaceRoots: WorkspaceRootsResultT = resolveWorkspaceFolderRoots([
-          { uri: vscode.Uri.file(firstWorkspaceRoot) },
-          { uri: vscode.Uri.file(secondWorkspaceRoot) }
-        ]);
-                const assertionValue9: unknown = (await resolveLaunchDirectoryForFrom(workspaceRoots, secondWorkspaceRoot))._unsafeUnwrap();
-const assertionValue10: unknown = await fs.realpath(secondWorkspaceRoot);
-assert.strictEqual(assertionValue9, assertionValue10);
-                const assertionValue11: unknown = (await resolveLaunchDirectoryForFrom(workspaceRoots, path.join(projectRoot, "scanner")))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue11, "outside_workspace");
-    });
+  test(TEST_CASE_METADATA.title, async () => {
+    if (process.env.CODAIGRAM_BRIDGE_SCENARIO === "shutdown") {
+      const folders: WorkspaceFoldersT = vscode.workspace.workspaceFolders;
+      if (!folders || folders.length !== 1) assert.fail("The shutdown scenario requires exactly one workspace folder.");
+      const resolvedLaunchDirectory: unknown = (await resolveLaunchDirectory())._unsafeUnwrap();
+      const expectedResolvedLaunchDirectory: unknown = await fs.realpath(folders[0].uri.fsPath);
+      assert.strictEqual(resolvedLaunchDirectory, expectedResolvedLaunchDirectory);
+    } else {
+      const resolvedLaunchDirectoryError: unknown = (await resolveLaunchDirectory())._unsafeUnwrapErr();
+      assert.strictEqual(resolvedLaunchDirectoryError, "no_workspace");
+    }
+    const first: vscode.Uri = vscode.Uri.file(path.resolve(__dirname, "../../../missing-workspace-first"));
+    const second: vscode.Uri = vscode.Uri.file(path.resolve(__dirname, "../../../missing-workspace-second"));
+    const resolvedLaunchDirectoryFromError: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([])))._unsafeUnwrapErr();
+    assert.strictEqual(resolvedLaunchDirectoryFromError, "no_workspace");
+    const ambiguousWorkspaceDirectoryError: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: first }, { uri: second }])))._unsafeUnwrapErr();
+    assert.strictEqual(ambiguousWorkspaceDirectoryError, "ambiguous_workspace");
+    const remoteWorkspaceDirectoryError: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: vscode.Uri.parse("virtual://host/root") }])))._unsafeUnwrapErr();
+    assert.strictEqual(remoteWorkspaceDirectoryError, "unsupported_workspace_uri");
+    const singleWorkspaceDirectory: unknown = (await resolveLaunchDirectoryFrom(resolveWorkspaceFolders([{ uri: first }])))._unsafeUnwrapErr();
+    assert.strictEqual(singleWorkspaceDirectory, "invalid_workspace_root");
+    const projectRoot: string = path.resolve(__dirname, "../../../../");
+    const firstWorkspaceRoot: string = path.resolve(__dirname, "../../../");
+    const secondWorkspaceRoot: string = path.join(projectRoot, "scanner", "mock-testproject");
+    const workspaceRoots: WorkspaceRootsResultT = resolveWorkspaceFolderRoots([
+      { uri: vscode.Uri.file(firstWorkspaceRoot) },
+      { uri: vscode.Uri.file(secondWorkspaceRoot) }
+    ]);
+    const resolvedLaunchDirectoryForFrom: unknown = (await resolveLaunchDirectoryForFrom(workspaceRoots, secondWorkspaceRoot))._unsafeUnwrap();
+    const expectedResolvedLaunchDirectoryForFrom: unknown = await fs.realpath(secondWorkspaceRoot);
+    assert.strictEqual(resolvedLaunchDirectoryForFrom, expectedResolvedLaunchDirectoryForFrom);
+    const resolvedLaunchDirectoryForFromError: unknown = (await resolveLaunchDirectoryForFrom(workspaceRoots, path.join(projectRoot, "scanner")))._unsafeUnwrapErr();
+    assert.strictEqual(resolvedLaunchDirectoryForFromError, "outside_workspace");
+  });
 }

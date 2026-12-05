@@ -38,16 +38,16 @@ export function registerInitialProjectRequestIdsCase(): void {
       const requests: readonly Request[] = await Promise.all([classesRequest, testsRequest]);
       const requestedPaths: readonly string[] = requests.map((request: Request) : string => new URL(request.url()).pathname);
 
-            const assertionValue1: unknown = Array.from(requestedPaths).sort();
-const assertionValue2: unknown = [
-          `/api/${PREVIOUSLY_SELECTED_PROJECT_NAME}/getClasses`,
-          `/api/${PREVIOUSLY_SELECTED_PROJECT_NAME}/getTests`,
-        ].sort();
-const assertionValue3: unknown = `Initial inventory requests must use the previously selected project, even when it is not first in getProjects. Actual URLs: ${requests.map((request: Request) : string => request.url()).join(", ")}`;
-assert.deepEqual(
-        assertionValue1,
-        assertionValue2,
-        assertionValue3,
+      const actualInitialInventoryRequestPaths: string[] = Array.from(requestedPaths).sort();
+      const expectedInitialInventoryRequestPaths: string[] = [
+        `/api/${PREVIOUSLY_SELECTED_PROJECT_NAME}/getClasses`,
+        `/api/${PREVIOUSLY_SELECTED_PROJECT_NAME}/getTests`,
+      ].sort();
+      const initialInventoryRequestDiagnostic: string = `Initial inventory requests must use the previously selected project, even when it is not first in getProjects. Actual URLs: ${requests.map((request: Request) : string => request.url()).join(", ")}`;
+      assert.deepEqual(
+         actualInitialInventoryRequestPaths,
+         expectedInitialInventoryRequestPaths,
+         initialInventoryRequestDiagnostic,
       );
     } finally {
       await page.unroute("**/api/getProjects");

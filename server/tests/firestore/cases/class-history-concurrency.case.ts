@@ -33,16 +33,16 @@ export function registerClassHistoryConcurrencyCase(): void {
       const reference: FirebaseFirestore.DocumentReference = database.collection(`projects/mock-project/${collection}_snapshots`).doc('Notebook');
       const revisions: FirebaseFirestore.QuerySnapshot = await reference.collection('revisions').orderBy('ordinal').get();
       assert.equal(revisions.size, 3);
-            const assertionValue1: unknown = new Set(revisions.docs.map((item) : any => item.data().value.origin.name));
-const assertionValue2: unknown = new Set(['scanner', 'alice', 'bob']);
-assert.deepEqual(assertionValue1, assertionValue2);
+      const recordedRevisionOriginNames: Set<string> = new Set(revisions.docs.map((item) : string => item.data().value.origin.name));
+      const expectedRevisionOriginNames: Set<string> = new Set(['scanner', 'alice', 'bob']);
+      assert.deepEqual(recordedRevisionOriginNames, expectedRevisionOriginNames);
       const history: Awaited<ReturnType<FirestoreClassRepository['getClassHistory']>> = await repository.getClassHistory("mock-project", ['Notebook']);
-            const assertionValue3: unknown = history[0]?.methods.some((item) : unknown => item.name === 'aliceEdit');
-assert.ok(assertionValue3);
-            const assertionValue4: unknown = history[0]?.methods.some((item) : unknown => item.name === 'bobEdit');
-assert.ok(assertionValue4);
-            const assertionValue5: unknown = history[0]?.methods.filter((item) : unknown => item.status === 'active').length;
-assert.equal(assertionValue5, 1);
+      const aliceMethodChangeIsInHistory: boolean | undefined = history[0]?.methods.some((item) : unknown => item.name === 'aliceEdit');
+      assert.ok(aliceMethodChangeIsInHistory);
+      const bobMethodChangeIsInHistory: boolean | undefined = history[0]?.methods.some((item) : unknown => item.name === 'bobEdit');
+      assert.ok(bobMethodChangeIsInHistory);
+      const activeMethodHistoryCount: number | undefined = history[0]?.methods.filter((item) : unknown => item.status === 'active').length;
+      assert.equal(activeMethodHistoryCount, 1);
     } finally {
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_snapshots`));
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_metadata`));
@@ -56,6 +56,7 @@ assert.equal(assertionValue5, 1);
 function classSnapshot(name: string): ClassUpdate {
   return {
     name: 'Notebook',
+    component: '',
     methods: [{ name, overloads: [{ args: [] }] }],
     relations: [],
   };

@@ -52,15 +52,15 @@ test(TEST_CASE_METADATA.title, async () => {
     assert.ok(address && typeof address !== 'string');
     await new Promise<void>((resolve, reject) => {
       const child = spawn(process.execPath, [
-      path.resolve('dist/index.js'),
-      'flow-fixture',
-      path.join(temporaryDirectory, 'src'),
-      '--types',
-      'test',
-      '--server-url',
-      `http://127.0.0.1:${String(address.port)}`,
-      '--logfile',
-      path.join(temporaryDirectory, 'scanner.log'),
+        path.resolve('dist/index.js'),
+        'flow-fixture',
+        path.join(temporaryDirectory, 'src'),
+        '--types',
+        'test',
+        '--server-url',
+        `http://127.0.0.1:${String(address.port)}`,
+        '--logfile',
+        path.join(temporaryDirectory, 'scanner.log'),
       ], { stdio: 'pipe' });
       const output: Buffer[] = [];
       child.stdout.on('data', (chunk: Buffer) => output.push(chunk));
@@ -79,14 +79,14 @@ test(TEST_CASE_METADATA.title, async () => {
       prompt: '',
       prompts: [],
       sourceFile: {
-        workspaceFolder: 'src',
-        path: 'cases/sample.case.ts',
-      },
+          workspaceFolder: 'src',
+          path: 'cases/sample.case.ts',
+        },
       modifiedAt: statSync(path.join(casesDirectory, 'sample.case.ts')).mtime.toISOString(),
       flowFile: {
-        workspaceFolder: 'src',
-        path: 'cases/sample.case.flow.json',
-      },
+          workspaceFolder: 'src',
+          path: 'cases/sample.case.flow.json',
+        },
     }]);
   } finally {
     await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve()));

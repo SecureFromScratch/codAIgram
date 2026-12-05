@@ -50,22 +50,22 @@ export function registerClassDeclarationHighlightingCase(): void {
     const source: string = `${text}\n\nModification\n  by: string\n  at: datetime\n\nModificationHistory\n  modifications: Modification[]\n  push(newModification: Modification)\n\nPartial`;
     await editor.fill(source);
     const declarations: readonly HighlightedClassDeclaration[] = await editor.locator(".cm-line").evaluateAll(readHighlightedClassDeclarations);
-        const assertionValue1: unknown = declarations.map((item: HighlightedClassDeclaration): string => item.name);
-const assertionValue2: unknown = ["ClassDiagram", "Modification", "ModificationHistory", "Partial"];
-assert.deepEqual(assertionValue1, assertionValue2);
+    const highlightedClassNames: string[] = declarations.map((item: HighlightedClassDeclaration): string => item.name);
+    const expectedClassNames: string[] = ["ClassDiagram", "Modification", "ModificationHistory", "Partial"];
+    assert.deepEqual(highlightedClassNames, expectedClassNames);
     for (const item of declarations) {
-            const assertionValue3: unknown = `${item.name} is fully highlighted`;
-assert.equal(item.marked, item.name, assertionValue3);
-            const assertionValue4: unknown = `${item.name} color`;
-assert.equal(item.color, "rgb(38, 60, 115)", assertionValue4);
-            const assertionValue5: unknown = Number(item.weight) >= 700;
-const assertionValue6: unknown = `${item.name} is bold`;
-assert.ok(assertionValue5, assertionValue6);
-            const assertionValue7: unknown = `${item.name} is italic`;
-assert.equal(item.italic, "italic", assertionValue7);
-            const assertionValue8: unknown = item.decoration?.includes("underline") === true;
-const assertionValue9: unknown = `${item.name} is underlined`;
-assert.ok(assertionValue8, assertionValue9);
+      const highlightedClassMessage: string = `${item.name} is fully highlighted`;
+      assert.equal(item.marked, item.name, highlightedClassMessage);
+      const classColorMessage: string = `${item.name} color`;
+      assert.equal(item.color, "rgb(38, 60, 115)", classColorMessage);
+      const classTextIsBold: boolean = Number(item.weight) >= 700;
+      const boldStyleMessage: string = `${item.name} is bold`;
+      assert.ok(classTextIsBold, boldStyleMessage);
+      const italicStyleMessage: string = `${item.name} is italic`;
+      assert.equal(item.italic, "italic", italicStyleMessage);
+      const classTextIsUnderlined: boolean = item.decoration?.includes("underline") === true;
+      const underlineStyleMessage: string = `${item.name} is underlined`;
+      assert.ok(classTextIsUnderlined, underlineStyleMessage);
     }
   });
 }

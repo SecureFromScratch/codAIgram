@@ -32,19 +32,19 @@ export function registerWorkspaceSyncCase(): void {
     };
     const validatedChat: WorkspaceSyncRequest = (await validateWorkspaceRequest(JSON.stringify(synchronizedChat)))._unsafeUnwrap();
     assert.ok(isChatPromptRequest(validatedChat));
-        const assertionValue1: unknown = {
-          type: "chat",
-          id: "one",
-          syncTimestamp: 5,
-          prompt: "Inspect the project",
-          cwd: "C:\\workspace",
-          workFolders: [],
-          projectName: "bridge-project",
-          relatedFile: "",
-          relatedClass: "",
-          relatedMember: ""
+    const expectedValidatedChatResult: unknown = {
+      type: "chat",
+      id: "one",
+      syncTimestamp: 5,
+      prompt: "Inspect the project",
+      cwd: "C:\\workspace",
+      workFolders: [],
+      projectName: "bridge-project",
+      relatedFile: "",
+      relatedClass: "",
+      relatedMember: ""
     };
-assert.deepStrictEqual(validatedChat, assertionValue1);
+    assert.deepStrictEqual(validatedChat, expectedValidatedChatResult);
     const promptedChat: object = {
       version: 1,
       type: "chat",
@@ -70,8 +70,8 @@ assert.deepStrictEqual(validatedChat, assertionValue1);
       relatedClass: "",
       relatedMember: ""
     };
-        const assertionValue2: unknown = (await validateWorkspaceRequest(JSON.stringify(promptedChat)))._unsafeUnwrap();
-assert.deepStrictEqual(assertionValue2, promptedExpected);
+    const workspaceValidation: unknown = (await validateWorkspaceRequest(JSON.stringify(promptedChat)))._unsafeUnwrap();
+    assert.deepStrictEqual(workspaceValidation, promptedExpected);
     const invalidPromptPing: object = {
       version: 1,
       type: "ping",
@@ -140,18 +140,18 @@ assert.deepStrictEqual(assertionValue2, promptedExpected);
       relatedClass: "",
       relatedMember: ""
     };
-        const assertionValue3: unknown = (await validateWorkspaceRequest(JSON.stringify(invalidPromptPing)))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue3, "Invalid request");
-        const assertionValue4: unknown = (await validateWorkspaceRequest(JSON.stringify({ version: 1, type: "chat", id: "one", extra: true })))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue4, "Invalid request");
-        const assertionValue5: unknown = (await validateWorkspaceRequest(JSON.stringify(missingCwdRequest)))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue5, "Invalid cwd");
-        const assertionValue6: unknown = (await validateWorkspaceRequest(JSON.stringify(missingWorkFoldersRequest)))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue6, "Invalid work folders");
-        const assertionValue7: unknown = (await validateWorkspaceRequest(JSON.stringify(missingPromptRequest)))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue7, "Invalid prompt");
-        const assertionValue8: unknown = (await validateWorkspaceRequest(JSON.stringify(emptyWorkFolderRequest)))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue8, "Invalid work folders");
+    const workspaceValidationError: unknown = (await validateWorkspaceRequest(JSON.stringify(invalidPromptPing)))._unsafeUnwrapErr();
+    assert.strictEqual(workspaceValidationError, "Invalid request");
+    const extraFieldRequestError: unknown = (await validateWorkspaceRequest(JSON.stringify({ version: 1, type: "chat", id: "one", extra: true })))._unsafeUnwrapErr();
+    assert.strictEqual(extraFieldRequestError, "Invalid request");
+    const missingCwdRequestError: unknown = (await validateWorkspaceRequest(JSON.stringify(missingCwdRequest)))._unsafeUnwrapErr();
+    assert.strictEqual(missingCwdRequestError, "Invalid cwd");
+    const missingWorkFoldersRequestError: unknown = (await validateWorkspaceRequest(JSON.stringify(missingWorkFoldersRequest)))._unsafeUnwrapErr();
+    assert.strictEqual(missingWorkFoldersRequestError, "Invalid work folders");
+    const missingPromptRequestError: unknown = (await validateWorkspaceRequest(JSON.stringify(missingPromptRequest)))._unsafeUnwrapErr();
+    assert.strictEqual(missingPromptRequestError, "Invalid prompt");
+    const emptyWorkFolderRequestError: unknown = (await validateWorkspaceRequest(JSON.stringify(emptyWorkFolderRequest)))._unsafeUnwrapErr();
+    assert.strictEqual(emptyWorkFolderRequestError, "Invalid work folders");
     const negativeTimestampChat: object = {
       version: 1,
       type: "chat",
@@ -165,10 +165,10 @@ assert.strictEqual(assertionValue8, "Invalid work folders");
       relatedClass: "",
       relatedMember: ""
     };
-        const assertionValue9: unknown = (await validateWorkspaceRequest(JSON.stringify(negativeTimestampChat)))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue9, "Invalid sync timestamp");
-        const assertionValue10: unknown = (await validateWorkspaceRequest(JSON.stringify(emptyCwdRequest)))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue10, "Invalid cwd");
+    const negativeTimestampRequestError: unknown = (await validateWorkspaceRequest(JSON.stringify(negativeTimestampChat)))._unsafeUnwrapErr();
+    assert.strictEqual(negativeTimestampRequestError, "Invalid sync timestamp");
+    const emptyCwdRequestError: unknown = (await validateWorkspaceRequest(JSON.stringify(emptyCwdRequest)))._unsafeUnwrapErr();
+    assert.strictEqual(emptyCwdRequestError, "Invalid cwd");
     const scanRequest: object = {
       version: 1,
       type: "scan/tests",
@@ -183,8 +183,8 @@ assert.strictEqual(assertionValue10, "Invalid cwd");
       workFolders: ["C:\\workspace"],
       scanType: "tests"
     };
-        const assertionValue11: unknown = (await validateWorkspaceRequest(JSON.stringify(scanRequest)))._unsafeUnwrap();
-assert.deepStrictEqual(assertionValue11, scanExpected);
+    const validatedScanRequest: unknown = (await validateWorkspaceRequest(JSON.stringify(scanRequest)))._unsafeUnwrap();
+    assert.deepStrictEqual(validatedScanRequest, scanExpected);
     const codeRequest: object = {
       version: 1,
       type: "code/get",
@@ -202,22 +202,22 @@ assert.deepStrictEqual(assertionValue11, scanExpected);
       filepath: "src/model.ts",
       typeName: "Widget"
     };
-        const assertionValue12: unknown = (await validateWorkspaceRequest(JSON.stringify(codeRequest)))._unsafeUnwrap();
-assert.deepStrictEqual(assertionValue12, codeExpected);
+    const validatedCodeRequest: unknown = (await validateWorkspaceRequest(JSON.stringify(codeRequest)))._unsafeUnwrap();
+    assert.deepStrictEqual(validatedCodeRequest, codeExpected);
     const missingProjectFoldersRequest: object = {
       version: 1,
       type: "workspace_folders",
       id: "missing-project"
     };
-        const assertionValue13: unknown = (await validateWorkspaceRequest(JSON.stringify(missingProjectFoldersRequest)))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue13, "Invalid project name");
+    const missingProjectFoldersRequestError: unknown = (await validateWorkspaceRequest(JSON.stringify(missingProjectFoldersRequest)))._unsafeUnwrapErr();
+    assert.strictEqual(missingProjectFoldersRequestError, "Invalid project name");
     const missingProjectScanRequest: object = {
       version: 1,
       type: "scan/classes",
       id: "missing-project-scan",
       workFolders: ["C:\\workspace"]
     };
-        const assertionValue14: unknown = (await validateWorkspaceRequest(JSON.stringify(missingProjectScanRequest)))._unsafeUnwrapErr();
-assert.strictEqual(assertionValue14, "Invalid project name");
+    const missingProjectScanRequestError: unknown = (await validateWorkspaceRequest(JSON.stringify(missingProjectScanRequest)))._unsafeUnwrapErr();
+    assert.strictEqual(missingProjectScanRequestError, "Invalid project name");
   });
 }

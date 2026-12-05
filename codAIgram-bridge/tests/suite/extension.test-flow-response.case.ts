@@ -33,9 +33,9 @@ export function registerTestFlowResponseCase(getApi: () => BridgeApi): void {
     assert.ok(workspaceRoot, 'the generated test-flow workspace is configured');
     const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
     try {
-            const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
-const assertionValue2: unknown = { version: 1, type: 'welcome' };
-assert.deepStrictEqual(assertionValue1, assertionValue2);
+      const parsedResult: unknown = JSON.parse(await connection.firstMessage);
+      const expectedParsedResult: unknown = { version: 1, type: 'welcome' };
+      assert.deepStrictEqual(parsedResult, expectedParsedResult);
       const responseText: Promise<string> = nextMessage(connection);
       connection.socket.send(JSON.stringify({
         version: 1,
@@ -49,18 +49,18 @@ assert.deepStrictEqual(assertionValue1, assertionValue2);
         testName: 'scanner-generated-flow',
       }));
 
-            const assertionValue3: unknown = JSON.parse(await responseText);
-const assertionValue4: unknown = {
-  version: 1,
-  type: 'test_flow_response',
-  id: 'sample-flow',
-  projectName: 'mock-project',
-  group: 'scanner',
-  testName: 'scanner-generated-flow',
-  flow: {
-    testname: 'scanner-generated-flow',
-    testType: 'internalApi',
-    calls: [
+      const generatedFlowResponse: unknown = JSON.parse(await responseText);
+      const expectedGeneratedFlowResponse: unknown = {
+        version: 1,
+        type: 'test_flow_response',
+        id: 'sample-flow',
+        projectName: 'mock-project',
+        group: 'scanner',
+        testName: 'scanner-generated-flow',
+        flow: {
+          testname: 'scanner-generated-flow',
+          testType: 'internalApi',
+          calls: [
             {
               module: unknownFlowModule,
               classOrInterface: unknownFlowClass,
@@ -89,7 +89,7 @@ const assertionValue4: unknown = {
           ],
         },
       };
-assert.deepStrictEqual(assertionValue3, assertionValue4);
+      assert.deepStrictEqual(generatedFlowResponse, expectedGeneratedFlowResponse);
     } finally {
       await closeWebSocket(connection.socket);
     }

@@ -19,24 +19,24 @@ export function registerWorkspaceFolderNoFileSchemeCase(): void {
     const setup: ConnectedWorkspacePopup = await connectAndOpenProjectFolders(PATH_DISPLAY_PROJECT_FOLDERS);
     try {
       const displayedPath: string = await setup.dialog.locator('.vscode-workspace-list li .vscode-workspace-path').first().innerText();
-            const assertionValue1: unknown = /^file:\/\//i;
-assert.doesNotMatch(displayedPath, assertionValue1);
-            const assertionValue2: unknown = /^c:\//i;
-assert.match(displayedPath, assertionValue2);
+      const fileSchemePrefixPattern: RegExp = /^file:\/\//i;
+      assert.doesNotMatch(displayedPath, fileSchemePrefixPattern);
+      const windowsDrivePathPattern: RegExp = /^c:\//i;
+      assert.match(displayedPath, windowsDrivePathPattern);
     } finally {
       await closeProjectFoldersPopup(setup.mock);
     }
     {
       const setup: { readonly mock: RunningMockBridge; readonly uri: string; } = await connectSingleProjectFolder(SAMPLE_PROJECT_FOLDER);
       try {
-                const assertionValue3: unknown = await page.getByRole('dialog', { name: 'VS Code workspaces' }).count();
-assert.equal(assertionValue3, 0);
+        const workspaceDialogCountAfterSelection: number = await page.getByRole('dialog', { name: 'VS Code workspaces' }).count();
+        assert.equal(workspaceDialogCountAfterSelection, 0);
         const selectedUris: string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
-                const assertionValue4: unknown = [setup.uri];
-assert.deepEqual(selectedUris, assertionValue4);
-                const assertionValue5: unknown = selectedUris[0] ?? '';
-const assertionValue6: unknown = /^file:\/\//i;
-assert.match(assertionValue5, assertionValue6);
+        const expectedSelectedWorkspaceUris: string[] = [setup.uri];
+        assert.deepEqual(selectedUris, expectedSelectedWorkspaceUris);
+        const selectedWorkspaceUri: string = selectedUris[0] ?? '';
+        const selectedWorkspaceUriSchemePattern: RegExp = /^file:\/\//i;
+        assert.match(selectedWorkspaceUri, selectedWorkspaceUriSchemePattern);
       } finally {
         await closeProjectFoldersPopup(setup.mock);
       }

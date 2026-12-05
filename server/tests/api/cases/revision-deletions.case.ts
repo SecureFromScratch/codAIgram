@@ -25,12 +25,13 @@ export function registerRevisionDeletionsCase(): void {
     const created: RevisionResult = reviseClass(INITIAL, undefined, SCAN);
     const updated: ClassUpdate = {
       name: 'Notebook',
+      component: '',
       methods: [{
         name: 'find',
         overloads: [
-          { args: [{ arg: 'key', t: 'string' }] },
-          { args: [{ arg: 'index', t: 'number' }] },
-        ],
+            { args: [{ arg: 'key', t: 'string' }] },
+            { args: [{ arg: 'index', t: 'number' }] },
+          ],
       }],
       relations: [],
       
@@ -39,9 +40,9 @@ export function registerRevisionDeletionsCase(): void {
     assert.equal(revised.current.methods[0]?.origin.name, 'alice');
     assert.equal(revised.current.methods[0]?.overloads[0]?.origin.name, 'scanner');
     assert.equal(revised.current.methods[0]?.overloads[1]?.origin.name, 'alice');
-        const assertionValue1: unknown = revised.changes.some((change) : unknown => change.kind === 'relation' && change.after === 'absent');
-assert.ok(assertionValue1);
-        const assertionValue2: unknown = JSON.stringify(revised.changes).includes('scanner');
-assert.equal(assertionValue2, false);
+    const relationDeletionIsRecorded: boolean = revised.changes.some((change) : unknown => change.kind === 'relation' && change.after === 'absent');
+    assert.ok(relationDeletionIsRecorded);
+    const revisionChangesContainScannerOrigin: boolean = JSON.stringify(revised.changes).includes('scanner');
+    assert.equal(revisionChangesContainScannerOrigin, false);
   });
 }

@@ -21,8 +21,8 @@ export async function verifyReferencedHiddenPartial(
     owner,
   );
   await editor.fill(`${owner}\n\n${name}`);
-    const assertionValue1: unknown = await editor.locator(".dsl-error").count();
-assert.equal(assertionValue1, 0);
+  const initialDslErrorCount: number = await editor.locator(".dsl-error").count();
+  assert.equal(initialDslErrorCount, 0);
   await editor.fill(`${owner}\n\n${name}\n  added()`);
   await page.waitForFunction(
     (className: string) =>
@@ -31,6 +31,6 @@ assert.equal(assertionValue1, 0);
         ?.textContent?.includes("added") === true,
     name,
   );
-    const assertionValue2: unknown = await editor.locator(".dsl-error").count();
-assert.equal(assertionValue2, 0);
+  const resolvedPartialClassDslErrorCount: number = await editor.locator(".dsl-error").count();
+  assert.equal(resolvedPartialClassDslErrorCount, 0);
 }

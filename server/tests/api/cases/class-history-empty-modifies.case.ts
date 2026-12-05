@@ -23,14 +23,15 @@ export function registerClassHistoryEmptyModifiesCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-    const original: ClassDto = {
-      name: 'Notebook',
-      methods: [{
+  const original: ClassDto = {
+    name: 'Notebook',
+    component: '',
+    methods: [{
         name: 'find',
         origin: SCAN,
         overloads: [{ args: [], origin: SCAN }]
       }],
-      relations: [{
+    relations: [{
         kind: 'OWNS',
         name: '',
         target: 'Page',
@@ -38,10 +39,11 @@ async function runServerFixtureBody0(base: string): Promise<void> {
         origin: SCAN
       }],
       
-    };
-    const changed: ClassDto = {
-      name: 'Notebook',
-      methods: [{
+  };
+  const changed: ClassDto = {
+    name: 'Notebook',
+    component: '',
+    methods: [{
         name: 'find',
         origin: USER,
         overloads: [{
@@ -50,7 +52,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
           origin: USER
         }]
       }],
-      relations: [{
+    relations: [{
         kind: 'OWNS',
         name: 'pages',
         modifies: '',
@@ -59,22 +61,21 @@ async function runServerFixtureBody0(base: string): Promise<void> {
         origin: USER
       }],
       
-    };
-    await update(base, original, SCAN);
-    await update(base, changed, USER);
-    const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ classNames: ['Notebook'] }),
-    });
-    assert.equal(response.status, 200);
-    const classes: ClassHistory[] = await response.json() as ClassHistory[];
-    assert.equal(classes[0]?.methods[0]?.overloads.length, 1);
-        const assertionValue1: unknown = classes[0]?.methods[0]?.overloads[0]?.history.map((item) : Origin => item.origin);
-const assertionValue2: unknown = [SCAN, USER];
-assert.deepEqual(assertionValue1, assertionValue2);
-        const assertionValue3: unknown = classes[0]?.relations[0]?.history.map((item) : Origin => item.origin);
-const assertionValue4: unknown = [SCAN, USER];
-assert.deepEqual(assertionValue3, assertionValue4);
-    assert.equal(classes[0]?.relations[0]?.name, 'pages');
-  }
+  };
+  await update(base, original, SCAN);
+  await update(base, changed, USER);
+  const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ classNames: ['Notebook'] }),
+  });
+  assert.equal(response.status, 200);
+  const classes: ClassHistory[] = await response.json() as ClassHistory[];
+  assert.equal(classes[0]?.methods[0]?.overloads.length, 1);
+  const overloadChangeOrigins: Origin[] | undefined = classes[0]?.methods[0]?.overloads[0]?.history.map((item) : Origin => item.origin);
+  const expectedChangeOrigins: Origin[] = [SCAN, USER];
+  assert.deepEqual(overloadChangeOrigins, expectedChangeOrigins);
+  const relationChangeOrigins: Origin[] | undefined = classes[0]?.relations[0]?.history.map((item) : Origin => item.origin);
+  assert.deepEqual(relationChangeOrigins, expectedChangeOrigins);
+  assert.equal(classes[0]?.relations[0]?.name, 'pages');
+}

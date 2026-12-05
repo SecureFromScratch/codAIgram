@@ -39,7 +39,10 @@ carry the same line number. Call styles include `module`, `static`, `this`,
 `fs.mkdtemp` is represented as module `node:fs/promises`, singleton `true`,
 and call `mkdtemp`; an instance method such as `_unsafeUnwrap` is represented
 with its declaring package and class, singleton `false`, and call style
-`object`.
+`object`. Property access is represented as a node with `calltype: "prop"`,
+`call: null`, a `property` name, and its receiver in `object`. Parameter
+`value`s are always one source-text string or one nested call/property node;
+literal values retain their source spelling, including quotes around strings.
 Output is sorted and uses these records:
 
 ```text

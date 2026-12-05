@@ -15,16 +15,16 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerCodexThreadStorageCase(): void {
   test(TEST_CASE_METADATA.title, () => {
-    const values: Map<string, unknown> = new Map<string, unknown>();
-    const get: vscode.Memento["get"] = ((key: string, fallback: unknown) => values.has(key) ? values.get(key) : fallback) as vscode.Memento["get"];
-    const update = async (key: string, value: unknown): Promise<void> => { values.set(key, value); };
-    const state: vscode.Memento = { get, update, keys: () => [...values.keys()] };
+    const createdInstance: Map<string, unknown> = new Map<string, unknown>();
+    const get: vscode.Memento["get"] = ((key: string, fallback: unknown) => createdInstance.has(key) ? createdInstance.get(key) : fallback) as vscode.Memento["get"];
+    const update = async (key: string, value: unknown): Promise<void> => { createdInstance.set(key, value); };
+    const state: vscode.Memento = { get, update, keys: () => [...createdInstance.keys()] };
     const store: CodexThreadMappingStoreContract = createCodexThreadMappingStore(state);
-    const missing: string | undefined = values.get("missing") as string | undefined;
-        const assertionValue1: unknown = store.read("conversation");
-assert.strictEqual(assertionValue1, missing);
+    const missing: string | undefined = createdInstance.get("missing") as string | undefined;
+    const readResult: unknown = store.read("conversation");
+    assert.strictEqual(readResult, missing);
     store.write("conversation", "thread");
-        const assertionValue2: unknown = store.read("conversation");
-assert.strictEqual(assertionValue2, "thread");
+    const conversationReadResult: unknown = store.read("conversation");
+    assert.strictEqual(conversationReadResult, "thread");
   });
 }

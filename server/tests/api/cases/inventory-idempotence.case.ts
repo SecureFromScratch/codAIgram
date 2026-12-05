@@ -28,27 +28,27 @@ export function registerInventoryIdempotenceCase(): void {
 
 
 async function runServerFixtureBody0(base: string): Promise<void> {
-        const assertionValue1: unknown = (await post(base, 'updateTests', INITIAL_TESTS)).status;
-assert.equal(assertionValue1, 200);
-        const assertionValue2: unknown = (await post(base, 'updateTests', UPDATED_TESTS)).status;
-assert.equal(assertionValue2, 200);
-        const assertionValue3: unknown = (await post(base, 'updateTests', UPDATED_TESTS)).status;
-assert.equal(assertionValue3, 200);
-    const response: Response = await loggedFetch(`${base}/getTests`);
-    assert.equal(response.status, 200);
-    const entries: TestInventoryEntry[] = await response.json() as TestInventoryEntry[];
-    assert.equal(entries.length, 3);
-    const actualInventoryEntries: string[][] = entries.map((item: TestInventoryEntry): string[] => [item.group, item.name, item.description]);
-    const expectedInventoryEntries: readonly (readonly string[])[] = [
-      ['model', 'keep', 'kept'],
-      ['model', 'edit', 'revised'],
-      ['model', 'new', 'new'],
-    ];
-    assert.deepEqual(actualInventoryEntries, expectedInventoryEntries);
-    for (const entry of entries) {
-      const promptIsNotReturned: boolean = !('prompt' in entry);
-      assert.ok(promptIsNotReturned);
-      const changeTimestampIsValid: boolean = !Number.isNaN(Date.parse(entry.lastChangedAt));
-      assert.ok(changeTimestampIsValid);
-    }
+  const initialInventoryUploadStatus: number = (await post(base, 'updateTests', INITIAL_TESTS)).status;
+  assert.equal(initialInventoryUploadStatus, 200);
+  const revisedInventoryUploadStatus: number = (await post(base, 'updateTests', UPDATED_TESTS)).status;
+  assert.equal(revisedInventoryUploadStatus, 200);
+  const repeatedInventoryUploadStatus: number = (await post(base, 'updateTests', UPDATED_TESTS)).status;
+  assert.equal(repeatedInventoryUploadStatus, 200);
+  const response: Response = await loggedFetch(`${base}/getTests`);
+  assert.equal(response.status, 200);
+  const entries: TestInventoryEntry[] = await response.json() as TestInventoryEntry[];
+  assert.equal(entries.length, 3);
+  const actualInventoryEntries: string[][] = entries.map((item: TestInventoryEntry): string[] => [item.group, item.name, item.description]);
+  const expectedInventoryEntries: readonly (readonly string[])[] = [
+    ['model', 'keep', 'kept'],
+    ['model', 'edit', 'revised'],
+    ['model', 'new', 'new'],
+  ];
+  assert.deepEqual(actualInventoryEntries, expectedInventoryEntries);
+  for (const entry of entries) {
+    const promptIsNotReturned: boolean = !('prompt' in entry);
+    assert.ok(promptIsNotReturned);
+    const changeTimestampIsValid: boolean = !Number.isNaN(Date.parse(entry.lastChangedAt));
+    assert.ok(changeTimestampIsValid);
   }
+}

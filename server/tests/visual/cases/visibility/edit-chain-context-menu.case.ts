@@ -20,6 +20,7 @@ export function registerEditChainContextMenuCase(): void {
     await setVisualClasses([
       {
         name: "Root",
+        component: '',
         methods: [],
         relations: [
           { 
@@ -38,16 +39,18 @@ export function registerEditChainContextMenuCase(): void {
       },
       {
         name: "ChildA",
+        component: '',
         methods: [],
         relations: [{ kind: "REF", name: "leaf", target: "Leaf", many: false }],
       },
       {
         name: "ChildB",
+        component: '',
         methods: [],
         relations: [{ kind: "REF", name: "leaf", target: "Leaf", many: false }],
       },
-      { name: "Leaf", methods: [], relations: [] },
-      { name: "Isolated", methods: [], relations: [] },
+      { name: "Leaf", component: '', methods: [], relations: [] },
+      { name: "Isolated", component: '', methods: [], relations: [] },
     ]);
     await page.reload();
     await page.locator('[data-class-name="Root"]').waitFor();
@@ -69,12 +72,12 @@ export function registerEditChainContextMenuCase(): void {
       classNames.includes(line.trim()),
     );
 
-        const assertionValue1: unknown = displayedClasses.at(0);
-assert.equal(assertionValue1, "Root");
-        const assertionValue2: unknown = new Set(displayedClasses);
-const assertionValue3: unknown = new Set(["Root", "ChildA", "ChildB", "Leaf"]);
-assert.deepEqual(assertionValue2, assertionValue3);
-        const assertionValue4: unknown = await menu.count();
-assert.equal(assertionValue4, 0);
+    const firstEditedClassName: string | undefined = displayedClasses.at(0);
+    assert.equal(firstEditedClassName, "Root");
+    const displayedClassNameSet: Set<string> = new Set(displayedClasses);
+    const expectedChainedClassNames: Set<string> = new Set(["Root", "ChildA", "ChildB", "Leaf"]);
+    assert.deepEqual(displayedClassNameSet, expectedChainedClassNames);
+    const contextMenuCountAfterChoosingEditChain: number = await menu.count();
+    assert.equal(contextMenuCountAfterChoosingEditChain, 0);
   });
 }

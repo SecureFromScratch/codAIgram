@@ -19,6 +19,7 @@ export function registerEditorMemberContextMenuAskAboutCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     await setVisualClasses([{
       name: 'EditorContextMenuClass',
+      component: '',
       methods: [{ name: 'execute', overloads: [[]] }],
       relations: [],
     }]);
@@ -27,9 +28,9 @@ export function registerEditorMemberContextMenuAskAboutCase(): void {
     await page.evaluate(() => (window as Window & { __app?: { selectClass?: (name: string) => void } }).__app?.selectClass?.('EditorContextMenuClass'));
     await page.locator('.cm-content').waitFor();
     const editorText: string = await page.locator('.cm-content').innerText();
-        const assertionValue1: unknown = editorText.includes('execute()');
-const assertionValue2: unknown = `Editor did not load the expected method. Text: ${editorText}`;
-assert.ok(assertionValue1, assertionValue2);
+    const editorContainsExecuteMethod: boolean = editorText.includes('execute()');
+    const missingMethodDiagnostic: string = `Editor did not load the expected method. Text: ${editorText}`;
+    assert.ok(editorContainsExecuteMethod, missingMethodDiagnostic);
     const methodLine: Locator = page.locator('.cm-line').filter({ hasText: 'execute()' });
     await methodLine.waitFor();
     await methodLine.click({ button: 'right' });
@@ -38,7 +39,7 @@ assert.ok(assertionValue1, assertionValue2);
     await menu.waitFor();
     const askAbout: Locator = menu.getByRole('menuitem', { name: 'Ask about...' });
     await askAbout.waitFor();
-        const assertionValue3: unknown = await askAbout.innerText();
-assert.equal(assertionValue3, 'Ask about...');
+    const askAboutMenuItemText: string = await askAbout.innerText();
+    assert.equal(askAboutMenuItemText, 'Ask about...');
   });
 }

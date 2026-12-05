@@ -34,16 +34,16 @@ export function registerVscodeBridgeConnectionFailureCase(): void {
       const connectionError: ReturnType<SettingsGetByRoleMethodT> = settings.getByRole('alert');
       await connectionError.waitFor({ state: 'visible' });
       const errorText: string = (await connectionError.innerText()).trim();
-            const assertionValue1: unknown = /could not complete the WebSocket handshake/u;
-assert.match(errorText, assertionValue1);
-            const assertionValue2: unknown = /current bridge link/u;
-assert.match(errorText, assertionValue2);
-            const assertionValue3: unknown = /CodAIgram Bridge.*Output panel/u;
-assert.match(errorText, assertionValue3);
-            const assertionValue4: unknown = await settings.isVisible();
-assert.equal(assertionValue4, true);
-            const assertionValue5: unknown = await settings.getByRole('button', { name: 'Connect' }).isEnabled();
-assert.equal(assertionValue5, true);
+      const websocketHandshakeFailurePattern: RegExp = /could not complete the WebSocket handshake/u;
+      assert.match(errorText, websocketHandshakeFailurePattern);
+      const bridgeLinkGuidancePattern: RegExp = /current bridge link/u;
+      assert.match(errorText, bridgeLinkGuidancePattern);
+      const extensionOutputGuidancePattern: RegExp = /CodAIgram Bridge.*Output panel/u;
+      assert.match(errorText, extensionOutputGuidancePattern);
+      const settingsDialogIsVisible: boolean = await settings.isVisible();
+      assert.equal(settingsDialogIsVisible, true);
+      const connectButtonIsEnabled: boolean = await settings.getByRole('button', { name: 'Connect' }).isEnabled();
+      assert.equal(connectButtonIsEnabled, true);
     } finally {
       await stopMockBridge(mockBridge.process);
       await removeMockBridgeConfig(mockBridge.configPath);

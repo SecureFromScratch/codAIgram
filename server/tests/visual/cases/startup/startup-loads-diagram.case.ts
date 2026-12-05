@@ -3,14 +3,15 @@ import type { Locator, Request } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page, setVisualClasses } from "../../test-support.js";
+import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import type { ClassDetails } from "../../../../dist/memory-repository.js";
 
 function extractedServerTestCallback018(): void {
-        const app: { selectClass: (name: string) => void } | undefined =
+  const app: { selectClass: (name: string) => void } | undefined =
           (window as Window & { __app?: { selectClass: (name: string) => void } }).__app;
-        if (!app) window.logAndThrow(new Error("Application command hook is unavailable."));
-        app.selectClass("AuditTrail");
-      }
+  if (!app) window.logAndThrow(new Error("Application command hook is unavailable."));
+  app.selectClass("AuditTrail");
+}
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -29,6 +30,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 const ALL_CLASSES: readonly ClassDetails[] = [
   {
     name: "AuditTrail",
+    component: '',
     methods: [{ name: "recalcLayout", overloads: [[]] }],
     relations: [{
       kind: "OWNS",
@@ -40,12 +42,14 @@ const ALL_CLASSES: readonly ClassDetails[] = [
   },
   {
     name: "AuditEvent",
+    component: '',
     methods: [],
     relations: [],
     state: 'partial',
   },
   {
     name: "AuditSink",
+    component: '',
     methods: [{ name: "record", overloads: [[]] }],
     relations: [],
     
@@ -56,18 +60,20 @@ export function registerStartupLoadsDiagramCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     let getClassesRequestCount: number = 0;
     await setVisualClasses(ALL_CLASSES);
-      const countRequest: (requestValue: Request) => void = (requestValue): void => {
-      if (requestValue.url().endsWith("/api/mock-project/getClasses") && requestValue.method() === "GET") getClassesRequestCount += 1;
+    const countRequest: (requestValue: Request) => void = (requestValue): void => {
+      if (new URL(requestValue.url()).pathname.endsWith("/api/mock-project/getClasses") && requestValue.method() === "GET") getClassesRequestCount += 1;
     };
     page.on("request", countRequest);
     try {
       const request: Promise<Request> = page.waitForRequest(
-        (requestValue) => requestValue.url().endsWith("/api/mock-project/getClasses") && requestValue.method() === "GET",
+        (requestValue) => new URL(requestValue.url()).pathname.endsWith("/api/mock-project/getClasses") && requestValue.method() === "GET",
       );
       await page.reload();
       await request;
       await page.getByRole("tab", { name: "Tests" }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole("tab", { name: "Classes" }).click();
+      await assertLoadedPageHasNoScrollbars(page, 'Classes');
       await page.locator('[data-class-name="AuditTrail"]').waitFor();
       assert.equal(getClassesRequestCount, 1);
       const classNames: readonly string[] = ALL_CLASSES.map((item: ClassDetails) : string => item.name);
@@ -80,8 +86,8 @@ export function registerStartupLoadsDiagramCase(): void {
       const editorText: Awaited<ReturnType<Locator["textContent"]>> = await page
         .getByRole("textbox", { name: "Diagram text" })
         .textContent();
-            const assertionValue1: unknown = editorText?.includes("recalcLayout()");
-assert.ok(assertionValue1);
+      const editorContainsRecalculateLayoutMethod: boolean | undefined = editorText?.includes("recalcLayout()");
+      assert.ok(editorContainsRecalculateLayoutMethod);
     } finally {
       page.off("request", countRequest);
     }

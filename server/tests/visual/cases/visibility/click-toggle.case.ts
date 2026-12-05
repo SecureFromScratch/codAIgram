@@ -22,25 +22,25 @@ export function registerClickToggleCase(): void {
     const target: Locator = page.locator(
       '[data-class-name="Class"]',
     );
-        const assertionValue1: unknown = await target.locator("[data-eye-badge]").count();
-assert.equal(assertionValue1, 0);
+    const initialEyeBadgeCount: number = await target.locator("[data-eye-badge]").count();
+    assert.equal(initialEyeBadgeCount, 0);
     await target.click();
     await page.waitForFunction(
       () => document.querySelectorAll("[data-eye-badge]").length === 2,
     );
-        const assertionValue2: unknown = (await editor.locator(".cm-line").allTextContents()).join("\n");
-const assertionValue3: unknown = `${text}\n\nClass`;
-assert.equal(
-      assertionValue2,
-      assertionValue3,
+    const editorTextAfterShowingClass: string = (await editor.locator(".cm-line").allTextContents()).join("\n");
+    const expectedEditorTextAfterShowingClass: string = `${text}\n\nClass`;
+    assert.equal(
+      editorTextAfterShowingClass,
+      expectedEditorTextAfterShowingClass,
     );
     await page.locator('[data-class-name="Class"]').click();
     await page.waitForFunction(
       () => document.querySelectorAll("[data-eye-badge]").length === 1,
     );
-        const assertionValue4: unknown = (await editor.locator(".cm-line").allTextContents()).join("\n");
-assert.equal(
-      assertionValue4,
+    const editorTextAfterHidingClass: string = (await editor.locator(".cm-line").allTextContents()).join("\n");
+    assert.equal(
+      editorTextAfterHidingClass,
       text,
     );
   });

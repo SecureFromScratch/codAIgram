@@ -8,6 +8,7 @@ import { resetOwnershipEditor } from '../../support/editor-support.js';
 
 function extractedServerTestCallback036(item: ClassDetails): ClassDetails { return item.name === 'ClassDiagram' ? {
   name: 'AClassDiagram',
+  component: '',
   methods: item.methods,
   relations: item.relations,
 } : item; }
@@ -36,20 +37,20 @@ export function registerClickSingleClassPositionCase(): void {
     assert.ok(original);
     await target.click();
     await page.waitForFunction(() => Boolean(document.querySelector('[data-class-name="Class"] [data-eye-badge]')));
-        const assertionValue1: unknown = (await editor.locator('.cm-line').allTextContents()).join('\n');
-const assertionValue2: unknown = `${text}\n\nClass`;
-assert.equal(assertionValue1, assertionValue2);
+    const editorTextAfterShowingClass: string = (await editor.locator('.cm-line').allTextContents()).join('\n');
+    const expectedEditorTextAfterShowingClass: string = `${text}\n\nClass`;
+    assert.equal(editorTextAfterShowingClass, expectedEditorTextAfterShowingClass);
     const shown: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
     assert.ok(shown);
-        const assertionValue3: unknown = Math.abs(shown.x - original.x) < 1 && Math.abs(shown.y - original.y) < 1;
-assert.ok(assertionValue3, 'showing the class must not move it on screen');
+    const classPositionIsStableAfterShowing: boolean = Math.abs(shown.x - original.x) < 1 && Math.abs(shown.y - original.y) < 1;
+    assert.ok(classPositionIsStableAfterShowing, 'showing the class must not move it on screen');
     await target.click();
     await page.waitForFunction(() => !document.querySelector('[data-class-name="Class"] [data-eye-badge]'));
-        const assertionValue4: unknown = (await editor.locator('.cm-line').allTextContents()).join('\n');
-assert.equal(assertionValue4, text);
+    const editorTextAfterHidingClass: string = (await editor.locator('.cm-line').allTextContents()).join('\n');
+    assert.equal(editorTextAfterHidingClass, text);
     const hidden: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
     assert.ok(hidden);
-        const assertionValue5: unknown = Math.abs(hidden.x - original.x) < 1 && Math.abs(hidden.y - original.y) < 1;
-assert.ok(assertionValue5, 'hiding the class must not move it on screen');
+    const classPositionIsStableAfterHiding: boolean = Math.abs(hidden.x - original.x) < 1 && Math.abs(hidden.y - original.y) < 1;
+    assert.ok(classPositionIsStableAfterHiding, 'hiding the class must not move it on screen');
   });
 }

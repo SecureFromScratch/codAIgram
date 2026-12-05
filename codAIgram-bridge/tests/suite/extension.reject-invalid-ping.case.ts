@@ -13,34 +13,34 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerRejectInvalidPingCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async () => {
-        const api: BridgeApi = getApi();
-        const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
-        try {
-                        const assertionValue1: unknown = JSON.parse(await connection.firstMessage);
-const assertionValue2: unknown = { version: 1, type: "welcome" };
-assert.deepStrictEqual(assertionValue1, assertionValue2);
-            const response: Promise<string[]> = receiveMessages(connection.socket, 1, 3_000);
-            connection.socket.send("not json");
-            connection.socket.send("null");
-            connection.socket.send("[]");
-            connection.socket.send(JSON.stringify({ version: 2, type: "ping", id: "bad" }));
-            connection.socket.send(JSON.stringify({ version: 1, type: "", id: "bad" }));
-            connection.socket.send(JSON.stringify({ version: 1, type: 7, id: "bad" }));
-            connection.socket.send(JSON.stringify({ version: 1, id: "bad" }));
-            connection.socket.send(JSON.stringify({ version: 1, type: "x".repeat(129), id: "bad" }));
-            connection.socket.send(JSON.stringify({ version: 1, type: "ping" }));
-            connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: 1 }));
-            connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "" }));
-            connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "x".repeat(4097) }));
-            connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "bad", extra: true }));
-            connection.socket.send(Buffer.from('{"version":1,"type":"ping","id":"binary"}'));
-            connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "valid" }));
-                        const assertionValue3: unknown = JSON.parse((await response)[0]!);
-const assertionValue4: unknown = { version: 1, type: "pong", id: "valid" };
-assert.deepStrictEqual(assertionValue3, assertionValue4);
-        } finally {
-            await closeWebSocket(connection.socket);
-        }
-    });
+  test(TEST_CASE_METADATA.title, async () => {
+    const api: BridgeApi = getApi();
+    const connection: ConnectedWebSocket = await connectWebSocket(api.port, api.token);
+    try {
+      const parsedResult: unknown = JSON.parse(await connection.firstMessage);
+      const expectedParsedResult: unknown = { version: 1, type: "welcome" };
+      assert.deepStrictEqual(parsedResult, expectedParsedResult);
+      const response: Promise<string[]> = receiveMessages(connection.socket, 1, 3_000);
+      connection.socket.send("not json");
+      connection.socket.send("null");
+      connection.socket.send("[]");
+      connection.socket.send(JSON.stringify({ version: 2, type: "ping", id: "bad" }));
+      connection.socket.send(JSON.stringify({ version: 1, type: "", id: "bad" }));
+      connection.socket.send(JSON.stringify({ version: 1, type: 7, id: "bad" }));
+      connection.socket.send(JSON.stringify({ version: 1, id: "bad" }));
+      connection.socket.send(JSON.stringify({ version: 1, type: "x".repeat(129), id: "bad" }));
+      connection.socket.send(JSON.stringify({ version: 1, type: "ping" }));
+      connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: 1 }));
+      connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "" }));
+      connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "x".repeat(4097) }));
+      connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "bad", extra: true }));
+      connection.socket.send(Buffer.from('{"version":1,"type":"ping","id":"binary"}'));
+      connection.socket.send(JSON.stringify({ version: 1, type: "ping", id: "valid" }));
+      const validPingResponse: unknown = JSON.parse((await response)[0]!);
+      const expectedValidPingResponse: unknown = { version: 1, type: "pong", id: "valid" };
+      assert.deepStrictEqual(validPingResponse, expectedValidPingResponse);
+    } finally {
+      await closeWebSocket(connection.socket);
+    }
+  });
 }

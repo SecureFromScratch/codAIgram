@@ -1,4 +1,4 @@
-﻿import * as assert from 'node:assert';
+import * as assert from 'node:assert';
 import * as path from 'node:path';
 import * as vscode from 'vscode';
 import { createBridgeClient } from '@codaigram/bridge-protocol';
@@ -21,14 +21,14 @@ export function registerOtherProjectWorkFolderCase(trustedOrigin: string): void 
     assert.ok(workspaceRoot, 'the workspace project fixture root is configured');
     const connectionUrl: string = await vscode.commands.executeCommand('codaigram-bridge.copyConnectionUrl') as string;
     const client: BridgeClient = createBridgeClient(connectionUrl, trustedOrigin, (url, origin) =>
-      new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket,
+        new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket,
     );
     try {
-            const assertionValue1 = (): Promise<unknown> => client.scanForTests('project-one', [path.join(workspaceRoot, 'packages', 'project-two')]);
-const assertionValue2: unknown = /work_folder_not_in_project/u;
-await assert.rejects(
-        assertionValue1,
-        assertionValue2,
+      const computedResult = (): Promise<unknown> => client.scanForTests('project-one', [path.join(workspaceRoot, 'packages', 'project-two')]);
+      const expectedWorkFolderScopeError: RegExp = /work_folder_not_in_project/u;
+      await assert.rejects(
+        computedResult,
+        expectedWorkFolderScopeError,
       );
     } finally {
       await client.close();

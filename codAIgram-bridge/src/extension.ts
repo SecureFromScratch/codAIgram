@@ -16,6 +16,7 @@ import { err, ok } from "neverthrow";
 import type { Result } from "neverthrow";
 import { CodexRuntime } from "./codexRuntime";
 import { AskAboutPromptGenerator } from "./askAboutPrompt";
+import { VsixAutoInstallWatcher } from "./vsixAutoInstall";
 import type { CodexPromptOptions, CodexRuntimeErrorT } from "./codexRuntime";
 import type { CodexNotification } from "./codexRpc";
 import { getTypeCodes, scanForClasses, scanForTests } from "@codaigram/scan-shared";
@@ -35,6 +36,7 @@ interface ActiveTokenState {
 type SessionStateT = "available" | "active";
 
 const host: string = "127.0.0.1";
+const DEFAULT_VSIX_DIRECTORY: string = "C:/Users/yariv/source/Effective/ts/codaigram/codAIgram-bridge";
 
 let output: Result<vscode.OutputChannel, string> = err("Output channel is inactive");
 let server: Result<http.Server, string> = err("Server is inactive");
@@ -240,9 +242,9 @@ function readGeneratedTestFlow(workFolders: readonly string[], workspaceFolder: 
   const canonicalRelative: string = path.relative(canonicalRoot, canonicalCandidate);
   if (canonicalRelative.length === 0 || canonicalRelative === ".." || canonicalRelative.startsWith(`..${path.sep}`) || path.isAbsolute(canonicalRelative)) return { errorCode: "invalid_test_flow_path" };
   try {
-    const value: unknown = JSON.parse(readFileSync(canonicalCandidate, "utf8")) as unknown;
-    if (!isTestFlow(value)) return { errorCode: "invalid_test_flow" };
-    return { flow: value };
+    const parsedResult: unknown = JSON.parse(readFileSync(canonicalCandidate, "utf8")) as unknown;
+    if (!isTestFlow(parsedResult)) return { errorCode: "invalid_test_flow" };
+    return { flow: parsedResult };
   } catch (error: unknown) {
     console.error("Could not read generated test flow.", {
       filepath,
@@ -329,6 +331,9 @@ export async function activate(context: vscode.ExtensionContext): Promise<CodAIg
     const activeOutput: vscode.OutputChannel = vscode.window.createOutputChannel("CodAIgram Bridge");
     output = ok(activeOutput);
     activeOutput.appendLine("CodAIgram Bridge activating.");
+    const vsixDirectory: string = vscode.workspace.getConfiguration("codaigramBridge").get<string>("vsixDirectory", DEFAULT_VSIX_DIRECTORY);
+    const autoInstallWatcher: VsixAutoInstallWatcher = new VsixAutoInstallWatcher(context, vsixDirectory, activeOutput);
+    context.subscriptions.push(autoInstallWatcher);
     const activeStatus: ConnectionStatus = new ConnectionStatus(vscode.window.createStatusBarItem(vscode.StatusBarAlignment.Left, 100));
     connectionStatus = ok(activeStatus);
     context.subscriptions.push(activeStatus);

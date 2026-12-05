@@ -13,18 +13,18 @@ function extractedServerTestCallback011(): {
   selectedProjectClass: "present" | "absent";
   previousProjectClass: "present" | "absent";
 } {
-    const app: ModelTestHook | undefined = (window as WindowWithModelHookT).__app;
-    if (!app) return {
-      hookStatus: "unavailable",
-      selectedProjectClass: "absent",
-      previousProjectClass: "absent",
-    };
-    return {
-      hookStatus: "ready",
-      selectedProjectClass: app.tryGetModel("AnotherProjectClass").isOk() ? "present" : "absent",
-      previousProjectClass: app.tryGetModel("ClassDiagram").isOk() ? "present" : "absent",
-    };
-  }
+  const app: ModelTestHook | undefined = (window as WindowWithModelHookT).__app;
+  if (!app) return {
+    hookStatus: "unavailable",
+    selectedProjectClass: "absent",
+    previousProjectClass: "absent",
+  };
+  return {
+    hookStatus: "ready",
+    selectedProjectClass: app.tryGetModel("AnotherProjectClass").isOk() ? "present" : "absent",
+    previousProjectClass: app.tryGetModel("ClassDiagram").isOk() ? "present" : "absent",
+  };
+}
 
 
 
@@ -59,8 +59,8 @@ export function registerProjectSwitchModelCase(): void {
     await page.locator('[data-class-name="ClassDiagram"]').waitFor({ state: "detached" });
 
     const selectedModel: ProjectModelProbe = await readProjectModel();
-        const assertionValue1: unknown = await selector.inputValue();
-assert.equal(assertionValue1, "another");
+    const selectedProjectAfterSwitch: string = await selector.inputValue();
+    assert.equal(selectedProjectAfterSwitch, "another");
     assert.equal(selectedModel.hookStatus, "ready");
     assert.equal(selectedModel.selectedProjectClass, "present");
     assert.equal(selectedModel.previousProjectClass, "absent");

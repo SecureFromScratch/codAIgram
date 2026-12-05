@@ -21,7 +21,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerShutdownClosesClientCase(): void {
-    test(TEST_CASE_METADATA.title, () => {
-            // The client remains connected when the Extension Development Host exits.
-        });
+  test(TEST_CASE_METADATA.title, () => {
+    // The client remains connected when the Extension Development Host exits.
+  });
 }

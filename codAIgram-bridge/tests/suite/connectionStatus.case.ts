@@ -14,15 +14,15 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerConnectionStatusCase(): void {
-    test(TEST_CASE_METADATA.title, () => {
-        const item: Pick<vscode.StatusBarItem, "text" | "show" | "dispose"> = { text: "", show: () => {}, dispose: () => {} };
-        const status: ConnectionStatus = new ConnectionStatus(item as unknown as vscode.StatusBarItem);
+  test(TEST_CASE_METADATA.title, () => {
+    const item: Pick<vscode.StatusBarItem, "text" | "show" | "dispose"> = { text: "", show: () => {}, dispose: () => {} };
+    const status: ConnectionStatus = new ConnectionStatus(item as unknown as vscode.StatusBarItem);
 
-        assert.strictEqual(item.text, "$(debug-disconnect) CodAIgram: Disconnected");
-        status.connected();
-        assert.strictEqual(item.text, "$(plug) CodAIgram: Connected");
-        status.disconnected();
-        assert.strictEqual(item.text, "$(debug-disconnect) CodAIgram: Disconnected");
-        status.dispose();
-    });
+    assert.strictEqual(item.text, "$(debug-disconnect) CodAIgram: Disconnected");
+    status.connected();
+    assert.strictEqual(item.text, "$(plug) CodAIgram: Connected");
+    status.disconnected();
+    assert.strictEqual(item.text, "$(debug-disconnect) CodAIgram: Disconnected");
+    status.dispose();
+  });
 }

@@ -132,6 +132,8 @@ function chooseInitialProjectName(savedProjectName: string | undefined, sortedNa
 }
 
 function sequenceMessageText(message: TestSequenceDiagramT['messages'][number]): string {
+  if (message.kind === 'assertion') return `Assertion: ${message.label}`;
+  if (message.kind === 'resume') return `Flow resumes with participants: ${(message.participants ?? []).join(', ')}`;
   if (message.kind === 'return') return `${message.from} returns to ${message.to}: ${message.label}`;
   let recursiveSuffix: string = '';
   if (message.kind === 'recursive') recursiveSuffix = ' (recursive call)';
@@ -1851,6 +1853,30 @@ function SequenceDiagram({ flow, identity }: SequenceDiagramProps): ReactElement
   const messageElements: ReactElement[] = [];
   const accessibleMessageElements: ReactElement[] = [];
   for (const [index, message] of diagram.messages.entries()) {
+    if (message.kind === 'assertion') {
+      messageElements.push(<div
+        className="sequence-assertion-box"
+        data-kind="assertion"
+        key={`assertion:${index}`}
+        style={{ gridColumn: '1 / -1', gridRow: index + 2 }}
+      >{message.label}</div>);
+      accessibleMessageElements.push(<li key={`accessible:assertion:${index}`}>{sequenceMessageText(message)}</li>);
+      continue;
+    }
+    if (message.kind === 'resume') {
+      message.participants?.forEach((participant: string) => {
+        const participantIndex: number = participantIndexes.get(participant) ?? 0;
+        messageElements.push(<strong
+          aria-hidden="true"
+          className="sequence-resume-participant"
+          data-participant={participant}
+          key={`resume:${index}:${participant}`}
+          style={{ gridColumn: participantIndex + 1, gridRow: index + 2 }}
+        >{participant}</strong>);
+      });
+      accessibleMessageElements.push(<li key={`accessible:resume:${index}`}>{sequenceMessageText(message)}</li>);
+      continue;
+    }
     const fromIndex: number = participantIndexes.get(message.from) ?? 0;
     const toIndex: number = participantIndexes.get(message.to) ?? 0;
     const isSelfCall: boolean = fromIndex === toIndex;

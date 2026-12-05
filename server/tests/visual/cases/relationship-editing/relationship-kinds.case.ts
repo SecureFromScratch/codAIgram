@@ -5,10 +5,10 @@ import type { Locator } from "playwright";
 import { page } from "../../test-support.js";
 
 function extractedServerTestCallback016(): unknown {
-      const app: ModelHook | undefined = (window as WindowWithModelHookT).__app;
-      const result: ModelLookupResult | undefined = app?.tryGetModel("Source");
-      return result?.isOk() ? result.value : { error: "Source model was not available." };
-    }
+  const app: ModelHook | undefined = (window as WindowWithModelHookT).__app;
+  const result: ModelLookupResult | undefined = app?.tryGetModel("Source");
+  return result?.isOk() ? result.value : { error: "Source model was not available." };
+}
 
 
 
@@ -40,8 +40,9 @@ export function registerRelationshipKindsCase(): void {
     await editor.fill(source);
     await page.locator('.canvas [data-class-name="Source"]').waitFor();
     const sourceModel: unknown = await page.evaluate(extractedServerTestCallback016);
-    const assertionValue1: unknown = {
+    const expectedSourceModel: unknown = {
       name: "Source",
+      component: '',
       methods: [],
       relations: [
         { kind: "OWNS", name: "owned", target: "Owned", many: true },
@@ -59,20 +60,20 @@ export function registerRelationshipKindsCase(): void {
         },
       ],
     };
-assert.deepEqual(sourceModel, assertionValue1);
-        const assertionValue2: unknown = (await page.locator(".canvas svg").count()) >= 1;
-assert.ok(assertionValue2);
+    assert.deepEqual(sourceModel, expectedSourceModel);
+    const diagramSvgIsRendered: boolean = (await page.locator(".canvas svg").count()) >= 1;
+    assert.ok(diagramSvgIsRendered);
     const sourceBox: Locator = page.locator('.canvas [data-class-name="Source"]');
-        const assertionValue3: unknown = await sourceBox.count();
-assert.equal(assertionValue3, 1);
-        const assertionValue4: unknown = await sourceBox.locator("text").textContent();
-assert.equal(assertionValue4, "Source");
+    const sourceClassBoxCount: number = await sourceBox.count();
+    assert.equal(sourceClassBoxCount, 1);
+    const sourceClassBoxText: string | null = await sourceBox.locator("text").textContent();
+    assert.equal(sourceClassBoxText, "Source");
     const labels: string[] = await page.locator(".joint-link text").allTextContents();
-        const assertionValue5: unknown = labels.includes("owned");
-assert.ok(assertionValue5);
-        const assertionValue6: unknown = labels.includes("reference");
-assert.ok(assertionValue6);
-        const assertionValue7: unknown = labels.includes("unknown");
-assert.ok(assertionValue7);
+    const ownsRelationLabelIsVisible: boolean = labels.includes("owned");
+    assert.ok(ownsRelationLabelIsVisible);
+    const referenceRelationLabelIsVisible: boolean = labels.includes("reference");
+    assert.ok(referenceRelationLabelIsVisible);
+    const unknownRelationLabelIsVisible: boolean = labels.includes("unknown");
+    assert.ok(unknownRelationLabelIsVisible);
   });
 }

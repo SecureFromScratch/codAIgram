@@ -31,11 +31,12 @@ export const TEST_CASE_METADATA = {
 };
 
 const EXPECTED_DETAILS: readonly ClassDetails[] = [
-  { name: 'AssigneeContract', methods: [], relations: [], },
-  { name: 'ChildTask', methods: [], relations: [], },
-  { name: 'Queue', methods: [], relations: [], },
+  { name: 'AssigneeContract', component: '', methods: [], relations: [], },
+  { name: 'ChildTask', component: '', methods: [], relations: [], },
+  { name: 'Queue', component: '', methods: [], relations: [], },
   {
     name: 'ClassDetails',
+    component: '',
     methods: [
       { name: 'name', overloads: [[{ arg: '+RW', t: 'string' }]] },
       { name: 'usage', overloads: [[{ arg: '+RW', t: "'ex'" }]] },
@@ -55,6 +56,7 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
   },
   {
     name: 'ClassMember',
+    component: '',
     methods: [
       { name: 'name', overloads: [[{ arg: '+RW', t: 'string' }]] },
       { name: 'overloads', overloads: [[{ arg: '+RW', t: 'ArgsListT[]' }]] }
@@ -63,6 +65,7 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
   },
   {
     name: 'FieldType',
+    component: '',
     methods: [
       { name: 'arg', overloads: [[{ arg: '+RW', t: 'string' }]] },
       { name: 't', overloads: [[{ arg: '+RW', t: 'CompositeTypeT' }]] },
@@ -72,6 +75,7 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
   },
   {
     name: 'Task',
+    component: '',
     methods: [
       { name: 'contract', overloads: [[{ arg: '+RO', t: 'TaskContract' }]] },
       { name: 'children', overloads: [[{ arg: '+RW', t: 'ChildTask[]' }]] },
@@ -100,9 +104,10 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
       { kind: 'UNK', name: 'hiddenChildren', member: 'hiddenChildren', target: 'ChildTask', many: true },
       { kind: 'UNK', name: 'internalCode', member: 'internalCode', target: 'TaskContract', many: false }
     ],
-    },
+  },
   {
     name: 'TaskContract',
+    component: '',
     methods: [
       { name: 'task', overloads: [[{ arg: '+RW', t: 'Task' }]] },
       {
@@ -110,8 +115,8 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
         overloads: [[{
           arg: '+RW',
           t: new JsonMap<string, CompositeTypeT>([
-            ['format', 'string'],
-            ['limits', new JsonMap<string, CompositeTypeT>([
+                ['format', 'string'],
+                ['limits', new JsonMap<string, CompositeTypeT>([
               ['limitType', ['none', 'count', 'size']],
               ['maximum', 'number'] ])] ])
         }]]
@@ -119,11 +124,12 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
       { name: 'describe', overloads: [[{ arg: 'format', t: 'string' }]] }
     ],
     relations: [{ kind: 'UNK', name: 'task', target: 'Task', many: false }],
-    }
+  }
 ];
 
 const SECOND_CLASS_DETAILS: ClassDetails = {
   name: 'ClassDetails',
+  component: '',
   methods: [
     { name: 'name', overloads: [[{ arg: '+RW', t: 'string' }]] },
     { name: 'usage', overloads: [[{ arg: '+RW', t: "'ex' | 'dto' | undefined" }]] },
@@ -292,16 +298,16 @@ export function registerUploadsMockProjectClassesCase(): void {
         name: string;
         status: string;
         changes: {
-          kind: string;
-          before?: { name: string } | 'absent';
-          after?: { name: string } | 'absent';
-        }[];
+              kind: string;
+              before?: { name: string } | 'absent';
+              after?: { name: string } | 'absent';
+            }[];
       } | undefined = afterSecondScan.lastChange.classes.find((item) => item.name === 'ClassDetails');
       assert.equal(modified?.status, 'modified');
       const changedMembers: string[] = modified?.changes
         .filter((change) => change.kind === 'member')
         .map((change) => change.after !== 'absent' && change.after !== undefined ? change.after.name : change.before !== 'absent' && change.before !== undefined ? change.before.name : '')
-        .sort() ?? [];
+          .sort() ?? [];
       assert.deepEqual(changedMembers, ['methods', 'relations', 'state', 'usage']);
       assert.ok(modified?.changes.some((change) => change.kind === 'relation'));
       assert.ok(!modified?.changes.some((change) => change.kind === 'source'));

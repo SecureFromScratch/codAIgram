@@ -24,10 +24,10 @@ export function registerVscodeBridgeProjectSubfolderReloadSelectionCase(): void 
       const projectTwo: Locator = dialog.getByRole('checkbox', { name: 'Project Two' });
       await nestedProject.check();
       await projectTwo.check();
-            const assertionValue1: unknown = await nestedProject.isChecked();
-assert.equal(assertionValue1, true);
-            const assertionValue2: unknown = await projectTwo.isChecked();
-assert.equal(assertionValue2, true);
+      const nestedProjectStartsSelected: boolean = await nestedProject.isChecked();
+      assert.equal(nestedProjectStartsSelected, true);
+      const secondProjectStartsSelected: boolean = await projectTwo.isChecked();
+      assert.equal(secondProjectStartsSelected, true);
 
       await dialog.getByRole('button', { name: 'Close VS Code bridge settings' }).click();
       await page.reload();
@@ -40,12 +40,12 @@ assert.equal(assertionValue2, true);
       await reopenedDialog.locator('.vscode-workspace-list').waitFor({ state: 'visible', timeout: 10_000 });
       await reopenedDialog.getByRole('button', { name: 'Expand subfolders for CodAIgram' }).click();
       await reopenedDialog.getByRole('button', { name: 'Expand subfolders for Project One' }).click();
-            const assertionValue3: unknown = await reopenedDialog.getByRole('checkbox', { name: 'Nested Project' }).isChecked();
-assert.equal(assertionValue3, true);
-            const assertionValue4: unknown = await reopenedDialog.getByRole('checkbox', { name: 'Project Two' }).isChecked();
-assert.equal(assertionValue4, true);
-            const assertionValue5: unknown = await reopenedDialog.getByRole('checkbox', { name: 'Project One' }).isChecked();
-assert.equal(assertionValue5, false);
+      const nestedProjectRemainsSelectedAfterReload: boolean = await reopenedDialog.getByRole('checkbox', { name: 'Nested Project' }).isChecked();
+      assert.equal(nestedProjectRemainsSelectedAfterReload, true);
+      const secondProjectRemainsSelectedAfterReload: boolean = await reopenedDialog.getByRole('checkbox', { name: 'Project Two' }).isChecked();
+      assert.equal(secondProjectRemainsSelectedAfterReload, true);
+      const firstProjectRemainsDeselectedAfterReload: boolean = await reopenedDialog.getByRole('checkbox', { name: 'Project One' }).isChecked();
+      assert.equal(firstProjectRemainsDeselectedAfterReload, false);
     } finally {
       await cleanupProjectWorkspace(mock);
       await page.evaluate(() => window.localStorage.removeItem('codaigram.vscodeBridgeSession'));

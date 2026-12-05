@@ -24,12 +24,12 @@ export function registerMissingTestFlowCase(getApi: () => BridgeApi): void {
       filepath: 'cases/missing.case.flow.json',
       testName: 'missing-case',
     });
-        const assertionValue1: unknown = {
-          version: 1,
-          type: 'error',
-          id: 'missing-flow',
-          code: 'test_flow_not_found',
+    const expectedResponseResult: unknown = {
+      version: 1,
+      type: 'error',
+      id: 'missing-flow',
+      code: 'test_flow_not_found',
     };
-assert.deepStrictEqual(response, assertionValue1);
+    assert.deepStrictEqual(response, expectedResponseResult);
   });
 }

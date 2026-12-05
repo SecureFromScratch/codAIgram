@@ -21,10 +21,10 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 export function registerAcceptLocalhostHostCase(getApi: () => BridgeApi): void {
-    test(TEST_CASE_METADATA.title, async () => {
-            const api: BridgeApi = getApi();
-            const token: string = api.token;
-                        const assertionValue1: unknown = await upgradeStatus(api.port, `/${token}`, `localhost:${api.port}`, trustedOrigin);
-assert.strictEqual(assertionValue1, 101);
-        });
+  test(TEST_CASE_METADATA.title, async () => {
+    const api: BridgeApi = getApi();
+    const token: string = api.token;
+    const websocketStatus: unknown = await upgradeStatus(api.port, `/${token}`, `localhost:${api.port}`, trustedOrigin);
+    assert.strictEqual(websocketStatus, 101);
+  });
 }

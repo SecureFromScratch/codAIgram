@@ -36,6 +36,7 @@ export interface RelationUpdate {
 
 export interface ClassUpdate {
   name: string;
+  component?: string;
   renameOf?: string;
   state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
   aliasType?: CompositeTypeT;
@@ -80,6 +81,7 @@ export interface CurrentRelation {
 
 export interface CurrentClass {
   name: string;
+  component: string;
   nonCryptoGuid?: string;
   usage?: 'ex' | 'dto';
   sourceFile?: string;
@@ -105,6 +107,11 @@ export interface ClassRenameHistory {
 
 export type ClassChangeT =
   | ClassRenameChange
+  | {
+    kind: 'component';
+    before: string;
+    after: string;
+  }
   | {
     kind: 'source';
     before: { sourceFile: string; modifiedAt: string };
@@ -171,6 +178,7 @@ export interface HistoryRelation extends CurrentRelation {
 
 export interface ClassHistory {
   name: string;
+  component: string;
   usage?: 'ex' | 'dto';
   methods: HistoryMember[];
   relations: HistoryRelation[];
@@ -242,6 +250,7 @@ function cloneCurrentRelation(relation: CurrentRelation): CurrentRelation {
 export function cloneClassSnapshot(value: CurrentClass): CurrentClass {
   const result: CurrentClass = {
     name: value.name,
+    component: value.component,
     methods: value.methods.map(cloneCurrentMember),
     relations: value.relations.map(cloneCurrentRelation),
   };
@@ -321,6 +330,12 @@ export function reviseClass(update: ClassUpdate, previous: CurrentClass | undefi
     kind: 'rename',
     before: previous.name,
     after: update.name,
+  });
+  const component: string = update.component ?? '';
+  if (previous && previous.component !== component) changes.push({
+    kind: 'component',
+    before: previous.component,
+    after: component,
   });
   const oldMembers: readonly CurrentMember[] = previous?.methods ?? [];
   const oldRelations: readonly CurrentRelation[] = previous?.relations ?? [];
@@ -428,6 +443,7 @@ export function reviseClass(update: ClassUpdate, previous: CurrentClass | undefi
   });
   const current: CurrentClass = {
     name: update.name,
+    component,
     methods: methods,
     relations: relations,
   };
@@ -456,51 +472,51 @@ export function rebuildClassHistory(current: CurrentClass, revisions: readonly C
         });
         continue;
       }
-      if (change.kind === 'class' || change.kind === 'usage' || change.kind === 'source') continue;
+      if (change.kind === 'class' || change.kind === 'component' || change.kind === 'usage' || change.kind === 'source') continue;
       if (change.kind === 'relation') {
         const before: RelationUpdate | 'absent' = change.before;
         const after: RelationUpdate | 'absent' = change.after;
         const oldName: string = before === 'absent' ? '' : before.name;
-        const value: RelationUpdate = after === 'absent' ? before as RelationUpdate : after;
-        const existing: HistoryRelation | undefined = relations.get(before === 'absent' ? value.name : oldName);
+        const relationState: RelationUpdate = after === 'absent' ? before as RelationUpdate : after;
+        const existing: HistoryRelation | undefined = relations.get(before === 'absent' ? relationState.name : oldName);
         const history: HistoryEntry<RelationUpdate>[] = existing ? existing.history : [];
         history.push({
           origin: revision.origin,
           when,
           value: after === 'absent' ? 'deleted' : after
         });
-        if (existing && existing.name !== value.name) relations.delete(existing.name);
-        relations.set(value.name, {
-          kind: value.kind,
-          name: value.name,
-          target: value.target,
-          many: value.many,
+        if (existing && existing.name !== relationState.name) relations.delete(existing.name);
+        relations.set(relationState.name, {
+          kind: relationState.kind,
+          name: relationState.name,
+          target: relationState.target,
+          many: relationState.many,
           origin: revision.origin,
           changedAt: when,
           status: after === 'absent' ? 'deleted' : 'active',
           history,
         });
-        if (typeof value.member === 'string') {
-          const storedRelation: HistoryRelation | undefined = relations.get(value.name);
-          if (storedRelation) storedRelation.member = value.member;
+        if (typeof relationState.member === 'string') {
+          const storedRelation: HistoryRelation | undefined = relations.get(relationState.name);
+          if (storedRelation) storedRelation.member = relationState.member;
         }
         continue;
       }
       const before: MemberUpdate | 'absent' = change.before;
       const after: MemberUpdate | 'absent' = change.after;
       const oldName: string = before === 'absent' ? '' : before.name;
-      const value: MemberUpdate = after === 'absent' ? before as MemberUpdate : after;
-      const existing: HistoryMember | undefined = methods.get(before === 'absent' ? value.name : oldName);
+      const memberState: MemberUpdate = after === 'absent' ? before as MemberUpdate : after;
+      const existing: HistoryMember | undefined = methods.get(before === 'absent' ? memberState.name : oldName);
       const member: HistoryMember = existing ?? {
-        name: value.name,
+        name: memberState.name,
         origin: revision.origin,
         changedAt: when,
         status: 'active',
         history: [],
         overloads: [],
       };
-      if (existing && existing.name !== value.name) methods.delete(existing.name);
-      member.name = value.name;
+      if (existing && existing.name !== memberState.name) methods.delete(existing.name);
+      member.name = memberState.name;
       member.origin = revision.origin;
       member.changedAt = when;
       member.status = after === 'absent' ? 'deleted' : 'active';
@@ -550,11 +566,12 @@ export function rebuildClassHistory(current: CurrentClass, revisions: readonly C
           overload.history.push({ origin: revision.origin, when, value: 'deleted' });
         }
       }
-      methods.set(value.name, member);
+      methods.set(memberState.name, member);
     }
   }
   const result: ClassHistory = {
     name: current.name,
+    component: current.component,
     methods: Array.from(methods.values()),
     relations: Array.from(relations.values()),
     renames,

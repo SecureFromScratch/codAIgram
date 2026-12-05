@@ -5,16 +5,16 @@ import { test } from 'node:test';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 
 function extractedServerTestCallback040(): string[] {
-      const app: { getSelection?: () => readonly string[] } | undefined =
+  const app: { getSelection?: () => readonly string[] } | undefined =
         (window as Window & { __app?: { getSelection?: () => readonly string[] } }).__app;
-      return [...(app?.getSelection?.() ?? [])];
-    }
+  return [...(app?.getSelection?.() ?? [])];
+}
 
 function extractedServerTestCallback041(): string[] {
-      const app: { getSelection?: () => readonly string[] } | undefined =
+  const app: { getSelection?: () => readonly string[] } | undefined =
         (window as Window & { __app?: { getSelection?: () => readonly string[] } }).__app;
-      return [...(app?.getSelection?.() ?? [])];
-    }
+  return [...(app?.getSelection?.() ?? [])];
+}
 
 
 

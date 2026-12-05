@@ -19,6 +19,7 @@ export function registerModelParseCase(): void {
     const parsedClass: ModelParseResultT = Model.parse('Thing\n  run(value: string)');
     const expectedClass: object = {
       name: 'Thing',
+      component: '',
       methods: [{
         name: 'run',
         overloads: [[{ arg: 'value', t: 'string' }]],

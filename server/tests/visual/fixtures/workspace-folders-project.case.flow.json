@@ -9,30 +9,29 @@
       "singleton": false,
       "calltype": "module",
       "call": "validateWorkspaceRequest",
+      "assignedTo": "missingProject",
       "line": 19,
       "parameters": [
         {
           "name": "text",
           "type": "string",
-          "value": [
-            {
-              "module": "typescript",
-              "classOrInterface": "JSON",
-              "object": "JSON",
-              "singleton": false,
-              "calltype": "object",
-              "call": "stringify",
-              "line": 19,
-              "parameters": [
-                {
-                  "name": "value",
-                  "type": "any",
-                  "value": "{ version: 1, type: \"workspace_folders\", id: \"folders\" }"
-                }
-              ],
-              "return-type": "string"
-            }
-          ]
+          "value": {
+            "module": "typescript",
+            "classOrInterface": "JSON",
+            "object": "JSON",
+            "singleton": false,
+            "calltype": "object",
+            "call": "stringify",
+            "line": 19,
+            "parameters": [
+              {
+                "name": "value",
+                "type": "any",
+                "value": "{ version: 1, type: \"workspace_folders\", id: \"folders\" }"
+              }
+            ],
+            "return-type": "string"
+          }
         }
       ],
       "return-type": "Promise<Result<WorkspaceSyncRequest, string>>"
@@ -49,24 +48,22 @@
         {
           "name": "actual",
           "type": "unknown",
-          "value": [
-            {
-              "module": "neverthrow",
-              "classOrInterface": "Ok",
-              "object": "missingProject",
-              "singleton": false,
-              "calltype": "object",
-              "call": "isErr",
-              "line": 20,
-              "parameters": [],
-              "return-type": "boolean"
-            }
-          ]
+          "value": {
+            "module": "neverthrow",
+            "classOrInterface": "Ok",
+            "object": "missingProject",
+            "singleton": false,
+            "calltype": "object",
+            "call": "isErr",
+            "line": 20,
+            "parameters": [],
+            "return-type": "boolean"
+          }
         },
         {
           "name": "expected",
           "type": "boolean",
-          "value": true
+          "value": "true"
         }
       ],
       "return-type": "void"
@@ -78,30 +75,29 @@
       "singleton": false,
       "calltype": "module",
       "call": "validateWorkspaceRequest",
+      "assignedTo": "scoped",
       "line": 22,
       "parameters": [
         {
           "name": "text",
           "type": "string",
-          "value": [
-            {
-              "module": "typescript",
-              "classOrInterface": "JSON",
-              "object": "JSON",
-              "singleton": false,
-              "calltype": "object",
-              "call": "stringify",
-              "line": 22,
-              "parameters": [
-                {
-                  "name": "value",
-                  "type": "any",
-                  "value": "{\n      version: 1,\n      type: \"workspace_folders\",\n      id: \"folders-scoped\",\n      projectName: \"project-one\",\n    }"
-                }
-              ],
-              "return-type": "string"
-            }
-          ]
+          "value": {
+            "module": "typescript",
+            "classOrInterface": "JSON",
+            "object": "JSON",
+            "singleton": false,
+            "calltype": "object",
+            "call": "stringify",
+            "line": 22,
+            "parameters": [
+              {
+                "name": "value",
+                "type": "any",
+                "value": "{\n      version: 1,\n      type: \"workspace_folders\",\n      id: \"folders-scoped\",\n      projectName: \"project-one\",\n    }"
+              }
+            ],
+            "return-type": "string"
+          }
         }
       ],
       "return-type": "Promise<Result<WorkspaceSyncRequest, string>>"
@@ -118,24 +114,22 @@
         {
           "name": "actual",
           "type": "unknown",
-          "value": [
-            {
-              "module": "neverthrow",
-              "classOrInterface": "Ok",
-              "object": "scoped",
-              "singleton": false,
-              "calltype": "object",
-              "call": "isOk",
-              "line": 28,
-              "parameters": [],
-              "return-type": "boolean"
-            }
-          ]
+          "value": {
+            "module": "neverthrow",
+            "classOrInterface": "Ok",
+            "object": "scoped",
+            "singleton": false,
+            "calltype": "object",
+            "call": "isOk",
+            "line": 28,
+            "parameters": [],
+            "return-type": "boolean"
+          }
         },
         {
           "name": "expected",
           "type": "boolean",
-          "value": true
+          "value": "true"
         }
       ],
       "return-type": "void"
@@ -152,8 +146,10 @@
         {
           "name": "actual",
           "type": "unknown",
-          "value": [
-            {
+          "value": {
+            "module": null,
+            "classOrInterface": null,
+            "object": {
               "module": "neverthrow",
               "classOrInterface": "Ok",
               "object": "scoped",
@@ -163,13 +159,20 @@
               "line": 29,
               "parameters": [],
               "return-type": "WorkspaceSyncRequest"
-            }
-          ]
+            },
+            "singleton": false,
+            "calltype": "prop",
+            "call": null,
+            "property": "projectName",
+            "line": 29,
+            "parameters": [],
+            "return-type": "string"
+          }
         },
         {
           "name": "expected",
           "type": "string",
-          "value": "project-one"
+          "value": "\"project-one\""
         }
       ],
       "return-type": "void"

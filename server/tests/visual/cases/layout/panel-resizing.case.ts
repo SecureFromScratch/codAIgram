@@ -40,18 +40,18 @@ async function panelSizes(): Promise<PanelSizes> {
 }
 
 function measurePanelSizesInBrowser(): PanelSizes {
-    // UNTRUST-ALLOW-NULLISH: The test page mounts these two workspace panels before measuring them; querySelector can still return null if the UI failed to render, which should fail the test clearly.
-    const editor: HTMLElement | null = document.querySelector(".text-pane");
-    // UNTRUST-ALLOW-NULLISH: The diagram panel is created by the same workspace render; keep this DOM boundary explicit so a failed render produces a test diagnostic instead of an unsafe access.
-    const diagram: HTMLElement | null = document.querySelector(".graph-pane");
-    if (!editor || !diagram) window.logAndThrow(new Error("Expected both workspace panels."));
-    const editorWidth: number = editor.getBoundingClientRect().width;
-    const diagramWidth: number = diagram.getBoundingClientRect().width;
-    return {
-      editorWidth,
-      diagramWidth,
-      editorPercent: editorWidth / (editorWidth + diagramWidth) * 100,
-    };
+  // UNTRUST-ALLOW-NULLISH: The test page mounts these two workspace panels before measuring them; querySelector can still return null if the UI failed to render, which should fail the test clearly.
+  const editor: HTMLElement | null = document.querySelector(".text-pane");
+  // UNTRUST-ALLOW-NULLISH: The diagram panel is created by the same workspace render; keep this DOM boundary explicit so a failed render produces a test diagnostic instead of an unsafe access.
+  const diagram: HTMLElement | null = document.querySelector(".graph-pane");
+  if (!editor || !diagram) window.logAndThrow(new Error("Expected both workspace panels."));
+  const editorWidth: number = editor.getBoundingClientRect().width;
+  const diagramWidth: number = diagram.getBoundingClientRect().width;
+  return {
+    editorWidth,
+    diagramWidth,
+    editorPercent: editorWidth / (editorWidth + diagramWidth) * 100,
+  };
 }
 
 async function dragPanelsToEditorPercent(editorPercent: number): Promise<void> {
@@ -73,10 +73,10 @@ async function waitForSubtitleOpacity(selector: string, opacity: "0" | "1"): Pro
 }
 
 function isSubtitleAtExpectedOpacity(wait: SubtitleWait): boolean {
-    // UNTRUST-ALLOW-NULLISH: The subtitle can be absent only if the panel failed to mount; return false while waiting so Playwright reports a useful timeout.
-    const subtitle: Element | null = document.querySelector(wait.subtitleSelector);
-    if (!subtitle) return false;
-    return getComputedStyle(subtitle).opacity === wait.expectedOpacity;
+  // UNTRUST-ALLOW-NULLISH: The subtitle can be absent only if the panel failed to mount; return false while waiting so Playwright reports a useful timeout.
+  const subtitle: Element | null = document.querySelector(wait.subtitleSelector);
+  if (!subtitle) return false;
+  return getComputedStyle(subtitle).opacity === wait.expectedOpacity;
 }
 
 async function waitForSubtitleFade(selector: string): Promise<void> {
@@ -84,11 +84,11 @@ async function waitForSubtitleFade(selector: string): Promise<void> {
 }
 
 function isSubtitleFadingInBrowser(subtitleSelector: string): boolean {
-    // UNTRUST-ALLOW-NULLISH: During a resize the panel or subtitle may not yet have mounted; wait for the rendered element before sampling its transition opacity, and report a timeout if it never appears.
-    const subtitle: Element | null = document.querySelector(subtitleSelector);
-    if (!subtitle) return false;
-    const opacity: number = Number(getComputedStyle(subtitle).opacity);
-    return opacity > 0 && opacity < 1;
+  // UNTRUST-ALLOW-NULLISH: During a resize the panel or subtitle may not yet have mounted; wait for the rendered element before sampling its transition opacity, and report a timeout if it never appears.
+  const subtitle: Element | null = document.querySelector(subtitleSelector);
+  if (!subtitle) return false;
+  const opacity: number = Number(getComputedStyle(subtitle).opacity);
+  return opacity > 0 && opacity < 1;
 }
 
 export function registerPanelResizingCase(): void {
@@ -98,18 +98,18 @@ export function registerPanelResizingCase(): void {
     const workspaceBounds: PanelBoundsT = await requiredBounds(page.locator(".workspace-resizable"));
     const dividerY: number = splitterBounds.y + splitterBounds.height / 2;
     await page.mouse.move(splitterBounds.x + splitterBounds.width / 2, dividerY);
-        const assertionValue1: unknown = await splitter.evaluate((element: HTMLElement) => getComputedStyle(element).cursor);
-assert.equal(assertionValue1, "ew-resize");
+    const splitterCursorStyle: unknown = await splitter.evaluate((element: HTMLElement) => getComputedStyle(element).cursor);
+    assert.equal(splitterCursorStyle, "ew-resize");
 
     const before: PanelSizes = await panelSizes();
     await page.mouse.down();
     await page.mouse.move(workspaceBounds.x + workspaceBounds.width * 0.3, dividerY);
     await page.mouse.up();
     const after: PanelSizes = await panelSizes();
-        const assertionValue2: unknown = after.editorPercent < before.editorPercent;
-assert.ok(assertionValue2);
-        const assertionValue3: unknown = after.diagramWidth > before.diagramWidth;
-assert.ok(assertionValue3);
+    const editorShareDecreasedAfterDraggingLeft: unknown = after.editorPercent < before.editorPercent;
+    assert.ok(editorShareDecreasedAfterDraggingLeft);
+    const diagramWidenedAfterDraggingLeft: unknown = after.diagramWidth > before.diagramWidth;
+    assert.ok(diagramWidenedAfterDraggingLeft);
 
     const editorSubtitle: Locator = page.locator(".text-pane .pane-title-row .hint");
     const diagramSubtitle: Locator = page.locator(".graph-pane .pane-title-row .hint");
@@ -120,14 +120,14 @@ assert.ok(assertionValue3);
 
     await dragPanelsToEditorPercent(20);
     await waitForSubtitleOpacity(".text-pane .pane-title-row .hint", "0");
-        const assertionValue4: unknown = await diagramSubtitle.evaluate((element: HTMLElement) => getComputedStyle(element).opacity);
-assert.equal(assertionValue4, "1");
-        const assertionValue5: unknown = (await requiredBounds(editorTitleRow)).height;
-assert.equal(assertionValue5, initialEditorHeight);
-        const assertionValue6: unknown = (await requiredBounds(diagramTitleRow)).height;
-assert.equal(assertionValue6, initialDiagramHeight);
-        const assertionValue7: unknown = await editorSubtitle.evaluate((element: HTMLElement) => element.getBoundingClientRect().width);
-assert.equal(assertionValue7, 0);
+    const diagramSubtitleOpacityAtNarrowEditor: unknown = await diagramSubtitle.evaluate((element: HTMLElement) => getComputedStyle(element).opacity);
+    assert.equal(diagramSubtitleOpacityAtNarrowEditor, "1");
+    const editorTitleHeightAtNarrowEditor: unknown = (await requiredBounds(editorTitleRow)).height;
+    assert.equal(editorTitleHeightAtNarrowEditor, initialEditorHeight);
+    const diagramTitleHeightAtNarrowEditor: unknown = (await requiredBounds(diagramTitleRow)).height;
+    assert.equal(diagramTitleHeightAtNarrowEditor, initialDiagramHeight);
+    const editorSubtitleWidthAtNarrowEditor: unknown = await editorSubtitle.evaluate((element: HTMLElement) => element.getBoundingClientRect().width);
+    assert.equal(editorSubtitleWidthAtNarrowEditor, 0);
 
     await dragPanelsToEditorPercent(42);
     await waitForSubtitleFade(".text-pane .pane-title-row .hint");
@@ -135,30 +135,30 @@ assert.equal(assertionValue7, 0);
 
     await dragPanelsToEditorPercent(80);
     await waitForSubtitleOpacity(".graph-pane .pane-title-row .hint", "0");
-        const assertionValue8: unknown = await editorSubtitle.evaluate((element: HTMLElement) => getComputedStyle(element).opacity);
-assert.equal(assertionValue8, "1");
-        const assertionValue9: unknown = (await requiredBounds(editorTitleRow)).height;
-assert.equal(assertionValue9, initialEditorHeight);
-        const assertionValue10: unknown = (await requiredBounds(diagramTitleRow)).height;
-assert.equal(assertionValue10, initialDiagramHeight);
+    const editorSubtitleOpacityAtWideEditor: unknown = await editorSubtitle.evaluate((element: HTMLElement) => getComputedStyle(element).opacity);
+    assert.equal(editorSubtitleOpacityAtWideEditor, "1");
+    const editorTitleHeightAtWideEditor: unknown = (await requiredBounds(editorTitleRow)).height;
+    assert.equal(editorTitleHeightAtWideEditor, initialEditorHeight);
+    const diagramTitleHeightAtWideEditor: unknown = (await requiredBounds(diagramTitleRow)).height;
+    assert.equal(diagramTitleHeightAtWideEditor, initialDiagramHeight);
 
     await dragPanelsToEditorPercent(42);
     await waitForSubtitleFade(".graph-pane .pane-title-row .hint");
     await waitForSubtitleOpacity(".graph-pane .pane-title-row .hint", "1");
 
     await dragPanelsToEditorPercent(20);
-        const assertionValue11: unknown = Math.abs((await panelSizes()).editorPercent - 20) < 0.5;
-assert.ok(assertionValue11);
+    const editorShareCanReachTwentyPercent: unknown = Math.abs((await panelSizes()).editorPercent - 20) < 0.5;
+    assert.ok(editorShareCanReachTwentyPercent);
     await dragPanelsToEditorPercent(80);
-        const assertionValue12: unknown = Math.abs((await panelSizes()).editorPercent - 80) < 0.5;
-assert.ok(assertionValue12);
+    const editorShareCanReachEightyPercent: unknown = Math.abs((await panelSizes()).editorPercent - 80) < 0.5;
+    assert.ok(editorShareCanReachEightyPercent);
 
     await dragPanelsToEditorPercent(63);
     const beforeReload: PanelSizes = await panelSizes();
     await page.reload();
     await page.waitForFunction(() => Boolean(document.querySelector(".workspace-resizable")));
     const afterReload: PanelSizes = await panelSizes();
-        const assertionValue13: unknown = Math.abs(afterReload.editorPercent - beforeReload.editorPercent) < 0.5;
-assert.ok(assertionValue13);
+    const editorSharePersistsAfterReload: unknown = Math.abs(afterReload.editorPercent - beforeReload.editorPercent) < 0.5;
+    assert.ok(editorSharePersistsAfterReload);
   });
 }

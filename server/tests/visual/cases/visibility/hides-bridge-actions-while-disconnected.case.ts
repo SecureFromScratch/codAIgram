@@ -24,10 +24,10 @@ export function registerHidesBridgeActionsWhileDisconnectedCase(): void {
 
     const menu: Locator = page.getByRole('menu', { name: 'Class actions' });
     await menu.waitFor();
-        const assertionValue1: unknown = await menu.getByRole('menuitemcheckbox', { name: 'Show actual code' }).count();
-assert.equal(assertionValue1, 0);
-        const assertionValue2: unknown = await menu.getByRole('menuitem', { name: 'Ask about...' }).count();
-assert.equal(assertionValue2, 0);
+    const showActualCodeOptionCountWhileDisconnected: number = await menu.getByRole('menuitemcheckbox', { name: 'Show actual code' }).count();
+    assert.equal(showActualCodeOptionCountWhileDisconnected, 0);
+    const askAboutOptionCountWhileDisconnected: number = await menu.getByRole('menuitem', { name: 'Ask about...' }).count();
+    assert.equal(askAboutOptionCountWhileDisconnected, 0);
     await menu.getByRole('menuitem', { name: 'Show class' }).waitFor();
     await menu.getByRole('menuitem', { name: 'Edit chain' }).waitFor();
   });

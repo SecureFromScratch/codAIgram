@@ -6,6 +6,7 @@ import type { TestCaseMetadataT } from '../../test-case-metadata';
 const MOCK_PROJECT_CLASSES: readonly ClassDetails[] = [
   {
     name: 'Task',
+    component: '',
     methods: [],
     relations: [
       {
@@ -27,6 +28,7 @@ const MOCK_PROJECT_CLASSES: readonly ClassDetails[] = [
   },
   {
     name: 'TaskContract',
+    component: '',
     methods: [],
     relations: [{ kind: 'REF', name: 'task', target: 'Task', many: false }],
   },

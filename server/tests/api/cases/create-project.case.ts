@@ -4,6 +4,7 @@ import { test } from "node:test";
 import { createApp } from "../../../dist/app.js";
 import { MemoryClassRepository } from "../../../dist/memory-class-repository.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
+import type { ClassDetails } from "../../../dist/memory-repository.js";
 import type { TestCaseMetadata } from "../../test-case-metadata.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -21,8 +22,7 @@ export function registerCreateProjectCase(): void {
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
       const address: ReturnType<Server["address"]> = server.address();
-            const assertionValue1: unknown = address && typeof address !== "string";
-assert.ok(assertionValue1);
+      assert.ok(address && typeof address !== "string");
       const baseUrl: string = `http://127.0.0.1:${String(address.port)}/api`;
       const created: Response = await loggedFetch(`${baseUrl}/createProject`, {
         method: "POST",
@@ -32,16 +32,16 @@ assert.ok(assertionValue1);
       assert.equal(created.status, 201);
       const response: Response = await loggedFetch(`${baseUrl}/getProjects`);
       const projectNames: string[] = await response.json() as string[];
-            const assertionValue2: unknown = ["VisualCreatedProject"];
-assert.deepEqual(projectNames, assertionValue2);
+      const expectedProjectNames: string[] = ["VisualCreatedProject"];
+      assert.deepEqual(projectNames, expectedProjectNames);
       const classesResponse: Response = await loggedFetch(`${baseUrl}/VisualCreatedProject/getClasses`);
       const result: { classes: unknown[] } = await classesResponse.json() as { classes: unknown[] };
-            const assertionValue3: unknown = [];
-assert.deepEqual(result.classes, assertionValue3);
+      const expectedClassesInNewProject: ClassDetails[] = [];
+      assert.deepEqual(result.classes, expectedClassesInNewProject);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error?: Error) => {
         if (error) reject(error);
-        else resolve();
+          else resolve();
       }));
     }
   });

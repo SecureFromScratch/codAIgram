@@ -22,14 +22,14 @@ export function registerVscodeBridgeParentSelectsSubfoldersCase(): void {
       await dialog.getByRole('button', { name: 'Expand subfolders for CodAIgram' }).click();
       await dialog.getByRole('button', { name: 'Expand subfolders for Project One' }).click();
 
-            const assertionValue1: unknown = await parent.isChecked();
-assert.equal(assertionValue1, true);
-            const assertionValue2: unknown = await dialog.getByRole('checkbox', { name: 'Project One' }).isChecked();
-assert.equal(assertionValue2, true);
-            const assertionValue3: unknown = await dialog.getByRole('checkbox', { name: 'Nested Project' }).isChecked();
-assert.equal(assertionValue3, true);
-            const assertionValue4: unknown = await dialog.getByRole('checkbox', { name: 'Project Two' }).isChecked();
-assert.equal(assertionValue4, true);
+      const parentFolderIsSelected: boolean = await parent.isChecked();
+      assert.equal(parentFolderIsSelected, true);
+      const firstChildFolderIsSelected: boolean = await dialog.getByRole('checkbox', { name: 'Project One' }).isChecked();
+      assert.equal(firstChildFolderIsSelected, true);
+      const nestedChildFolderIsSelected: boolean = await dialog.getByRole('checkbox', { name: 'Nested Project' }).isChecked();
+      assert.equal(nestedChildFolderIsSelected, true);
+      const secondChildFolderIsSelected: boolean = await dialog.getByRole('checkbox', { name: 'Project Two' }).isChecked();
+      assert.equal(secondChildFolderIsSelected, true);
     } finally {
       await cleanupProjectWorkspace(mock);
     }

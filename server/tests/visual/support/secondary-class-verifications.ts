@@ -108,58 +108,58 @@ export async function verifySecondaryClassStructure(
 ): Promise<void> {
   const { editor }: Awaited<ReturnType<typeof isolateSecondaryClass>> =
     await isolateSecondaryClass(fixture.name);
-    const assertionValue1: unknown = await editor.locator(".dsl-error").count();
-assert.equal(assertionValue1, 0);
-    const assertionValue2: unknown = await editor.locator(".dsl-class-name").innerText();
+    const dslErrorCount: unknown = await editor.locator(".dsl-error").count();
+assert.equal(dslErrorCount, 0);
+    const editorClassName: unknown = await editor.locator(".dsl-class-name").innerText();
 assert.equal(
-    assertionValue2,
+    editorClassName,
     fixture.name,
   );
-    const assertionValue3: unknown = await page.locator("[data-eye-badge]").count();
-assert.equal(assertionValue3, 1);
+    const visibleEyeBadgeCount: unknown = await page.locator("[data-eye-badge]").count();
+assert.equal(visibleEyeBadgeCount, 1);
   const geometry: SecondaryClassBoxGeometry = await page
     .locator(`[data-class-name="${fixture.name}"]`)
     .evaluate(extractedServerTestCallback047);
   assert.equal(geometry.titleText, fixture.name);
-    const assertionValue4: unknown = geometry.body.width <= 200;
-assert.ok(assertionValue4);
-    const assertionValue5: unknown = geometry.title.top >= geometry.header.top &&
+    const classBoxFitsWidthLimit: unknown = geometry.body.width <= 200;
+assert.ok(classBoxFitsWidthLimit);
+    const titleFitsInsideHeader: unknown = geometry.title.top >= geometry.header.top &&
       geometry.title.bottom <= geometry.header.bottom;
 assert.ok(
-    assertionValue5,
+    titleFitsInsideHeader,
   );
-    const assertionValue6: unknown = geometry.contents.top >= geometry.header.bottom &&
+    const contentsFitInsideBody: unknown = geometry.contents.top >= geometry.header.bottom &&
       geometry.contents.bottom <= geometry.body.bottom;
 assert.ok(
-    assertionValue6,
+    contentsFitInsideBody,
   );
   assert.equal(geometry.rows.length, fixture.members.length);
   {
-    const __entryValues: readonly [number, string][] = Array.from(
+    const indexedFixtureMembers: readonly [number, string][] = Array.from(
       fixture.members.entries(),
     );
     for (
       let __entryIndex: number = 0;
-      __entryIndex < __entryValues.length;
+      __entryIndex < indexedFixtureMembers.length;
       __entryIndex += 1
     ) {
-      const [index, expected]: [number, string] = __entryValues[__entryIndex]!;
+      const [index, expected]: [number, string] = indexedFixtureMembers[__entryIndex]!;
       const row:
         | { text: string; rect: any; }
         | undefined = geometry.rows[index];
       if (!row) logAndThrow(new Error("Expected class member row."));
-            const assertionValue7: unknown = row.text === expected ||
+            const memberTextMatchesOrIsEllipsized: unknown = row.text === expected ||
           ((row.text ?? "").endsWith("…") &&
             expected.startsWith((row.text ?? "").slice(0, -1)));
-const assertionValue1: unknown = `Expected class member ${JSON.stringify(expected)}, received ${JSON.stringify(row.text)}.`;
+             const memberTextMismatchMessage: string = `Expected class member ${JSON.stringify(expected)}, received ${JSON.stringify(row.text)}.`;
 assert.ok(
-        assertionValue7,
-        assertionValue1,
+        memberTextMatchesOrIsEllipsized,
+        memberTextMismatchMessage,
       );
-            const assertionValue8: unknown = row.rect.left >= geometry.body.left &&
+            const memberRowFitsInsideBody: unknown = row.rect.left >= geometry.body.left &&
           row.rect.right <= geometry.body.right;
 assert.ok(
-        assertionValue8,
+        memberRowFitsInsideBody,
       );
     }
   }
@@ -184,9 +184,9 @@ export async function verifySecondaryClassPropertyEdits(
         ?.textContent?.includes("updated: boolean") === true,
     fixture.name,
   );
-    const assertionValue9: unknown = await page.locator('[data-class-name="ClassDiagram"]').count();
+    const classDiagramBoxCount: unknown = await page.locator('[data-class-name="ClassDiagram"]').count();
 assert.equal(
-    assertionValue9,
+    classDiagramBoxCount,
     1,
   );
   await editor.fill(selected.source.replace(property, "updated boolean"));
@@ -228,9 +228,9 @@ export async function verifySecondaryClassMethodEdits(
     '[data-method-tooltip^="review("]',
   );
   await method.waitFor();
-    const assertionValue10: unknown = await method.getAttribute("data-method-tooltip");
-assert.equal(
-    assertionValue10,
+  const updatedMethodTooltip: unknown = await method.getAttribute("data-method-tooltip");
+  assert.equal(
+    updatedMethodTooltip,
     "review(label, active)\n-label: number\n-active: boolean",
   );
   await method.hover();
@@ -288,10 +288,10 @@ export async function verifySecondaryClassOwnershipEdits(
       (item: Element) : unknown => item.textContent === "entries",
     ),
   );
-    const assertionValue11: unknown = await page.locator('[data-class-name="Entry"]').count();
-assert.equal(assertionValue11, 1);
-    const assertionValue12: unknown = await page.locator(".joint-link").count();
-assert.equal(assertionValue12, 2);
+  const entryClassBoxCount: unknown = await page.locator('[data-class-name="Entry"]').count();
+  assert.equal(entryClassBoxCount, 1);
+  const ownershipConnectorCount: unknown = await page.locator(".joint-link").count();
+  assert.equal(ownershipConnectorCount, 2);
   await editor.fill(relationship.replace("Entry[]", "Entry"));
   await page.waitForFunction(extractedServerTestCallback046,
   );
@@ -302,8 +302,8 @@ assert.equal(assertionValue12, 2);
         (item: Element) : unknown => item.textContent === "entries",
       ),
   );
-    const assertionValue13: unknown = await page.locator(".joint-link").count();
-assert.equal(assertionValue13, 2);
+  const connectorCountAfterMalformedRelation: unknown = await page.locator(".joint-link").count();
+  assert.equal(connectorCountAfterMalformedRelation, 2);
   await editor.fill(
     relationship.replace("OWNS entries: Entry[]", "OWX entries: Entry[]"),
   );
@@ -329,8 +329,8 @@ assert.equal(assertionValue13, 2);
   await page.waitForFunction(
     () => document.querySelectorAll(".joint-link").length === 1,
   );
-    const assertionValue14: unknown = await page.locator('[data-class-name="Entry"]').count();
-assert.equal(assertionValue14, 0);
+  const entryClassBoxCountAfterRemovingRelation: unknown = await page.locator('[data-class-name="Entry"]').count();
+  assert.equal(entryClassBoxCountAfterRemovingRelation, 0);
 }
 export async function verifySecondaryClassTooltipEdges(
   fixture: SecondaryClassFixture,
@@ -344,16 +344,16 @@ export async function verifySecondaryClassTooltipEdges(
   await page.setViewportSize({ width: 1600, height: 440 });
   try {
     {
-      const __edgeValues: readonly GraphEdgeT[] = [
+      const tooltipBoundaryEdges: readonly GraphEdgeT[] = [
         "top",
         "bottom",
       ] as const;
       for (
         let __edgeIndex: number = 0;
-        __edgeIndex < __edgeValues.length;
+        __edgeIndex < tooltipBoundaryEdges.length;
         __edgeIndex += 1
       ) {
-        const edge: GraphEdgeT = __edgeValues[__edgeIndex]!;
+        const edge: GraphEdgeT = tooltipBoundaryEdges[__edgeIndex]!;
         await page.locator(".canvas").evaluate(
           extractedServerTestCallback045,
           { name: fixture.name, side: edge },
@@ -368,10 +368,9 @@ export async function verifySecondaryClassTooltipEdges(
         const fits: boolean = await tooltip.evaluate(
           extractedServerTestCallback044,
         );
-                const assertionValue15: unknown = `tooltip fits at the ${edge} edge`;
-assert.ok(fits, assertionValue15);
-                const assertionValue16: unknown = ((await tooltip.textContent()) ?? "").includes("value");
-assert.ok(assertionValue16);
+        assert.ok(fits, `tooltip fits at the ${edge} edge`);
+        const tooltipIncludesParameterName: unknown = ((await tooltip.textContent()) ?? "").includes("value");
+        assert.ok(tooltipIncludesParameterName);
         await page.mouse.move(2, 2);
       }
     }

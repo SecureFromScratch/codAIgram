@@ -19,23 +19,23 @@ export function registerWorkspaceFolderDecodesCase(): void {
     const setup: ConnectedWorkspacePopup = await connectAndOpenProjectFolders(PATH_DISPLAY_PROJECT_FOLDERS);
     try {
       const displayedPath: string = await setup.dialog.locator('.vscode-workspace-list li .vscode-workspace-path').first().innerText();
-            const assertionValue1: unknown = /%[0-9a-f]{2}/i;
-assert.doesNotMatch(displayedPath, assertionValue1);
-            const assertionValue2: unknown = /codAIgram/;
-assert.match(displayedPath, assertionValue2);
+      const encodedUrlCharacterPattern: RegExp = /%[0-9a-f]{2}/i;
+      assert.doesNotMatch(displayedPath, encodedUrlCharacterPattern);
+      const decodedProjectNamePattern: RegExp = /codAIgram/;
+      assert.match(displayedPath, decodedProjectNamePattern);
     } finally {
       await closeProjectFoldersPopup(setup.mock);
     }
     {
       const setup: { readonly mock: RunningMockBridge; readonly uri: string; } = await connectSingleProjectFolder(SAMPLE_PROJECT_FOLDER);
       try {
-                const assertionValue3: unknown = await page.getByRole('dialog', { name: 'VS Code workspaces' }).count();
-assert.equal(assertionValue3, 0);
-                const assertionValue4: unknown = await page.getByRole('button', { name: 'Project settings' }).count();
-assert.equal(assertionValue4, 0);
+        const closedWorkspaceDialogCount: number = await page.getByRole('dialog', { name: 'VS Code workspaces' }).count();
+        assert.equal(closedWorkspaceDialogCount, 0);
+        const hiddenProjectSettingsButtonCount: number = await page.getByRole('button', { name: 'Project settings' }).count();
+        assert.equal(hiddenProjectSettingsButtonCount, 0);
         const selectedUris: string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
-                const assertionValue5: unknown = [setup.uri];
-assert.deepEqual(selectedUris, assertionValue5);
+        const expectedSelectedWorkspaceUris: string[] = [setup.uri];
+        assert.deepEqual(selectedUris, expectedSelectedWorkspaceUris);
       } finally {
         await closeProjectFoldersPopup(setup.mock);
       }

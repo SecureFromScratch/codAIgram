@@ -2,6 +2,7 @@
 import { compileValidator, type CompiledValidator } from "@untrust/mandate-core";
 import { err, ok, Result, ResultAsync } from "neverthrow";
 import type { z } from "zod";
+import { ProjectName } from "@codaigram/shared/project-name";
 function validValueOrUndefined<T>(isValid: boolean, value: T): T | undefined {
   if (isValid) return value;
   // UNTRUST-ALLOW-NULLISH: VV's normalization hook requires undefined to signal that the candidate value failed its value validation, so this boundary adapter must return it for every invalid candidate.
@@ -54,12 +55,6 @@ class UnixTimestampMilliseconds extends ValidatedNumber<NumberDisclosure> {
   public constructor(value: number) { super(value, 0, Number.MAX_SAFE_INTEGER, PUBLIC_NUMBER); }
   protected normalizeOrUndefine(value: number): number | undefined { return validValueOrUndefined(Number.isSafeInteger(value), value); }
   protected validityDescription() { return "Must be a nonnegative safe integer."; }
-}
-// Typical values: "codaigram", "customer workspace"
-class ProjectName extends ValidatedString<PublicDisclosure> {
-  public constructor(value: string) { super(value, 1, 4096, PUBLIC); }
-  protected normalizeOrUndefine(value: string): string | undefined { return validValueOrUndefined(/^[\s\S]+$/u.test(value), value); }
-  protected validityDescription() { return "Must not be empty."; }
 }
 // Typical values: "src/app.ts", "Customer", "getName"
 class Text extends ValidatedString<PublicDisclosure> {
