@@ -24,6 +24,10 @@
       "types": "./dist/unknown-json-record.d.ts",
       "default": "./dist/unknown-json-record.js"
     },
+    "./workspace-file-name": {
+      "types": "./dist/workspace-file-name.d.ts",
+      "default": "./dist/workspace-file-name.js"
+    },
     "./model/class": {
       "types": "./dist/model/class.d.ts",
       "default": "./dist/model/class.js"
@@ -34,6 +38,6 @@
     }
   },
   "dependencies": {
-    "@untrust/vv": "file:../.artifacts/untrust-vv-0.1.16.tgz"
+    "@untrust/vv": "file:../.artifacts/untrust-vv-0.1.19.tgz"
   }
 }

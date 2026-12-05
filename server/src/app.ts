@@ -2,11 +2,10 @@ import { randomUUID } from 'node:crypto';
 import express from '@untrust/mandate-express';
 import type { NextFunction, Request, Response, WrappedApplication } from '@untrust/mandate-express';
 import { RequestValidationError } from '@untrust/mandate-core';
-import { ALLOWDUPS, UNIQUE, CodingIdentifier, PUBLIC, PublicDisclosure, JsonMap as VVJsonMap, ValidatedRegex, ValidatedString, ZodAdapter, vv, vv_CodingIdentifier } from '@untrust/vv/zod';
-import { z } from 'zod';
-import { PrintableAscii } from '@untrust/vv';
+import { ALLOWDUPS, UNIQUE, CodingIdentifier, PrintableAscii, PUBLIC, PublicDisclosure, JsonMap as VVJsonMap, ValidatedRegex, ValidatedString, ValidatedNumber, vv, vv_CodingIdentifier, type DisclosurePolicy, type Infer, type VvSchema } from '@untrust/vv/zod';
 import { JsonMap } from '@codaigram/shared/json-map';
 import { ProjectName } from '@codaigram/shared/project-name';
+import { isSafeWorkspaceFolderName, isSafeWorkspaceRelativePath } from '@codaigram/shared/workspace-file-name';
 import { parseClassDetails } from '@codaigram/shared/class-types';
 import { type ArgsListT, type ClassDetails, type ClassMember, type CompositeTypeT, type FieldType } from '@codaigram/shared/class-types';
 import type { ClassRepository, TestDetails, TestIdentifier, TestInventoryRepository, TestRecord } from './memory-repository.js';
@@ -23,14 +22,15 @@ class FileName extends ValidatedRegex<PublicDisclosure> {
   protected validityDescription() { return 'Must start with an alphanumeric character, followed by letters, digits, underscores, or dashes.'; }
 }
 
+// Typical values: "example", "example with spaces"
 class ShortDescription extends PrintableAscii<PublicDisclosure> {
   public constructor(value: string) { super(value, PUBLIC); }
-  public min() : number { return 1; }
-  public max() : number { return 1000; }
+  protected min(): number { return 1; }
+  protected max(): number { return 1000; }
 }
 const TestDescription: typeof ShortDescription = ShortDescription;
 type TestDescriptionT = ShortDescription;
-const vv_TestType: z.ZodType<'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration'> = vv.enum(['webapi', 'internalApi', 'playwright', 'vscodeApiMock', 'vscodeHostIntegration']);
+const vv_TestType = vv.enum(['webapi', 'internalApi', 'playwright', 'vscodeApiMock', 'vscodeHostIntegration']);
 
 class TestGroup extends ValidatedRegex<PublicDisclosure> {
   public constructor(value: string) { super(value, 1, 100, PUBLIC); }
@@ -43,8 +43,8 @@ const ClassName: typeof CodingIdentifier = CodingIdentifier;
 type ClassNameT = CodingIdentifier;
 const RelationName: typeof CodingIdentifier = CodingIdentifier;
 type RelationNameT = CodingIdentifier;
-const vv_RelationName: z.ZodUnion<readonly [z.ZodType<CodingIdentifier, string, z.core.$ZodTypeInternals<CodingIdentifier, string>>, z.ZodEnum<{ "": ""; }>]> = vv.union([RelationName, vv.enum([''])]);
-const vv_Component: z.ZodUnion<readonly [z.ZodType<CodingIdentifier, string, z.core.$ZodTypeInternals<CodingIdentifier, string>>, z.ZodEnum<{ "": ""; }>]> = vv.union([CodingIdentifier, vv.enum([''])]);
+const vv_RelationName = vv.union([RelationName, vv.enum([''])]);
+const vv_Component = vv.union([CodingIdentifier, vv.enum([''])]);
 class TestPrompt extends ValidatedRegex<PublicDisclosure> {
   public constructor(value: string) { super(value, 0, 10000, PUBLIC); }
   protected regexp() { return /^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$/u; }
@@ -73,31 +73,32 @@ interface GetClassesResponse {
   classes: ClassDetails[];
   lastChange?: DatabaseClassChange;
 }
-class WorkspaceFolderName extends PrintableAscii<PublicDisclosure> {
-  public constructor(value: string) { super(value, PUBLIC); }
-  public min(): number { return 1; }
-  public max(): number { return 200; }
+// Typical values: "example", "example with spaces"
+class WorkspaceFolderName extends ValidatedString<PublicDisclosure> {
+  public constructor(value: string) { super(value, 1, 200, PUBLIC); }
+  protected normalizeOrUndefine(value: string): string | undefined { return isSafeWorkspaceFolderName(value) ? value : undefined; }
+  protected validityDescription(): string { return 'Must contain Unicode letters, numbers, spaces, and filename punctuation; path separators, reserved filename characters, repeated dots, and trailing dots are not allowed.'; }
 }
-class TestFlowRelativePath extends ValidatedRegex<PublicDisclosure> {
+class TestFlowRelativePath extends ValidatedString<PublicDisclosure> {
   public constructor(value: string) { super(value, 1, 1024, PUBLIC); }
-  protected regexp() { return /^(?!\/)(?!.*(?:^|\/)\.\.?\/)(?!.*\/\/)(?!.*[:\\])[\x20-\x7e]+\.flow\.json$/u; }
-  protected validityDescription() { return 'Must be a workspace-relative .flow.json path without traversal segments.'; }
+  protected normalizeOrUndefine(value: string): string | undefined { return isSafeWorkspaceRelativePath(value) && value.endsWith('.flow.json') ? value : undefined; }
+  protected validityDescription() { return 'Must be a safe Unicode workspace-relative .flow.json path without traversal segments.'; }
 }
-class WorkspaceRelativePath extends ValidatedRegex<PublicDisclosure> {
+class WorkspaceRelativePath extends ValidatedString<PublicDisclosure> {
   public constructor(value: string) { super(value, 1, 1024, PUBLIC); }
-  protected regexp() { return /^(?!\/)(?!.*(?:^|\/)\.\.?\/)(?!.*\/\/)(?!.*[:\\])[\x20-\x7e]+$/u; }
-  protected validityDescription() { return 'Must be a printable workspace-relative path without traversal.'; }
+  protected normalizeOrUndefine(value: string): string | undefined { return isSafeWorkspaceRelativePath(value) ? value : undefined; }
+  protected validityDescription() { return 'Must be a safe Unicode workspace-relative path without traversal segments.'; }
 }
 function buildVv_TestFlowFile() { return vv.object({
   workspaceFolder: WorkspaceFolderName,
   path: TestFlowRelativePath,
-}).strict(); }
+}); }
 type Vv_TestFlowFileSchemaT = ReturnType<typeof buildVv_TestFlowFile>;
 const vv_TestFlowFile: Vv_TestFlowFileSchemaT = buildVv_TestFlowFile();
 function buildVv_TestSourceFile() { return vv.object({
   workspaceFolder: WorkspaceFolderName,
   path: WorkspaceRelativePath,
-}).strict(); }
+}); }
 type Vv_TestSourceFileSchemaT = ReturnType<typeof buildVv_TestSourceFile>;
 const vv_TestSourceFile: Vv_TestSourceFileSchemaT = buildVv_TestSourceFile();
 class Timestamp extends ValidatedString<PublicDisclosure> {
@@ -143,28 +144,23 @@ class ActorName extends ValidatedRegex<PublicDisclosure> {
   protected regexp() { return /^[A-Za-z][A-Za-z0-9_-]*$/; }
   protected validityDescription() { return 'Must start with a letter and contain only letters, digits, underscores, and dashes.'; }
 }
+// Typical values: "example", "example with spaces"
 class VersionTag extends PrintableAscii<PublicDisclosure> {
   public constructor(value: string) { super(value, PUBLIC); }
-  public min(): number { return 1; }
-  public max(): number { return 100; }
+  protected min(): number { return 1; }
+  protected max(): number { return 100; }
 }
 // Typical values: "", "+RW: string", "options: { name: string }"
-class OverloadSignature extends ValidatedString<PublicDisclosure> {
-  public constructor(value: string) { super(value, 0, 256000, PUBLIC); }
-  protected normalizeOrUndefine(value: string) {
-    // UNTRUST-ALLOW-NULLISH: Returning undefined is the VV normalization contract for rejected control characters; an empty string remains a valid signature and must not be conflated with invalid input.
-    return /^[\x20-\x7e]*$/.test(value) ? value : undefined;
-  }
-  protected validityDescription() { return 'Must contain printable ASCII characters.'; }
+class OverloadSignature extends PrintableAscii<PublicDisclosure> {
+  public constructor(value: string) { super(value, PUBLIC); }
+  protected min(): number { return 0; }
+  protected max(): number { return 256000; }
 }
 // Typical values: "read", "display name", "with-dash"
-class MemberName extends ValidatedString<PublicDisclosure> {
-  public constructor(value: string) { super(value, 1, 1000, PUBLIC); }
-  protected normalizeOrUndefine(value: string) {
-    // UNTRUST-ALLOW-NULLISH: Undefined signals VV that a member name containing control characters is invalid and must fail boundary validation before the value can reach repository logic.
-    return /^[\x20-\x7e]*$/.test(value) ? value : undefined;
-  }
-  protected validityDescription() { return 'Must contain printable ASCII characters.'; }
+class MemberName extends PrintableAscii<PublicDisclosure> {
+  public constructor(value: string) { super(value, PUBLIC); }
+  protected min(): number { return 1; }
+  protected max(): number { return 1000; }
 }
 // Typical values: ""
 class EmptyMemberName extends ValidatedString<PublicDisclosure> {
@@ -202,10 +198,10 @@ function buildVv_TestIdentifierList() { return vv.array(vv_TestIdentifier, { min
 type Vv_TestIdentifierListSchemaT = ReturnType<typeof buildVv_TestIdentifierList>;
 const vv_TestIdentifierList: Vv_TestIdentifierListSchemaT = buildVv_TestIdentifierList();
 
-function buildVv_TestPromptChange() { return vv.object({ when: Timestamp, text: TestPrompt }).strict(); }
+function buildVv_TestPromptChange() { return vv.object({ when: Timestamp, text: TestPrompt }); }
 type Vv_TestPromptChangeSchemaT = ReturnType<typeof buildVv_TestPromptChange>;
 const vv_TestPromptChange: Vv_TestPromptChangeSchemaT = buildVv_TestPromptChange();
-function buildVv_TestDescriptionChange() { return vv.object({ when: Timestamp, text: TestDescription }).strict(); }
+function buildVv_TestDescriptionChange() { return vv.object({ when: Timestamp, text: TestDescription }); }
 type Vv_TestDescriptionChangeSchemaT = ReturnType<typeof buildVv_TestDescriptionChange>;
 const vv_TestDescriptionChange: Vv_TestDescriptionChangeSchemaT = buildVv_TestDescriptionChange();
 function buildVv_TestHistory() { return vv.object({
@@ -239,43 +235,44 @@ function buildVv_TestUpdate() { return vv.object({
   sourceFile: vv_TestSourceFile.optional(),
   modifiedAt: vv.val(Timestamp).optional(),
   flowFile: vv_TestFlowFile.optional(),
-}).strict(); }
+}); }
 type Vv_TestUpdateSchemaT = ReturnType<typeof buildVv_TestUpdate>;
 const vv_TestUpdate: Vv_TestUpdateSchemaT = buildVv_TestUpdate();
 function buildVv_TestUpdateBatch() { return vv.array(vv_TestUpdate, { min: 1, max: 10000 }, ALLOWDUPS); }
 type Vv_TestUpdateBatchSchemaT = ReturnType<typeof buildVv_TestUpdateBatch>;
 const vv_TestUpdateBatch: Vv_TestUpdateBatchSchemaT = buildVv_TestUpdateBatch();
 
+// Typical values: "example", "example with spaces"
 class TypeExpression extends PrintableAscii<PublicDisclosure> {
   public constructor(value: string) { super(value, PUBLIC); }
-  public min() : number { return 1; }
-  public max() : number { return 1000; }
+  protected min(): number { return 1; }
+  protected max(): number { return 1000; }
 };
 // Typical values: "chat/ask", "hello world", "options"
+// Typical values: "example", "example with spaces"
 class StringLiteral extends PrintableAscii<PublicDisclosure> {
   public constructor(value: string) { super(value, PUBLIC); }
-  public min() : number { return 1; }
-  public max() : number { return 1000; }
+  protected min(): number { return 1; }
+  protected max(): number { return 1000; }
 }
 // Typical values: "options", "value", "+GET", "+RET"
-type FieldArgumentSchemaT = z.ZodType<CodingIdentifier | string>;
-const vv_FieldArgument: FieldArgumentSchemaT = vv.union([
+const vv_FieldArgument = vv.union([
   vv.enum(['+RO', '+RW', '+GET', '+SET', '+PROP', '+RET']),
   CodingIdentifier,
 ]);
 type CompositeTypeValueT = TypeExpression | StringLiteral[] | VVJsonMap<CodingIdentifier, CompositeTypeValueT>;
-function buildCompositeTypeSchema(): z.ZodType<CompositeTypeValueT, unknown, z.core.$ZodTypeInternals<CompositeTypeValueT, unknown>> {
-  const enumLiterals: z.ZodType<StringLiteral[]> = vv.array(StringLiteral, { min: 0, max: 100 }, ALLOWDUPS);
+function buildCompositeTypeSchema(): VvSchema<CompositeTypeValueT> {
+  const enumLiterals = vv.array(StringLiteral, { min: 0, max: 100 }, ALLOWDUPS);
   function buildNamedTuple() { return vv.recordMap(CodingIdentifier, vv_CompositeType, { min: 0, max: 100 }); }
   type NamedTupleSchemaT = ReturnType<typeof buildNamedTuple>;
   const namedTuple: NamedTupleSchemaT = buildNamedTuple();
-  return vv.union([TypeExpression, enumLiterals, namedTuple]) as z.ZodType<CompositeTypeValueT>;
+  return vv.union([TypeExpression, enumLiterals, namedTuple]);
 }
-const vv_CompositeType: z.ZodType<CompositeTypeValueT> = vv.lazy(buildCompositeTypeSchema);
+const vv_CompositeType: VvSchema<CompositeTypeValueT> = vv.lazy(buildCompositeTypeSchema);
 type FieldMutabilityT = 'm' | 'x' | 'r';
 interface FieldDescriptorSchemaShape {
-  t: z.ZodType<CompositeTypeValueT>;
-  mutability: z.ZodOptional<z.ZodType<FieldMutabilityT>>;
+  t: VvSchema<CompositeTypeValueT>;
+  mutability: VvSchema<FieldMutabilityT | undefined>;
 }
 const vv_FieldDescriptorShape: FieldDescriptorSchemaShape = {
   t: vv_CompositeType,
@@ -287,39 +284,39 @@ function buildVv_ClassOrigin() { return vv.object({
   kind: vv.enum(['scan', 'ai', 'user']),
   name: ActorName,
   version: VersionTag,
-}).strict(); }
+}); }
 type Vv_ClassOriginSchemaT = ReturnType<typeof buildVv_ClassOrigin>;
 const vv_ClassOrigin: Vv_ClassOriginSchemaT = buildVv_ClassOrigin();
-function buildVv_FieldType() { return vv.object({ arg: vv_FieldArgument, ...vv_FieldDescriptorShape }).strict(); }
+function buildVv_FieldType() { return vv.object({ arg: vv_FieldArgument, ...vv_FieldDescriptorShape }); }
 type Vv_FieldTypeSchemaT = ReturnType<typeof buildVv_FieldType>;
 const vv_FieldType: Vv_FieldTypeSchemaT = buildVv_FieldType();
 function buildVv_CallableFieldType() { return vv.object({
   arg: vv.union([vv.enum(['+RET']), CodingIdentifier]),
   ...vv_FieldDescriptorShape,
-}).strict(); }
+}); }
 type Vv_CallableFieldTypeSchemaT = ReturnType<typeof buildVv_CallableFieldType>;
 const vv_CallableFieldType: Vv_CallableFieldTypeSchemaT = buildVv_CallableFieldType();
-function buildVv_Overload() { return vv.object({
+function buildVv_Overload() { return vv.refine(vv.object({
   args: vv.array(vv_FieldType, { min: 0, max: 100 }, ALLOWDUPS),
   modifies: vv.val(OverloadSignature).optional(),
-}).strict().refine((value) : boolean => value.args.every((field, index) : boolean => field.arg !== '+RET' || index === 0)); }
+}), (value): boolean => value.args.every((field, index): boolean => field.arg !== '+RET' || index === 0)); }
 type Vv_OverloadSchemaT = ReturnType<typeof buildVv_Overload>;
 const vv_Overload: Vv_OverloadSchemaT = buildVv_Overload();
-function buildVv_CallableOverload() { return vv.object({
+function buildVv_CallableOverload() { return vv.refine(vv.object({
   args: vv.array(vv_CallableFieldType, { min: 0, max: 100 }, ALLOWDUPS),
   modifies: vv.val(OverloadSignature).optional(),
-}).strict().refine((value) : boolean => value.args.every((field, index) : boolean => field.arg !== '+RET' || index === 0)); }
+}), (value): boolean => value.args.every((field, index): boolean => field.arg !== '+RET' || index === 0)); }
 type Vv_CallableOverloadSchemaT = ReturnType<typeof buildVv_CallableOverload>;
 const vv_CallableOverload: Vv_CallableOverloadSchemaT = buildVv_CallableOverload();
 function buildVv_ClassMember() { return vv.union([
   vv.object({
     name: MemberName,
     overloads: vv.array(vv_Overload, { min: 0, max: 100 }, ALLOWDUPS),
-    modifies: vv.val(MemberName).optional() }).strict(),
+    modifies: vv.val(MemberName).optional() }),
   vv.object({
     name: EmptyMemberName,
     overloads: vv.array(vv_CallableOverload, { min: 1, max: 100 }, ALLOWDUPS),
-    modifies: vv.val(MemberName).optional() }).strict(),
+    modifies: vv.val(MemberName).optional() }),
 ]); }
 type Vv_ClassMemberSchemaT = ReturnType<typeof buildVv_ClassMember>;
 const vv_ClassMember: Vv_ClassMemberSchemaT = buildVv_ClassMember();
@@ -330,10 +327,10 @@ function buildVv_ClassRelation() { return vv.object({
   target: ClassName,
   many: vv.boolean(),
   modifies: vv_RelationName.optional(),
-}).strict(); }
+}); }
 type Vv_ClassRelationSchemaT = ReturnType<typeof buildVv_ClassRelation>;
 const vv_ClassRelation: Vv_ClassRelationSchemaT = buildVv_ClassRelation();
-function buildVv_ClassUpdate() { return vv.object({
+function buildVv_ClassUpdate() { return vv.refine(vv.object({
   name: ClassName,
   component: vv_Component.default(''),
   renameOf: vv.val(ClassName).optional(),
@@ -344,15 +341,19 @@ function buildVv_ClassUpdate() { return vv.object({
   modifiedAt: vv.val(Timestamp).optional(),
   methods: vv.array(vv_ClassMember, { min: 0, max: 100 }, ALLOWDUPS),
   relations: vv.array(vv_ClassRelation, { min: 0, max: 100 }, ALLOWDUPS),
-}).strict().refine((value) : boolean => value.state !== 'delegate' || value.methods.length === 1 && value.methods[0]?.name instanceof EmptyMemberName && value.methods[0].overloads.length > 0 && value.relations.length === 0); }
+}), (value): boolean => value.state !== 'delegate' || value.methods.length === 1 && value.methods[0]?.name instanceof EmptyMemberName && value.methods[0].overloads.length > 0 && value.relations.length === 0); }
 type Vv_ClassUpdateSchemaT = ReturnType<typeof buildVv_ClassUpdate>;
 const vv_ClassUpdate: Vv_ClassUpdateSchemaT = buildVv_ClassUpdate();
 function buildVv_ClassUpdateBatch() { return vv.object({
   origin: vv_ClassOrigin,
-  classes: vv.array(vv_ClassUpdate, { min: 1, max: 100 }, ALLOWDUPS),
-}).strict(); }
+  classes: vv.array(vv_ClassUpdate, { min: 1, max: 100 }, UNIQUE, classUpdateNameKey),
+}); }
 type Vv_ClassUpdateBatchSchemaT = ReturnType<typeof buildVv_ClassUpdateBatch>;
 const vv_ClassUpdateBatch: Vv_ClassUpdateBatchSchemaT = buildVv_ClassUpdateBatch();
+
+function classUpdateNameKey(value: Infer<typeof vv_ClassUpdate>): string {
+  return value.name.exposeUnchecked();
+}
 
 function exposeCompositeType(value: CompositeTypeValueT): CompositeTypeT {
   if (value instanceof TypeExpression) return value.exposeUnchecked();
@@ -363,14 +364,14 @@ function exposeCompositeType(value: CompositeTypeValueT): CompositeTypeT {
   return result;
 }
 
-function exposeFieldType(value: z.output<typeof vv_FieldType>): FieldType {
+function exposeFieldType(value: Infer<typeof vv_FieldType>): FieldType {
   const arg: string = typeof value.arg === 'string' ? value.arg : value.arg.exposeUnchecked();
   const result: FieldType = { arg, t: exposeCompositeType(value.t) };
   if (value.mutability) result.mutability = value.mutability;
   return result;
 }
 
-function exposeTestUpdate(item: z.output<typeof vv_TestUpdateBatch>[number]): TestDetails {
+function exposeTestUpdate(item: Infer<typeof vv_TestUpdateBatch>[number]): TestDetails {
     const result: TestDetails = {
       group: item.group.exposeUnchecked(),
       name: item.name.exposeUnchecked(),
@@ -393,17 +394,17 @@ function exposeTestUpdate(item: z.output<typeof vv_TestUpdateBatch>[number]): Te
     return result;
 }
 
-function exposeTestUpdateBatch(value: z.output<typeof vv_TestUpdateBatch>): TestDetails[] {
+function exposeTestUpdateBatch(value: Infer<typeof vv_TestUpdateBatch>): TestDetails[] {
   return value.map(exposeTestUpdate);
 }
 
-function exposeOverloadUpdate(overload: z.output<typeof vv_ClassUpdate>['methods'][number]['overloads'][number]): OverloadUpdate {
+function exposeOverloadUpdate(overload: Infer<typeof vv_ClassUpdate>['methods'][number]['overloads'][number]): OverloadUpdate {
   const item: ClassUpdate['methods'][number]['overloads'][number] = { args: overload.args.map(exposeFieldType) };
   if (overload.modifies !== undefined) item.modifies = overload.modifies.exposeUnchecked();
   return item;
 }
 
-function exposeClassMemberUpdate(member: z.output<typeof vv_ClassUpdate>['methods'][number]): MemberUpdate {
+function exposeClassMemberUpdate(member: Infer<typeof vv_ClassUpdate>['methods'][number]): MemberUpdate {
   const result: ClassUpdate['methods'][number] = {
     name: member.name.exposeUnchecked(),
     overloads: member.overloads.map(exposeOverloadUpdate),
@@ -412,7 +413,7 @@ function exposeClassMemberUpdate(member: z.output<typeof vv_ClassUpdate>['method
   return result;
 }
 
-function exposeClassRelationUpdate(relation: z.output<typeof vv_ClassUpdate>['relations'][number]): RelationUpdate {
+function exposeClassRelationUpdate(relation: Infer<typeof vv_ClassUpdate>['relations'][number]): RelationUpdate {
   const result: ClassUpdate['relations'][number] = {
     kind: relation.kind,
     name: typeof relation.name === 'string' ? relation.name : relation.name.exposeUnchecked(),
@@ -424,7 +425,7 @@ function exposeClassRelationUpdate(relation: z.output<typeof vv_ClassUpdate>['re
   return result;
 }
 
-function exposeClassUpdate(value: z.output<typeof vv_ClassUpdate>): ClassUpdate {
+function exposeClassUpdate(value: Infer<typeof vv_ClassUpdate>): ClassUpdate {
   const result: ClassUpdate = {
     name: value.name.exposeUnchecked(),
     component: value.component === '' ? '' : value.component.exposeUnchecked(),
@@ -440,13 +441,24 @@ function exposeClassUpdate(value: z.output<typeof vv_ClassUpdate>): ClassUpdate 
   return result;
 }
 
-function buildVv_RevisionRequest() { return vv.object({ howFarBack: z.number().int().min(0).max(999) }).strict(); }
+class RevisionDistanceDisclosure implements DisclosurePolicy<number, number> {
+  toPublicValue(value: number): number { return value; }
+  toPublicRepresentation(value: number): string { return String(value); }
+}
+const REVISION_DISTANCE_DISCLOSURE: RevisionDistanceDisclosure = new RevisionDistanceDisclosure();
+// Typical values: 0, 12, 999
+class RevisionDistance extends ValidatedNumber<RevisionDistanceDisclosure> {
+  public constructor(value: number) { super(value, 0, 999, REVISION_DISTANCE_DISCLOSURE); }
+  protected normalizeOrUndefine(value: number): number | undefined { return Number.isInteger(value) ? value : undefined; }
+  protected validityDescription(): string { return 'Must be an integer from 0 to 999.'; }
+}
+function buildVv_RevisionRequest() { return vv.object({ howFarBack: vv.number(RevisionDistance) }); }
 type Vv_RevisionRequestSchemaT = ReturnType<typeof buildVv_RevisionRequest>;
 const vv_RevisionRequest: Vv_RevisionRequestSchemaT = buildVv_RevisionRequest();
 function buildVv_ClassHistoryRequest() {
   return vv.object({
     classNames: vv.array(vv_CodingIdentifier, { min: 1, max: 100 }, ALLOWDUPS),
-  }).strict();
+  });
 }
 type Vv_ClassHistoryRequestSchemaT = ReturnType<typeof buildVv_ClassHistoryRequest>;
 const vv_ClassHistoryRequest: Vv_ClassHistoryRequestSchemaT = buildVv_ClassHistoryRequest();
@@ -459,13 +471,13 @@ type ErrorMiddlewareT = (
   response: Parameters<Parameters<ReturnType<typeof express>['get']>[2]>[1],
   next: (error: unknown) => void) => void;
 
-type ProjectRequestT = Omit<Request, 'params'> & { readonly params: z.output<typeof vv_ProjectName> };
+type ProjectRequestT = Omit<Request, 'params'> & { readonly params: Infer<typeof vv_ProjectName> };
 type GetClassesRequestT = Omit<Request, 'params' | 'query'> & {
-  readonly params: z.output<typeof vv_ProjectName>;
+  readonly params: Infer<typeof vv_ProjectName>;
   readonly query: { readonly component: CodingIdentifier | ''; };
 };
 type ProjectBodyRequestT<BodyT> = Omit<Request, 'params' | 'body'> & {
-  readonly params: z.output<typeof vv_ProjectName>;
+  readonly params: Infer<typeof vv_ProjectName>;
   readonly body: BodyT;
 };
 
@@ -553,22 +565,21 @@ function classHistoryResponse(item: ClassHistory): ClassHistoryResponse {
   return result;
 }
 
-async function getClassesHistoryHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<z.output<typeof vv_ClassHistoryRequest>>, response: Response): Promise<void> {
+async function getClassesHistoryHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<Infer<typeof vv_ClassHistoryRequest>>, response: Response): Promise<void> {
   const projectName: string = request.params.projectName.exposeUnchecked();
   const history: ClassHistory[] = await repository.getClassHistory(projectName, request.body.classNames.map((item) : string => item.exposeUnchecked()));
   response.json(history.map(classHistoryResponse));
 }
 
-async function getRevisionIdsHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<z.output<typeof vv_RevisionRequest>>, response: Response): Promise<void> {
+async function getRevisionIdsHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<Infer<typeof vv_RevisionRequest>>, response: Response): Promise<void> {
   const projectName: string = request.params.projectName.exposeUnchecked();
-  response.json(await repository.getRevisionIds(projectName, request.body.howFarBack));
+  response.json(await repository.getRevisionIds(projectName, request.body.howFarBack.exposeUnchecked()));
 }
 
-async function updateClassesHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<z.output<typeof vv_ClassUpdateBatch>>, response: Response): Promise<void> {
+async function updateClassesHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<Infer<typeof vv_ClassUpdateBatch>>, response: Response): Promise<void> {
   const projectName: string = request.params.projectName.exposeUnchecked();
   logValueShape('Validated /api/updateClasses body shape', request.body);
-  const batch: z.output<typeof vv_ClassUpdateBatch> = request.body;
-  if (new Set(batch.classes.map((item) : string => item.name.exposeUnchecked())).size !== batch.classes.length) logAndThrow(new DuplicateClassError());
+  const batch: Infer<typeof vv_ClassUpdateBatch> = request.body;
   const classes: ClassUpdate[] = batch.classes.map(exposeClassUpdate);
   const origin: ClassOrigin = batch.origin.kind === 'user'
     ? {
@@ -585,7 +596,7 @@ async function updateClassesHandler(repository: ClassRepository & TestInventoryR
   response.json({ updated: classes.length });
 }
 
-function testSummary(item: TestRecord): z.output<typeof vv_TestSummary> {
+function testSummary(item: TestRecord): Infer<typeof vv_TestSummary> {
   return vv_TestSummary.parse({
     group: item.group,
     name: item.name,
@@ -604,7 +615,7 @@ async function getTestsHandler(repository: ClassRepository & TestInventoryReposi
   response.json(tests.map(testSummary));
 }
 
-async function getTestHistoryHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<z.output<typeof vv_TestIdentifierList>>, response: Response): Promise<void> {
+async function getTestHistoryHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<Infer<typeof vv_TestIdentifierList>>, response: Response): Promise<void> {
   const projectName: string = request.params.projectName.exposeUnchecked();
   const identifiers: TestIdentifier[] = request.body.map((item) : { group: string; name: string; } => ({
     group: item.group.exposeUnchecked(),
@@ -613,7 +624,7 @@ async function getTestHistoryHandler(repository: ClassRepository & TestInventory
   response.json((await repository.getHistory(projectName, identifiers)).map((item) : unknown => vv_TestHistory.parse(item)));
 }
 
-async function updateTestsHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<z.output<typeof vv_TestUpdateBatch>>, response: Response): Promise<void> {
+async function updateTestsHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<Infer<typeof vv_TestUpdateBatch>>, response: Response): Promise<void> {
   const projectName: string = request.params.projectName.exposeUnchecked();
   const tests: TestDetails[] = exposeTestUpdateBatch(request.body);
   if (new Set(tests.map((item: TestDetails) : string => `${item.group}.${item.name}`)).size !== tests.length) logAndThrow(new DuplicateClassError());

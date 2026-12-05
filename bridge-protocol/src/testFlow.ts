@@ -1,4 +1,5 @@
 import type { UnknownJsonRecord } from '@codaigram/shared/unknown-json-record';
+import { isSafeWorkspaceRelativePath } from '@codaigram/shared/workspace-file-name';
 
 export interface TestFlowCall {
   // UNTRUST-ALLOW-NULLISH: The generated flow file format represents calls without a module using JSON null. Retaining this explicit sentinel preserves stored flow compatibility and distinguishes an absent module from an empty module name.
@@ -47,9 +48,7 @@ export interface TestFlow {
   readonly calls: readonly TestFlowCall[];
 }
 export function isSafeTestFlowPath(value: unknown): value is string {
-  if (typeof value !== 'string' || value.length === 0 || value.length > 1024 || !value.endsWith('.flow.json') || value.startsWith('/') || value.includes('\\') || value.includes(':') || !/^[\x20-\x7e]+$/u.test(value))
-    return false;
-  return value.split('/').every((segment: string): boolean => segment.length > 0 && segment !== '.' && segment !== '..');
+  return typeof value === 'string' && value.endsWith('.flow.json') && isSafeWorkspaceRelativePath(value);
 }
 export function isTestFlow(value: unknown): value is TestFlow {
   // UNTRUST-ALLOW-NULLISH: The bridge can return arbitrary JSON, including null; reject it before checking the schema fields so untrusted responses never cause property access failures.
