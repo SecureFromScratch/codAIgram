@@ -5,6 +5,15 @@ export declare abstract class WorkspaceFoldersModule extends ArchitecturalModule
 
 export type WorkspaceSelectionModeT = 'none' | 'agent' | 'folder';
 
+export function foldersScannedForProject(workspaces: readonly VscodeWorkspaceFolderT[], componentNames: readonly string[]): readonly VscodeWorkspaceFolderT[] {
+  const scannedComponents: ReadonlySet<string> = new Set<string>(componentNames);
+  return workspaces.flatMap((workspace: VscodeWorkspaceFolderT): readonly VscodeWorkspaceFolderT[] => {
+    const scannedSubfolders: readonly VscodeWorkspaceFolderT[] = foldersScannedForProject(workspace.subfolders ?? [], componentNames);
+    if (!scannedComponents.has(workspace.name)) return scannedSubfolders;
+    return [{ ...workspace, ...(scannedSubfolders.length > 0 ? { subfolders: scannedSubfolders } : {}) }];
+  });
+}
+
 export function workspaceSelectionMode(workspace: VscodeWorkspaceFolderT, selectedWorkspaceUris: readonly string[], selectedAgentUris: readonly string[]): WorkspaceSelectionModeT {
   if (selectedWorkspaceUris.includes(workspace.uri)) return 'folder';
   if (selectedAgentUris.includes(workspace.uri)) return 'agent';

@@ -14,13 +14,17 @@ interface TopbarProps {
   projectName: string;
   projects: readonly string[];
   onProjectChange: (projectName: string) => void;
+  // TEMPORARY COMPONENT FILTER FEATURE: These props exist only for the temporary graph component selector.
+  componentName: string;
+  componentNames: readonly string[];
+  onComponentChange: (componentName: string) => void;
   onNewProject: () => void;
   onProjectSettings: () => void;
 }
 
 type TopbarPropsT = TopbarProps;
 
-export function Topbar({ mode, showProjectSettings, onModeChange, chatState, onChatToggle, projectName, projects, onProjectChange, onNewProject, onProjectSettings }: TopbarPropsT) {
+export function Topbar({ mode, showProjectSettings, onModeChange, chatState, onChatToggle, projectName, projects, onProjectChange, componentName, componentNames, onComponentChange, onNewProject, onProjectSettings }: TopbarPropsT) {
   return <header className="topbar">
     <div className="brand"><span className="mark">◇</span><strong>cod<span>AI</span>gram</strong></div>
     <div className="subtitle">Think in text. See the structure.</div>
@@ -49,6 +53,13 @@ export function Topbar({ mode, showProjectSettings, onModeChange, chatState, onC
       </div>
       {projectName.length > 40 ? <span className="project-name-tooltip" role="tooltip">{projectName}</span> : ''}
     </div>
+    {/* TEMPORARY COMPONENT FILTER FEATURE: Remove this selector when temporary graph component filtering is retired. */}
+    <label className="component-switcher">
+      <span className="visually-hidden">Current component</span>
+      <select aria-label="Current component" className="component-selector" value={componentName} onChange={(event: React.ChangeEvent<HTMLSelectElement>) => onComponentChange(event.currentTarget.value)}>
+        {componentNames.map((name: string) : ReactElement => <option key={`component-${name}`} value={name}>{name === '' ? '""' : name}</option>)}
+      </select>
+    </label>
     <button type="button" className="chat-panel-toggle" aria-label="Toggle chat panel" aria-expanded={chatState === 'open'} onClick={onChatToggle}>
       <svg viewBox="0 0 24 24" aria-hidden="true">
         <rect x="3" y="3" width="18" height="18" rx="2" />

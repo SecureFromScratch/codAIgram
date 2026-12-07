@@ -20,6 +20,8 @@ interface DocumentState {
 interface WorkspaceProps {
   initialText: string;
   initial: Diagram | undefined;
+  // TEMPORARY COMPONENT FILTER FEATURE: Suppress graph placeholder nodes for classes outside the selected component.
+  componentFilterActive: boolean;
   bridgeConnectionStatus: BridgeConnectionStatusT;
   onConnect: () => void;
   onAskAbout: (className: string, memberName: string) => void;
@@ -104,7 +106,7 @@ function diagramFromModel(preferredNames: readonly string[], referenceText: stri
   return classDetailsToDiagramSet(details);
 }
 
-export function Workspace({ initialText, initial, bridgeConnectionStatus, onConnect, onAskAbout, onGetActualCode }: WorkspacePropsT) {
+export function Workspace({ initialText, initial, componentFilterActive, bridgeConnectionStatus, onConnect, onAskAbout, onGetActualCode }: WorkspacePropsT) {
   const [diagram, setDiagram]: [Diagram | undefined, React.Dispatch<React.SetStateAction<Diagram | undefined>>] = useState<Diagram | undefined>(initial);
   const [partialRetention, setPartialRetention]: ['retain' | 'discard', React.Dispatch<React.SetStateAction<'retain' | 'discard'>>] = useState<'retain' | 'discard'>('discard');
   const [message, setMessage]: [string, React.Dispatch<React.SetStateAction<string>>] = useState('Diagram is up to date');
@@ -341,6 +343,8 @@ export function Workspace({ initialText, initial, bridgeConnectionStatus, onConn
         </div>
         {diagram ? <Canvas
           diagram={diagram}
+          // TEMPORARY COMPONENT FILTER FEATURE: Prevent references to classes outside the selected component from becoming graph nodes.
+          componentFilterActive={componentFilterActive}
           partialRetention={partialRetention}
           visible={visible}
           focusRequest={graphFocus}

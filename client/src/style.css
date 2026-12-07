@@ -32,3 +32,7 @@
 .sequence-message-label{left:50%;top:4px;max-width:min(100%,240px);transform:translateX(-50%);white-space:normal;overflow-wrap:anywhere;text-align:center;line-height:1.25;z-index:3}
 .workspace-selection-partial{opacity:.42;font-size:14px;line-height:1}
 .sequence-assertion-box{z-index:4;display:flex;align-items:center;justify-content:center;box-sizing:border-box;width:100%;padding:12px 16px;border:1px solid #171717;border-radius:3px;background:#fff2b8;color:#111;font:600 13px ui-monospace,SFMono-Regular,Consolas,monospace;text-align:center;white-space:pre-wrap;overflow-wrap:anywhere}.sequence-resume-participant{z-index:3;justify-self:center;align-self:center;padding:4px 8px;background:#fbfcff;color:#34466c;font:600 12px Inter,system-ui,sans-serif}
+
+/* TEMPORARY COMPONENT FILTER FEATURE: Remove these selector styles together with the temporary component selector. */
+.component-switcher{display:flex;align-items:center;flex:none}.component-selector{width:155px;max-width:18vw;height:34px;padding:0 10px;border:1px solid #d6deeb;border-radius:7px;background:#fff;color:#405474;font:600 13px Inter,system-ui,sans-serif;cursor:pointer}.component-selector:focus-visible{outline:2px solid #586de5;outline-offset:2px}
+@media(max-width:800px){.component-selector{width:130px;max-width:30vw}}

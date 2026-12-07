@@ -53,10 +53,8 @@ function readConnectorPointsInBrowser(element: SVGPathElement): ConnectorPoint[]
   const path: string = element.getAttribute("d") ?? "";
   const commands: string[] = path.match(/[A-Za-z][^A-Za-z]*/g) ?? [];
   if (commands.some((command: string): boolean => !/^[ML]/i.test(command.trim()))) return [];
-  return commands.map(parseConnectorPoint);
-}
-
-function parseConnectorPoint(command: string): ConnectorPoint {
-  const coordinates: number[] = (command.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
-  return { x: coordinates[0] ?? NaN, y: coordinates[1] ?? NaN };
+  return commands.map((command: string) => {
+    const coordinates: number[] = (command.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
+    return { x: coordinates[0] ?? NaN, y: coordinates[1] ?? NaN };
+  });
 }

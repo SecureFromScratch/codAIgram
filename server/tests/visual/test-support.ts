@@ -66,8 +66,9 @@ class VisualMemoryRepository extends MemoryClassRepository {
     this.#lastChange = lastChange;
   }
 
-  override async getClasses(projectName: string): Promise<ClassDetails[]> {
-    const classes: ClassDetails[] = await super.getClasses(projectName);
+  // TEMPORARY COMPONENT FILTER FEATURE: Keep component-scoped inventory requests scoped in the visual fixture repository.
+  override async getClasses(projectName: string, component?: string): Promise<ClassDetails[]> {
+    const classes: ClassDetails[] = await super.getClasses(projectName, component);
     return classes.sort((left: ClassDetails, right: ClassDetails) => this.#classOrder.indexOf(left.name) - this.#classOrder.indexOf(right.name));
   }
 
@@ -115,8 +116,9 @@ const visualRepository: ClassRepository & TestInventoryRepository = {
   getProjects: () : Promise<string[]> => repository.getProjects(),
   createProject: (projectName) : Promise<void> => repository.createProject(projectName),
   getDetails: (projectName, names) : Promise<ClassDetails[]> => repository.getDetails(projectName, names),
-  getClasses: (projectName) : Promise<ClassDetails[]> => repository.getClasses(projectName),
-  getClassSnapshots: (projectName) : Promise<CurrentClass[]> => repository.getClassSnapshots(projectName),
+  // TEMPORARY COMPONENT FILTER FEATURE: Preserve component filtering through the visual API adapter so browser tests exercise production behavior.
+  getClasses: (projectName, component) : Promise<ClassDetails[]> => repository.getClasses(projectName, component),
+  getClassSnapshots: (projectName, component) : Promise<CurrentClass[]> => repository.getClassSnapshots(projectName, component),
   getClassHistory: (projectName, names) : Promise<ClassHistory[]> => repository.getClassHistory(projectName, names),
   getRevisionIds: (projectName, howFarBack) : Promise<string[]> => repository.getRevisionIds(projectName, howFarBack),
   getLastClassChange: (projectName) : Promise<DatabaseClassChange | undefined> => repository.getLastClassChange(projectName),

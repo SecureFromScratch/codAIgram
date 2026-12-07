@@ -25,6 +25,13 @@ import { registerMockChatResponseCase } from "./cases/chat/chat-mock-response.ca
 import { registerProjectScopedMockBridgeCase } from "./cases/chat/chat-project-scoped-mock-bridge.case.js";
 import { registerLiveChatResponseCase } from "./cases/chat/chat-live-response.case.js";
 import { registerProjectSelectorCase } from "./cases/layout/project-selector.case.js";
+// TEMPORARY COMPONENT FILTER FEATURE: Register the temporary component selector's browser test.
+import { registerComponentFilterCase } from "./cases/layout/component-filter.case.js";
+import { registerGraphTopSpacingCase } from "./cases/layout/graph-top-spacing.case.js";
+import { registerStandaloneClassDensityCase } from "./cases/layout/standalone-class-density.case.js";
+import { registerDataAndUnconnectedPartialAtBottomCase } from "./cases/layout/data-and-unconnected-partial-at-bottom.case.js";
+import { registerGraphLayoutPriorityCase } from "./cases/layout/graph-layout-priority.case.js";
+import { registerCanvasBottomScrollCase } from "./cases/layout/canvas-bottom-scroll.case.js";
 import { registerProjectSwitchModelCase } from "./cases/layout/project-switch-model.case.js";
 import { registerCancelNewProjectCase } from "./cases/layout/cancel-new-project.case.js";
 import { registerProjectCreateDisabledCase } from "./cases/layout/project-create-disabled.case.js";
@@ -219,6 +226,12 @@ registerMockChatResponseCase();
 registerProjectScopedMockBridgeCase();
 registerLiveChatResponseCase();
 registerProjectSelectorCase();
+registerComponentFilterCase();
+registerGraphTopSpacingCase();
+registerStandaloneClassDensityCase();
+registerDataAndUnconnectedPartialAtBottomCase();
+registerGraphLayoutPriorityCase();
+registerCanvasBottomScrollCase();
 registerProjectSwitchModelCase();
 registerCancelNewProjectCase();
 registerProjectCreateDisabledCase();

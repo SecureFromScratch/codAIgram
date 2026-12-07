@@ -18,11 +18,11 @@ import type { ModeT, ChatPanelStateT, ProjectSettingsDialogStatusT, BridgeConnec
 import { Topbar } from '../topbar/index';
 import { ChatPanel } from '../chat-panel/index';
 import type { EffectCleanupT } from '../ui-state/index';
-import { loadClassDetails, type ClassInventoryT } from '../class-inventory-api/index';
+import { loadClassDetails, loadComponentNames, type ClassInventoryT } from '../class-inventory-api/index';
 import { Workspace } from '../classes-workspace/index';
 import { TestsWorkspace, type TestFlowLoadStateT } from '../tests-workspace/index';
 import { NewProjectDialog, VscodeBridgeSettingsDialog } from '../project-dialogs/index';
-import { workspaceSelectionMode, findWorkspaceFolder, workspaceFolderUris, type WorkspaceSelectionModeT } from '../workspace-folders/index';
+import { workspaceSelectionMode, findWorkspaceFolder, workspaceFolderUris, foldersScannedForProject, type WorkspaceSelectionModeT } from '../workspace-folders/index';
 import type { BridgeRequestStatusT } from '../ui-state/index';
 import type { ArchitecturalModule } from '../architecture/index';
 
@@ -139,6 +139,9 @@ export function App() {
   const [askAboutContext, setAskAboutContext]: [RelatedPromptContextT, React.Dispatch<React.SetStateAction<RelatedPromptContextT>>] = useState<RelatedPromptContextT>(EMPTY_RELATED_PROMPT_CONTEXT);
   const [projectName, setProjectName]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
   const [projects, setProjects]: [string[], React.Dispatch<React.SetStateAction<string[]>>] = useState<string[]>([]);
+  // TEMPORARY COMPONENT FILTER FEATURE: '*' is the all-components default; other values reload and re-layout one component's graph.
+  const [componentName, setComponentName]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('*');
+  const [componentNames, setComponentNames]: [string[], React.Dispatch<React.SetStateAction<string[]>>] = useState<string[]>(['*', '']);
   const [projectsReady, setProjectsReady]: [boolean, React.Dispatch<React.SetStateAction<boolean>>] = useState<boolean>(false);
   const [newProjectDialog, setNewProjectDialog]: [NewProjectDialogStatusT, React.Dispatch<React.SetStateAction<NewProjectDialogStatusT>>] = useState<NewProjectDialogStatusT>('closed');
   const [projectSettingsDialog, setProjectSettingsDialog]: [ProjectSettingsDialogStatusT, React.Dispatch<React.SetStateAction<ProjectSettingsDialogStatusT>>] = useState<ProjectSettingsDialogStatusT>('closed');
@@ -186,7 +189,9 @@ export function App() {
   useEffect(function loadSelectedProjectClasses(): EffectCleanupT | void {
     if (!projectsReady || !projectName) return;
     const controller: AbortController = new AbortController();
-    loadClassDetails(controller.signal, projectName).then(function initializeProjectModel(inventory: ClassInventoryT): void {
+    // TEMPORARY COMPONENT FILTER FEATURE: Reload only the selected component so Model.current excludes every other component.
+    setState({ status: 'loading' });
+    loadClassDetails(controller.signal, projectName, componentName).then(function initializeProjectModel(inventory: ClassInventoryT): void {
       const details: ClassDetails[] = inventory.classes;
       Model.current = new ClassWorkspaceModel();
       Model.current.initClasses(details);
@@ -204,6 +209,23 @@ export function App() {
       setState({ status: 'ready', text, diagram: initial });
     }).catch(function reportClassDetailsFailure(error: unknown): void { console.error('Class details request failed', error); if (!controller.signal.aborted) setState({ status: 'error' }); });
     return function cancelClassDetailsRequest(): void { controller.abort(); };
+  }, [projectName, projectsReady, componentName]);
+  // TEMPORARY COMPONENT FILTER FEATURE: Always offer '*' and the empty top-level component in addition to names returned by this project's API.
+  useEffect(function loadProjectComponentNames(): EffectCleanupT | void {
+    if (!projectsReady || !projectName) {
+      setComponentNames(['*', '']);
+      return;
+    }
+    const controller: AbortController = new AbortController();
+    loadComponentNames(controller.signal, projectName).then(function applyComponentNames(names: string[]): void {
+      if (controller.signal.aborted) return;
+      const actualNames: string[] = Array.from(new Set(names)).filter((name: string) : unknown => name !== '*' && name !== '').sort((left: string, right: string) => left.localeCompare(right));
+      setComponentNames(['*', '', ...actualNames]);
+    }).catch(function reportComponentNamesFailure(error: unknown): void {
+      console.error('Component names request failed', error);
+      if (!controller.signal.aborted) setComponentNames(['*', '']);
+    });
+    return function cancelComponentNamesRequest(): void { controller.abort(); };
   }, [projectName, projectsReady]);
   useEffect(function closeBridgeOnAppUnmount(): EffectCleanupT {
     return function cleanupBridgeConnection(): void {
@@ -288,6 +310,8 @@ export function App() {
     setTestFlowState({ status: 'idle' });
     setState({ status: 'loading' });
     setTestsState({ status: 'loading' });
+    // TEMPORARY COMPONENT FILTER FEATURE: Changing projects begins with the complete component inventory.
+    setComponentName('*');
     setProjectName(nextProjectName);
   }
   async function loadSelectedTestFlow(test: TestCaseDetails): Promise<void> {
@@ -393,8 +417,11 @@ export function App() {
       savePersistedVscodeBridgeSession(connection.session);
       setBridgeConfigured(true);
       setBridgeConnectionStatus('connected');
-      setBridgeWorkspaces(connection.workspaces);
-      const availableWorkspaceUrisList: readonly string[] = workspaceFolderUris(connection.workspaces);
+      const projectComponentsController: AbortController = new AbortController();
+      const projectComponents: string[] = await loadComponentNames(projectComponentsController.signal, projectName);
+      const scannedWorkspaces: readonly VscodeWorkspaceFolderT[] = foldersScannedForProject(connection.workspaces, projectComponents);
+      setBridgeWorkspaces(scannedWorkspaces);
+      const availableWorkspaceUrisList: readonly string[] = workspaceFolderUris(scannedWorkspaces);
       const availableWorkspaceUris: ReadonlySet<string> = new Set<string>(availableWorkspaceUrisList);
       setSelectedWorkspaceUris(function retainAvailableWorkspaceSelections(current: readonly string[]): readonly string[] {
         if (availableWorkspaceUrisList.length === 1 && availableWorkspaceUrisList[0]) return [availableWorkspaceUrisList[0]];
@@ -511,7 +538,8 @@ export function App() {
     if (mode === 'classes') {
       if (state.status === 'loading') return <section className="mode-message" role="status">Loading class details...</section>;
       if (state.status === 'error') return <section className="mode-message" role="alert">Could not load class details. Check that the server is running and reload.</section>;
-      return <Workspace key={projectName} initialText={state.text} initial={state.diagram} bridgeConnectionStatus={bridgeConnectionStatus} onConnect={openProjectSettings} onAskAbout={openAskAbout} onGetActualCode={getActualCodeForClass} />;
+      // TEMPORARY COMPONENT FILTER FEATURE: The component key discards the previous canvas and starts a fresh graph layout.
+      return <Workspace key={`${projectName}:${componentName}`} initialText={state.text} initial={state.diagram} componentFilterActive={componentName !== '*'} bridgeConnectionStatus={bridgeConnectionStatus} onConnect={openProjectSettings} onAskAbout={openAskAbout} onGetActualCode={getActualCodeForClass} />;
     }
     if (mode === 'tests') {
       if (testsState.status === 'loading') return <section className="mode-message" role="status">Loading tests inventory...</section>;
@@ -521,6 +549,7 @@ export function App() {
     return <SemanticsWorkspace />;
   }
   return <main>
+    {/* TEMPORARY COMPONENT FILTER FEATURE: The component selector and its backing state are grouped for later removal. */}
     <Topbar
       mode={mode}
       onModeChange={setMode}
@@ -530,6 +559,9 @@ export function App() {
       projectName={projectName}
       projects={projects}
       onProjectChange={changeProject}
+      componentName={componentName}
+      componentNames={componentNames}
+      onComponentChange={setComponentName}
       onNewProject={promptForProjectName}
       onProjectSettings={openProjectSettings}
     />

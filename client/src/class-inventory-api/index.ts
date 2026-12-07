@@ -19,6 +19,15 @@ export interface ClassInventory {
 }
 export type ClassInventoryT = ClassInventory;
 
+// TEMPORARY COMPONENT FILTER FEATURE: Remove this endpoint helper together with the component selector if temporary graph filtering is retired.
+export async function loadComponentNames(signal: AbortSignal, projectName: string): Promise<string[]> {
+  const response: Response = await loggedFetch(`/api/${encodeURIComponent(projectName)}/getComponents`, { signal });
+  if (!response.ok) logAndThrow(new Error('Could not load component names.'));
+  const data: unknown = await response.json();
+  if (!Array.isArray(data) || !data.every((item: unknown) : boolean => typeof item === 'string')) logAndThrow(new Error('Invalid component names response.'));
+  return data;
+}
+
 interface GetClassesResponseJson {
   readonly classes: unknown[];
   readonly lastChange?: unknown;

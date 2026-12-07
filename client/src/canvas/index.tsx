@@ -62,6 +62,8 @@ interface CanvasFocusRequest {
 
 interface CanvasProps {
   diagram: Diagram;
+  // TEMPORARY COMPONENT FILTER FEATURE: Unknown type references are omitted while a component-scoped graph is active.
+  componentFilterActive: boolean;
   partialRetention: 'retain' | 'discard';
   visible: readonly string[];
   focusRequest: CanvasFocusRequest;
@@ -176,17 +178,66 @@ function graphTypeIdentifiers(type: CompositeTypeT): string[] {
   return Array.from(type.values()).flatMap(graphTypeIdentifiers);
 }
 
-function graphClassTargets(name: string, visited: ReadonlySet<string> = new Set<string>()): string[] {
+function typeCanHoldMethods(type: CompositeTypeT, visited: ReadonlySet<string> = new Set<string>()): boolean {
+  if (typeof type !== 'string') return Array.isArray(type) ? false : Array.from(type.values()).some((value: CompositeTypeT) : boolean => typeCanHoldMethods(value, visited));
+  if (type.includes('=>') || /\bFunction\b/u.test(type)) return true;
+  return graphTypeIdentifiers(type).some((name: string) : boolean => {
+    if (visited.has(name)) return false;
+    const candidate: Result<ClassDetails, Error> = Model.current.tryGetModel(name);
+    if (!candidate.isOk()) return false;
+    if (candidate.value.state === 'delegate') return true;
+    if (candidate.value.state !== 'alias' || candidate.value.aliasType === undefined) return false;
+    return typeCanHoldMethods(candidate.value.aliasType, new Set<string>([...visited, name]));
+  });
+}
+
+function classCanHoldMethods(details: ClassDetails): boolean {
+  if (details.state === 'union' && details.aliasType !== undefined && typeCanHoldMethods(details.aliasType)) return true;
+  return details.methods.some((member: ClassDetails['methods'][number]) : boolean => member.overloads.some((overload: ClassDetails['methods'][number]['overloads'][number]) : boolean => {
+    if (overload.length === 0 || overload.some((field) : boolean => field.arg === '+RET' || !field.arg.startsWith('+'))) return true;
+    return overload.some((field) : boolean => typeCanHoldMethods(field.t));
+  }));
+}
+
+function classIsPlainData(details: ClassDetails): boolean {
+  if (details.state === 'union') return !classCanHoldMethods(details);
+  const hasDataFields: boolean = details.methods.some((member: ClassDetails['methods'][number]) : boolean => member.overloads.some((overload: ClassDetails['methods'][number]['overloads'][number]) : boolean =>
+    overload.some((field) : boolean => field.arg.startsWith('+') && field.arg !== '+RET')));
+  return hasDataFields && !classCanHoldMethods(details);
+}
+
+function packGraphBoxes(nodes: readonly dia.Element[], firstY: number, horizontalGap: number, verticalGap: number): number {
+  let x: number = 20;
+  let y: number = firstY;
+  let rowHeight: number = 0;
+  let bottom: number = firstY;
+  nodes.forEach((node: dia.Element) => {
+    const size: { width: number; height: number } = node.size();
+    if (x + size.width > 1080 && x > 20) {
+      x = 20;
+      y += rowHeight + verticalGap;
+      rowHeight = 0;
+    }
+    node.position(x, y);
+    x += size.width + horizontalGap;
+    rowHeight = Math.max(rowHeight, size.height);
+    bottom = Math.max(bottom, y + size.height);
+  });
+  return bottom;
+}
+
+// TEMPORARY COMPONENT FILTER FEATURE: Do not create placeholder nodes for classes absent from a component-scoped model.
+function graphClassTargets(name: string, visited: ReadonlySet<string> = new Set<string>(), showUnmodeledTargets: boolean = true): string[] {
   if (visited.has(name)) return [];
   const model: Result<ClassDetails, Error> = Model.current.tryGetModel(name);
-  if (!model.isOk() || model.value.state === 'deleted') return model.isOk() ? [] : [name];
+  if (!model.isOk() || model.value.state === 'deleted') return model.isOk() || !showUnmodeledTargets ? [] : [name];
   if (model.value.state !== 'alias') return [name];
   // UNTRUST-ALLOW-NULLISH: Alias classes may be incomplete while being edited; without an alias target there are no graph nodes to traverse.
   // UNTRUST-ALLOW-NULLISH: Alias classes may be incomplete while being edited; without a target type there are no graph nodes to traverse or display.
   if (model.value.aliasType === undefined) return [];
   const nextVisited: Set<string> = new Set<string>(visited);
   nextVisited.add(name);
-  return graphTypeIdentifiers(model.value.aliasType).flatMap((target: string) : string | readonly string[] => graphClassTargets(target, nextVisited));
+  return graphTypeIdentifiers(model.value.aliasType).flatMap((target: string) : string | readonly string[] => graphClassTargets(target, nextVisited, showUnmodeledTargets));
 }
 
 function MethodTooltip({ member, left, top, anchorTop }: MethodTooltipProps) {
@@ -213,7 +264,7 @@ function MethodTooltip({ member, left, top, anchorTop }: MethodTooltipProps) {
   </div>;
 }
 
-export function Canvas({ diagram, partialRetention, visible, focusRequest, bridgeConnectionStatus, onConnect, onSelect, onEditChain, onAskAbout, onGetActualCode }: CanvasProps) {
+export function Canvas({ diagram, componentFilterActive, partialRetention, visible, focusRequest, bridgeConnectionStatus, onConnect, onSelect, onEditChain, onAskAbout, onGetActualCode }: CanvasProps) {
   const [tooltip, setTooltip]: [TooltipStateT, React.Dispatch<React.SetStateAction<TooltipStateT>>] = useState<TooltipStateT>({ visible: false });
   const [classTooltip, setClassTooltip]: [ClassTooltipStateT, React.Dispatch<React.SetStateAction<ClassTooltipStateT>>] = useState<ClassTooltipStateT>({ visible: false });
   const [contextMenu, setContextMenu]: [ClassContextMenuT, React.Dispatch<React.SetStateAction<ClassContextMenuT>>] = useState<ClassContextMenuT>({ status: 'closed' });
@@ -269,12 +320,13 @@ export function Canvas({ diagram, partialRetention, visible, focusRequest, bridg
       el: surface,
       model: graph,
       width: 1100,
-      height: Math.max(700, 400 + (diagram.classes?.length ?? 0) * 200),
+      height: Math.max(canvasHost.clientHeight, 700),
       gridSize: 20,
       drawGrid: true,
       interactive: false,
       cellViewNamespace: shapes,
       background: { color: '#f8fafc' } });
+    const graphTopPadding: number = window.innerHeight * 0.01;
     function formatClassMember(member: string, name: string): MemberDisplay {
       const details: Result<ClassDetails, Error> = Model.current.tryGetModel(name);
       const writable: string[] = details.isOk() ? details.value.methods.filter((item) : unknown => item.overloads.some((overload) : unknown => overload.some((field) : unknown => field.arg === '+RW' || field.arg === '+SET'))).map((item) : string => item.name) : [];
@@ -342,7 +394,7 @@ export function Canvas({ diagram, partialRetention, visible, focusRequest, bridg
     }
     const height: number = Math.max(70, 54 + rows.length * 18);
     const source: dia.Element = rows.length === 0 ? new shapes.standard.Rectangle() : new shapes.standard.HeaderedRectangle();
-    source.position(50, 140); source.resize(rows.length === 0 ? 150 : 200, rows.length === 0 ? 30 : height);
+    source.position(50, graphTopPadding); source.resize(rows.length === 0 ? 150 : 200, rows.length === 0 ? 30 : height);
     if (rows.length === 0) source.attr({
       body: { fill: '#e8efff', stroke: '#b5c2d3', strokeWidth: 1.5 },
       label: {
@@ -375,7 +427,7 @@ export function Canvas({ diagram, partialRetention, visible, focusRequest, bridg
     source.addTo(graph);
     const nodeNames: Set<string> = new Set<string>();
     const addRelationTarget = (relation: Relation): void => {
-      graphClassTargets(relation.target).forEach((target: string) => nodeNames.add(target));
+      graphClassTargets(relation.target, new Set<string>(), !componentFilterActive).forEach((target: string) => nodeNames.add(target));
     };
     diagram.targets.forEach(addRelationTarget);
     (diagram.classes ?? []).forEach((item: Diagram) => { item.targets.forEach(addRelationTarget); });
@@ -384,7 +436,7 @@ export function Canvas({ diagram, partialRetention, visible, focusRequest, bridg
       const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
       if (!classModel.isOk() || classModel.value.state === 'deleted') continue;
       if (classModel.value.state === 'alias') {
-        if (classModel.value.aliasType !== undefined) graphTypeIdentifiers(classModel.value.aliasType).forEach((target: string) => graphClassTargets(target).forEach((resolved: string) => nodeNames.add(resolved)));
+        if (classModel.value.aliasType !== undefined) graphTypeIdentifiers(classModel.value.aliasType).forEach((target: string) => graphClassTargets(target, new Set<string>(), !componentFilterActive).forEach((resolved: string) => nodeNames.add(resolved)));
         continue;
       }
       if (classModel.value.state !== 'partial' || partialRetention === 'retain') nodeNames.add(className);
@@ -395,7 +447,7 @@ export function Canvas({ diagram, partialRetention, visible, focusRequest, bridg
     for (const [index, item] of diagramClasses.entries()) {
       if (item.state === 'alias') {
         const alias: Result<ClassDetails, Error> = Model.current.tryGetModel(item.title);
-        if (alias.isOk() && alias.value.aliasType !== undefined) graphTypeIdentifiers(alias.value.aliasType).forEach((target: string) => graphClassTargets(target).forEach((resolved: string) => nodeNames.add(resolved)));
+        if (alias.isOk() && alias.value.aliasType !== undefined) graphTypeIdentifiers(alias.value.aliasType).forEach((target: string) => graphClassTargets(target, new Set<string>(), !componentFilterActive).forEach((resolved: string) => nodeNames.add(resolved)));
         continue;
       }
       if (item.members.length === 0 && item.state !== 'union') { nodeNames.add(item.title); continue; }
@@ -425,7 +477,7 @@ export function Canvas({ diagram, partialRetention, visible, focusRequest, bridg
         if (entry.aliasExpansion) offset += fitText(entry.aliasExpansion, 176, '13px monospace').length + 1;
       }
       memberOffset += entries.length;
-      full.position(400 + (index % 2) * 250, 145 + Math.floor(index / 2) * 200); full.resize(200, Math.max(70, 54 + rows.length * 18));
+      full.position(400 + (index % 2) * 250, graphTopPadding + Math.floor(index / 2) * 200); full.resize(200, Math.max(70, 54 + rows.length * 18));
       full.attr({
         body: { fill: '#fff', stroke: '#b5c2d3', strokeWidth: 1.5 },
         header: { fill: '#e8efff', stroke: '#b5c2d3', height: 30 },
@@ -478,15 +530,19 @@ export function Canvas({ diagram, partialRetention, visible, focusRequest, bridg
       icon.appendChild(label); badge.appendChild(circle); badge.appendChild(icon); element.appendChild(badge);
     }
     const classes: Diagram[] = [diagram, ...(diagram.classes ?? [])];
+    const connectedNames: Set<string> = new Set<string>();
     for (const owner of classes) {
       for (const relation of owner.targets) {
       const ownerNode: dia.Element | undefined = nodes.get(owner.title);
       if (!ownerNode) continue;
-      const targets: dia.Element[] = graphClassTargets(relation.target).flatMap((name: string) : dia.Element | readonly dia.Element[] => {
+      const targetNames: string[] = graphClassTargets(relation.target, new Set<string>(), !componentFilterActive);
+      const targets: dia.Element[] = targetNames.flatMap((name: string) : dia.Element | readonly dia.Element[] => {
         const target: dia.Element | undefined = nodes.get(name);
         return target ? [target] : [];
       });
       if (targets.length === 0) continue;
+      connectedNames.add(owner.title);
+      targetNames.forEach((name: string) => connectedNames.add(name));
       for (const target of targets) {
       const link: shapes.standard.Link = new shapes.standard.Link();
       link.router('rightAngle');
@@ -517,6 +573,39 @@ export function Canvas({ diagram, partialRetention, visible, focusRequest, bridg
       }
       }
     }
+    // Put connected behavior boxes at the graph top, standalone behavior boxes next, and plain data at the bottom.
+    const bottomNames: Set<string> = new Set<string>();
+    for (const [name] of nodes) {
+      const details: Result<ClassDetails, Error> = Model.current.tryGetModel(name);
+      if (!details.isOk()) continue;
+      const isUnconnectedPartial: boolean = details.value.state === 'partial' && !connectedNames.has(name);
+      if (classIsPlainData(details.value) || isUnconnectedPartial) bottomNames.add(name);
+    }
+    const connectedBehaviorEntries: [string, dia.Element][] = Array.from(nodes.entries())
+      .filter(([name]: [string, dia.Element]) : unknown => connectedNames.has(name) && !bottomNames.has(name));
+    const rootConnectedEntry: [string, dia.Element] | undefined = connectedBehaviorEntries.find(([name]: [string, dia.Element]) : unknown => name === diagram.title);
+    const connectedBehaviorNodes: dia.Element[] = [
+      ...(rootConnectedEntry ? [rootConnectedEntry[1]] : []),
+      ...connectedBehaviorEntries.filter(([name]: [string, dia.Element]) : unknown => name !== diagram.title).map(([, node]: [string, dia.Element]) : dia.Element => node),
+    ];
+    const connectedBehaviorBottom: number = packGraphBoxes(connectedBehaviorNodes, graphTopPadding, 50, 80);
+    const regularStandaloneNodes: dia.Element[] = Array.from(nodes.entries())
+      .filter(([name]: [string, dia.Element]) : unknown => !connectedNames.has(name) && !bottomNames.has(name))
+      .map(([, node]: [string, dia.Element]) : dia.Element => node);
+    const regularStandaloneBottom: number = packGraphBoxes(regularStandaloneNodes, connectedBehaviorNodes.length > 0 ? connectedBehaviorBottom + 24 : graphTopPadding, 16, 16);
+    const regularGraphBottom: number = Math.max(graphTopPadding, connectedBehaviorBottom, regularStandaloneBottom);
+    const bottomConnectedNodes: dia.Element[] = Array.from(nodes.entries())
+      .filter(([name]: [string, dia.Element]) : unknown => bottomNames.has(name) && connectedNames.has(name))
+      .map(([, node]: [string, dia.Element]) : dia.Element => node);
+    const bottomConnectedBottom: number = packGraphBoxes(bottomConnectedNodes, regularGraphBottom > graphTopPadding ? regularGraphBottom + 24 : graphTopPadding, 50, 80);
+    const bottomStandaloneNodes: dia.Element[] = Array.from(nodes.entries())
+      .filter(([name]: [string, dia.Element]) : unknown => bottomNames.has(name) && !connectedNames.has(name))
+      .map(([, node]: [string, dia.Element]) : dia.Element => node);
+    const bottomStandaloneTop: number = bottomConnectedNodes.length > 0 ? bottomConnectedBottom + 24 : regularGraphBottom > graphTopPadding ? regularGraphBottom + 24 : graphTopPadding;
+    packGraphBoxes(bottomStandaloneNodes, bottomStandaloneTop, 16, 16);
+    const classContentBottom: number = Math.max(graphTopPadding, ...Array.from(nodes.values())
+      .map((node: dia.Element) : number => node.position().y + node.size().height));
+    paper.setDimensions(1100, Math.max(canvasHost.clientHeight, classContentBottom + window.innerHeight * 0.01));
     canvasHost.scrollLeft = graphScroll.current.left;
     canvasHost.scrollTop = graphScroll.current.top;
     if (focusRequest.revision > lastFocusedRevision.current) {
@@ -538,7 +627,7 @@ export function Canvas({ diagram, partialRetention, visible, focusRequest, bridg
       paper.remove();
       surface.remove();
     };
-  }, [diagram, partialRetention, visible, focusRequest]);
+  }, [diagram, componentFilterActive, partialRetention, visible, focusRequest]);
   function showTooltip(target: EventTarget, container: HTMLElement): void {
     if (!(target instanceof Element)) return;
     // UNTRUST-ALLOW-NULLISH: Element.closest returns null for pointer events outside a class heading; only an existing heading can show class source information.
