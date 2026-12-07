@@ -1,4 +1,4 @@
-import { JsonMap } from './json-map.js';
+import { JsonMap } from '@codaigram/shared/json-map';
 
 export interface ClassDetails {
   name: string;

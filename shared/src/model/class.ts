@@ -1,7 +1,7 @@
 import type { ClassDetails } from '../class-types.js';
 
 export type ScannedClassT = ClassDetails & {
-  readonly declaration: 'CLASS' | 'INTERFACE' | 'TYPE_ALIAS';
+  readonly declaration: 'CLASS' | 'INTERFACE' | 'TYPE_ALIAS' | 'MODULE';
 };
 
 export interface ScannedUnknownRelation {
@@ -18,6 +18,6 @@ export interface StoredScannedClass {
   name: string;
   component: string;
   sourceFile?: string;
-  state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
+  state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
 }
 export type StoredScannedClassT = StoredScannedClass;

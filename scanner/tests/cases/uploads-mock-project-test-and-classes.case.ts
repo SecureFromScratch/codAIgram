@@ -79,7 +79,7 @@ export function registerUploadsMockProjectTestAndClassesCase(): void {
       assert.equal(classesResponse.status, 200);
       const classes: readonly ClassDetailsItemT[] = await classesResponse.json() as readonly ClassDetailsItemT[];
       assert.deepEqual(classes.map((item: ClassDetailsItemT) => item.name), ['Task', 'TaskContract']);
-      assert.deepEqual(classes.map((item: ClassDetailsItemT) => item.component), ['', '']);
+      assert.deepEqual(classes.map((item: ClassDetailsItemT) => item.component), ['task', 'task']);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error?: Error) => error === undefined ? resolve() : reject(error)));
     }

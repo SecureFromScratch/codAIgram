@@ -1,3 +1,5 @@
+import type { AssigneeContract, Queue, TaskContract } from './task-contract.js';
+
 export class Subtask {}
 
 export class Task {

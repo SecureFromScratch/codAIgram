@@ -30,7 +30,7 @@ export function registerScannerHttpLogCase(): void {
       const cli: string = path.resolve('scanner/dist/index.js');
       const fixture: string = path.resolve('scanner/tests/test-fixtures/mock-testproject');
       const exitCode: number | null = await new Promise((resolve, reject) => {
-        const child: ReturnType<typeof spawn> = spawn(process.execPath, [cli, 'fixture', fixture, '--server-url', `http://127.0.0.1:${String(address.port)}`, '--logfile', logPath], { cwd: directory });
+        const child: ReturnType<typeof spawn> = spawn(process.execPath, [cli, 'fixture', fixture, '--types', 'test', '--server-url', `http://127.0.0.1:${String(address.port)}`, '--logfile', logPath], { cwd: directory });
         child.stdout?.resume();
         child.stderr?.resume();
         child.once('error', reject);

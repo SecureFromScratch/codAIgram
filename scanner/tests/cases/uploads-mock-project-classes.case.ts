@@ -31,12 +31,12 @@ export const TEST_CASE_METADATA = {
 };
 
 const EXPECTED_DETAILS: readonly ClassDetails[] = [
-  { name: 'AssigneeContract', component: '', methods: [], relations: [], },
-  { name: 'ChildTask', component: '', methods: [], relations: [], },
-  { name: 'Queue', component: '', methods: [], relations: [], },
+  { name: 'AssigneeContract', component: 'task', methods: [], relations: [], },
+  { name: 'ChildTask', component: 'task', methods: [], relations: [], },
+  { name: 'Queue', component: 'task', methods: [], relations: [], },
   {
     name: 'ClassDetails',
-    component: '',
+    component: 'classDetails',
     methods: [
       { name: 'name', overloads: [[{ arg: '+RW', t: 'string' }]] },
       { name: 'usage', overloads: [[{ arg: '+RW', t: "'ex'" }]] },
@@ -56,7 +56,7 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
   },
   {
     name: 'ClassMember',
-    component: '',
+    component: 'classDetails',
     methods: [
       { name: 'name', overloads: [[{ arg: '+RW', t: 'string' }]] },
       { name: 'overloads', overloads: [[{ arg: '+RW', t: 'ArgsListT[]' }]] }
@@ -65,7 +65,7 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
   },
   {
     name: 'FieldType',
-    component: '',
+    component: 'classDetails',
     methods: [
       { name: 'arg', overloads: [[{ arg: '+RW', t: 'string' }]] },
       { name: 't', overloads: [[{ arg: '+RW', t: 'CompositeTypeT' }]] },
@@ -75,7 +75,7 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
   },
   {
     name: 'Task',
-    component: '',
+    component: 'task',
     methods: [
       { name: 'contract', overloads: [[{ arg: '+RO', t: 'TaskContract' }]] },
       { name: 'children', overloads: [[{ arg: '+RW', t: 'ChildTask[]' }]] },
@@ -83,6 +83,7 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
       {
         name: 'assign',
         overloads: [[
+          { arg: '+RET', t: 'void' },
           { arg: 'assignee', t: 'AssigneeContract' },
           { arg: 'urgent', t: 'boolean' }
         ]]
@@ -91,9 +92,9 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
       {
         name: 'lookup',
         overloads: [
-          [{ arg: 'value', t: 'string' }],
-          [{ arg: 'value', t: 'number' }],
-          [{ arg: 'value', t: 'string | number' }]
+          [{ arg: '+RET', t: 'ChildTask' }, { arg: 'value', t: 'string' }],
+          [{ arg: '+RET', t: 'ChildTask' }, { arg: 'value', t: 'number' }],
+          [{ arg: '+RET', t: 'ChildTask' }, { arg: 'value', t: 'string | number' }]
         ]
       }
     ],
@@ -107,7 +108,7 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
   },
   {
     name: 'TaskContract',
-    component: '',
+    component: 'task',
     methods: [
       { name: 'task', overloads: [[{ arg: '+RW', t: 'Task' }]] },
       {
@@ -121,7 +122,7 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
               ['maximum', 'number'] ])] ])
         }]]
       },
-      { name: 'describe', overloads: [[{ arg: 'format', t: 'string' }]] }
+      { name: 'describe', overloads: [[{ arg: '+RET', t: 'string' }, { arg: 'format', t: 'string' }]] }
     ],
     relations: [{ kind: 'UNK', name: 'task', target: 'Task', many: false }],
   }
@@ -129,7 +130,7 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
 
 const SECOND_CLASS_DETAILS: ClassDetails = {
   name: 'ClassDetails',
-  component: '',
+  component: 'classDetails',
   methods: [
     { name: 'name', overloads: [[{ arg: '+RW', t: 'string' }]] },
     { name: 'usage', overloads: [[{ arg: '+RW', t: "'ex' | 'dto' | undefined" }]] },
@@ -176,6 +177,10 @@ export function registerUploadsMockProjectClassesCase(): void {
       const output: string = await executeScanner(serverUrl);
       assert.match(output, /^CLASS Task$/m);
       assert.match(output, /^INTERFACE TaskContract$/m);
+      assert.match(output, /^MODULE app$/m);
+      assert.match(output, /^MODULE classDetails$/m);
+      assert.match(output, /^MODULE exceptions$/m);
+      assert.match(output, /^MODULE task$/m);
       assert.match(output, /^INTERFACE ClassDetails$/m);
       assert.match(output, /^INTERFACE ClassMember$/m);
       assert.match(output, /^INTERFACE FieldType$/m);
@@ -214,6 +219,32 @@ export function registerUploadsMockProjectClassesCase(): void {
         delete item.modifiedAt;
       });
       assert.deepEqual(received, JSON.parse(JSON.stringify(EXPECTED_DETAILS)));
+      const moduleResponse: Response = await loggedFetch(`${serverUrl}/api/mock-class-project/classesDetails`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ classNames: ['task', 'classDetails', 'app', 'exceptions'] }) });
+      assert.equal(moduleResponse.status, 200);
+      const modules: ClassDetails[] = await moduleResponse.json() as ClassDetails[];
+      assert.deepEqual(modules.map((item: ClassDetails) => [item.name, item.component, item.state]), [
+        ['task', '', 'module'],
+        ['classDetails', '', 'module'],
+        ['app', '', 'module'],
+        ['exceptions', '', 'module'],
+      ]);
+      const taskModule: ClassDetails | undefined = modules.find((item: ClassDetails) => item.name === 'task');
+      assert.ok(taskModule);
+      assert.deepEqual(taskModule.methods.map((member) => member.name).sort(), ['AssigneeContract', 'ChildTask', 'Queue', 'Task', 'TaskContract']);
+      const classDetailsModule: ClassDetails | undefined = modules.find((item: ClassDetails) => item.name === 'classDetails');
+      assert.ok(classDetailsModule);
+      assert.ok(classDetailsModule.methods.some((member) => member.name === 'ClassDetails'));
+      assert.ok(classDetailsModule.methods.some((member) => member.name === 'ClassMember'));
+      const appModule: ClassDetails | undefined = modules.find((item: ClassDetails) => item.name === 'app');
+      assert.ok(appModule);
+      assert.ok(appModule.methods.some((member) => member.name === 'createApp'));
+      const exceptionsModule: ClassDetails | undefined = modules.find((item: ClassDetails) => item.name === 'exceptions');
+      assert.ok(exceptionsModule);
+      assert.ok(exceptionsModule.methods.some((member) => member.name === 'ThrownError'));
+      assert.ok(exceptionsModule.methods.some((member) => member.name === 'raiseExample'));
       const allResponse: Response = await loggedFetch(`${serverUrl}/api/mock-class-project/getClasses`);
       assert.equal(allResponse.status, 200);
       const firstInventory: {
@@ -285,8 +316,8 @@ export function registerUploadsMockProjectClassesCase(): void {
       };
       const classDetails: ClassDetails | undefined = afterSecondScan.classes.find((candidate: ClassDetails) => candidate.name === 'ClassDetails');
       assert.ok(classDetails);
-      assert.equal(classDetails.sourceFile, 'src/class-details.ts');
-      assert.equal(classDetails.modifiedAt, statSync(path.resolve('scanner/tests/test-fixtures/mock-testproject2', 'src/class-details.ts')).mtime.toISOString());
+      assert.equal(classDetails.sourceFile, 'src/classDetails/class-details.ts');
+      assert.equal(classDetails.modifiedAt, statSync(path.resolve('scanner/tests/test-fixtures/mock-testproject2', 'src/classDetails/class-details.ts')).mtime.toISOString());
       delete classDetails.sourceFile;
       delete classDetails.modifiedAt;
       assert.deepEqual(classDetails, SECOND_CLASS_DETAILS);

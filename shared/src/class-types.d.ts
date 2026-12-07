@@ -9,7 +9,7 @@ export interface ClassDetails {
         target: string;
         many: boolean;
     }[];
-    state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
+    state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
 }
 export interface ClassMember {
     name: string;

@@ -5,6 +5,7 @@ import { RequestValidationError } from '@untrust/mandate-core';
 import { ALLOWDUPS, UNIQUE, CodingIdentifier, PrintableAscii, PUBLIC, PublicDisclosure, JsonMap as VVJsonMap, ValidatedRegex, ValidatedString, ValidatedNumber, vv, vv_CodingIdentifier, type DisclosurePolicy, type Infer, type VvSchema } from '@untrust/vv/zod';
 import { JsonMap } from '@codaigram/shared/json-map';
 import { ProjectName } from '@codaigram/shared/project-name';
+import { FileName } from '@codaigram/shared/file-name';
 import { isSafeWorkspaceFolderName, isSafeWorkspaceRelativePath } from '@codaigram/shared/workspace-file-name';
 import { parseClassDetails } from '@codaigram/shared/class-types';
 import { type ArgsListT, type ClassDetails, type ClassMember, type CompositeTypeT, type FieldType } from '@codaigram/shared/class-types';
@@ -14,13 +15,6 @@ import type { ClassHistory, ClassOrigin, ClassUpdate, CurrentClass, MemberUpdate
 import { InvalidClassRevisionError } from './class-revision.js';
 import { logAndThrow, logClientConnectionProblem, logServerRequestFinished, logServerRequestStarted, logUnhandledRequestError, logValueShape } from './server_utils.js';
 import type { ServerRequestLogContext } from './server_utils.js';
-
-class FileName extends ValidatedRegex<PublicDisclosure> {
-  public constructor(raw: string) { super(raw, 1, 200, PUBLIC); }
-
-  protected regexp() { return /^[A-Za-z0-9][A-Za-z0-9_.-]*$/; }
-  protected validityDescription() { return 'Must start with an alphanumeric character, followed by letters, digits, underscores, or dashes.'; }
-}
 
 // Typical values: "example", "example with spaces"
 class ShortDescription extends PrintableAscii<PublicDisclosure> {
@@ -44,7 +38,8 @@ type ClassNameT = CodingIdentifier;
 const RelationName: typeof CodingIdentifier = CodingIdentifier;
 type RelationNameT = CodingIdentifier;
 const vv_RelationName = vv.union([RelationName, vv.enum([''])]);
-const vv_Component = vv.union([CodingIdentifier, vv.enum([''])]);
+const vv_Component = vv.union([FileName, vv.enum([''])]);
+const vv_ComponentFilter = vv.union([vv_Component, vv.enum(['*'])]).default('*');
 class TestPrompt extends ValidatedRegex<PublicDisclosure> {
   public constructor(value: string) { super(value, 0, 10000, PUBLIC); }
   protected regexp() { return /^[^\x00-\x08\x0b\x0c\x0e-\x1f\x7f]*$/u; }
@@ -334,7 +329,7 @@ function buildVv_ClassUpdate() { return vv.refine(vv.object({
   name: ClassName,
   component: vv_Component.default(''),
   renameOf: vv.val(ClassName).optional(),
-  state: vv.enum(['partial', 'deleted', 'delegate', 'union', 'alias']).optional(),
+  state: vv.enum(['partial', 'deleted', 'delegate', 'union', 'alias', 'module']).optional(),
   aliasType: vv_CompositeType.optional(),
   usage: vv.enum(['ex', 'dto']).optional(),
   sourceFile: vv.val(SourceFilePath).optional(),
@@ -346,7 +341,7 @@ type Vv_ClassUpdateSchemaT = ReturnType<typeof buildVv_ClassUpdate>;
 const vv_ClassUpdate: Vv_ClassUpdateSchemaT = buildVv_ClassUpdate();
 function buildVv_ClassUpdateBatch() { return vv.object({
   origin: vv_ClassOrigin,
-  classes: vv.array(vv_ClassUpdate, { min: 1, max: 100 }, UNIQUE, classUpdateNameKey),
+  classes: vv.array(vv_ClassUpdate, { min: 1, max: 500 }, UNIQUE, classUpdateNameKey),
 }); }
 type Vv_ClassUpdateBatchSchemaT = ReturnType<typeof buildVv_ClassUpdateBatch>;
 const vv_ClassUpdateBatch: Vv_ClassUpdateBatchSchemaT = buildVv_ClassUpdateBatch();
@@ -472,9 +467,12 @@ type ErrorMiddlewareT = (
   next: (error: unknown) => void) => void;
 
 type ProjectRequestT = Omit<Request, 'params'> & { readonly params: Infer<typeof vv_ProjectName> };
+interface GetClassesQuery {
+  readonly component: Infer<typeof vv_ComponentFilter>;
+}
 type GetClassesRequestT = Omit<Request, 'params' | 'query'> & {
   readonly params: Infer<typeof vv_ProjectName>;
-  readonly query: { readonly component: CodingIdentifier | ''; };
+  readonly query: GetClassesQuery;
 };
 type ProjectBodyRequestT<BodyT> = Omit<Request, 'params' | 'body'> & {
   readonly params: Infer<typeof vv_ProjectName>;
@@ -539,17 +537,46 @@ async function getClassDetailsHandler(repository: ClassRepository & TestInventor
 
 async function getClassesHandler(repository: ClassRepository & TestInventoryRepository, request: GetClassesRequestT, response: Response): Promise<void> {
   const projectName: string = request.params.projectName.exposeUnchecked();
-  const component: string = request.query.component === '' ? '' : request.query.component.exposeUnchecked();
+  let classes: ClassDetails[];
+  if (request.query.component === '*') classes = await classDetailsForProject(repository, projectName);
+  else if (request.query.component === '') classes = await classDetailsForProject(repository, projectName, '');
+  else classes = await classDetailsForProject(repository, projectName, request.query.component.exposeUnchecked());
+  const result: GetClassesResponse = { classes };
+  const lastChange: DatabaseClassChange | undefined = await repository.getLastClassChange(projectName);
+  if (lastChange) {
+    const componentFilter: string = request.query.component === '*' ? '*' : request.query.component === '' ? '' : request.query.component.exposeUnchecked();
+    result.lastChange = componentFilter === '*' ? lastChange : lastClassChangeForComponent(lastChange, componentFilter, classes);
+  }
+  response.json(result);
+}
+
+function lastClassChangeForComponent(change: DatabaseClassChange, component: string, classes: readonly ClassDetails[]): DatabaseClassChange {
+  if (!change.classes) return change;
+  const currentClassNames: Set<string> = new Set(classes.map((item: ClassDetails) : string => item.name));
+  const relevantClasses: DatabaseClassChange['classes'] = change.classes.filter((delta) =>
+    currentClassNames.has(delta.name)
+      || delta.renameOf !== undefined && currentClassNames.has(delta.renameOf)
+      || delta.changes.some((item) => item.kind === 'component' && (item.before === component || item.after === component)));
+  return { ...change, classes: relevantClasses };
+}
+
+async function classDetailsForProject(repository: ClassRepository & TestInventoryRepository, projectName: string, component?: string): Promise<ClassDetails[]> {
   const current: CurrentClass[] = await repository.getClassSnapshots(projectName, component);
   const names: Set<string> = new Set(current.map((item: CurrentClass) : string => item.name));
   const unversionedSeeds: ClassDetails[] = (await repository.getClasses(projectName, component)).filter((item: ClassDetails) : unknown => !names.has(item.name));
   const exposed: ClassDetails[] = current.map(classDetailsFromCurrent);
-  const result: GetClassesResponse = {
-    classes: [...unversionedSeeds, ...exposed].sort((left, right) => left.name.localeCompare(right.name)),
-  };
-  const lastChange: DatabaseClassChange | undefined = await repository.getLastClassChange(projectName);
-  if (lastChange) result.lastChange = lastChange;
-  response.json(result);
+  return [...unversionedSeeds, ...exposed].sort((left, right) => left.name.localeCompare(right.name));
+}
+
+async function getComponentsHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectRequestT, response: Response): Promise<void> {
+  const projectName: string = request.params.projectName.exposeUnchecked();
+  const classes: ClassDetails[] = await classDetailsForProject(repository, projectName);
+  const componentNames: Set<string> = new Set<string>();
+  for (const item of classes) {
+    if (item.state === 'deleted') continue;
+    componentNames.add(item.component === '' ? '' : item.component.exposeUnchecked());
+  }
+  response.json(Array.from(componentNames).sort((left: string, right: string) => left.localeCompare(right)));
 }
 
 function classHistoryResponse(item: ClassHistory): ClassHistoryResponse {
@@ -698,13 +725,19 @@ export function createApp(repository: ClassRepository & TestInventoryRepository)
     response.json(projectNames);
   });
   app.post('/api/createProject', { body: vv_ProjectName }, (request, response) : Promise<void> => createProjectHandler(repository, request, response));
+  app.get('/api/:projectName/getComponents', {
+    params: vv_ProjectName,
+  }, (request, response) : Promise<void> => getComponentsHandler(repository, request, response));
   app.post('/api/:projectName/classesDetails', {
     params: vv_ProjectName,
     body: vv.object({
       classNames: vv.array(vv_CodingIdentifier, { min: 1, max: 100 }, UNIQUE) }) }, async (request, response) : Promise<void> => {
     await getClassDetailsHandler(repository, request, response);
   });
-  app.get('/api/:projectName/getClasses', { params: vv_ProjectName, query: vv.object({ component: vv_Component.default('') }) }, (request, response) : Promise<void> => getClassesHandler(repository, request, response));
+  app.get('/api/:projectName/getClasses', {
+    params: vv_ProjectName,
+    query: vv.object({ component: vv_ComponentFilter }),
+  }, (request, response) : Promise<void> => getClassesHandler(repository, request, response));
   app.post('/api/:projectName/getClassesHistory', { params: vv_ProjectName, body: vv_ClassHistoryRequest }, (request, response) : Promise<void> => getClassesHistoryHandler(repository, request, response));
   app.post('/api/:projectName/getRevisionIds', { params: vv_ProjectName, body: vv_RevisionRequest }, (request, response) : Promise<void> => getRevisionIdsHandler(repository, request, response));
   app.post('/api/:projectName/updateClasses', { params: vv_ProjectName, body: vv_ClassUpdateBatch }, (request, response) : Promise<void> => updateClassesHandler(repository, request, response));

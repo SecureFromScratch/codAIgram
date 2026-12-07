@@ -20,6 +20,10 @@
       "types": "./dist/vv-types.d.ts",
       "default": "./dist/vv-types.js"
     },
+    "./file-name": {
+      "types": "./dist/file-name.d.ts",
+      "default": "./dist/file-name.js"
+    },
     "./unknown-json-record": {
       "types": "./dist/unknown-json-record.d.ts",
       "default": "./dist/unknown-json-record.js"

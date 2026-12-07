@@ -5,11 +5,12 @@ dist-types/
 .artifacts/
 .vscode-test/
 .npm-cache/
+logs/
+.firebase-cli-config/
 *.tsbuildinfo
 firebase-debug.log
 firestore-debug.log
 ui-debug.log
-logs/
 scanner.log
 .workbench/
 *.log

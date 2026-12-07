@@ -1,3 +1,5 @@
+import type { Task } from './task.js';
+
 export interface TaskContract {
   task: Task;
   options: {

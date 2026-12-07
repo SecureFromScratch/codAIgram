@@ -17,7 +17,7 @@ export interface Relation {
 export interface Diagram {
   title: string;
   members: string[];
-  state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
+  state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
   memberStatuses?: ('normal' | 'changed' | 'deleted')[];
   unionPanels?: { type: string; aliasExpansion?: string }[];
   targets: Relation[];

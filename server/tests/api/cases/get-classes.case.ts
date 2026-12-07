@@ -6,7 +6,7 @@ import { createApp } from "../../../dist/app.js";
 import { INITIAL_CLASSES, MemoryClassRepository } from "../../../dist/memory-class-repository.js";
 import type { ClassDetails } from "../../../dist/memory-repository.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
-import { CodingIdentifier } from "@codaigram/shared/vv-types";
+import { FileName } from "@codaigram/shared/file-name";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "returns every class and its complete details",
@@ -38,7 +38,7 @@ const CATALOG: ClassDetails = {
 
 const FEATURE_ENTRY: ClassDetails = {
   name: "FeatureEntry",
-  component: new CodingIdentifier('feature'),
+  component: new FileName('feature'),
   methods: [],
   relations: [],
 };
@@ -59,6 +59,13 @@ export function registerGetClassesCase(): void {
       const actual: readonly ClassDetails[] = result.classes;
       const expected: readonly ClassDetails[] = [...INITIAL_CLASSES, CATALOG].sort((left: ClassDetails, right: ClassDetails) => left.name.localeCompare(right.name));
       assert.deepEqual(actual, expected);
+      const allComponentsResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses`);
+      const allComponents: { classes: readonly ClassDetails[] } = await allComponentsResponse.json() as { classes: readonly ClassDetails[] };
+      assert.deepEqual(allComponents.classes.map((item: ClassDetails) => item.name), [...expected.map((item: ClassDetails) => item.name), 'FeatureEntry'].sort((left: string, right: string) => left.localeCompare(right)));
+      const wildcardResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses?component=*`);
+      assert.equal(wildcardResponse.status, 200);
+      const wildcardResult: { classes: readonly ClassDetails[] } = await wildcardResponse.json() as { classes: readonly ClassDetails[] };
+      assert.deepEqual(wildcardResult.classes, allComponents.classes);
       const featureResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses?component=feature`);
       const featureResult: { classes: readonly ClassDetails[] } = await featureResponse.json() as { classes: readonly ClassDetails[] };
       const featureClassNames: string[] = featureResult.classes.map((item: ClassDetails) : string => item.name);

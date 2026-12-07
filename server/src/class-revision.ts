@@ -38,7 +38,7 @@ export interface ClassUpdate {
   name: string;
   component?: string;
   renameOf?: string;
-  state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
+  state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
   aliasType?: CompositeTypeT;
   usage?: 'ex' | 'dto';
   sourceFile?: string;
@@ -88,7 +88,7 @@ export interface CurrentClass {
   modifiedAt?: string;
   methods: CurrentMember[];
   relations: CurrentRelation[];
-  state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
+  state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
   aliasType?: CompositeTypeT;
 }
 
@@ -124,8 +124,8 @@ export type ClassChangeT =
   }
   | {
     kind: 'class';
-    before: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'complete';
-    after: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'complete';
+    before: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module' | 'complete';
+    after: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module' | 'complete';
   }
   | {
     kind: 'member';
@@ -182,7 +182,7 @@ export interface ClassHistory {
   usage?: 'ex' | 'dto';
   methods: HistoryMember[];
   relations: HistoryRelation[];
-  state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias';
+  state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
   renames: ClassRenameHistory[];
 }
 

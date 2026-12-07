@@ -1,7 +1,7 @@
 # Current design
 
 `GET /api/{projectName}/getClasses?component=...` returns `{ classes, lastChange }`. The
-component query is a `CodingIdentifier | ""`; an empty value selects top-level classes.
+component query is a `FileName | ""`; an empty value selects top-level classes.
 `lastChange` contains
 `origin` (kind, name, and version) and `changedAt`, the project-wide time of
 the latest class update that changed data. It is omitted until such a change
@@ -39,7 +39,7 @@ The Mandate Express server provides `GET /health` and project-scoped routes such
 
 The server also provides project-scoped `POST /api/{projectName}/updateTests`, `GET /api/{projectName}/getTests`, and `POST /api/{projectName}/getHistory` for the scanner's test inventory and its separate prompt and description history. `getTests` does not return prompts. The scanner reads the timestamped `prompt.history` entries; archival metadata fields are not interpreted. The repository uses a Firestore Native-mode emulator. The server currently requires a loopback emulator, not a cloud database, and does not implement authentication or authorization. Consequently submitted originators are not authenticated and this local-only API must not be exposed publicly. The manual workbench starts an unseeded emulator and persists its local export under `.workbench/firestore`; ordinary API and browser tests use deterministic in-memory repositories, while Firestore integration tests create and clean up their own test data. At startup the client retrieves the complete inventory, derives the initial editor text from its first class, and projects every returned class. Editor edits are not automatically saved. Vite proxies API requests during local development. Run instructions are in the root README. Local packages are built and staged by bootstrap; application builds invoke both general and React gates.
 
-Example update request body (one to 100 classes):
+Example update request body (one to 500 classes):
 
 ```json
 {

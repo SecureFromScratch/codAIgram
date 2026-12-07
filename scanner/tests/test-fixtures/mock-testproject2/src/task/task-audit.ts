@@ -1,3 +1,5 @@
+import type { AssigneeContract } from './task-contract.js';
+
 export interface TaskAudit {
   actor: AssigneeContract;
   action: string;

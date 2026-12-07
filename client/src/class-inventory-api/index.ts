@@ -39,7 +39,7 @@ interface MemberDeltaJson {
   readonly after: unknown;
 }
 
-export async function loadClassDetails(signal: AbortSignal, projectName: string, component: string = ''): Promise<ClassInventoryT> {
+export async function loadClassDetails(signal: AbortSignal, projectName: string, component: string = '*'): Promise<ClassInventoryT> {
   const response: Response = await loggedFetch(`/api/${encodeURIComponent(projectName)}/getClasses?component=${encodeURIComponent(component)}`, { signal });
   if (!response.ok) logAndThrow(new Error('Could not load class details.'));
   const data: unknown = await response.json();

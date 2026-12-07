@@ -26,7 +26,7 @@ export function registerScannerLogCase(): void {
     const logPath: string = path.join(directory, 'selected.log');
     try {
       writeFileSync(logPath, 'previous run\n', 'utf8');
-      const success: ReturnType<typeof spawnSync> = spawnSync(process.execPath, [cli, 'fixture', fixture, '--logfile', logPath], { cwd: directory, encoding: 'utf8' });
+      const success: ReturnType<typeof spawnSync> = spawnSync(process.execPath, [cli, 'fixture', fixture, '--types', 'test', '--logfile', logPath], { cwd: directory, encoding: 'utf8' });
       assert.equal(success.status, 0, String(success.stderr));
       const firstRun: string = readFileSync(logPath, 'utf8');
       assert.doesNotMatch(firstRun, /previous run/);
@@ -46,8 +46,8 @@ export function registerScannerLogCase(): void {
       const networkLog: string = readFileSync(logPath, 'utf8');
       assert.match(networkLog, /HTTP GET .*\/api\/fixture\/getClasses failed:[\s\S]*fetch failed[\s\S]*cause/i);
       assert.match(networkLog, /ERROR \*{4,}\r?\nScanner failed:[\s\S]*\*{4,}/);
-      const defaultRun: ReturnType<typeof spawnSync> = spawnSync(process.execPath, [cli, 'fixture', fixture], { cwd: directory, encoding: 'utf8' });
-      assert.equal(defaultRun.status, 0, String(defaultRun.stderr));
+      const standardLogRun: ReturnType<typeof spawnSync> = spawnSync(process.execPath, [cli, 'fixture', fixture, '--types', 'test'], { cwd: directory, encoding: 'utf8' });
+      assert.equal(standardLogRun.status, 0, String(standardLogRun.stderr));
       assert.match(readFileSync(path.join(directory, 'scanner.log'), 'utf8'), /TEST CASE model\.initial-diagram/);
     } finally {
       rmSync(directory, { recursive: true, force: true });

@@ -117,7 +117,7 @@ export function findSourceFiles(workFolders: readonly string[] | string): readon
 
 function collectDirectoryEntry(directory: string, entry: fs.Dirent, pending: string[], files: string[]): void {
   const entryPath: string = path.join(directory, entry.name);
-  if (entry.isDirectory() && !IGNORED_DIRECTORIES.has(entry.name)) pending.push(entryPath);
+  if (entry.isDirectory() && !IGNORED_DIRECTORIES.has(entry.name) && !entry.name.startsWith('dist-')) pending.push(entryPath);
   if (entry.isFile()) files.push(entryPath);
 }
 

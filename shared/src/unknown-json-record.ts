@@ -1,5 +1,7 @@
 /**
- * An object with arbitrary string keys whose values have not been validated.
- * Use it only while narrowing data received from an untrusted JSON boundary.
+ * An untrusted JSON object viewed as named properties with unknown values.
+ * Narrow every field before relying on its contents.
  */
-export type UnknownJsonRecord = Readonly<Record<string, unknown>>;
+export interface UnknownJsonRecord {
+  readonly [key: string]: unknown;
+}

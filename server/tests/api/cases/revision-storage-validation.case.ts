@@ -38,6 +38,34 @@ export function registerRevisionStorageValidationCase(): void {
     // UNTRUST-ALLOW-NULLISH: This case creates the class's first revision, so the reducer must receive no previous snapshot and record an initial state.
     const created: RevisionResult = reviseClass(INITIAL, undefined, SCAN, '2026-11-15T09:35:00Z');
     assert.deepEqual(parseStoredClassSnapshot(created.current), created.current);
+    const delegateOrigin: { kind: string; name: string; version: string } = { kind: 'scan', name: 'yariv', version: 'scan-1' };
+    const delegateSnapshot: unknown = {
+      name: 'BridgeSocketFactoryT',
+      component: 'vscode-bridge',
+      state: 'delegate',
+      methods: [{
+        name: '',
+        overloads: [{
+          args: [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }],
+          origin: delegateOrigin,
+          changedAt: '2026-12-06T00:00:00.000Z',
+        }],
+        origin: delegateOrigin,
+        changedAt: '2026-12-06T00:00:00.000Z',
+      }],
+      relations: [],
+    };
+    const storedDelegate = parseStoredClassSnapshot(delegateSnapshot);
+    assert.equal(storedDelegate.state, 'delegate');
+    assert.equal(storedDelegate.methods[0]?.name, '');
+    const unnamedMemberOnOrdinaryClass: unknown = {
+      name: 'OrdinaryClass',
+      component: '',
+      methods: [{ name: '', overloads: [] }],
+      relations: [],
+    };
+    const parseUnnamedOrdinaryMember = (): unknown => parseStoredClassSnapshot(unnamedMemberOnOrdinaryClass);
+    assert.throws(parseUnnamedOrdinaryMember);
     const snapshotWithUnexpectedField: unknown = {
       name: 'Notebook',
       component: '',
