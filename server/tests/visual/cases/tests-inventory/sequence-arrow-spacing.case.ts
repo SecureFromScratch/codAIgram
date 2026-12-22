@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { REGULAR_SEQUENCE_GEOMETRY_FLOW, withSequenceDiagram } from '../../semantic-sequence-diagram.js';
 
-interface ArrowLabelBoundsT {
+interface ArrowLabelBounds {
   readonly arrowY: number;
   readonly labelHeight: number;
 }
@@ -26,7 +26,7 @@ const MAXIMUM_TOTAL_CLEARANCE: number = 8;
 async function inspectMinimumArrowSpacing(diagram: Locator): Promise<void> {
   const messages: Locator[] = await diagram.locator('.sequence-message').all();
   assert.ok(messages.length > 1, 'the diagram contains consecutive message arrows');
-  const bounds: ArrowLabelBoundsT[] = [];
+  const bounds: ArrowLabelBounds[] = [];
   for (const message of messages) {
     const arrowBounds: BoundingBoxT = await message.locator('.sequence-message-arrow').boundingBox();
     const labelBounds: BoundingBoxT = await message.locator('.sequence-message-label').boundingBox();
@@ -34,15 +34,16 @@ async function inspectMinimumArrowSpacing(diagram: Locator): Promise<void> {
     bounds.push({ arrowY: arrowBounds.y, labelHeight: labelBounds.height });
   }
   for (let index: number = 1; index < bounds.length; index += 1) {
-    const previousArrow: ArrowLabelBoundsT = bounds[index - 1]!;
-    const currentMessage: ArrowLabelBoundsT = bounds[index]!;
+    const previousArrow: ArrowLabelBounds = bounds[index - 1]!;
+    const currentMessage: ArrowLabelBounds = bounds[index]!;
     const arrowDistance: number = currentMessage.arrowY - previousArrow.arrowY;
     const clearanceBeyondLabel: number = arrowDistance - currentMessage.labelHeight;
     const spacingIsMinimal: boolean = clearanceBeyondLabel >= MINIMUM_TOTAL_CLEARANCE
       && clearanceBeyondLabel <= MAXIMUM_TOTAL_CLEARANCE;
+    const spacingFailureMessage: string = `arrows ${String(index - 1)} and ${String(index)} are ${String(arrowDistance)}px apart around a ${String(currentMessage.labelHeight)}px label; expected only ${String(MINIMUM_TOTAL_CLEARANCE)}-${String(MAXIMUM_TOTAL_CLEARANCE)}px of clearance`;
     assert.ok(
       spacingIsMinimal,
-      `arrows ${String(index - 1)} and ${String(index)} are ${String(arrowDistance)}px apart around a ${String(currentMessage.labelHeight)}px label; expected only ${String(MINIMUM_TOTAL_CLEARANCE)}-${String(MAXIMUM_TOTAL_CLEARANCE)}px of clearance`,
+      spacingFailureMessage,
     );
   }
 }

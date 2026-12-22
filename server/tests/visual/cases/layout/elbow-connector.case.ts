@@ -1,9 +1,11 @@
-import type { ClassDetails } from '@codaigram/shared/class-types';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
 import type { Locator } from "playwright";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page, setVisualClasses, VISUAL_CLASSES } from "../../test-support.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "routes class connectors with right-angle elbows",
@@ -39,21 +41,21 @@ interface ConnectorPoint {
   readonly y: number;
 }
 
-function renameDiagramClass(item: ClassDetails): ClassDetails {
-  if (item.name !== "ClassDiagram") return item;
-  return {
+function renameDiagramClass(item: ClassDetailsT): ClassDetailsT {
+  if (item.name.exposeUnchecked() !== "ClassDiagram") return item;
+  return onlyForTests.vv_ClassDetails.parse({
     name: "AClassDiagram",
     component: '',
     methods: item.methods,
     relations: item.relations,
-  };
+  });
 }
 
 function readConnectorPointsInBrowser(element: SVGPathElement): ConnectorPoint[] {
   const path: string = element.getAttribute("d") ?? "";
   const commands: string[] = path.match(/[A-Za-z][^A-Za-z]*/g) ?? [];
   if (commands.some((command: string): boolean => !/^[ML]/i.test(command.trim()))) return [];
-  return commands.map((command: string) => {
+  return commands.map((command: string): ConnectorPoint => {
     const coordinates: number[] = (command.match(/-?\d+(?:\.\d+)?/g) ?? []).map(Number);
     return { x: coordinates[0] ?? NaN, y: coordinates[1] ?? NaN };
   });

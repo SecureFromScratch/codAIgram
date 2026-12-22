@@ -2,11 +2,13 @@ import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 function extractedServerTestCallback001(className: string): { x: number; y: number; } {
   // UNTRUST-ALLOW-NULLISH: The DOM query can be absent when the requested class failed to render; keep that state so the visual test emits a specific missing-header failure.
@@ -24,12 +26,12 @@ function extractedServerTestCallback001(className: string): { x: number; y: numb
 
 
 const CLASS_NAME: string = 'AskAboutClassName';
-const CLASSES: readonly ClassDetails[] = [{
+const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([{
   name: CLASS_NAME,
   component: '',
-  methods: [{ name: 'run', overloads: [[]] }],
+  methods: [{ name: 'run', overloads: [{ args: [] }] }],
   relations: [],
-}];
+}]);
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'opens chat from the class name bar with the class name italicized',

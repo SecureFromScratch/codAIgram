@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import { Model } from '../../../src/model-current/index';
-import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'roundtrips interface call signatures and same-name field/callable overloads',
   testType: 'internalApi',
   prompt: {
@@ -14,21 +14,21 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 
 export function registerCallableObjectRoundtripCase(): void {
   test(TEST_CASE_METADATA.title, () => {
-    const callable: ClassDetails = {
+    const callable: ClassDetailsT = {
       name: 'CallableObject',
       component: '',
       methods: [
         {
           name: '',
-          overloads: [[{ arg: '+RET', t: 'string' }, { arg: 'value', t: 'number' }], [{ arg: '+RET', t: 'number' }, { arg: 'value', t: 'string' }]] },
+          overloads: [{ args: [{ arg: '+RET', t: 'string' }, { arg: 'value', t: 'number' }] }, { args: [{ arg: '+RET', t: 'number' }, { arg: 'value', t: 'string' }] }] },
         {
           name: 'value',
-          overloads: [[{ arg: '+RO', t: 'string' }], [{ arg: '+RET', t: 'number' }, { arg: 'input', t: 'string' }]] },
+          overloads: [{ args: [{ arg: '+RO', t: 'string' }] }, { args: [{ arg: '+RET', t: 'number' }, { arg: 'input', t: 'string' }] }] },
       ],
       relations: [],
     };
     const callableDescription: string = Model.decompile(callable);
-    const parsedCallable: ClassDetails | Error = Model.parse(callableDescription);
+    const parsedCallable: ClassDetailsT | Error = Model.parse(callableDescription);
     expect(parsedCallable).toEqual(callable);
   });
 }

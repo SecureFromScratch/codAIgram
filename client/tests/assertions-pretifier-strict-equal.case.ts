@@ -9,10 +9,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   testType: 'internalApi',
   prompt: {
     availability: 'available',
-    history: [{
-      when: '2026/12/03 00:00',
-      text: 'Prettify node:assert strictEqual with a named actual expression and quoted expected string, preserving the requested two spaces before the expected string.',
-    }],
+    history: [{ when: '2026/12/03 00:00', text: 'Prettify node:assert strictEqual with a named actual expression and quoted expected string, preserving the requested two spaces before the expected string.' }],
   },
 };
 
@@ -28,8 +25,16 @@ export function registerStrictEqualPretifierCase(): void {
       call: 'strictEqual',
       line: 35,
       parameters: [
-        { name: 'actual', type: 'unknown', value: 'discoveryError' },
-        { name: 'expected', type: 'string', value: '"invalid_path"' },
+        {
+          name: 'actual',
+          type: 'unknown',
+          value: 'discoveryError',
+        },
+        {
+          name: 'expected',
+          type: 'string',
+          value: '"invalid_path"',
+        },
       ],
       'return-type': 'void',
     };

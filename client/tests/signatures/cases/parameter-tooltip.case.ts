@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { formatMember } from '../../../src/signatures/index';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows parameter names and records their types and character ranges',
   testType: 'internalApi',
   prompt: {

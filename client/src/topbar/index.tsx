@@ -21,10 +21,7 @@ interface TopbarProps {
   onNewProject: () => void;
   onProjectSettings: () => void;
 }
-
-type TopbarPropsT = TopbarProps;
-
-export function Topbar({ mode, showProjectSettings, onModeChange, chatState, onChatToggle, projectName, projects, onProjectChange, componentName, componentNames, onComponentChange, onNewProject, onProjectSettings }: TopbarPropsT) {
+export function Topbar({ mode, showProjectSettings, onModeChange, chatState, onChatToggle, projectName, projects, onProjectChange, componentName, componentNames, onComponentChange, onNewProject, onProjectSettings }: TopbarProps) {
   return <header className="topbar">
     <div className="brand"><span className="mark">◇</span><strong>cod<span>AI</span>gram</strong></div>
     <div className="subtitle">Think in text. See the structure.</div>

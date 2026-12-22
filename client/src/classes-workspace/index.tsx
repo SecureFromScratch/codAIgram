@@ -3,7 +3,7 @@ import type { Result } from 'neverthrow';
 import type { ArchitecturalModule } from '../architecture/index';
 import type { BridgeConnectionStatusT, EffectCleanupT } from '../ui-state/index';
 import { parseDiagram, type Diagram, type ParseResultT } from '../model/index';
-import { classDetailsToDiagram, classDetailsToDiagramSet, type ClassDetails } from '../class-projection/index';
+import { classDetailsToDiagram, classDetailsToDiagramSet, type ClassDetailsT } from '../class-projection/index';
 import { Model } from '../model-current/index';
 import { readAppStorageValue, writeAppStorageValue, type AppStorageKeyT, type AppStorageReadT } from '../app-storage/index';
 import { logAndThrow } from '../client_utils/index';
@@ -21,14 +21,12 @@ interface WorkspaceProps {
   initialText: string;
   initial: Diagram | undefined;
   // TEMPORARY COMPONENT FILTER FEATURE: Suppress graph placeholder nodes for classes outside the selected component.
+  // UNTRUST-ALLOW-BOOLEAN: This feature's state is whether a component filter is active; passing this binary rendering mode unchanged keeps graph projection and workspace UI behavior synchronized.
   componentFilterActive: boolean;
   bridgeConnectionStatus: BridgeConnectionStatusT;
   onConnect: () => void;
   onAskAbout: (className: string, memberName: string) => void;
   onGetActualCode: (className: string, sourceFile: string) => Promise<string>; }
-
-type WorkspacePropsT = WorkspaceProps;
-
 function loadEditorPercent(): number {
   try {
     const key: AppStorageKeyT = 'editorPercent';
@@ -64,7 +62,7 @@ function hiddenClassTexts(shown: readonly string[], replacing: readonly string[]
   const hidden: string[] = [];
   for (const className of Model.current.getClassNames()) {
     if (shown.includes(className) || replacing.includes(className)) continue;
-    const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
+    const classModel: Result<ClassDetailsT, Error> = Model.current.tryGetModel(className);
     if (!classModel.isOk() || classModel.value.state === 'deleted') continue;
     if (classModel.value.state === 'alias') continue;
     if (classModel.value.state === 'partial' && !referencesPartialClass(className, referenceText)) continue;
@@ -78,7 +76,7 @@ function diagramWithModel(base: Diagram, referenceText: string): Diagram {
   const additional: Diagram[] = [];
   for (const className of Model.current.getClassNames()) {
     if (represented.has(className)) continue;
-    const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
+    const classModel: Result<ClassDetailsT, Error> = Model.current.tryGetModel(className);
     if (!classModel.isOk() || classModel.value.state === 'deleted') continue;
     if (classModel.value.state === 'partial' && !referencesPartialClass(className, referenceText)) continue;
     additional.push(classDetailsToDiagram(classModel.value));
@@ -95,9 +93,9 @@ function diagramWithModel(base: Diagram, referenceText: string): Diagram {
 function diagramFromModel(preferredNames: readonly string[], referenceText: string): Diagram | undefined {
   const preferred: Set<string> = new Set(preferredNames);
   const orderedNames: string[] = [...preferredNames, ...Model.current.getClassNames().filter((name: string) : unknown => !preferred.has(name))];
-  const details: ClassDetails[] = [];
+  const details: ClassDetailsT[] = [];
   for (const className of orderedNames) {
-    const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
+    const classModel: Result<ClassDetailsT, Error> = Model.current.tryGetModel(className);
     if (!classModel.isOk() || classModel.value.state === 'deleted') continue;
     if (classModel.value.state === 'alias') continue;
     if (!preferred.has(className) && classModel.value.state === 'partial' && !referencesPartialClass(className, referenceText)) continue;
@@ -106,7 +104,7 @@ function diagramFromModel(preferredNames: readonly string[], referenceText: stri
   return classDetailsToDiagramSet(details);
 }
 
-export function Workspace({ initialText, initial, componentFilterActive, bridgeConnectionStatus, onConnect, onAskAbout, onGetActualCode }: WorkspacePropsT) {
+export function Workspace({ initialText, initial, componentFilterActive, bridgeConnectionStatus, onConnect, onAskAbout, onGetActualCode }: WorkspaceProps) {
   const [diagram, setDiagram]: [Diagram | undefined, React.Dispatch<React.SetStateAction<Diagram | undefined>>] = useState<Diagram | undefined>(initial);
   const [partialRetention, setPartialRetention]: ['retain' | 'discard', React.Dispatch<React.SetStateAction<'retain' | 'discard'>>] = useState<'retain' | 'discard'>('discard');
   const [message, setMessage]: [string, React.Dispatch<React.SetStateAction<string>>] = useState('Diagram is up to date');
@@ -124,20 +122,23 @@ export function Workspace({ initialText, initial, componentFilterActive, bridgeC
     const hidden: string[] = [];
     for (const name of Model.current.getClassNames()) {
       if (document.current.shown.includes(name)) continue;
-      const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(name);
+      const classModel: Result<ClassDetailsT, Error> = Model.current.tryGetModel(name);
       if (classModel.isOk() && classModel.value.state !== 'deleted' && !(classModel.value.state === 'partial' && referencesPartialClass(name, text))) hidden.push(name);
     }
     return hidden;
   }, []);
+  const goToClass: (className: string) => void = useCallback(function focusClassFromEditor(className: string): void {
+    setGraphFocus((previous: { className: string; revision: number }) => ({ className, revision: previous.revision + 1 }));
+  }, []);
   function classText(className: string): string {
-    const classModel: Result<ClassDetails, Error> = Model.current.tryGetModel(className);
+    const classModel: Result<ClassDetailsT, Error> = Model.current.tryGetModel(className);
     return classModel.isOk() ? Model.decompile(classModel.value) : className;
   }
   const change: (value: string) => void = useCallback(function update(value: string): void {
     const command: RegExpMatchArray | string[] = value.match(/^([A-Za-z_][A-Za-z0-9_]*)@[ \t]*$/m) ?? [];
     const requested: string = command.at(1) ?? '';
     if (requested && !document.current.shown.includes(requested)) {
-      const requestedClass: Result<ClassDetails, Error> = Model.current.tryGetModel(requested);
+      const requestedClass: Result<ClassDetailsT, Error> = Model.current.tryGetModel(requested);
       if (requestedClass.isOk()) {
         const expanded: string = value.replace(/^([A-Za-z_][A-Za-z0-9_]*)@[ \t]*$/m, Model.decompile(requestedClass.value));
         document.current.shown = [...document.current.shown, requested];
@@ -170,13 +171,13 @@ export function Workspace({ initialText, initial, componentFilterActive, bridgeC
         if (names.at(index) === name && renamedClasses.current.get(previousName) === name) isRenameBack = true;
       }
       if (isRenameBack) continue;
-      const existing: Result<ClassDetails, Error> = Model.current.tryGetModel(name);
+      const existing: Result<ClassDetailsT, Error> = Model.current.tryGetModel(name);
       if (existing.isOk() && !(existing.value.state === 'partial' && referencesPartialClass(name, value))) nameConflicts = true;
     }
     if (nameConflicts) { document.current.validity = 'invalid'; setMessage('A hidden class already has that name. Showing the last valid diagram.'); return; }
-    const modelUpdates: ClassDetails[] = [];
+    const modelUpdates: ClassDetailsT[] = [];
     for (const block of blocks) {
-      const parsed: ClassDetails | Error = Model.parse(block);
+      const parsed: ClassDetailsT | Error = Model.parse(block);
       if (parsed instanceof Error) logAndThrow(parsed);
       modelUpdates.push(parsed);
     }
@@ -209,9 +210,9 @@ export function Workspace({ initialText, initial, componentFilterActive, bridgeC
       text: exclusive ? classText(name) : shown.map(classText).join('\n\n') }));
   }
   function editChain(rootName: string): void {
-    const ordered: readonly ClassDetails[] = Model.current.getClassChain(rootName);
+    const ordered: readonly ClassDetailsT[] = Model.current.getClassChain(rootName);
     if (ordered.length === 0) return;
-    const orderedNames: string[] = ordered.map((details: ClassDetails) : string => details.name);
+    const orderedNames: string[] = ordered.map((details: ClassDetailsT) : string => details.name.exposeUnchecked());
     document.current = { shown: orderedNames, validity: 'valid' };
     setVisible(orderedNames);
     setMessage('Diagram is up to date');
@@ -259,8 +260,8 @@ export function Workspace({ initialText, initial, componentFilterActive, bridgeC
       select(name, true);
     };
     const getSelectionHook = () : string[] => [...document.current.shown];
-    const tryGetModelHook = (name: string) : Result<ClassDetails, Error> => Model.current.tryGetModel(name);
-    const getClassChainHook = (name: string) : readonly ClassDetails[] => Model.current.getClassChain(name);
+    const tryGetModelHook = (name: string) : Result<ClassDetailsT, Error> => Model.current.tryGetModel(name);
+    const getClassChainHook = (name: string) : readonly ClassDetailsT[] => Model.current.getClassChain(name);
     if (window.__app) {
       window.__app.selectClass = selectClassHook;
       window.__app.getSelection = getSelectionHook;
@@ -300,7 +301,7 @@ export function Workspace({ initialText, initial, componentFilterActive, bridgeC
         <Editor
           initialText={initialText}
           onChange={change}
-          onGoToClass={(className: string) => setGraphFocus((previous: { className: string; revision: number }) => ({ className, revision: previous.revision + 1 }))}
+          onGoToClass={goToClass}
           onAskAbout={onAskAbout}
           selection={selection}
           hiddenNames={hiddenNames}

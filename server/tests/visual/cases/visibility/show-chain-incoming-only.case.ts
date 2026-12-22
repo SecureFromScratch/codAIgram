@@ -3,10 +3,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Locator } from 'playwright';
 import { page, setVisualClasses } from '../../test-support.js';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 interface ClassChainApplication {
-  readonly getClassChain?: (name: string) => readonly ClassDetails[];
+  readonly getClassChain?: (name: string) => readonly ClassDetailsT[];
 }
 
 interface ClassChainWindow extends Window {
@@ -15,12 +17,12 @@ interface ClassChainWindow extends Window {
 
 function extractedServerTestCallback043(): string[] {
   const app: ClassChainApplication | undefined = (window as ClassChainWindow).__app;
-  return app?.getClassChain?.('AssigneeContract').map((details) : string => details.name) ?? [];
+  return app?.getClassChain?.('AssigneeContract').map((details) : string => details.name.exposeUnchecked()) ?? [];
 }
 
 
 
-const MOCK_PROJECT_CLASSES: ClassDetails[] = [
+const MOCK_PROJECT_CLASSES: ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: 'Task',
     component: '',
@@ -53,10 +55,25 @@ const MOCK_PROJECT_CLASSES: ClassDetails[] = [
       target: 'Task',
       many: false }],
   },
-  { name: 'ChildTask', component: '', methods: [], relations: [] },
-  { name: 'AssigneeContract', component: '', methods: [], relations: [] },
-  { name: 'Unrelated', component: '', methods: [], relations: [] },
-];
+  {
+    name: 'ChildTask',
+    component: '',
+    methods: [],
+    relations: []
+  },
+  {
+    name: 'AssigneeContract',
+    component: '',
+    methods: [],
+    relations: []
+  },
+  {
+    name: 'Unrelated',
+    component: '',
+    methods: [],
+    relations: []
+  },
+]);
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows the full connected chain when the selected class has only incoming relations',

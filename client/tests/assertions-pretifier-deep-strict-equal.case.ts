@@ -9,10 +9,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   testType: 'internalApi',
   prompt: {
     availability: 'available',
-    history: [{
-      when: '2026/12/03 00:00',
-      text: 'Prettify node:assert deepStrictEqual with array-expression actual and expected values as a strict equality expression.',
-    }],
+    history: [{ when: '2026/12/03 00:00', text: 'Prettify node:assert deepStrictEqual with array-expression actual and expected values as a strict equality expression.' }],
   },
 };
 
@@ -29,7 +26,11 @@ export function registerDeepStrictEqualPretifierCase(): void {
       line: 24,
       parameters: [
         { name: 'actual', type: 'unknown', value: '[]' },
-        { name: 'expected', type: 'unknown', value: '["unexpected_exit"]' },
+        {
+          name: 'expected',
+          type: 'unknown',
+          value: '["unexpected_exit"]',
+        },
       ],
       'return-type': 'void',
     };

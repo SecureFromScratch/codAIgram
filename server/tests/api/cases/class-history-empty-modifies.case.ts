@@ -5,6 +5,8 @@ import { loggedFetch } from '../../../dist/server_utils.js';
 import { AI, SCAN, USER, classData, initial, runWithServer, update } from '../support/class-history-support.js';
 import type { ClassDto, ClassHistory } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "modifies a zero-argument overload and an unnamed relationship",
@@ -27,16 +29,16 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     name: 'Notebook',
     component: '',
     methods: [{
-        name: 'find',
-        origin: SCAN,
-        overloads: [{ args: [], origin: SCAN }]
+      name: 'find',
+      origin: SCAN,
+      overloads: [{ args: [], origin: SCAN }]
       }],
     relations: [{
-        kind: 'OWNS',
-        name: '',
-        target: 'Page',
-        many: true,
-        origin: SCAN
+      kind: 'OWNS',
+      name: '',
+      target: 'Page',
+      many: true,
+      origin: SCAN
       }],
       
   };
@@ -44,21 +46,21 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     name: 'Notebook',
     component: '',
     methods: [{
-        name: 'find',
-        origin: USER,
-        overloads: [{
-          args: [{ arg: 'key', t: 'string' }],
-          modifies: '',
-          origin: USER
+      name: 'find',
+      origin: USER,
+      overloads: [{
+        args: [{ arg: 'key', t: 'string' }],
+        modifies: '',
+        origin: USER
         }]
       }],
     relations: [{
-        kind: 'OWNS',
-        name: 'pages',
-        modifies: '',
-        target: 'Page',
-        many: true,
-        origin: USER
+      kind: 'OWNS',
+      name: 'pages',
+      modifies: '',
+      target: 'Page',
+      many: true,
+      origin: USER
       }],
       
   };

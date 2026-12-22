@@ -1,20 +1,53 @@
 import assert from 'node:assert/strict';
 import type { Response } from 'playwright';
 import { test } from 'node:test';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { GRAPH_LAYOUT_CLASSES } from './graph-layout-priority.case.js';
 import { page, setVisualClasses } from '../../test-support.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
 
-const SCROLL_GRAPH_CLASSES: readonly ClassDetails[] = [
+
+const SCROLL_GRAPH_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   ...GRAPH_LAYOUT_CLASSES,
-  ...Array.from({ length: 40 }, (_, index: number) : ClassDetails => ({
+  ...Array.from({ length: 40 }, createScrollBehaviorClass),
+]);
+
+function createScrollBehaviorClass(_value: unknown, index: number): ClassDetailsT {
+  return onlyForTests.vv_ClassDetails.parse({
     name: `ScrollBehavior${String(index + 1)}`,
     component: '',
-    methods: [{ name: 'execute', overloads: [[]] }],
+    methods: [{ name: 'execute', overloads: [{ args: [] }] }],
     relations: [],
-  })),
-];
+  });
+}
+
+interface CanvasScrollMetrics {
+  readonly scrollHeight: number;
+  readonly clientHeight: number;
+  readonly scrollTop: number;
+  readonly emptySpaceBelowClasses: number;
+  readonly allowedPadding: number;
+}
+
+function measureCanvasScroll(element: Element): CanvasScrollMetrics {
+  const canvas: HTMLElement = element as HTMLElement;
+  canvas.scrollTop = canvas.scrollHeight;
+  const canvasTop: number = canvas.getBoundingClientRect().top;
+  const classBoxes: NodeListOf<Element> = canvas.querySelectorAll('[data-class-name]');
+  let classContentBottom: number = Number.NEGATIVE_INFINITY;
+  for (const classBox of classBoxes) {
+    const boxBottom: number = classBox.getBoundingClientRect().bottom + canvas.scrollTop - canvasTop;
+    classContentBottom = Math.max(classContentBottom, boxBottom);
+  }
+  return {
+    scrollHeight: canvas.scrollHeight,
+    clientHeight: canvas.clientHeight,
+    scrollTop: canvas.scrollTop,
+    emptySpaceBelowClasses: canvas.scrollHeight - classContentBottom,
+    allowedPadding: window.innerHeight * 0.02,
+  };
+}
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'limits downward scrolling to the bottommost class boxes',
@@ -36,27 +69,11 @@ export function registerCanvasBottomScrollCase(): void {
     await classesRequest;
     await page.locator('.canvas [data-class-name="UnconnectedPartialTwo"]').waitFor({ state: 'visible' });
 
-    const scrollMetrics: { scrollHeight: number; clientHeight: number; scrollTop: number; emptySpaceBelowClasses: number; allowedPadding: number } =
-      await page.locator('.canvas').evaluate((element: Element) => {
-        const canvas: HTMLElement = element as HTMLElement;
-        canvas.scrollTop = canvas.scrollHeight;
-        const canvasTop: number = canvas.getBoundingClientRect().top;
-        const classContentBottom: number = Math.max(...Array.from(canvas.querySelectorAll('[data-class-name]'))
-          .map((classBox: Element) => classBox.getBoundingClientRect().bottom + canvas.scrollTop - canvasTop));
-        return {
-          scrollHeight: canvas.scrollHeight,
-          clientHeight: canvas.clientHeight,
-          scrollTop: canvas.scrollTop,
-          emptySpaceBelowClasses: canvas.scrollHeight - classContentBottom,
-          allowedPadding: window.innerHeight * 0.02,
-        };
-      });
+    const scrollMetrics: CanvasScrollMetrics = await page.locator('.canvas').evaluate(measureCanvasScroll);
 
     assert.ok(scrollMetrics.scrollHeight > scrollMetrics.clientHeight, 'the mixed graph fixture should exercise vertical scrolling');
     assert.equal(scrollMetrics.scrollTop, scrollMetrics.scrollHeight - scrollMetrics.clientHeight, 'the canvas should reach its maximum downward scroll');
-    assert.ok(
-      scrollMetrics.emptySpaceBelowClasses <= scrollMetrics.allowedPadding,
-      `Expected no empty canvas after the bottommost class boxes; found ${String(scrollMetrics.emptySpaceBelowClasses)}px.`,
-    );
+    const emptyCanvasFailureMessage: string = `Expected no empty canvas after the bottommost class boxes; found ${String(scrollMetrics.emptySpaceBelowClasses)}px.`;
+    assert.ok(scrollMetrics.emptySpaceBelowClasses <= scrollMetrics.allowedPadding, emptyCanvasFailureMessage);
   });
 }

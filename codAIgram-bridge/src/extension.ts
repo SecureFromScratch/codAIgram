@@ -84,7 +84,6 @@ export function configuredAgentsForWorkspaceFolder(folder: Pick<vscode.Workspace
     if (existsSync(path.join(folder.uri.fsPath, "AGENT.md"))) agents.push("grok");
     return agents;
 }
-
 function bundledCodexSearchDirectories(): readonly string[] {
     if (process.platform !== "win32" || process.arch !== "x64") return [];
     const openAiExtension: vscode.Extension<unknown> | undefined = vscode.extensions.getExtension("openai.chatgpt");
@@ -121,10 +120,49 @@ function toWorkspaceFolderInfo(folder: vscode.WorkspaceFolder, index: number): W
     return workspace;
 }
 
-function workspaceFoldersForProject(projectName: string): readonly WorkspaceFolderInfo[] {
-    const matches: WorkspaceFolderInfo[] = [];
-    findWorkspaceFolders(currentWorkspaceFolders(), projectName, matches);
-    return matches;
+function workspaceFoldersForProject(projectName: string, scannedFolderPaths?: readonly string[]): readonly WorkspaceFolderInfo[] {
+    void projectName;
+    // UNTRUST-ALLOW-NULLISH: The extension API uses undefined only for internal lookups that need the entire workspace inventory; protocol requests always provide scanned paths and must filter to that explicit scan scope.
+    if (scannedFolderPaths === undefined) return currentWorkspaceFolders();
+    return foldersForScannedPaths(currentWorkspaceFolders(), scannedFolderPaths);
+}
+
+function foldersForScannedPaths(folders: readonly WorkspaceFolderInfo[], scannedFolderPaths: readonly string[]): readonly WorkspaceFolderInfo[] {
+    const scannedPaths: ReadonlySet<string> = new Set<string>(scannedFolderPaths.map(normalizeScannedFolderPath));
+    const matchingFolders: WorkspaceFolderInfo[] = [];
+    for (let index: number = 0; index < folders.length; index += 1) {
+        const folder: WorkspaceFolderInfo = folders[index];
+        const matchingChildren: readonly WorkspaceFolderInfo[] = foldersForScannedPaths(folder.subfolders ?? [], scannedFolderPaths);
+        if (!scannedPathsContainFolder(folder.uri, scannedPaths)) {
+            matchingFolders.push(...matchingChildren);
+            continue;
+        }
+        const matchingFolder: WorkspaceFolderDraft = {
+          name: folder.name,
+          uri: folder.uri,
+          index: folder.index,
+          configuredAgents: folder.configuredAgents,
+        };
+        if (matchingChildren.length > 0) matchingFolder.subfolders = matchingChildren;
+        matchingFolders.push(matchingFolder);
+    }
+    return matchingFolders;
+}
+
+function scannedPathsContainFolder(folderUri: string, scannedPaths: ReadonlySet<string>): boolean {
+    const folderPath: string = normalizeScannedFolderPath(folderUri);
+    if (scannedPaths.has(folderPath)) return true;
+    for (const scannedPath of scannedPaths) {
+        const isRelativePath: boolean = !scannedPath.startsWith("/") && !/^[a-z]:\//u.test(scannedPath);
+        if (isRelativePath && folderPath.endsWith(`/${scannedPath}`)) return true;
+    }
+    return false;
+}
+
+function normalizeScannedFolderPath(value: string): string {
+    const decodedPath: string = value.startsWith("file:") ? vscode.Uri.parse(value).fsPath : value;
+    const normalizedPath: string = decodedPath.replace(/\\/gu, "/").replace(/^\/([a-zA-Z]:\/)/u, "$1").replace(/\/+$/u, "").toLocaleLowerCase();
+    return normalizedPath;
 }
 
 function findWorkspaceFolders(folders: readonly WorkspaceFolderInfo[], projectName: string, matches: WorkspaceFolderInfo[]): void {
@@ -307,7 +345,7 @@ function projectSubfolders(workspacePath: string): readonly WorkspaceFolderInfo[
 export interface CodAIgramBridgeApi {
     readonly port: number;
     readonly token: string;
-    readonly getWorkspaceFolders: (projectName: string) => readonly WorkspaceFolderInfo[];
+    readonly getWorkspaceFolders: (projectName: string, scannedFolderPaths?: readonly string[]) => readonly WorkspaceFolderInfo[];
     readonly getWorkspaceSyncTimestamp: () => number;
     readonly startCodex: () => Promise<Result<void, CodexRuntimeErrorT>>;
     readonly stopCodex: () => Promise<boolean>;
@@ -664,7 +702,7 @@ function handleClientConnection(activeCodexRuntime: CodexRuntime, askAboutPrompt
                 } else if (request.type === "ping") {
                     client.send(JSON.stringify({ version: 1, type: "pong", id: request.id }));
                 } else if (request.type === "workspace_folders") {
-                    const folders: readonly WorkspaceFolderInfo[] = typeof request.projectName === "string" ? workspaceFoldersForProject(request.projectName) : [];
+                    const folders: readonly WorkspaceFolderInfo[] = typeof request.projectName === "string" ? workspaceFoldersForProject(request.projectName, request.scannedFolderPaths ?? []) : [];
                     client.send(JSON.stringify({
                       version: 1,
                       type: "workspace_folders",
@@ -1138,5 +1176,4 @@ async function regenerateTokenCmd(clients: ReadonlyMap<unknown, unknown>, active
     activeToken.state = "available";
     void vscode.window.showInformationMessage("CodAIgram Bridge connection token regenerated.");
 }
-
 

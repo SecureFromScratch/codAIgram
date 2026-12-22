@@ -80,11 +80,11 @@ export function registerFlowReturnMessageCase(): void {
       await diagram.waitFor({ state: 'visible' });
       const returnMessage: ReturnType<DiagramLocatorMethodT> = diagram.locator('.sequence-message[data-kind="return"]');
       await returnMessage.waitFor({ state: 'visible' });
-      const returnMessageSourceParticipant: string | null = await returnMessage.getAttribute('data-from');
+      const returnMessageSourceParticipant: string = await returnMessage.getAttribute('data-from') ?? '';
       assert.equal(returnMessageSourceParticipant, 'Workspace');
-      const returnMessageTargetParticipant: string | null = await returnMessage.getAttribute('data-to');
+      const returnMessageTargetParticipant: string = await returnMessage.getAttribute('data-to') ?? '';
       assert.equal(returnMessageTargetParticipant, 'Test');
-      const returnMessageTypeLabel: string | null = await returnMessage.locator('.sequence-message-label').textContent();
+      const returnMessageTypeLabel: string = await returnMessage.locator('.sequence-message-label').textContent() ?? '';
       assert.equal(returnMessageTypeLabel, RETURN_TYPE);
       const arrowBox: Awaited<ReturnType<ReturnType<DiagramLocatorMethodT>['boundingBox']>> = await returnMessage.locator('.sequence-message-arrow').boundingBox();
       const labelBox: Awaited<ReturnType<ReturnType<DiagramLocatorMethodT>['boundingBox']>> = await returnMessage.locator('.sequence-message-label').boundingBox();

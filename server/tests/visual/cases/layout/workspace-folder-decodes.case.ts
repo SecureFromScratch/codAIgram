@@ -1,4 +1,5 @@
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
+import type { Locator } from 'playwright';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
@@ -29,13 +30,15 @@ export function registerWorkspaceFolderDecodesCase(): void {
     {
       const setup: { readonly mock: RunningMockBridge; readonly uri: string; } = await connectSingleProjectFolder(SAMPLE_PROJECT_FOLDER);
       try {
-        const closedWorkspaceDialogCount: number = await page.getByRole('dialog', { name: 'VS Code workspaces' }).count();
-        assert.equal(closedWorkspaceDialogCount, 0);
-        const hiddenProjectSettingsButtonCount: number = await page.getByRole('button', { name: 'Project settings' }).count();
-        assert.equal(hiddenProjectSettingsButtonCount, 0);
+        const connectedSettings: Locator = page.getByRole('dialog', { name: 'VS Code workspaces' });
+        await connectedSettings.waitFor({ state: 'visible' });
+        await connectedSettings.locator('.vscode-workspace-list').waitFor({ state: 'visible' });
         const selectedUris: string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
         const expectedSelectedWorkspaceUris: string[] = [setup.uri];
         assert.deepEqual(selectedUris, expectedSelectedWorkspaceUris);
+        await connectedSettings.getByRole('button', { name: 'Close VS Code bridge settings' }).click();
+        await page.getByRole('combobox', { name: 'Current project' }).hover();
+        await page.getByRole('button', { name: 'Project settings' }).waitFor({ state: 'visible' });
       } finally {
         await closeProjectFoldersPopup(setup.mock);
       }

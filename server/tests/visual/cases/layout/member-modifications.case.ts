@@ -3,7 +3,8 @@ import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DatabaseClassChange } from '../../../../dist/memory-repository.js';
-import { page, setVisualClasses } from '../../test-support.js';
+import { loggedFetch } from '../../../../dist/server_utils.js';
+import { page, setVisualClasses, visualApiBaseUrl } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'renders latest added or changed members in blue and deleted members with strikethrough',
@@ -66,17 +67,23 @@ export function registerMemberModificationsCase(): void {
       name: 'Example',
       component: '',
       methods: [
-            { name: 'addedMethod', overloads: [[]] },
-            { 
-          name: 'changedField', 
-          overloads: [[{ arg: '+RO', t: 'number' }]] 
+            { name: 'addedMethod', overloads: [{ args: [] }] },
+            {
+              name: 'changedField',
+              overloads: [{ args: [{ arg: '+RO', t: 'number' }] }]
         },
           ],
       relations: [],
     }], LAST_CHANGE);
     await page.reload();
+    const getClassesResponse: Response = await loggedFetch(visualApiBaseUrl() + '/api/mock-project/getClasses?component=*');
+    const getClassesJson: string = await getClassesResponse.text();
     const changed: Locator = page.locator('[data-class-name="Example"] [data-member-change="changed"]');
     const deleted: Locator = page.locator('[data-class-name="Example"] [data-member-change="deleted"]');
+    const exampleClassCount: number = await page.locator('[data-class-name="Example"]').count();
+    assert.ok(exampleClassCount > 0, 'Example class was not rendered. getClasses=' + getClassesJson);
+    const changedMemberCount: number = await changed.count();
+    assert.ok(changedMemberCount > 0, 'Changed member markers were missing. getClasses=' + getClassesJson);
     await changed.first().waitFor({ state: 'visible' });
     await deleted.first().waitFor({ state: 'visible' });
     const changedMemberTextCount: number = await changed.count();

@@ -26,10 +26,10 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     return loggedFetch(`${base}/updateClasses`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ 
-            origin: { kind: 'scan', name: 'scanner', version: 'v1' }, 
-            classes 
-          }),
+      body: JSON.stringify({
+        origin: { kind: 'scan', name: 'scanner', version: 'v1' },
+        classes,
+      }),
     });
   }
   const initialClassUpdateStatus: number = (await send([
@@ -39,34 +39,37 @@ async function runServerFixtureBody0(base: string): Promise<void> {
   assert.equal(initialClassUpdateStatus, 200);
   const before: unknown = await (await loggedFetch(`${base}/getClasses`)).json();
   const invalidBatches: readonly unknown[][] = [
-    [{ 
-          name: 'Second',
-          component: '', 
-          renameOf: 'First', 
-          methods: [], 
-          relations: [] 
-        }],
-    [{ 
-          name: 'Other',
-          component: '', 
-          renameOf: 'Missing', 
-          methods: [], 
-          relations: [] 
-        }],
-    [{ 
-          name: 'Missing',
-          component: '', 
-          state: 'deleted', 
-          methods: [], 
-          relations: [] 
-        }],
-    [{ 
-          name: 'Other',
-          component: '', 
-          renameOf: 'First', 
-          methods: [], 
-          relations: [] 
-        }, { name: 'First', methods: [], relations: [] }],
+    [{
+      name: 'Second',
+      component: '',
+      renameOf: 'First',
+      methods: [],
+      relations: [],
+    }],
+    [{
+      name: 'Other',
+      component: '',
+      renameOf: 'Missing',
+      methods: [],
+      relations: [],
+    }],
+    [{
+      name: 'Missing',
+      component: '',
+      state: 'deleted',
+      methods: [],
+      relations: [],
+    }],
+    [
+      {
+        name: 'Other',
+        component: '',
+        renameOf: 'First',
+        methods: [],
+        relations: [],
+      },
+      { name: 'First', methods: [], relations: [] },
+    ],
   ];
   async function checkInvalidBatch(invalid: unknown[]): Promise<void> {
     const invalidBatchResponse: Response = await send(invalid);

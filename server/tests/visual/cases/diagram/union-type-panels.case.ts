@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 const UNION_NAME: string = 'FieldUnionT';
-const CLASSES: readonly ClassDetails[] = [
+const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: UNION_NAME,
     component: '',
@@ -26,20 +28,20 @@ const CLASSES: readonly ClassDetails[] = [
   {
     name: 'Widget',
     component: '',
-    methods: [{ name: 'name', overloads: [[{ arg: '+RO', t: 'string' }]] }],
+    methods: [{ name: 'name', overloads: [{ args: [{ arg: '+RO', t: 'string' }] }] }],
     relations: [],
   },
   {
     name: 'FieldType',
     component: '',
-    methods: [{ name: 'arg', overloads: [[{ arg: '+RO', t: 'string' }]] }],
+    methods: [{ name: 'arg', overloads: [{ args: [{ arg: '+RO', t: 'string' }] }] }],
     relations: [],
   },
-];
+]);
 
 function findUnionRow(rows: readonly { text: string; y: number }[], fragment: string): { text: string; y: number } {
   const row: { text: string; y: number } | undefined = rows.find((item) : unknown => item.text.includes(fragment));
-  const missingUnionPanelRowMessage: string = `Expected a union panel row containing ${fragment}.`;
+  const missingUnionPanelRowMessage: string = `Expected a union panel row containing ${fragment}; rendered rows: ${JSON.stringify(rows)}.`;
   assert.ok(row, missingUnionPanelRowMessage);
   return row;
 }

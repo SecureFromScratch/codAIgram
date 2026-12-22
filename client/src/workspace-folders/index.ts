@@ -1,37 +1,68 @@
 import type { ArchitecturalModule } from '../architecture/index';
-import type { VscodeWorkspaceFolderT } from '../vscode-bridge/index';
+import type { WorkspaceFolderT } from '../vscode-bridge/index';
 
 export declare abstract class WorkspaceFoldersModule extends ArchitecturalModule {}
 
 export type WorkspaceSelectionModeT = 'none' | 'agent' | 'folder';
 
-export function foldersScannedForProject(workspaces: readonly VscodeWorkspaceFolderT[], componentNames: readonly string[]): readonly VscodeWorkspaceFolderT[] {
-  const scannedComponents: ReadonlySet<string> = new Set<string>(componentNames);
-  return workspaces.flatMap((workspace: VscodeWorkspaceFolderT): readonly VscodeWorkspaceFolderT[] => {
-    const scannedSubfolders: readonly VscodeWorkspaceFolderT[] = foldersScannedForProject(workspace.subfolders ?? [], componentNames);
-    if (!scannedComponents.has(workspace.name)) return scannedSubfolders;
-    return [{ ...workspace, ...(scannedSubfolders.length > 0 ? { subfolders: scannedSubfolders } : {}) }];
-  });
+export function foldersScannedForProject(workspaces: readonly WorkspaceFolderT[], scannedFolderPaths: readonly string[]): readonly WorkspaceFolderT[] {
+  const scannedPaths: ReadonlySet<string> = new Set<string>(scannedFolderPaths.map(normalizeFolderPath));
+  return workspaces.flatMap((workspace: WorkspaceFolderT): readonly WorkspaceFolderT[] => folderPathsForWorkspace(workspace, scannedFolderPaths, scannedPaths));
 }
 
-export function workspaceSelectionMode(workspace: VscodeWorkspaceFolderT, selectedWorkspaceUris: readonly string[], selectedAgentUris: readonly string[]): WorkspaceSelectionModeT {
+function folderPathsForWorkspace(workspace: WorkspaceFolderT, scannedFolderPaths: readonly string[], scannedPaths: ReadonlySet<string>): readonly WorkspaceFolderT[] {
+  const scannedSubfolders: readonly WorkspaceFolderT[] = foldersScannedForProject(workspace.subfolders ?? [], scannedFolderPaths);
+  if (!folderPathMatches(workspace.uri, scannedPaths)) return scannedSubfolders;
+  const scannedWorkspace: WorkspaceFolderT = {
+    name: workspace.name,
+    uri: workspace.uri,
+    index: workspace.index,
+    configuredAgents: workspace.configuredAgents,
+    ...(scannedSubfolders.length === 0 ? {} : { subfolders: scannedSubfolders }),
+  };
+  return [scannedWorkspace];
+}
+
+function folderPathMatches(folderUri: string, scannedPaths: ReadonlySet<string>): boolean {
+  const normalizedUriPath: string = normalizeFolderPath(folderUri);
+  if (scannedPaths.has(normalizedUriPath)) return true;
+  for (const scannedPath of scannedPaths) {
+    const isRelativePath: boolean = !scannedPath.startsWith('/') && !/^[a-z]:\//u.test(scannedPath);
+    if (isRelativePath && normalizedUriPath.endsWith(`/${scannedPath}`)) return true;
+  }
+  return false;
+}
+
+function normalizeFolderPath(value: string): string {
+  let path: string = value;
+  if (value.startsWith('file:')) {
+    const url: URL = new URL(value);
+    path = decodeURIComponent(url.pathname);
+    if (url.hostname) path = `//${url.hostname}${path}`;
+  } else {
+    path = value;
+  }
+  return path.replace(/\\/gu, '/').replace(/^\/([a-zA-Z]:\/)/u, '$1').replace(/\/+$/u, '').toLocaleLowerCase();
+}
+
+export function workspaceSelectionMode(workspace: WorkspaceFolderT, selectedWorkspaceUris: readonly string[], selectedAgentUris: readonly string[]): WorkspaceSelectionModeT {
   if (selectedWorkspaceUris.includes(workspace.uri)) return 'folder';
   if (selectedAgentUris.includes(workspace.uri)) return 'agent';
   return 'none';
 }
 
-export function findWorkspaceFolder(workspaces: readonly VscodeWorkspaceFolderT[], uri: string): VscodeWorkspaceFolderT | undefined {
+export function findWorkspaceFolder(workspaces: readonly WorkspaceFolderT[], uri: string): WorkspaceFolderT | undefined {
   for (const workspace of workspaces) {
     if (workspace.uri === uri) return workspace;
-    const nested: VscodeWorkspaceFolderT | undefined = findWorkspaceFolder(workspace.subfolders ?? [], uri);
+    const nested: WorkspaceFolderT | undefined = findWorkspaceFolder(workspace.subfolders ?? [], uri);
     if (nested) return nested;
   }
   // UNTRUST-ALLOW-NULLISH: A missing workspace URI means there is no selected folder to update; callers use this absence to leave the selection unchanged.
   return undefined;
 }
 
-export function workspaceFolderUris(workspaces: readonly VscodeWorkspaceFolderT[]): readonly string[] {
-  return workspaces.flatMap((workspace: VscodeWorkspaceFolderT) : string | readonly string[] => [
+export function workspaceFolderUris(workspaces: readonly WorkspaceFolderT[]): readonly string[] {
+  return workspaces.flatMap((workspace: WorkspaceFolderT) : string | readonly string[] => [
     workspace.uri,
     ...workspaceFolderUris(workspace.subfolders ?? []),
   ]);

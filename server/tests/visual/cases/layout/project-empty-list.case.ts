@@ -23,7 +23,7 @@ export function registerProjectEmptyListCase(): void {
       const selector: Locator = page.getByRole("combobox", { name: "Current project" });
       const noProjectLabel: Locator = page.locator(".project-no-project-label");
       await noProjectLabel.waitFor({ state: "visible" });
-      const emptyInventoryProjectLabel: string | null = await noProjectLabel.textContent();
+      const emptyInventoryProjectLabel: string = await noProjectLabel.textContent() ?? '';
       assert.equal(emptyInventoryProjectLabel, "NO PROJECT");
       const emptyInventoryProjectOptions: string[] = await selector.locator("option").allTextContents();
       const expectedEmptyInventoryOptions: string[] = ["New project"];

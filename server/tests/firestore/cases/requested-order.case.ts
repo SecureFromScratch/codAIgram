@@ -9,8 +9,7 @@ import {
   createLocalFirestore,
   FirestoreClassRepository,
 } from "../../../dist/firestore-repository.js";
-import { INITIAL_CLASSES } from "../../../dist/memory-class-repository.js";
-import { classDetailsToUpdate } from "../firestore_case_support.js";
+import { classDetailsToUpdate, INITIAL_CLASS_DETAILS_FIXTURES } from "../firestore_case_support.js";
 import type { ClassUpdate } from "../../../dist/class-revision.js";
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "preserves requested order and duplicates",
@@ -28,7 +27,7 @@ export function registerRequestedOrderCase(): void {
     const collection: string = `codaigram_test_${randomUUID().replaceAll("-", "")}`;
     try {
       const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
-      const initialUpdates: ClassUpdate[] = INITIAL_CLASSES.map(classDetailsToUpdate);
+      const initialUpdates: ClassUpdate[] = INITIAL_CLASS_DETAILS_FIXTURES.map(classDetailsToUpdate);
       await repository.updateClassSnapshots("mock-project", initialUpdates, {
         kind: 'scan',
         name: 'firestore-test',

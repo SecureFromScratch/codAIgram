@@ -17,7 +17,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerGetProjectsCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const repository: MemoryClassRepository = new MemoryClassRepository([]);
+    const repository: MemoryClassRepository = new MemoryClassRepository();
     const server: ReturnType<ReturnType<typeof createApp>["listen"]> = createApp(repository).listen(0, "127.0.0.1");
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));

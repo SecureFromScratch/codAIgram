@@ -25,7 +25,8 @@ async function inspectLabelsStayAboveArrows(diagram: Locator): Promise<void> {
     const labelBottom: number = labelBounds.y + labelBounds.height;
     const labelRemainsAboveArrow: boolean = labelBottom <= arrowBounds.y;
     const messageKind: string = await message.getAttribute('data-kind') ?? 'unknown';
-    assert.ok(labelRemainsAboveArrow, `${messageKind} label bottom ${String(labelBottom)}px is below arrow line ${String(arrowBounds.y)}px`);
+    const labelPositionFailureMessage: string = `${messageKind} label bottom ${String(labelBottom)}px is below arrow line ${String(arrowBounds.y)}px`;
+    assert.ok(labelRemainsAboveArrow, labelPositionFailureMessage);
   }
 }
 

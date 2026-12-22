@@ -3,10 +3,23 @@ import assert from "node:assert/strict";
 import type { Server } from "node:net";
 import { test } from "node:test";
 import { createApp } from "../../../dist/app.js";
-import { INITIAL_CLASSES, MemoryClassRepository } from "../../../dist/memory-class-repository.js";
-import type { ClassDetails } from "../../../dist/memory-repository.js";
+import { MemoryClassRepository } from "../../../dist/memory-class-repository.js";
+import type { ClassDetailsT } from "../../../dist/memory-repository.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
-import { FileName } from "@codaigram/shared/file-name";
+import { classDetailsToUpdate } from "../../firestore/firestore_case_support.js";
+import { classDetailsFromJson, classDetailsFromResponseJson } from '../support/class-history-support.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
+
+const BASE_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
+  classDetailsFromJson({ name: 'ClassDiagram', component: '', methods: [
+    { name: 'addClass', overloads: [{ args: [{ arg: 'name', t: 'string' }, { arg: 'publicMethods', t: 'string[]' }] }] },
+    { name: 'addPartialClass', overloads: [{ args: [{ arg: 'name', t: 'string' }] }] },
+    { name: 'connectClasses', overloads: [{ args: [{ arg: 'from', t: 'string' }, { arg: 'to', t: 'string' }, { arg: 'connectionType', t: 'ConnectionType' }, { arg: 'arity', t: 'integer' }] }] },
+    { name: 'recalcLayout', overloads: [{ args: [] }] },
+  ], relations: [{ kind: 'OWNS', name: 'classes', target: 'Class', many: true }] }),
+  classDetailsFromJson({ name: 'Class', component: '', methods: [], relations: [], state: 'partial' }),
+]);
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "returns every class and its complete details",
@@ -21,12 +34,12 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   }
 };
 
-const CATALOG: ClassDetails = {
+const CATALOG: ClassDetailsT = classDetailsFromJson({
   name: "Catalog",
   component: '',
   methods: [{ 
     name: "find", 
-    overloads: [[{ arg: "name", t: "string" }]] 
+  overloads: [{ args: [{ arg: "name", t: "string" }] }] 
   }],
   relations: [{
     kind: "REF",
@@ -34,45 +47,46 @@ const CATALOG: ClassDetails = {
     target: "Entry",
     many: true
   }],
-};
+});
 
-const FEATURE_ENTRY: ClassDetails = {
+const FEATURE_ENTRY: ClassDetailsT = classDetailsFromJson({
   name: "FeatureEntry",
-  component: new FileName('feature'),
+  component: 'feature',
   methods: [],
   relations: [],
-};
+});
 
 export function registerGetClassesCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const repository: MemoryClassRepository = new MemoryClassRepository();
-    await repository.updateClasses("mock-project", [CATALOG]);
-    await repository.updateClasses("mock-project", [FEATURE_ENTRY]);
+    await repository.updateClassSnapshots("mock-project", [...BASE_CLASSES, CATALOG, FEATURE_ENTRY].map(classDetailsToUpdate), { kind: 'user', name: 'test', version: 'v1' });
     const server: ReturnType<ReturnType<typeof createApp>["listen"]> = createApp(repository).listen(0, "127.0.0.1");
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
       const address: ReturnType<Server["address"]> = server.address();
+      // UNTRUST-ALLOW-UNLOGGED-THROW: This test precondition fails before the request exists; node:test records the thrown error and stack in the case result, so application logging would misclassify test setup as an app event.
       if (!address || typeof address === "string") throw new Error("Expected the server to listen on a TCP port.");
       const response: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses?component=`);
       assert.equal(response.status, 200);
-      const result: { classes: readonly ClassDetails[] } = await response.json() as { classes: readonly ClassDetails[] };
-      const actual: readonly ClassDetails[] = result.classes;
-      const expected: readonly ClassDetails[] = [...INITIAL_CLASSES, CATALOG].sort((left: ClassDetails, right: ClassDetails) => left.name.localeCompare(right.name));
+      const actual: readonly ClassDetailsT[] = classDetailsFromResponseJson(await response.json());
+      const expected: readonly ClassDetailsT[] = [...BASE_CLASSES, CATALOG].sort((left: ClassDetailsT, right: ClassDetailsT) => left.name.exposeUnchecked().localeCompare(right.name.exposeUnchecked()));
       assert.deepEqual(actual, expected);
       const allComponentsResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses`);
-      const allComponents: { classes: readonly ClassDetails[] } = await allComponentsResponse.json() as { classes: readonly ClassDetails[] };
-      assert.deepEqual(allComponents.classes.map((item: ClassDetails) => item.name), [...expected.map((item: ClassDetails) => item.name), 'FeatureEntry'].sort((left: string, right: string) => left.localeCompare(right)));
+      const allComponents: readonly ClassDetailsT[] = classDetailsFromResponseJson(await allComponentsResponse.json());
+      const actualComponentClassNames: string[] = allComponents.map((item: ClassDetailsT) : string => item.name.exposeUnchecked());
+      const expectedComponentClassNames: string[] = [...expected.map((item: ClassDetailsT) : string => item.name.exposeUnchecked()), 'FeatureEntry'].sort((left: string, right: string) => left.localeCompare(right));
+      assert.deepEqual(actualComponentClassNames, expectedComponentClassNames);
       const wildcardResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses?component=*`);
       assert.equal(wildcardResponse.status, 200);
-      const wildcardResult: { classes: readonly ClassDetails[] } = await wildcardResponse.json() as { classes: readonly ClassDetails[] };
-      assert.deepEqual(wildcardResult.classes, allComponents.classes);
+      const wildcardResult: readonly ClassDetailsT[] = classDetailsFromResponseJson(await wildcardResponse.json());
+      assert.deepEqual(wildcardResult, allComponents);
       const featureResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses?component=feature`);
-      const featureResult: { classes: readonly ClassDetails[] } = await featureResponse.json() as { classes: readonly ClassDetails[] };
-      const featureClassNames: string[] = featureResult.classes.map((item: ClassDetails) : string => item.name);
+      const featureResult: readonly ClassDetailsT[] = classDetailsFromResponseJson(await featureResponse.json());
+      const featureClassNames: string[] = featureResult.map((item: ClassDetailsT) : string => item.name.exposeUnchecked());
       assert.deepEqual(featureClassNames, ["FeatureEntry"]);
-      const partialClassState: unknown = actual.find((item: ClassDetails) : unknown => item.name === 'Class')?.state;
+      const partialClassState: unknown = actual.find((item: ClassDetailsT) : unknown => item.name.exposeUnchecked() === 'Class')?.state;
       assert.equal(partialClassState, 'partial');
-      const everyClassOmitsLegacyIsPartial: unknown = actual.every((item: ClassDetails) : unknown => !('isPartial' in item));
+      const everyClassOmitsLegacyIsPartial: unknown = actual.every((item: ClassDetailsT) : unknown => !('isPartial' in item));
       assert.ok(everyClassOmitsLegacyIsPartial);
       const catalogOmitsUnspecifiedState: unknown = !('state' in CATALOG);
       assert.ok(catalogOmitsUnspecifiedState);
@@ -87,7 +101,7 @@ export function registerGetClassesCase(): void {
           const methodOmitsPerMethodChangeTime: unknown = !('changedAt' in member);
           assert.ok(methodOmitsPerMethodChangeTime);
           for (const overload of member.overloads) {
-            for (const field of overload) {
+            for (const field of overload.args) {
               const fieldOmitsPerFieldOrigin: unknown = !('origin' in field);
               assert.ok(fieldOmitsPerFieldOrigin);
               const fieldOmitsPerFieldChangeTime: unknown = !('changedAt' in field);

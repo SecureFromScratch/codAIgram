@@ -1,15 +1,21 @@
 import { expect, test } from 'vitest';
 import { Model } from '../../../src/model-current/index';
-import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-const CLASS_A: ClassDetails = { name: 'A', component: '', methods: [], relations: [] };
+const CLASS_A: ClassDetailsT = { name: 'A', component: '', methods: [], relations: [] };
 
-const CLASS_B: ClassDetails = { name: 'B', component: '', methods: [], relations: [] };
+const CLASS_B: ClassDetailsT = { name: 'B', component: '', methods: [], relations: [] };
 
-const UPDATED_CLASS_A: ClassDetails = { name: 'A', component: '', usage: 'dto', methods: [], relations: [] };
+const UPDATED_CLASS_A: ClassDetailsT = {
+  name: 'A',
+  component: '',
+  usage: 'dto',
+  methods: [],
+  relations: [],
+};
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'updates supplied classes and notifies matching subscribers only',
   testType: 'internalApi',
   prompt: {
@@ -30,7 +36,7 @@ export function registerModelUpdateScopeCase(): void {
 
     const hasClassA: boolean = model.current.current.has('A');
     const hasClassB: boolean = model.current.current.has('B');
-    const updatedClassA: ClassDetails | undefined = model.current.current.get('A');
+    const updatedClassA: ClassDetailsT | undefined = model.current.current.get('A');
     const updatedClassAUsage: string | undefined = updatedClassA?.usage;
     const expectedReceivedClasses: readonly string[] = ['A'];
     expect(hasClassA).toBe(true);

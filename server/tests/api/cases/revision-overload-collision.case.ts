@@ -7,6 +7,8 @@ import { parseStoredClassRevision, parseStoredClassSnapshot } from '../../../dis
 import type { ClassRevision, ClassUpdate } from '../../../dist/class-revision.js';
 import { INITIAL, SCAN, USER } from '../support/class-revision-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "rejects renaming an overload onto an existing signature",

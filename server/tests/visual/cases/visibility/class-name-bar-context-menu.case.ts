@@ -2,11 +2,13 @@ import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 function extractedServerTestCallback034(className: string): { x: number; y: number; } {
   // UNTRUST-ALLOW-NULLISH: The DOM query can be absent when the requested class failed to render; keep that state so the visual test emits a specific missing-header failure.
@@ -24,12 +26,12 @@ function extractedServerTestCallback034(className: string): { x: number; y: numb
 
 
 const CLASS_NAME: string = 'ShortName';
-const CLASSES: readonly ClassDetails[] = [{
+const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([{
   name: CLASS_NAME,
   component: '',
-  methods: [{ name: 'run', overloads: [[]] }],
+  methods: [{ name: 'run', overloads: [{ args: [] }] }],
   relations: []
-}];
+}]);
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'opens the class context menu from the empty portion of its name bar',
@@ -63,7 +65,7 @@ export function registerClassNameBarContextMenuCase(): void {
       await menu.waitFor();
       const actualCodeOption: Locator = menu.getByRole('menuitemcheckbox', { name: 'Show actual code' });
       await actualCodeOption.waitFor();
-      const actualCodeOptionStartsUnchecked: string | null = await actualCodeOption.getAttribute('aria-checked');
+      const actualCodeOptionStartsUnchecked: string = await actualCodeOption.getAttribute('aria-checked') ?? '';
       assert.equal(actualCodeOptionStartsUnchecked, 'false');
     } finally {
       await stopMockBridge(mockBridge.process);

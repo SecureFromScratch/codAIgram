@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import type { ArchitecturalModule } from '../architecture/index';
 import type { TestFlow } from '../bridge-protocol/index';
-import { buildSequenceDiagram, type TestSequenceDiagramT } from '../test-sequence/index';
+import { buildSequenceDiagram, type TestSequenceDiagram } from '../test-sequence/index';
 
 export declare abstract class SequenceDiagramModule extends ArchitecturalModule {}
 
@@ -12,7 +12,7 @@ interface SequenceDiagramProps {
   readonly identity: string;
 }
 
-function sequenceMessageText(message: TestSequenceDiagramT['messages'][number]): string {
+function sequenceMessageText(message: TestSequenceDiagram['messages'][number]): string {
   if (message.kind === 'assertion') return `Assertion: ${message.label}`;
   if (message.kind === 'resume') return `Flow resumes with participants: ${(message.participants ?? []).join(', ')}`;
   if (message.kind === 'return') return `${message.from} returns to ${message.to}: ${message.label}`;
@@ -22,12 +22,12 @@ function sequenceMessageText(message: TestSequenceDiagramT['messages'][number]):
 }
 
 export function SequenceDiagram({ flow, identity }: SequenceDiagramProps): ReactElement {
-  const diagram: TestSequenceDiagramT = buildSequenceDiagram(flow);
+  const diagram: TestSequenceDiagram = buildSequenceDiagram(flow);
   if (diagram.messages.length === 0) return <div className="tests-placeholder" role="status">No calls were recorded for this test.</div>;
   const participantIndexes: Map<string, number> = new Map<string, number>(diagram.participants.map((participant: string, index: number) : [string, number] => [participant, index]));
   const gridStyle: React.CSSProperties = {
     gridTemplateColumns: `repeat(${diagram.participants.length}, minmax(160px, 1fr))`,
-    gridTemplateRows: `auto repeat(${diagram.messages.length}, 84px)`,
+    gridTemplateRows: `auto repeat(${diagram.messages.length}, auto)`,
   };
   const participantElements: ReactElement[] = [];
   const lifelineElements: ReactElement[] = [];

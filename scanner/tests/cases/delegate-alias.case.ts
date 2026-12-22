@@ -19,7 +19,7 @@ export const TEST_CASE_METADATA = {
     ],
   },
 };
-type DelegateDetailsT = { name: string; state?: string; methods: { name: string; overloads: { arg: string; t: string }[][] }[]; relations: unknown[] };
+type DelegateDetailsT = { name: string; state?: string; methods: { name: string; overloads: { args: { arg: string; t: string }[] }[] }[]; relations: unknown[] };
 
 export function registerDelegateAliasCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
@@ -47,7 +47,7 @@ export function registerDelegateAliasCase(): void {
       assert.equal(delegate.state, 'delegate');
       assert.deepEqual(delegate.methods, [{
         name: '',
-        overloads: [[{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }, { arg: 'origin', t: 'string' }]],
+        overloads: [{ args: [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }, { arg: 'origin', t: 'string' }] }],
       }]);
       assert.deepEqual(delegate.relations, []);
       const callable: DelegateDetailsT | undefined = classes.find((item: DelegateDetailsT) => item.name === 'BridgeSocketFactoryOverloads');
@@ -56,8 +56,8 @@ export function registerDelegateAliasCase(): void {
       assert.deepEqual(callable.methods, [{
         name: '',
         overloads: [
-            [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }],
-            [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'URL' }],
+            { args: [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }] },
+            { args: [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'URL' }] },
           ],
       }]);
       const formatter: DelegateDetailsT | undefined = classes.find((item: DelegateDetailsT) => item.name === 'Formatter');
@@ -65,8 +65,8 @@ export function registerDelegateAliasCase(): void {
       assert.deepEqual(formatter.methods, [{
         name: 'format',
         overloads: [
-            [{ arg: '+RET', t: 'string' }, { arg: 'value', t: 'string' }],
-            [{ arg: '+RET', t: 'number' }, { arg: 'value', t: 'number' }],
+            { args: [{ arg: '+RET', t: 'string' }, { arg: 'value', t: 'string' }] },
+            { args: [{ arg: '+RET', t: 'number' }, { arg: 'value', t: 'number' }] },
           ],
       }]);
     } finally {

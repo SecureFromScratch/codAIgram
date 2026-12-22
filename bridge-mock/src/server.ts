@@ -5,6 +5,7 @@ import { isChatPromptRequest, PendingEditorWaits, scheduleEditorWaitTimeout, val
 import type { WorkspaceSyncRequest } from "@codaigram/bridge-protocol";
 import { logAndThrow } from "./config";
 import type { CodeResponsePair, MockConfig, PromptResponsePair, TestFlowResponsePair } from "./config";
+import { workspaceFoldersForScannedPaths } from "./workspaceFolders";
 import { WebSocket, WebSocketServer } from "ws";
 import type { RawData } from "ws";
 import type { Duplex } from "node:stream";
@@ -147,7 +148,7 @@ class MockBridgeServer {
       id: request.id,
       projectName: request.projectName,
       syncTimestamp: this.#config.workspaceLastModified,
-      folders: this.#config.workspaceFolders
+      folders: workspaceFoldersForScannedPaths(this.#config.workspaceFolders, request.scannedFolderPaths ?? [])
     });
   }
 

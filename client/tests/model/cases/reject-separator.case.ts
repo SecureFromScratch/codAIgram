@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { parseDiagram } from '../../../src/model/index';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'rejects missing separators, property colons and types, and duplicate class names',
   testType: 'internalApi',
   prompt: {

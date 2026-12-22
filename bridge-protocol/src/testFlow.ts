@@ -1,5 +1,5 @@
 import type { UnknownJsonRecord } from '@codaigram/shared/unknown-json-record';
-import { isSafeWorkspaceRelativePath } from '@codaigram/shared/workspace-file-name';
+import { isSafePath, RELATIVE } from '@codaigram/shared/file-and-path';
 
 export interface TestFlowCall {
   // UNTRUST-ALLOW-NULLISH: The generated flow file format represents calls without a module using JSON null. Retaining this explicit sentinel preserves stored flow compatibility and distinguishes an absent module from an empty module name.
@@ -7,7 +7,7 @@ export interface TestFlowCall {
   // UNTRUST-ALLOW-NULLISH: The generated flow file format represents calls without a class using JSON null. This sentinel is part of the existing persisted schema and cannot be replaced by an optional field without changing the protocol.
   readonly classOrInterface: string | null;
   // UNTRUST-ALLOW-NULLISH: The generated flow file format represents calls without a receiver using JSON null. Keeping the sentinel preserves the scanner's serialized format and distinguishes a missing receiver from a named one.
-  readonly object: string | null | TestFlowNode;
+  readonly object: string | null | TestFlowNodeT;
   // UNTRUST-ALLOW-BOOLEAN: The flow JSON schema uses this historical boolean field to indicate the invocation mode. Replacing it with a string enum would break persisted flow files and bridge consumers; the adjacent calltype identifies the other invocation variants.
   readonly singleton: boolean;
   readonly calltype: 'static' | 'this' | 'object' | 'module' | 'indirect' | 'function';
@@ -21,11 +21,14 @@ export interface TestFlowCall {
 }
 
 export interface TestFlowProperty {
+  // UNTRUST-ALLOW-NULLISH: Property flow nodes use explicit null values for the module, class, and call fields because these properties do not apply to a property access. Keeping the literal sentinels makes the serialized flow shape unambiguous and preserves compatibility with stored test flows.
   readonly module: null;
+  // UNTRUST-ALLOW-NULLISH: A property access is not declared by a class or interface in the flow record, so null marks the class field as inapplicable while preserving the persisted JSON shape.
   readonly classOrInterface: null;
-  readonly object: string | TestFlowNode;
+  readonly object: string | TestFlowNodeT;
   readonly singleton: false;
   readonly calltype: 'prop';
+  // UNTRUST-ALLOW-NULLISH: A property access is not a method call, so its serialized call field is null. The separate property field carries the accessed member name and this explicit sentinel preserves the flow JSON contract.
   readonly call: null;
   readonly property: string;
   readonly line: number;
@@ -33,12 +36,12 @@ export interface TestFlowProperty {
   readonly 'return-type': string;
 }
 
-export type TestFlowNode = TestFlowCall | TestFlowProperty;
+export type TestFlowNodeT = TestFlowCall | TestFlowProperty;
 
 export interface TestFlowParameter {
   readonly name: string;
   readonly type: string;
-  readonly value: string | TestFlowNode;
+  readonly value: string | TestFlowNodeT;
 }
 
 export interface TestFlow {
@@ -48,7 +51,7 @@ export interface TestFlow {
   readonly calls: readonly TestFlowCall[];
 }
 export function isSafeTestFlowPath(value: unknown): value is string {
-  return typeof value === 'string' && value.endsWith('.flow.json') && isSafeWorkspaceRelativePath(value);
+  return typeof value === 'string' && value.endsWith('.flow.json') && isSafePath(value, RELATIVE);
 }
 export function isTestFlow(value: unknown): value is TestFlow {
   // UNTRUST-ALLOW-NULLISH: The bridge can return arbitrary JSON, including null; reject it before checking the schema fields so untrusted responses never cause property access failures.
@@ -56,7 +59,7 @@ export function isTestFlow(value: unknown): value is TestFlow {
     return false;
   let visitedCalls: number = 0;
   const knownRoutes: Set<string> = new Set<string>();
-  function isNode(candidate: unknown, depth: number, parentRoute: readonly string[]): candidate is TestFlowNode {
+  function isNode(candidate: unknown, depth: number, parentRoute: readonly string[]): candidate is TestFlowNodeT {
     visitedCalls += 1;
     // UNTRUST-ALLOW-NULLISH: Each call node comes from untrusted JSON and may be null; reject null before reading its fields while recursively validating the flow tree.
     if (visitedCalls > 10000 || depth > 100 || typeof candidate !== 'object' || candidate === null)
@@ -83,8 +86,16 @@ export function isTestFlow(value: unknown): value is TestFlow {
     if (typeof callObject.line !== 'number' || !Number.isSafeInteger(callObject.line) || callObject.line < 1)
       return false;
     if (isProperty) {
-      if (callObject.call !== null || typeof callObject.property !== 'string' || callObject.property.length === 0 || callObject.module !== null || callObject.classOrInterface !== null || callObject.singleton !== false || callObject.object === null || 'recursiveCall' in callObject || 'assignedTo' in callObject || !Array.isArray(callObject.parameters) || callObject.parameters.length !== 0)
-        return false;
+      // UNTRUST-ALLOW-NULLISH: A property-access node has no method-call name; its property field is the sole member-name field in the wire shape, and the explicit null sentinel preserves the serialized contract.
+      if (callObject.call !== null) return false;
+      if (typeof callObject.property !== 'string' || callObject.property.length === 0) return false;
+      // UNTRUST-ALLOW-NULLISH: Property-access nodes do not belong to a module; null records that the module field is inapplicable in the persisted flow format.
+      if (callObject.module !== null) return false;
+      // UNTRUST-ALLOW-NULLISH: Property-access nodes do not belong to a class or interface; null records that this field is inapplicable in the persisted flow format.
+      if (callObject.classOrInterface !== null) return false;
+      if (callObject.singleton !== false || 'recursiveCall' in callObject || 'assignedTo' in callObject || !Array.isArray(callObject.parameters) || callObject.parameters.length !== 0) return false;
+      // UNTRUST-ALLOW-NULLISH: Property access must identify the receiver whose property is read; null would mean the flow omits the receiver and is invalid for this node kind.
+      if (callObject.object === null) return false;
     } else if (typeof callObject.call !== 'string' || callObject.call.length === 0 || callObject.calltype !== 'static' && callObject.calltype !== 'this' && callObject.calltype !== 'object' && callObject.calltype !== 'module' && callObject.calltype !== 'indirect' && callObject.calltype !== 'function' || 'property' in callObject || 'assignedTo' in callObject && (typeof callObject.assignedTo !== 'string' || callObject.assignedTo.length === 0)) {
       return false;
     }
@@ -115,7 +126,7 @@ function isParameter(
   candidate: unknown,
   depth: number,
   route: readonly string[],
-  validateNode: (candidate: unknown, depth: number, parentRoute: readonly string[]) => candidate is TestFlowNode,
+  validateNode: (candidate: unknown, depth: number, parentRoute: readonly string[]) => candidate is TestFlowNodeT,
 ): candidate is TestFlowParameter {
   // UNTRUST-ALLOW-NULLISH: The flow reader accepts arbitrary JSON from a workspace file; reject null before accessing parameter properties so malformed persisted input cannot cause unsafe property reads.
   if (typeof candidate !== 'object' || candidate === null)

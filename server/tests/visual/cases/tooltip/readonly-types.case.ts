@@ -21,21 +21,21 @@ export function registerReadonlyTypesCase(): void {
       name: 'Example',
       component: '',
       methods: [
-          { 
-          name: 'first', 
-          overloads: [[{ arg: '+RO', t: 'Readonly<Widget>' }]] 
+          {
+            name: 'first',
+            overloads: [{ args: [{ arg: '+RO', t: 'Readonly<Widget>' }] }]
         },
-          { 
-          name: 'second', 
-          overloads: [[{ arg: '+RO', t: 'readonly string[]' }]] 
+          {
+            name: 'second',
+            overloads: [{ args: [{ arg: '+RO', t: 'readonly string[]' }] }]
         },
-          { 
-          name: 'run', 
-          overloads: [[{ arg: 'widget', t: 'Readonly<Widget>' }, { arg: 'names', t: 'readonly string[]' }]] 
+          {
+            name: 'run',
+            overloads: [{ args: [{ arg: 'widget', t: 'Readonly<Widget>' }, { arg: 'names', t: 'readonly string[]' }] }]
         },
         ],
       relations: [],
-      
+
     }]);
     await page.reload();
     const box: Locator = page.locator('[data-class-name="Example"]');

@@ -2,6 +2,7 @@ import { registerVisualLifecycle } from './test-support.js';
 import { registerShowChainIncomingOnlyCase } from './cases/visibility/show-chain-incoming-only.case.js';
 import { registerEscapeClosesContextMenuCase } from './cases/visibility/escape-closes-context-menu.case.js';
 import { registerOutsideClickClosesContextMenuCase } from './cases/visibility/outside-click-closes-context-menu.case.js';
+import { registerContextMenuPointerBoundaryCase } from './cases/visibility/context-menu-pointer-boundary.case.js';
 import { registerMemberContextMenuAskAboutCase } from './cases/visibility/member-context-menu-ask-about.case.js';
 import { registerEditorMemberContextMenuAskAboutCase } from './cases/visibility/editor-member-context-menu-ask-about.case.js';
 import { registerAskAboutMemberHeaderCase } from './cases/chat/ask-about-member-header.case.js';
@@ -15,11 +16,13 @@ import { registerActualCodePointerStaysCase } from './cases/tooltip/actual-code-
 import { registerActualCodeScrollbarVisibleCase } from './cases/tooltip/actual-code-scrollbar-visible.case.js';
 import { registerActualCodeScrollWheelCase } from './cases/tooltip/actual-code-scroll-wheel.case.js';
 import { registerActualCodeScrollbarDragCase } from './cases/tooltip/actual-code-scrollbar-drag.case.js';
+import { registerTooltipPointerBoundaryCase } from './cases/tooltip/tooltip-pointer-boundary.case.js';
 
 registerVisualLifecycle();
 registerShowChainIncomingOnlyCase();
 registerEscapeClosesContextMenuCase();
 registerOutsideClickClosesContextMenuCase();
+registerContextMenuPointerBoundaryCase();
 registerMemberContextMenuAskAboutCase();
 registerEditorMemberContextMenuAskAboutCase();
 registerAskAboutMemberHeaderCase();
@@ -33,3 +36,4 @@ registerActualCodePointerStaysCase();
 registerActualCodeScrollbarVisibleCase();
 registerActualCodeScrollWheelCase();
 registerActualCodeScrollbarDragCase();
+registerTooltipPointerBoundaryCase();

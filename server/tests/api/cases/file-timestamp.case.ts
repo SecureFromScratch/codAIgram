@@ -31,12 +31,12 @@ async function runServerFixtureBody0(base: string): Promise<void> {
       body: JSON.stringify({
         origin: { kind: 'scan', name: 'scanner', version, },
         classes: [{
-            name: 'ScannedClass',
-            component: '',
-            sourceFile: 'src/scanned-class.ts',
-            modifiedAt,
-            methods: [{ name: 'run', overloads: [{ args: [] }], }],
-            relations: [],
+          name: 'ScannedClass',
+          component: '',
+          sourceFile: 'src/scanned-class.ts',
+          modifiedAt,
+          methods: [{ name: 'run', overloads: [{ args: [] }], }],
+          relations: [],
           }],
       }),
     });

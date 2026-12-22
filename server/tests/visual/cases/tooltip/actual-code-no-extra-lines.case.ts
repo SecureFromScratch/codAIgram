@@ -4,11 +4,13 @@ import type { Locator } from 'playwright';
 import { test } from 'node:test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 import type { ActualCodeLayout } from '../../support/visual-test-types.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 function extractedServerTestCallback020(element: HTMLElement): ActualCodeLayout { return ({
   clientHeight: element.clientHeight,
@@ -30,13 +32,13 @@ async function extractedServerTestCallback021(connectionUrl: string): Promise<vo
 const CLASS_NAME: string = 'CompactSource';
 const WORKSPACE_ROOT: string = resolve('codAIgram-bridge/tests/mock-get-code-project-one');
 const ACTUAL_SOURCE: string = ['class CompactSource {', '  run(): void {}', '}'].join('\n');
-const CLASS: ClassDetails = {
+const CLASS: ClassDetailsT = onlyForTests.vv_ClassDetails.parse({
   name: CLASS_NAME,
   component: '',
-  methods: [{ name: 'run', overloads: [[]] }],
+  methods: [{ name: 'run', overloads: [{ args: [] }] }],
   relations: [],
   sourceFile: 'src/compact-source.ts',
-};
+});
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'does not add blank visual lines to unwrapped actual source code',
@@ -56,13 +58,13 @@ export function registerActualCodeNoExtraLinesCase(): void {
 
     const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([
       {
-          name: 'mock-get-code-project-one',
-          uri: pathToFileURL(WORKSPACE_ROOT).href,
-          index: 0 },
+        name: 'mock-get-code-project-one',
+        uri: pathToFileURL(WORKSPACE_ROOT).href,
+        index: 0 },
     ], 0, [], [{
       projectName: 'mock-project',
       expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
-      filepath: CLASS.sourceFile ?? '',
+      filepath: CLASS.sourceFile?.exposeUnchecked() ?? '',
       typeName: CLASS_NAME,
       code: ACTUAL_SOURCE,
     }]);
@@ -75,17 +77,17 @@ export function registerActualCodeNoExtraLinesCase(): void {
       await className.click({ button: 'right' });
       const actualCodeOption: Locator = page.getByRole('menu', { name: 'Class actions' })
         .getByRole('menuitemcheckbox', { name: 'Show actual code' });
-      const actualCodeOptionStartsUnchecked: string | null = await actualCodeOption.getAttribute('aria-checked');
+      const actualCodeOptionStartsUnchecked: string = await actualCodeOption.getAttribute('aria-checked') ?? '';
       assert.equal(actualCodeOptionStartsUnchecked, 'false');
       await actualCodeOption.click();
-      const actualCodeOptionIsEnabled: string | null = await actualCodeOption.getAttribute('aria-checked');
+      const actualCodeOptionIsEnabled: string = await actualCodeOption.getAttribute('aria-checked') ?? '';
       assert.equal(actualCodeOptionIsEnabled, 'true');
 
       await page.mouse.move(0, 0);
       await className.hover();
       const codeBlock: Locator = page.getByRole('tooltip').locator('pre.actual-code-snippet');
       await codeBlock.waitFor();
-      const renderedActualSource: string | null = await codeBlock.textContent();
+      const renderedActualSource: string = await codeBlock.textContent() ?? '';
       assert.equal(renderedActualSource, ACTUAL_SOURCE);
       const layout: ActualCodeLayout =
         await codeBlock.evaluate(extractedServerTestCallback020);

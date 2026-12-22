@@ -2,10 +2,12 @@ import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import { logVisualEvent } from '../../logging.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type RunningMockBridge } from '../../support/mock-bridge.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 async function extractedServerTestCallback023(connectionUrl: string): Promise<void> {
       const app: { connectToVscodeBridge?: (url: string) => Promise<void> } | undefined =
@@ -27,13 +29,13 @@ export interface ActualCodeFixture {
 export const CLASS_NAME: string = 'ScrollableSource';
 export const SOURCE_FILE: string = 'src/scrollable-source.ts';
 const WORKSPACE_ROOT: string = resolve('codAIgram-bridge/tests/mock-get-code-project-one');
-const CLASS: ClassDetails = {
+const CLASS: ClassDetailsT = onlyForTests.vv_ClassDetails.parse({
   name: CLASS_NAME,
   component: '',
-  methods: [{ name: 'run', overloads: [[]] }],
+  methods: [{ name: 'run', overloads: [{ args: [] }] }],
   relations: [],
   sourceFile: SOURCE_FILE,
-};
+});
 
 export const SHORT_SOURCE: string = 'class ScrollableSource {\n  run(): void {}\n}';
 export const LONG_SOURCE: string = [
@@ -66,7 +68,7 @@ export async function showActualCode(source: string): Promise<ActualCodeFixture>
     const showCodeOption: Locator = page.getByRole('menu', { name: 'Class actions' })
       .getByRole('menuitemcheckbox', { name: 'Show actual code' });
     await showCodeOption.click();
-    const showActualCodeOptionIsEnabled: string | null = await showCodeOption.getAttribute('aria-checked');
+    const showActualCodeOptionIsEnabled: string = await showCodeOption.getAttribute('aria-checked') ?? '';
     assert.equal(showActualCodeOptionIsEnabled, 'true');
     await page.mouse.move(2, 2);
     await className.hover();

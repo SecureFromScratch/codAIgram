@@ -25,7 +25,7 @@ export function registerVscodeBridgePartialSubfolderSelectionCase(): void {
       await partialSelection.waitFor({ state: 'visible' });
       const partialSelectionIcon: string = await partialSelection.innerText();
       assert.equal(partialSelectionIcon, '\u{1F4C1}');
-      const partialSelectionAccessibleLabel: string | null = await partialSelection.getAttribute('aria-label');
+      const partialSelectionAccessibleLabel: string = await partialSelection.getAttribute('aria-label') ?? '';
       assert.equal(partialSelectionAccessibleLabel, 'Some subfolders selected');
       const partialSelectionIsVisuallyMuted: boolean = Number(await partialSelection.evaluate((element: HTMLElement): string => getComputedStyle(element).opacity)) < 1;
       assert.ok(partialSelectionIsVisuallyMuted);

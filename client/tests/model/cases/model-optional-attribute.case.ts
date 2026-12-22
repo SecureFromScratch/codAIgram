@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import { Model } from '../../../src/model-current/index';
-import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-const CLASS_WITH_SOURCE: ClassDetails = {
+const CLASS_WITH_SOURCE: ClassDetailsT = {
   name: 'A',
   component: '',
   sourceFile: 'a.ts',
@@ -11,9 +11,9 @@ const CLASS_WITH_SOURCE: ClassDetails = {
   relations: [],
 };
 
-const CLASS_WITHOUT_SOURCE: ClassDetails = { name: 'A', component: '', methods: [], relations: [] };
+const CLASS_WITHOUT_SOURCE: ClassDetailsT = { name: 'A', component: '', methods: [], relations: [] };
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'clears optional attribute history when it returns to the baseline',
   testType: 'internalApi',
   prompt: {
@@ -30,10 +30,10 @@ export function registerModelOptionalAttributeCase(): void {
 
     model.current.updateClasses([CLASS_WITHOUT_SOURCE]);
 
-    const storedClass: ClassDetails | undefined = model.current.current.get('A');
+    const storedClass: ClassDetailsT | undefined = model.current.current.get('A');
     const sourceFile: string | undefined = storedClass?.sourceFile;
     expect(sourceFile).toBeUndefined();
-    const classChanges: ReadonlyMap<keyof ClassDetails, readonly unknown[]> | undefined = model.current.changes.get('A');
+    const classChanges: ReadonlyMap<keyof ClassDetailsT, readonly unknown[]> | undefined = model.current.changes.get('A');
     const hasSourceFileHistory: boolean = classChanges?.has('sourceFile') ?? false;
     expect(hasSourceFileHistory).toBe(false);
   });

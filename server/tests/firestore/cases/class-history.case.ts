@@ -7,6 +7,8 @@ import { test } from 'node:test';
 import { createLocalFirestore, FirestoreClassRepository } from '../../../dist/firestore-repository.js';
 import type { ClassOrigin, ClassUpdate } from '../../../dist/class-revision.js';
 import { ERROR_CODES } from '../../../dist/error-codes.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'persists class snapshots and separately stored revision deltas',
@@ -77,7 +79,7 @@ export function registerClassHistoryCase(): void {
       assert.deepEqual(lastChangeAfterTimestampOnlyUpdate, timestampLastChange);
       await repository.updateClassSnapshots("mock-project", [initial], user);
       const before: number = Date.now();
-      await repository.updateClassSnapshots("mock-project", [{ name: 'Notebook', methods: [], relations: [], }], user);
+      await repository.updateClassSnapshots("mock-project", [{ name: 'Notebook', component: '', methods: [], relations: [], state: 'deleted' }], user);
       const after: number = Date.now();
       const reopened: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
       const lastChange: DatabaseClassChange | undefined = await reopened.getLastClassChange("mock-project");
@@ -115,7 +117,7 @@ export function registerClassHistoryCase(): void {
       assert.match(guid, uuidV4Pattern);
       const allRevisionSnapshotsRetainClassGuid: unknown = revisions.docs.every((item) : unknown => item.data().value.nonCryptoGuid === guid);
       assert.ok(allRevisionSnapshotsRetainClassGuid);
-      await repository.updateClassSnapshots("mock-project", [{ name: 'Other', methods: [], relations: [], }], scan);
+      await repository.updateClassSnapshots("mock-project", [{ name: 'Other', component: '', methods: [], relations: [] }], user);
       const classes: CurrentClass[] = await reopened.getClassSnapshots("mock-project");
       const notebookGuidAfterAddingAnotherClass: unknown = classes.find((item) : unknown => item.name === 'Notebook')?.nonCryptoGuid;
       assert.equal(notebookGuidAfterAddingAnotherClass, guid);
@@ -124,7 +126,7 @@ export function registerClassHistoryCase(): void {
       const snapshotReference: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData, FirebaseFirestore.DocumentData> = database.collection(`projects/mock-project/${collection}_snapshots`).doc('Notebook');
       await snapshotReference.update({ revisionCount: 3 });
       const incompleteHistoryRequest: Promise<ClassHistory[]> = reopened.getClassHistory("mock-project", ['Notebook']);
-      await assert.rejects(incompleteHistoryRequest, (error: unknown): boolean => error instanceof Error && "code" in error && error.code === ERROR_CODES.CLASS_HISTORY_INCOMPLETE);
+      await assert.rejects(incompleteHistoryRequest, isIncompleteClassHistoryError);
       await snapshotReference.update({ revisionCount: 2 });
       const revisionReference: FirebaseFirestore.DocumentReference<FirebaseFirestore.DocumentData, FirebaseFirestore.DocumentData> = snapshotReference.collection('revisions').doc('000000000001');
       await revisionReference.update({
@@ -136,7 +138,7 @@ export function registerClassHistoryCase(): void {
         },
       });
       const invalidRevisionHistoryRequest: Promise<ClassHistory[]> = reopened.getClassHistory("mock-project", ['Notebook']);
-      await assert.rejects(invalidRevisionHistoryRequest, (error: unknown): boolean => error instanceof Error && "code" in error && error.code === ERROR_CODES.CLASS_REVISION_INVALID);
+      await assert.rejects(invalidRevisionHistoryRequest, isInvalidClassRevisionError);
     } finally {
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_snapshots`));
       await database.recursiveDelete(database.collection(`projects/mock-project/${collection}_metadata`));
@@ -146,4 +148,12 @@ export function registerClassHistoryCase(): void {
       await database.terminate();
     }
   });
+}
+
+function isIncompleteClassHistoryError(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === ERROR_CODES.CLASS_HISTORY_INCOMPLETE;
+}
+
+function isInvalidClassRevisionError(error: unknown): boolean {
+  return error instanceof Error && "code" in error && error.code === ERROR_CODES.CLASS_REVISION_INVALID;
 }

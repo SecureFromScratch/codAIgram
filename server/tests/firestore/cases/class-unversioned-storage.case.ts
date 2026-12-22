@@ -5,7 +5,9 @@ import { test } from 'node:test';
 import { createLocalFirestore, FirestoreClassRepository } from '../../../dist/firestore-repository.js';
 import type { ClassOrigin } from '../../../dist/class-revision.js';
 import type { ClassHistory } from '../../../dist/class-revision.js';
-import type { ClassDetails } from '../../../dist/memory-repository.js';
+import type { CurrentClass } from '../../../dist/class-revision.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'does not create revisions from unversioned flat class documents',
@@ -35,8 +37,8 @@ export function registerClassUnversionedStorageCase(): void {
         nonCryptoGuid: '123e4567-e89b-42d3-a456-426614174000',
       });
       const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
-      const classesFromUnversionedStorage: ClassDetails[] = await repository.getClasses('mock-project');
-      const expectedClassesFromUnversionedStorage: ClassDetails[] = [];
+      const classesFromUnversionedStorage: CurrentClass[] = await repository.getClassSnapshots('mock-project');
+      const expectedClassesFromUnversionedStorage: CurrentClass[] = [];
       assert.deepEqual(classesFromUnversionedStorage, expectedClassesFromUnversionedStorage);
       const rejectedSnapshotUpdateForUnversionedClass: Promise<void> = repository.updateClassSnapshots('mock-project', [{
         name: 'Renamed',

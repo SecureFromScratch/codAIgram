@@ -1,20 +1,22 @@
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 const OWNER_CLASS: string = 'AliasArgumentOwner';
 const ALIAS_NAME: string = 'ArgsListT';
-const CLASSES: readonly ClassDetails[] = [
+const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: OWNER_CLASS,
     component: '',
     methods: [
       {
         name: 'replace',
-        overloads: [[{ arg: 'overrides', t: ALIAS_NAME }]],
+        overloads: [{ args: [{ arg: 'overrides', t: ALIAS_NAME }] }],
       },
     ],
     relations: [],
@@ -27,7 +29,7 @@ const CLASSES: readonly ClassDetails[] = [
     methods: [],
     relations: [],
   },
-];
+]);
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows an expanded type below an aliased method argument in its tooltip',
@@ -54,7 +56,7 @@ export function registerAliasParameterTypeCase(): void {
     const aliasedArgumentTooltipText: string = await argumentLine.textContent() ?? '';
     const aliasNamePattern: RegExp = /overrides:\s*.*ArgsListT/u;
     assert.match(aliasedArgumentTooltipText, aliasNamePattern);
-    const expandedAliasTooltipText: string | null = await expandedLine.textContent();
+    const expandedAliasTooltipText: string = await expandedLine.textContent() ?? '';
     assert.equal(expandedAliasTooltipText, '(\u{1F3AD}FieldType[])');
 
     const argumentBounds: DOMRect = await argumentLine.evaluate((element: Element) => element.getBoundingClientRect());

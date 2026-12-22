@@ -20,15 +20,18 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerTestPromptHistoryCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const server: Server = createApp(new MemoryClassRepository([])).listen(0, '127.0.0.1');
+    const server: Server = createApp(new MemoryClassRepository()).listen(0, '127.0.0.1');
     await new Promise<void>((resolve) => server.once('listening', resolve));
     const address: ReturnType<Server["address"]> = server.address();
     assert.ok(address && typeof address !== 'string');
     const base: string = `http://127.0.0.1:${address.port}/api/mock-project`;
     const prompts: TestChange[] = [
-      { when: '2026/11/15 09:35', text: 'First original prompt.' },
       {
-        when: '2026/11/15 09:36',
+        when: '2026-11-15T09:35:00.000Z',
+        text: 'First original prompt.',
+      },
+      {
+        when: '2026-11-15T09:36:00.000Z',
         text: 'Second original prompt.'
       },
     ];

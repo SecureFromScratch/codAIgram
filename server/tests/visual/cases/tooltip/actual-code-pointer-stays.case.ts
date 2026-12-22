@@ -25,7 +25,7 @@ export function registerActualCodePointerStaysCase(): void {
       await fixture.tooltip.waitFor({ state: 'visible' });
       await page.mouse.move(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
       await fixture.tooltip.waitFor({ state: 'visible' });
-      const renderedCodeTooltipText: string | null = await fixture.codeBlock.textContent();
+      const renderedCodeTooltipText: string = await fixture.codeBlock.textContent() ?? '';
       assert.equal(renderedCodeTooltipText, SHORT_SOURCE);
     } finally {
       await cleanupActualCode(fixture.bridge);

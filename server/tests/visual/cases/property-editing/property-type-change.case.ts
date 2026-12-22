@@ -10,7 +10,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   prompt: {
     availability: "available",
     history: [
-      { when: "2026/11/17 09:35", text: "add a test: changing the first property type in the first class to Something updates that class's property in the visual class box", },
+      { when: "2026/11/17 09:35", text: "add a test: changing the first property type in the first class to Something updates that class's property in the visual class box" },
     ],
   },
 };
@@ -24,7 +24,7 @@ export function registerPropertyTypeChangeCase(): void {
         methods: [
           {
             name: "description",
-            overloads: [[{ arg: "+RO", t: "string" }]],
+            overloads: [{ args: [{ arg: "+RO", t: "string" }] }],
           },
         ],
         relations: [

@@ -81,8 +81,8 @@ test('scans regular test files that are not split into case modules', async () =
           description: 'adds values through it',
           prompt: '',
           prompts: [],
-          sourcePath: 'tests/regular.test.ts',
-          flowPath: 'tests/regular.test.2.flow.json',
+          sourcePath: 'tests/fixture---regular.test.ts',
+          flowPath: 'tests/fixture---regular.test.2.flow.json',
         },
       {
           group: 'regular',
@@ -90,8 +90,8 @@ test('scans regular test files that are not split into case modules', async () =
           description: 'adds values through test',
           prompt: '',
           prompts: [],
-          sourcePath: 'tests/regular.test.ts',
-          flowPath: 'tests/regular.test.1.flow.json',
+          sourcePath: 'tests/fixture---regular.test.ts',
+          flowPath: 'tests/fixture---regular.test.1.flow.json',
         },
     ]);
 

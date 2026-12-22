@@ -26,7 +26,7 @@ export function registerTestFlowSelectionCase(): void {
     const selectedTest: ReturnType<PageGetByRoleMethodT> = page.getByRole('button', { name: /renders-class/u });
     await selectedTest.click();
 
-    const selectedTestIsPressed: string | null = await selectedTest.getAttribute('aria-pressed');
+    const selectedTestIsPressed: string = await selectedTest.getAttribute('aria-pressed') ?? '';
     assert.equal(selectedTestIsPressed, 'true');
     const selectedTestHeadingCount: number = await page.getByRole('heading', { name: 'diagram.renders-class', level: 2 }).count();
     assert.equal(selectedTestHeadingCount, 1);

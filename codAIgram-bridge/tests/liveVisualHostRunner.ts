@@ -12,7 +12,7 @@ async function runLiveVisualHost(): Promise<void> {
     const codaigramRoot: string = path.resolve(__dirname, "../../../");
     const extensionDevelopmentPath: string = path.resolve(__dirname, "../..");
     const extensionTestsPath: string = path.resolve(__dirname, "suite/liveVisualHostTest.js");
-    const workspacePath: string = path.join(codaigramRoot, "scanner", "mock-testproject");
+    const workspacePath: string = path.join(codaigramRoot, "scanner", "tests", "test-fixtures", "mock-testproject");
     const userDataPath: string = path.join(coordinationDirectory, "user-data");
     const extensionsPath: string = path.join(coordinationDirectory, "extensions");
     const readyFilePath: string = path.join(coordinationDirectory, "bridge-ready.json");

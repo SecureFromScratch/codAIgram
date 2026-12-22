@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./actor-name": {
+      "types": "./dist/actor-name.d.ts",
+      "default": "./dist/actor-name.js"
+    },
     "./class-types": {
       "types": "./dist/class-types.d.ts",
       "default": "./dist/class-types.js"
-    },
-    "./json-map": {
-      "types": "./dist/json-map.d.ts",
-      "default": "./dist/json-map.js"
     },
     "./project-name": {
       "types": "./dist/project-name.d.ts",
@@ -20,17 +20,17 @@
       "types": "./dist/vv-types.d.ts",
       "default": "./dist/vv-types.js"
     },
-    "./file-name": {
-      "types": "./dist/file-name.d.ts",
-      "default": "./dist/file-name.js"
+    "./file-and-path": {
+      "types": "./dist/file-and-path.d.ts",
+      "default": "./dist/file-and-path.js"
+    },
+    "./iso-date-time": {
+      "types": "./dist/iso-date-time.d.ts",
+      "default": "./dist/iso-date-time.js"
     },
     "./unknown-json-record": {
       "types": "./dist/unknown-json-record.d.ts",
       "default": "./dist/unknown-json-record.js"
-    },
-    "./workspace-file-name": {
-      "types": "./dist/workspace-file-name.d.ts",
-      "default": "./dist/workspace-file-name.js"
     },
     "./model/class": {
       "types": "./dist/model/class.d.ts",
@@ -42,6 +42,6 @@
     }
   },
   "dependencies": {
-    "@untrust/vv": "file:../.artifacts/untrust-vv-0.1.19.tgz"
+    "@untrust/vv": "file:../.artifacts/untrust-vv-0.1.26.tgz"
   }
 }

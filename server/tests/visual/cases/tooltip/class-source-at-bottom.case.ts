@@ -4,11 +4,13 @@ import type { Locator } from 'playwright';
 import { test } from 'node:test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 import type { ActualCodeEdgeBounds, ActualCodeTooltipBounds } from '../../support/visual-test-types.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 function extractedServerTestCallback029(element: HTMLElement): ActualCodeEdgeBounds {
   const rectangle: DOMRect = element.getBoundingClientRect();
@@ -69,22 +71,15 @@ const ACTUAL_SOURCE: string = [
   '  }',
   '}',
 ].join('\n');
-const CLASSES: readonly ClassDetails[] = VISUAL_CLASSES.map(withClassSourceMetadata);
+const CLASSES: readonly ClassDetailsT[] = VISUAL_CLASSES.map(withClassSourceMetadata);
 
-function withClassSourceMetadata(item: ClassDetails): ClassDetails {
-  if (item.name !== CLASS_NAME) return item;
-  const updated: ClassDetails = {
-    name: item.name,
-    component: '',
-    methods: item.methods,
-    relations: item.relations,
+function withClassSourceMetadata(item: ClassDetailsT): ClassDetailsT {
+  if (item.name.exposeUnchecked() !== CLASS_NAME) return item;
+  return onlyForTests.vv_ClassDetails.parse({
+    ...item,
     sourceFile: SOURCE_FILE,
     modifiedAt: '2026/11/26T09:35:00.000Z',
-  };
-  if (item.usage) updated.usage = item.usage;
-  if (item.state) updated.state = item.state;
-  if (item.aliasType !== undefined) updated.aliasType = item.aliasType;
-  return updated;
+  });
 }
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -106,9 +101,9 @@ export function registerClassSourceAtBottomCase(): void {
       await page.reload();
       const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([
         {
-            name: 'mock-get-code-project-one',
-            uri: pathToFileURL(WORKSPACE_ROOT).href,
-            index: 0 },
+          name: 'mock-get-code-project-one',
+          uri: pathToFileURL(WORKSPACE_ROOT).href,
+          index: 0 },
       ], 0, [], [{
         projectName: 'mock-project',
         expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],

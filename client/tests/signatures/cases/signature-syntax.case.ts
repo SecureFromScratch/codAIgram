@@ -2,9 +2,9 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { expect, test } from 'vitest';
 import ts from 'typescript';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'has valid TypeScript syntax before Vite transforms it',
   testType: 'internalApi',
   prompt: {
@@ -25,6 +25,7 @@ export function registerSignatureSyntaxCase(): void {
       ts.ScriptKind.TS,
     );
     const host: ts.CompilerHost = ts.createCompilerHost({});
+    // UNTRUST-ALLOW-NULLISH: The compiler host returns undefined for source files outside this test's in-memory fixture so TypeScript can report the missing test input normally.
     host.getSourceFile = (fileName: string): ts.SourceFile | undefined => fileName === sourcePath ? parsedSource : undefined;
     const program: ts.Program = ts.createProgram([sourcePath], {}, host);
     const syntaxErrors: readonly ts.Diagnostic[] = program.getSyntacticDiagnostics(parsedSource);

@@ -20,10 +20,7 @@ type FlowCallT = {
 };
 
 type FlowNodeT = FlowCallT;
-
-type TestFlowT = {
-  readonly testname: string;
-  readonly testType: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | null;
+readonly testType: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | null;
   readonly calls: readonly FlowCallT[];
 };
 
@@ -75,7 +72,7 @@ test('test scans store argument values and nested calls on their parameter entri
 
   try {
     scan(temporaryDirectory, logPath);
-    const firstFlow: TestFlowT = JSON.parse(readFileSync(flowPath, 'utf8')) as TestFlowT;
+    const firstFlow: TestFlow = JSON.parse(readFileSync(flowPath, 'utf8')) as TestFlow;
     assert.deepEqual(Object.keys(firstFlow), ['testname', 'testType', 'calls']);
     assert.equal(firstFlow.testname, 'records call arguments and nested expressions');
     assert.equal(firstFlow.testType, 'internalApi');
@@ -115,7 +112,7 @@ test('test scans store argument values and nested calls on their parameter entri
     ].join('\n'), 'utf8');
 
     scan(temporaryDirectory, logPath);
-    const updatedFlow: TestFlowT = JSON.parse(readFileSync(flowPath, 'utf8')) as TestFlowT;
+    const updatedFlow: TestFlow = JSON.parse(readFileSync(flowPath, 'utf8')) as TestFlow;
     assert.deepEqual(allCalls(updatedFlow.calls).map((call: FlowCallT) => call.call), ['rootCall', 'parse']);
     assert.equal(allCalls(updatedFlow.calls).at(-1)?.parameters[0]?.value, "'changed'");
   } finally {
@@ -166,7 +163,7 @@ test('test scans Vitest assertion chains with nested call nodes per argument', (
 
   try {
     scan(temporaryDirectory, logPath);
-    const flow: TestFlowT = JSON.parse(readFileSync(flowPath, 'utf8')) as TestFlowT;
+    const flow: TestFlow = JSON.parse(readFileSync(flowPath, 'utf8')) as TestFlow;
     const assertion: FlowCallT = flow.calls[0]!;
     const expectCall: FlowCallT = assertion.object as FlowCallT;
     const actualCall: FlowCallT = expectCall.parameters[0]!.value as FlowCallT;
@@ -251,7 +248,7 @@ test('serializes assertion literal values as source strings and retains both Res
 
   try {
     scan(temporaryDirectory, logPath);
-    const flow: TestFlowT = JSON.parse(readFileSync(flowPath, 'utf8')) as TestFlowT;
+    const flow: TestFlow = JSON.parse(readFileSync(flowPath, 'utf8')) as TestFlow;
     assert.equal(flow.testname, 'records Result assertion calls and source literal values');
     assert.equal(flow.testType, 'internalApi');
     assert.deepEqual(flow.calls, [
@@ -344,7 +341,7 @@ test('test call metadata records the receiver expression as the object field', (
   ].join('\n'), 'utf8');
   try {
     scan(temporaryDirectory, logPath);
-    const flow: TestFlowT = JSON.parse(readFileSync(flowPath, 'utf8')) as TestFlowT;
+    const flow: TestFlow = JSON.parse(readFileSync(flowPath, 'utf8')) as TestFlow;
     assert.equal(flow.testType, null);
     const calls: readonly FlowCallT[] = allCalls(flow.calls);
     const pathCall: FlowCallT | undefined = calls.find((call: FlowCallT) => call.call === 'join');
@@ -371,14 +368,14 @@ test('keeps mutable event arrays as assertion arguments in the Codex health flow
   const fixtureDirectory: string = path.resolve('tests/test-fixtures/mock-codex-health');
   const temporaryDirectory: string = mkdtempSync(path.join(process.cwd(), 'temptest_flow-codex-health-'));
   const logPath: string = path.join(temporaryDirectory, 'scanner.log');
-  const flowRelativePath: string = 'tests/suite/codexHealth.case.flow.json';
-  const expectedFlow: TestFlowT = JSON.parse(readFileSync(path.join(fixtureDirectory, flowRelativePath), 'utf8')) as TestFlowT;
+  const flowRelativePath: string = 'tests/suite/fixture---codexHealth.case.flow.json';
+  const expectedFlow: TestFlow = JSON.parse(readFileSync(path.join(fixtureDirectory, flowRelativePath), 'utf8')) as TestFlow;
   cpSync(path.join(fixtureDirectory, 'src'), path.join(temporaryDirectory, 'src'), { recursive: true });
   cpSync(path.join(fixtureDirectory, 'tests'), path.join(temporaryDirectory, 'tests'), { recursive: true });
 
   try {
     scan(temporaryDirectory, logPath);
-    const generatedFlow: TestFlowT = JSON.parse(readFileSync(path.join(temporaryDirectory, flowRelativePath), 'utf8')) as TestFlowT;
+    const generatedFlow: TestFlow = JSON.parse(readFileSync(path.join(temporaryDirectory, flowRelativePath), 'utf8')) as TestFlow;
     assert.deepEqual(generatedFlow, expectedFlow);
   } finally {
     rmSync(temporaryDirectory, { recursive: true, force: true });
@@ -389,12 +386,12 @@ test('omits assert.fail calls from the live visual host flow', () => {
   const fixtureDirectory: string = path.resolve('tests/test-fixtures/mock-live-visual-host');
   const temporaryDirectory: string = mkdtempSync(path.join(process.cwd(), 'temptest_flow-live-visual-host-'));
   const logPath: string = path.join(temporaryDirectory, 'scanner.log');
-  const flowRelativePath: string = 'tests/suite/liveVisualHost.case.flow.json';
+  const flowRelativePath: string = 'tests/suite/fixture---liveVisualHost.case.flow.json';
   cpSync(path.join(fixtureDirectory, 'tests'), path.join(temporaryDirectory, 'tests'), { recursive: true });
 
   try {
     scan(temporaryDirectory, logPath);
-    const flow: TestFlowT = JSON.parse(readFileSync(path.join(temporaryDirectory, flowRelativePath), 'utf8')) as TestFlowT;
+    const flow: TestFlow = JSON.parse(readFileSync(path.join(temporaryDirectory, flowRelativePath), 'utf8')) as TestFlow;
     const calls: readonly FlowCallT[] = allCalls(flow.calls);
     assert.equal(flow.testname, 'reads the live visual host workspace');
     assert.equal(flow.testType, 'vscodeHostIntegration');

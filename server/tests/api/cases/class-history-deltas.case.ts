@@ -3,9 +3,11 @@ import type { HistoryMemberT, HistoryRelationT } from "../support/class-history-
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
-import { AI, SCAN, USER, classData, initial, runWithServer, update } from '../support/class-history-support.js';
+import { AI, SCAN, USER, classData, classDetailsFromJson, classDetailsFromResponseJson, initial, runWithServer, update } from '../support/class-history-support.js';
 import type { ClassDto, ClassHistory, CurrentClassDto } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "retains member, relation and overload histories across additions, removals and replacements",
@@ -34,10 +36,9 @@ async function runServerFixtureBody0(base: string): Promise<void> {
         modifies: 'title',
         origin: AI,
         overloads: [{
-            args: [{ arg: '+RW', t: 'string' }],
-            origin: AI,
-            modifies: '+RO: string'
-          }]
+          args: [{ arg: '+RW', t: 'string' }],
+          origin: AI,
+        }],
       },
       {
         name: 'find',
@@ -51,30 +52,35 @@ async function runServerFixtureBody0(base: string): Promise<void> {
       },
     ],
     relations: [{
-        kind: 'REF',
-        name: 'entries',
-        modifies: 'pages',
-        target: 'Page',
-        many: true,
-        origin: AI
-      }],
-      
+      kind: 'REF',
+      name: 'entries',
+      modifies: 'pages',
+      target: 'Page',
+      many: true,
+      origin: AI,
+    }],
   };
   await update(base, second, AI);
   const third: ClassDto = {
     name: 'Notebook',
     component: '',
     methods: [{
-        name: 'find',
-        origin: USER,
-        overloads: [{ args: [{ arg: 'index', t: 'number' }], origin: AI }]
-      }],
+      name: 'find',
+      origin: USER,
+      overloads: [{ args: [{ arg: 'index', t: 'number' }], origin: AI }],
+    }],
     relations: [],
-      
   };
   await update(base, third, USER);
-  const current: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
-  const expectedCurrentClassAfterUpdate: unknown = [classData(third)];
+  const current = classDetailsFromResponseJson(await (await loggedFetch(`${base}/getClasses`)).json());
+  const currentClassData: CurrentClassDto = classData(third);
+  const expectedCurrentClassAfterUpdate: unknown = [classDetailsFromJson({
+    ...currentClassData,
+    methods: currentClassData.methods.map((member): { name: string; overloads: { args: CurrentClassDto['methods'][number]['overloads'][number] }[] } => ({
+      name: member.name,
+      overloads: member.overloads.map((args): { args: CurrentClassDto['methods'][number]['overloads'][number] } => ({ args })),
+    })),
+  })];
   assert.deepEqual(current, expectedCurrentClassAfterUpdate);
   const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
     method: 'POST',

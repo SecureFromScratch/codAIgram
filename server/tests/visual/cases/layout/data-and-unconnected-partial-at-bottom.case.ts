@@ -1,27 +1,53 @@
 import assert from 'node:assert/strict';
 import type { Response } from 'playwright';
 import { test } from 'node:test';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
 
-const LAYOUT_CLASSES: readonly ClassDetails[] = [
+
+const LAYOUT_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: 'PlainData',
     component: '',
-    methods: [{ name: 'identifier', overloads: [[{ arg: '+RW', t: 'string' }]] }],
+    methods: [{
+      name: 'identifier',
+      overloads: [{ args: [{ arg: '+RW', t: 'string' }] }]
+    }],
     relations: [],
   },
   {
     name: 'ConnectedBehavior',
     component: '',
-    methods: [{ name: 'execute', overloads: [[]] }],
-    relations: [{ kind: 'REF', name: 'target', target: 'ConnectedTarget', many: false }],
+    methods: [{ name: 'execute', overloads: [{ args: [] }] }],
+    relations: [{ 
+      kind: 'REF', 
+      name: 'target', 
+      target: 'ConnectedTarget', 
+      many: false }],
   },
-  { name: 'ConnectedTarget', component: '', methods: [{ name: 'receive', overloads: [[{ arg: 'message', t: 'string' }]] }], relations: [] },
-  { name: 'CallableProperty', component: '', methods: [{ name: 'callback', overloads: [[{ arg: '+RW', t: '() => void' }]] }], relations: [] },
-  { name: 'UnconnectedPartial', component: '', methods: [], relations: [], state: 'partial' },
-];
+  { 
+    name: 'ConnectedTarget', 
+    component: '', 
+    methods: [{
+      name: 'receive',
+      overloads: [{ args: [{ arg: 'message', t: 'string' }] }] }],
+    relations: [] },
+  { 
+    name: 'CallableProperty', 
+    component: '', 
+    methods: [{
+      name: 'callback',
+      overloads: [{ args: [{ arg: '+RW', t: '() => void' }] }] }],
+    relations: [] },
+  { 
+    name: 'UnconnectedPartial', 
+    component: '', 
+    methods: [], 
+    relations: [], 
+    state: 'partial' },
+]);
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'places plain data and unconnected partial class boxes at the bottom',
@@ -49,8 +75,14 @@ export function registerDataAndUnconnectedPartialAtBottomCase(): void {
     const plainDataTop: number = await classBoxTop('PlainData');
     const partialTop: number = await classBoxTop('UnconnectedPartial');
     const lastBehaviorTop: number = Math.max(connectedBehaviorTop, connectedTargetTop, callablePropertyTop);
-    assert.ok(lastBehaviorTop < plainDataTop, 'plain-data class boxes should follow all behavior-bearing class boxes, connected or not');
-    assert.ok(lastBehaviorTop < partialTop, 'unconnected partial class boxes should follow all behavior-bearing class boxes, connected or not');
+    const plainDataSeparation: number = plainDataTop - lastBehaviorTop;
+    const plainDataHasRequiredSeparation: boolean = plainDataSeparation >= 72;
+    const plainDataSeparationFailureMessage: string = `plain-data class boxes should follow behavior-bearing boxes with 72px separation; got ${String(plainDataSeparation)}px`;
+    assert.ok(plainDataHasRequiredSeparation, plainDataSeparationFailureMessage);
+    const partialSeparation: number = partialTop - lastBehaviorTop;
+    const partialHasRequiredSeparation: boolean = partialSeparation >= 72;
+    const partialSeparationFailureMessage: string = `unconnected partial class boxes should follow behavior-bearing boxes with 72px separation; got ${String(partialSeparation)}px`;
+    assert.ok(partialHasRequiredSeparation, partialSeparationFailureMessage);
   });
 }
 

@@ -5,9 +5,11 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'shows each class source file and modification date when hovering its name',
@@ -20,11 +22,11 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-const CLASSES: readonly ClassDetails[] = [
+const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   { 
     name: 'Alpha',
     component: '', 
-    methods: [{ name: 'work', overloads: [[]] }], 
+    methods: [{ name: 'work', overloads: [{ args: [] }] }], 
     relations: [],  
     sourceFile: 'src/alpha.ts', 
     modifiedAt: '2026-11-15T09:35:00.000Z' 
@@ -32,7 +34,7 @@ const CLASSES: readonly ClassDetails[] = [
   { 
     name: 'Beta',
     component: '', 
-    methods: [{ name: 'run', overloads: [[]] }], 
+    methods: [{ name: 'run', overloads: [{ args: [] }] }], 
     relations: [],  
     sourceFile: 'src/beta.ts', 
     modifiedAt: '2026-11-14T12:00:00.000Z' 
@@ -51,12 +53,12 @@ const CLASSES: readonly ClassDetails[] = [
     component: '',
     methods: [{
       name: 'source',
-      overloads: [[{ arg: '+RO', t: 'string' }]] }],
+      overloads: [{ args: [{ arg: '+RO', t: 'string' }] }] }],
     relations: [],
     sourceFile: 'src/shared-type.ts',
     modifiedAt: '2026-11-12T08:15:00.000Z',
   },
-];
+]);
 
 const SHARED_TYPE_ROOT: string = resolve('codAIgram-bridge/tests/mock-get-code-project-one');
 const ACTUAL_SOURCE: string = 'class SharedType {\n    public readonly source: string = "one";\n}';
@@ -74,7 +76,7 @@ export function registerClassSourceCase(): void {
     await setVisualClasses(CLASSES);
     await page.reload();
     const classSourceChecks: Promise<void> = CLASSES.reduce<Promise<void>>(
-      async (previous: Promise<void>, item: ClassDetails) : Promise<void> => {
+      async (previous: Promise<void>, item: ClassDetailsT) : Promise<void> => {
       await previous;
       await checkClassSource(item);
       },
@@ -92,9 +94,9 @@ export function registerClassSourceCase(): void {
 
     const mock: RunningMockBridge = await startMockBridgeWithFolders([
       {
-          name: 'mock-get-code-project-one',
-          uri: pathToFileURL(SHARED_TYPE_ROOT).href,
-          index: 0 },
+        name: 'mock-get-code-project-one',
+        uri: pathToFileURL(SHARED_TYPE_ROOT).href,
+        index: 0 },
     ], 0, [], [{
       projectName: 'mock-project',
       expectedWorkFolders: [SHARED_TYPE_ROOT.replace(/\\/g, '/')],
@@ -114,7 +116,7 @@ export function registerClassSourceCase(): void {
       await tooltip.locator('pre.actual-code-snippet').waitFor();
       const actualCodeTooltipSeparatorCount: number = await tooltip.locator('hr').count();
       assert.equal(actualCodeTooltipSeparatorCount, 1);
-      const actualCodeTooltipSourceText: string | null = await tooltip.locator('pre.actual-code-snippet').textContent();
+      const actualCodeTooltipSourceText: string = await tooltip.locator('pre.actual-code-snippet').textContent() ?? '';
       assert.equal(actualCodeTooltipSourceText, ACTUAL_SOURCE);
     } finally {
       await page.reload();
@@ -125,17 +127,18 @@ export function registerClassSourceCase(): void {
   });
 }
 
-async function checkClassSource(item: ClassDetails): Promise<void> {
-  const name: Locator = page.locator(`[data-class-name="${item.name}"] text[joint-selector="headerText"], [data-class-name="${item.name}"] text[joint-selector="label"]`);
+async function checkClassSource(item: ClassDetailsT): Promise<void> {
+  const className: string = item.name.exposeUnchecked();
+  const name: Locator = page.locator(`[data-class-name="${className}"] text[joint-selector="headerText"], [data-class-name="${className}"] text[joint-selector="label"]`);
   await name.hover();
   const tooltip: Locator = page.getByRole('tooltip');
   await tooltip.waitFor();
   const text: string = await tooltip.innerText();
-  const tooltipIncludesClassName: boolean = text.includes(item.name);
+  const tooltipIncludesClassName: boolean = text.includes(className);
   assert.ok(tooltipIncludesClassName);
-  const tooltipIncludesSourceFile: string | undefined = item.sourceFile && text.includes(item.sourceFile) ? item.sourceFile : undefined;
+  const tooltipIncludesSourceFile: boolean = item.sourceFile ? text.includes(item.sourceFile.exposeUnchecked()) : false;
   assert.ok(tooltipIncludesSourceFile);
-  const tooltipIncludesModificationDate: string | undefined = item.modifiedAt && text.includes(item.modifiedAt) ? item.modifiedAt : undefined;
+  const tooltipIncludesModificationDate: boolean = item.modifiedAt ? text.includes(item.modifiedAt.exposeUnchecked()) : false;
   assert.ok(tooltipIncludesModificationDate);
   const tooltipSeparatorCountWithoutActualCode: number = await tooltip.locator('hr').count();
   assert.equal(tooltipSeparatorCountWithoutActualCode, 0);

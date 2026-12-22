@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
-import { buildSequenceDiagram, type TestSequenceDiagramT } from '../src/test-sequence/index';
-import type { TestSequenceMessageT } from '../src/test-sequence/index';
+import { buildSequenceDiagram, type TestSequenceDiagram } from '../src/test-sequence/index';
+import type { TestSequenceMessage } from '../src/test-sequence/index';
 import type { TestFlow } from '@codaigram/bridge-protocol/test-flow';
 
 interface TestPromptHistoryEntry {
@@ -19,13 +19,11 @@ interface TestCaseMetadata {
   readonly prompt: TestPromptMetadata;
 }
 
-type TestCaseMetadataT = TestCaseMetadata;
-
-function expectedMessage(from: string, to: string, label: string, kind: 'call' | 'recursive' | 'return'): TestSequenceMessageT {
-  return { from, to, label, kind } as TestSequenceMessageT;
+function expectedMessage(from: string, to: string, label: string, kind: 'call' | 'recursive' | 'return'): TestSequenceMessage {
+  return { from, to, label, kind } as TestSequenceMessage;
 }
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'preserves depth-first order and resolves recursive routes to their referenced participant',
   testType: 'internalApi',
   prompt: {
@@ -86,9 +84,9 @@ export function registerTestSequenceCase(): void {
         'return-type': 'void',
       }],
     } as unknown as TestFlow;
-    const diagram: TestSequenceDiagramT = buildSequenceDiagram(flow);
+    const diagram: TestSequenceDiagram = buildSequenceDiagram(flow);
     const nestedCallParticipants: readonly string[] = ['Test', 'load', 'parse'];
-    const nestedCallMessages: readonly TestSequenceMessageT[] = [
+    const nestedCallMessages: readonly TestSequenceMessage[] = [
       expectedMessage('Test', 'load', 'load(...)', 'call'),
       expectedMessage('load', 'parse', 'parse(...)', 'call'),
       expectedMessage('parse', 'load', 'load()', 'recursive'),
@@ -119,9 +117,9 @@ export function registerTestSequenceCase(): void {
         'return-type': 'string',
       }],
     } as unknown as TestFlow;
-    const objectMethodDiagram: TestSequenceDiagramT = buildSequenceDiagram(objectMethodFlow);
+    const objectMethodDiagram: TestSequenceDiagram = buildSequenceDiagram(objectMethodFlow);
     const objectMethodParticipants: readonly string[] = ['Test', 'PlatformPath'];
-    const objectMethodMessages: readonly TestSequenceMessageT[] = [
+    const objectMethodMessages: readonly TestSequenceMessage[] = [
       expectedMessage('Test', 'PlatformPath', "join('source', 'index.ts')", 'call'),
       expectedMessage('PlatformPath', 'Test', 'string', 'return'),
     ];

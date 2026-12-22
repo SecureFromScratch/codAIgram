@@ -1,17 +1,19 @@
-import type { ClassDetails } from '@codaigram/shared/class-types';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { Locator } from 'playwright';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 import { resetOwnershipEditor } from '../../support/editor-support.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
 
-function extractedServerTestCallback036(item: ClassDetails): ClassDetails { return item.name === 'ClassDiagram' ? {
+
+function extractedServerTestCallback036(item: ClassDetailsT): ClassDetailsT { return item.name.exposeUnchecked() === 'ClassDiagram' ? onlyForTests.vv_ClassDetails.parse({
   name: 'AClassDiagram',
   component: '',
   methods: item.methods,
   relations: item.relations,
-} : item; }
+}) : item; }
 
 
 

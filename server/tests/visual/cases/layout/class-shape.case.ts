@@ -27,7 +27,7 @@ export function registerClassShapeCase(): void {
       { 
         name: 'Beta',
         component: '', 
-        methods: [{ name: 'run', overloads: [[]] }], 
+        methods: [{ name: 'run', overloads: [{ args: [] }] }], 
         relations: [], 
       },
     ]);

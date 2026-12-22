@@ -10,6 +10,8 @@ import { loggedFetch } from '../../../dist/server_utils.js';
 import type { ClassOrigin, ClassUpdate } from '../../../dist/class-revision.js';
 import type { Server } from 'node:net';
 import type { ClassResponse } from '../../api/support/class-history-support.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 type ServerAddressT = ReturnType<Server["address"]>;
 
@@ -34,9 +36,9 @@ export function registerClassRenameDeleteCase(): void {
       name: 'Original',
       component: '',
       state: 'partial',
-      methods: [{ 
-          name: 'find', 
-          overloads: [{ args: [{ arg: 'name', t: 'string' }] }] 
+      methods: [{
+        name: 'find',
+        overloads: [{ args: [{ arg: 'name', t: 'string' }] }]
         }],
       relations: [],
     };
@@ -51,7 +53,7 @@ export function registerClassRenameDeleteCase(): void {
         renameOf: 'Original',
         methods: first.methods,
         relations: [],
-      }], { kind: 'ai', name: 'model', version: 'v2' });
+      }], { kind: 'scan', name: 'scanner', version: 'v2' });
       const latestRevisionRenameSource: unknown = (await repository.getLastClassChange("mock-project"))?.classes?.[0]?.renameOf;
       assert.equal(latestRevisionRenameSource, 'Original');
       await repository.updateClassSnapshots("mock-project", [{
@@ -76,7 +78,7 @@ export function registerClassRenameDeleteCase(): void {
       assert.deepEqual(classRenameHistory, expectedClassRenameHistory);
       assert.equal(history[0]?.methods[0]?.history[0]?.origin.version, 'v1');
       const before: DatabaseClassChange | undefined = await reopened.getLastClassChange("mock-project");
-      const updateUsingHistoricalClassName: Promise<unknown> = reopened.updateClassSnapshots("mock-project", [{ name: 'Original', methods: [], relations: [] }], origin);
+      const updateUsingHistoricalClassName: Promise<unknown> = reopened.updateClassSnapshots("mock-project", [{ name: 'Original', component: '', methods: [], relations: [] }], { kind: 'user', name: 'tester', version: 'v4' });
       await assert.rejects(updateUsingHistoricalClassName);
       const updateRenamingUnknownClass: Promise<unknown> = reopened.updateClassSnapshots("mock-project", [{
         name: 'Missing',
@@ -84,17 +86,17 @@ export function registerClassRenameDeleteCase(): void {
         renameOf: 'Unknown',
         methods: [],
         relations: [],
-      }], origin);
+      }], { kind: 'user', name: 'tester', version: 'v4' });
       await assert.rejects(updateRenamingUnknownClass);
       const lastChangeAfterRejectedRenames: unknown = await reopened.getLastClassChange("mock-project");
       assert.deepEqual(lastChangeAfterRejectedRenames, before);
-      await reopened.updateClassSnapshots("mock-project", [{ 
+      await reopened.updateClassSnapshots("mock-project", [{
         name: 'Final',
-        component: '', 
-        state: 'deleted', 
-        methods: [], 
-        relations: [] 
-      }], { kind: 'scan', name: 'scanner', version: 'v4' });
+        component: '',
+        state: 'deleted',
+        methods: [],
+        relations: []
+      }], { kind: 'user', name: 'tester', version: 'v5' });
       const finalClassState: unknown = (await reopened.getClassSnapshots("mock-project"))[0]?.state;
       assert.equal(finalClassState, 'deleted');
       const finalMethodHistoryStatus: unknown = (await reopened.getClassHistory("mock-project", ['Final']))[0]?.methods[0]?.status;
@@ -105,11 +107,12 @@ export function registerClassRenameDeleteCase(): void {
       try {
         await new Promise<void>((resolve) => server.once('listening', resolve));
         const address: ServerAddressT = server.address();
+        // UNTRUST-ALLOW-UNLOGGED-THROW: This test precondition fails before the request exists; node:test records the thrown error and stack in the case result, so application logging would misclassify test setup as an app event.
         if (!address || typeof address === 'string') throw new Error("Expected the server to listen on a TCP port.");
         const response: Response = await loggedFetch(`http://127.0.0.1:${address.port}/api/mock-project/getClasses`);
         assert.equal(response.status, 200);
         const body: ClassResponse = await response.json() as ClassResponse;
-        const returnedClassNamesAndStates: unknown = body.classes.map((item) : (string | undefined)[] => [item.name, item.state]);
+        const returnedClassNamesAndStates: unknown = body.classes.map((item) : (string | undefined)[] => [item.name.exposeUnchecked(), item.state]);
         const expectedReturnedClassNamesAndStates: unknown = [['Final', 'deleted']];
         assert.deepEqual(returnedClassNamesAndStates, expectedReturnedClassNamesAndStates);
         assert.equal(body.lastChange.classes[0]?.status, 'deleted');

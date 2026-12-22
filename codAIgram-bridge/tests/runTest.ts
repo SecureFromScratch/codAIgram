@@ -280,9 +280,11 @@ async function runScenario(scenario: string): Promise<void> {
             if (scenario === "workspace-projects") {
                 const workspaceFolder: string = path.join(temporaryRoot, "workspace");
                 const projectFolders: readonly string[] = [
-                  path.join(workspaceFolder, "packages", "project-one"),
-                  path.join(workspaceFolder, "packages", "project-one", "apps", "nested-project"),
-                  path.join(workspaceFolder, "packages", "project-two"),
+                  path.join(workspaceFolder, "client"),
+                  path.join(workspaceFolder, "server"),
+                  path.join(workspaceFolder, "group-a", "shared"),
+                  path.join(workspaceFolder, "group-b", "bridge-protocol"),
+                  path.join(workspaceFolder, "tools"),
                 ];
                 await Promise.all(projectFolders.map(async (folder: string): Promise<void> => {
                   await fs.mkdir(folder, { recursive: true });

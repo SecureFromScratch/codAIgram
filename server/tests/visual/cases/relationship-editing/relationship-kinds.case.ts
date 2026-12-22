@@ -66,7 +66,7 @@ export function registerRelationshipKindsCase(): void {
     const sourceBox: Locator = page.locator('.canvas [data-class-name="Source"]');
     const sourceClassBoxCount: number = await sourceBox.count();
     assert.equal(sourceClassBoxCount, 1);
-    const sourceClassBoxText: string | null = await sourceBox.locator("text").textContent();
+    const sourceClassBoxText: string = await sourceBox.locator("text").textContent() ?? '';
     assert.equal(sourceClassBoxText, "Source");
     const labels: string[] = await page.locator(".joint-link text").allTextContents();
     const ownsRelationLabelIsVisible: boolean = labels.includes("owned");

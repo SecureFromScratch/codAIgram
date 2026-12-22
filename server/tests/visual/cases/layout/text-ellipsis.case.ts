@@ -77,8 +77,8 @@ function inspectDiagramTextInBrowser(query: DiagramTextQuery): DiagramText {
   window.logAndThrow(new Error("Diagram text or bounds are missing."));
   const rows: TextRow[] = [...body.querySelectorAll(":scope > tspan")].map(
     (row: Element) : { text: string; rect: DOMRect; } => ({
-        text: row.textContent,
-        rect: row.getBoundingClientRect(),
+      text: row.textContent,
+      rect: row.getBoundingClientRect(),
       }),
   );
   return {

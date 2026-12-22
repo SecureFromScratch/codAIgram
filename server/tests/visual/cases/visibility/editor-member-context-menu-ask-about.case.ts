@@ -20,7 +20,7 @@ export function registerEditorMemberContextMenuAskAboutCase(): void {
     await setVisualClasses([{
       name: 'EditorContextMenuClass',
       component: '',
-      methods: [{ name: 'execute', overloads: [[]] }],
+      methods: [{ name: 'execute', overloads: [{ args: [] }] }],
       relations: [],
     }]);
     await page.reload();

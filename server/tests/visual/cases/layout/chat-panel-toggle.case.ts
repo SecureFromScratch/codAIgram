@@ -12,7 +12,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   prompt: {
     availability: "available",
     history: [
-      { when: "2026/11/18 09:35", text: "add a button similar to this at top right corner of top bar.\nadd test - clicking this buttons toggles bottom panel that contains a chat window.", },
+      { when: "2026/11/18 09:35", text: "add a button similar to this at top right corner of top bar.\nadd test - clicking this buttons toggles bottom panel that contains a chat window." },
     ],
   },
 };
@@ -20,7 +20,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerChatPanelToggleCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const toggle: Locator = page.getByRole("button", { name: "Toggle chat panel", });
-    const chatPanelStartsCollapsed: string | null = await toggle.getAttribute("aria-expanded");
+    const chatPanelStartsCollapsed: string = await toggle.getAttribute("aria-expanded") ?? '';
     assert.equal(chatPanelStartsCollapsed, "false");
     const initialChatPanelCount: number = await page.getByRole("complementary", { name: "Chat panel" }).count();
     assert.equal(initialChatPanelCount, 0);
@@ -29,7 +29,7 @@ export function registerChatPanelToggleCase(): void {
     const chat: Locator = page.getByRole("complementary", { name: "Chat panel", });
     await chat.waitFor();
     await page.getByRole("textbox", { name: "Message" }).waitFor();
-    const chatPanelIsExpanded: string | null = await toggle.getAttribute("aria-expanded");
+    const chatPanelIsExpanded: string = await toggle.getAttribute("aria-expanded") ?? '';
     assert.equal(chatPanelIsExpanded, "true");
     const chatPromptIsVisible: boolean = await chat.getByText("Ask a question about the current diagram.").isVisible();
     assert.ok(chatPromptIsVisible);
@@ -44,7 +44,7 @@ export function registerChatPanelToggleCase(): void {
     await toggle.click();
     const chatPanelCountAfterClosing: number = await page.getByRole("complementary", { name: "Chat panel" }).count();
     assert.equal(chatPanelCountAfterClosing, 0);
-    const chatPanelIsCollapsedAgain: string | null = await toggle.getAttribute("aria-expanded");
+    const chatPanelIsCollapsedAgain: string = await toggle.getAttribute("aria-expanded") ?? '';
     assert.equal(chatPanelIsCollapsedAgain, "false");
   });
 }

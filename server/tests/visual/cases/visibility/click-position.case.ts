@@ -3,7 +3,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Locator } from "playwright";
 import { page, setVisualClasses } from "../../test-support.js";
-import type { ClassDetails } from "../../../../dist/memory-repository.js";
+import type { ClassDetailsT } from "../../../../dist/memory-repository.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'keeps class positions and graph scroll when toggling classes in a large connected diagram',
@@ -17,70 +19,94 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-const LARGE_CLASSES: readonly ClassDetails[] = [
-  { 
+const LARGE_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
+  {
     name: 'AssigneeContract',
-    component: '', 
-    methods: [{ name: 'assign', overloads: [[]] }], 
-    relations: [], 
+    component: '',
+    methods: [{ name: 'assign', overloads: [{ args: [] }] }],
+    relations: [],
+  },
+  {
+    name: 'ChildTask',
+    component: '',
+    methods: [],
+    relations: [],
+    state: 'partial'
+  },
+  {
+    name: 'Queue',
+    component: '',
+    methods: [{ name: 'push', overloads: [{ args: [] }] }],
+    relations: [],
+  },
+  {
+    name: 'Task',
+    component: '',
+    methods: [{ name: 'assign', overloads: [{ args: [] }] }],
+    relations: [
+      {
+        kind: 'UNK',
+        name: 'contract',
+        target: 'TaskContract',
+        many: false
+    },
+      {
+        kind: 'UNK',
+        name: 'children',
+        target: 'ChildTask',
+        many: true
+    },
+      {
+        kind: 'UNK',
+        name: 'assignees',
+        target: 'AssigneeContract',
+        many: true
+    },
+    ],
+  },
+  {
+    name: 'TaskContract',
+    component: '',
+    methods: [{ name: 'describe', overloads: [{ args: [] }] }],
+    relations: [{ kind: 'UNK', name: 'task', target: 'Task', many: false }],
+  },
+  {
+    name: 'TaskAudit',
+    component: '',
+    methods: [{ name: 'record', overloads: [{ args: [] }] }],
+    relations: [{ kind: 'REF', name: 'task', target: 'Task', many: false }],
   },
   { 
-    name: 'ChildTask',
+    name: 'UnusedError', 
     component: '', 
     methods: [], 
-    relations: [], 
-    state: 'partial' 
-  },
+    relations: [], },
   { 
-    name: 'Queue',
+    name: 'DerivedError', 
     component: '', 
-    methods: [{ name: 'push', overloads: [[]] }], 
-    relations: [], 
-  },
+    methods: [], 
+    relations: [], },
   { 
-    name: 'Task',
+    name: 'ThrownError', 
     component: '', 
-    methods: [{ name: 'assign', overloads: [[]] }], 
-    relations: [
-      { 
-      kind: 'UNK', 
-      name: 'contract', 
-      target: 'TaskContract', 
-      many: false 
-    },
-      { 
-      kind: 'UNK', 
-      name: 'children', 
-      target: 'ChildTask', 
-      many: true 
-    },
-      { 
-      kind: 'UNK', 
-      name: 'assignees', 
-      target: 'AssigneeContract', 
-      many: true 
-    },
-    ], 
-  },
+    methods: [], 
+    relations: [], },
   { 
-    name: 'TaskContract',
+    name: 'LoggedError', 
     component: '', 
-    methods: [{ name: 'describe', overloads: [[]] }], 
-    relations: [{ kind: 'UNK', name: 'task', target: 'Task', many: false }], 
-  },
+    methods: [], 
+    relations: [], },
   { 
-    name: 'TaskAudit',
+    name: 'VariableError', 
     component: '', 
-    methods: [{ name: 'record', overloads: [[]] }], 
-    relations: [{ kind: 'REF', name: 'task', target: 'Task', many: false }], 
-  },
-  { name: 'UnusedError', component: '', methods: [], relations: [], },
-  { name: 'DerivedError', component: '', methods: [], relations: [], },
-  { name: 'ThrownError', component: '', methods: [], relations: [], },
-  { name: 'LoggedError', component: '', methods: [], relations: [], },
-  { name: 'VariableError', component: '', methods: [], relations: [], },
-  { name: 'ThrownValue', component: '', methods: [], relations: [], },
-];
+    methods: [], 
+    relations: [], },
+  { 
+    name: 'ThrownValue', 
+    component: '', 
+    methods: [], 
+    relations: [], },
+]);
 
 interface GraphScrollPosition {
   readonly left: number;

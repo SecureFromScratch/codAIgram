@@ -1,11 +1,11 @@
-import { JsonMap } from '@codaigram/shared/json-map';
+import { JsonMap } from '@untrust/vv/zod';
 import type { ArgsListT, CompositeTypeT, FieldType } from '@codaigram/shared/class-types';
+import { cloneType } from './current-class-cloning.js';
 import { logAndThrow } from './server_utils.js';
 
 export class InvalidClassRevisionError extends Error {}
 
-// LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
-export type OriginKindT = 'scan' | 'ai' | 'user' | 'legacy';
+export type OriginKindT = 'scan' | 'ai' | 'user';
 
 export interface ClassOrigin {
   kind: OriginKindT;
@@ -107,11 +107,7 @@ export interface ClassRenameHistory {
 
 export type ClassChangeT =
   | ClassRenameChange
-  | {
-    kind: 'component';
-    before: string;
-    after: string;
-  }
+  | { kind: 'component'; before: string; after: string; }
   | {
     kind: 'source';
     before: { sourceFile: string; modifiedAt: string };
@@ -191,78 +187,6 @@ export interface RevisionResult {
   changes: ClassChangeT[];
 }
 
-function cloneType(type: CompositeTypeT): CompositeTypeT {
-  if (typeof type === 'string') return type;
-  if (Array.isArray(type)) return [...type];
-  const entries: [string, CompositeTypeT][] = [];
-  for (const [name, value] of type.entries()) entries.push([name, cloneType(value)]);
-  return new JsonMap<string, CompositeTypeT>(entries);
-}
-
-function cloneCurrentField(field: FieldType): FieldType {
-  const result: FieldType = { arg: field.arg, t: cloneType(field.t) };
-  if (field.mutability) result.mutability = field.mutability;
-  return result;
-}
-
-function cloneCurrentOverload(overload: CurrentOverload): CurrentOverload {
-  return {
-    changedAt: overload.changedAt || 'unknown',
-    origin: {
-      kind: overload.origin.kind,
-      name: overload.origin.name,
-      version: overload.origin.version,
-    },
-    args: overload.args.map(cloneCurrentField),
-  };
-}
-
-function cloneCurrentMember(member: CurrentMember): CurrentMember {
-  return {
-    name: member.name,
-    changedAt: member.changedAt || 'unknown',
-    origin: {
-      kind: member.origin.kind,
-      name: member.origin.name,
-      version: member.origin.version,
-    },
-    overloads: member.overloads.map(cloneCurrentOverload),
-  };
-}
-
-function cloneCurrentRelation(relation: CurrentRelation): CurrentRelation {
-  const result: CurrentRelation = {
-    kind: relation.kind,
-    name: relation.name,
-    target: relation.target,
-    many: relation.many,
-    changedAt: relation.changedAt || 'unknown',
-    origin: {
-      kind: relation.origin.kind,
-      name: relation.origin.name,
-      version: relation.origin.version,
-    },
-  };
-  if (typeof relation.member === 'string') result.member = relation.member;
-  return result;
-}
-
-export function cloneClassSnapshot(value: CurrentClass): CurrentClass {
-  const result: CurrentClass = {
-    name: value.name,
-    component: value.component,
-    methods: value.methods.map(cloneCurrentMember),
-    relations: value.relations.map(cloneCurrentRelation),
-  };
-  if (value.usage) result.usage = value.usage;
-  if (value.state) result.state = value.state;
-  if (value.aliasType !== undefined) result.aliasType = cloneType(value.aliasType);
-  if (value.nonCryptoGuid) result.nonCryptoGuid = value.nonCryptoGuid;
-  if (value.sourceFile) result.sourceFile = value.sourceFile;
-  if (value.modifiedAt) result.modifiedAt = value.modifiedAt;
-  return result;
-}
-
 export function overloadText(args: ArgsListT): string {
   return args.map((field) : string => `${field.arg}: ${typeof field.t === 'string' ? field.t : canonicalJson(field.t)}`).join(', ');
 }
@@ -277,7 +201,10 @@ function canonicalJson(input: unknown): string {
   if (!input) return 'null';
   if (Array.isArray(input)) return `[${input.map(canonicalJson).join(',')}]`;
   if (typeof input !== 'object') return JSON.stringify(String(input));
-  const entries: [string, unknown][] = input instanceof Map ? Array.from(input.entries()) : Object.entries(input);
+  let entries: [string, unknown][];
+  if (input instanceof JsonMap) entries = Array.from(input.entries(), ([key, value]): [string, unknown] => [key.exposeUnchecked(), value]);
+  else if (input instanceof Map) entries = Array.from(input.entries());
+  else entries = Object.entries(input);
   entries.sort(([left], [right]) => left.localeCompare(right));
   return `{${entries.map(([name, value]) : string => `${JSON.stringify(name)}:${canonicalJson(value)}`).join(',')}}`;
 }

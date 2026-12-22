@@ -5,6 +5,8 @@ import type { Server } from 'node:net';
 import { createApp } from '../../../dist/app.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 import { loggedFetch } from '../../../dist/server_utils.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'accepts class update batches containing up to 500 classes',
@@ -21,6 +23,22 @@ interface ClassBatchResponse {
   readonly updated: number;
 }
 
+interface ClassBatchInput {
+  readonly name: string;
+  readonly component: string;
+  readonly methods: never[];
+  readonly relations: never[];
+}
+
+function createClassBatchInput(_value: unknown, index: number): ClassBatchInput {
+  return {
+    name: `Class${String(index)}`,
+    component: '',
+    methods: [],
+    relations: [],
+  };
+}
+
 export function registerClassBatchLimitCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const repository: MemoryClassRepository = new MemoryClassRepository();
@@ -29,12 +47,7 @@ export function registerClassBatchLimitCase(): void {
       await new Promise<void>((resolve) => server.once('listening', resolve));
       const address: ReturnType<Server['address']> = server.address();
       assert.ok(address && typeof address !== 'string');
-      const classes: { name: string; component: string; methods: never[]; relations: never[] }[] = Array.from({ length: 500 }, (_value: unknown, index: number) => ({
-        name: `Class${String(index)}`,
-        component: '',
-        methods: [],
-        relations: [],
-      }));
+      const classes: ClassBatchInput[] = Array.from({ length: 500 }, createClassBatchInput);
       const response: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/updateClasses`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

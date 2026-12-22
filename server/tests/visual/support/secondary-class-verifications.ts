@@ -73,8 +73,10 @@ interface SecondaryClassBoxGeometry {
 }
 
 function extractedServerTestCallback047(element: Element): SecondaryClassBoxGeometry {
-      const body: SVGRectElement = element.querySelectorAll("rect").item(0);
-      const header: SVGRectElement = element.querySelectorAll("rect").item(1);
+      // UNTRUST-ALLOW-NULLISH: A rendered class may omit its body rectangle, so querySelector's null result is checked before the verifier reads shape geometry.
+      const body: SVGRectElement | null = element.querySelector<SVGRectElement>('rect[joint-selector="body"]');
+      // UNTRUST-ALLOW-NULLISH: Some class states omit a separate header rectangle; preserving the browser's null result lets the verifier account only for the shapes that exist.
+      const header: SVGRectElement | null = element.querySelector<SVGRectElement>('rect[joint-selector="header"]');
       const title: SVGTextElement = element.querySelectorAll("text").item(0);
       const contents: SVGTextElement = element.querySelectorAll("text").item(1);
       if (
@@ -368,7 +370,8 @@ export async function verifySecondaryClassTooltipEdges(
         const fits: boolean = await tooltip.evaluate(
           extractedServerTestCallback044,
         );
-        assert.ok(fits, `tooltip fits at the ${edge} edge`);
+        const tooltipEdgeFailureMessage: string = `tooltip fits at the ${edge} edge`;
+        assert.ok(fits, tooltipEdgeFailureMessage);
         const tooltipIncludesParameterName: unknown = ((await tooltip.textContent()) ?? "").includes("value");
         assert.ok(tooltipIncludesParameterName);
         await page.mouse.move(2, 2);

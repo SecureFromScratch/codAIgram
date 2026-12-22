@@ -2,18 +2,23 @@ import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
-export type TestFlowNode = TestFlowCall | TestFlowProperty;
+import { setVisualScannedFolders } from '../test-support.js';
+export type TestFlowNodeT = TestFlowCall | TestFlowProperty;
 
 export interface TestFlowParameter {
   readonly name: string;
   readonly type: string;
-  readonly value: string | TestFlowNode;
+  readonly value: string | TestFlowNodeT;
 }
 
 export interface TestFlowCall {
+  // UNTRUST-ALLOW-NULLISH: The persisted test-flow format uses JSON null when a call has no module; preserving that sentinel distinguishes absence from a named module and keeps fixture data compatible.
   readonly module: string | null;
+  // UNTRUST-ALLOW-NULLISH: The persisted test-flow format uses JSON null when a call has no class or interface; preserving that sentinel distinguishes module calls from named type members.
   readonly classOrInterface: string | null;
-  readonly object: string | TestFlowNode | null;
+  // UNTRUST-ALLOW-NULLISH: The persisted test-flow format uses JSON null when a function call has no receiver; preserving that sentinel distinguishes a free function from a call on an object.
+  readonly object: string | TestFlowNodeT | null;
+  // UNTRUST-ALLOW-BOOLEAN: The serialized test-flow schema uses this established boolean to mark calls with singleton receivers. A string enum would change stored flow files and require a translation layer without adding information beyond calltype.
   readonly singleton: boolean;
   readonly calltype: 'module' | 'object' | 'function';
   readonly call: string;
@@ -25,11 +30,14 @@ export interface TestFlowCall {
 }
 
 export interface TestFlowProperty {
+  // UNTRUST-ALLOW-NULLISH: Serialized property accesses do not belong to a module; JSON null preserves that schema state and distinguishes property flow nodes from module-level calls.
   readonly module: null;
+  // UNTRUST-ALLOW-NULLISH: Serialized property accesses have no class or interface call target; JSON null preserves the schema state that identifies a property node.
   readonly classOrInterface: null;
-  readonly object: string | TestFlowNode;
+  readonly object: string | TestFlowNodeT;
   readonly singleton: false;
   readonly calltype: 'prop';
+  // UNTRUST-ALLOW-NULLISH: A property access has no invoked method name in the persisted flow schema; retaining JSON null distinguishes property nodes from call nodes.
   readonly call: null;
   readonly property: string;
   readonly line: number;
@@ -39,6 +47,7 @@ export interface TestFlowProperty {
 
 export interface TestFlow {
   readonly testname: string;
+  // UNTRUST-ALLOW-NULLISH: Some imported test-flow fixtures have no test category; the serialized JSON null preserves that omission without inventing a category.
   readonly testType: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | null;
   readonly calls: readonly TestFlowCall[];
 }
@@ -158,7 +167,9 @@ export async function startMockBridgeWithFolders(
   promptResponses: readonly MockPromptResponse[] = [],
   codeResponses: readonly MockCodeResponse[] = [],
   testFlowResponses: readonly MockTestFlowResponse[] = [],
+  scannedFolderPaths: readonly string[] = flattenMockWorkspacePaths(folders),
 ): Promise<RunningMockBridge> {
+  await setVisualScannedFolders(scannedFolderPaths);
   const configPath: string = join(tmpdir(), `codaigram-bridge-mock-${process.pid}-${Date.now()}.json`);
   const config: MockBridgeConfig = {
     authtoken: MOCK_TOKEN,
@@ -179,6 +190,13 @@ export async function startMockBridgeWithFolders(
     configPath,
     port: allocatedPort,
   };
+}
+
+function flattenMockWorkspacePaths(folders: readonly MockWorkspace[]): readonly string[] {
+  return folders.flatMap((folder: MockWorkspace): string | readonly string[] => [
+    folder.uri,
+    ...flattenMockWorkspacePaths(folder.subfolders ?? []),
+  ]);
 }
 
 interface ResolveMockPort {

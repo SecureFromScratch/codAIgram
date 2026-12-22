@@ -11,7 +11,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   prompt: {
     availability: "available",
     history: [
-      { when: "2026/11/18 09:35", text: "on the diagram panel - add a [ ] button at the top right.\nthen add tests: clicking toggle the diagram panel between current view and full screen view.", },
+      { when: "2026/11/18 09:35", text: "on the diagram panel - add a [ ] button at the top right.\nthen add tests: clicking toggle the diagram panel between current view and full screen view." },
     ],
   },
 };

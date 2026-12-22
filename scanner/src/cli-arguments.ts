@@ -13,13 +13,12 @@ export interface CliArguments {
   readonly slowtrace: SlowtraceModeT;
   readonly serverUrl?: string;
 }
-export type CliArgumentsT = CliArguments;
 export type SlowtraceModeT = 'enabled' | 'disabled';
 
 const PROJECT_NAME_PATTERN: RegExp = /^[A-Za-z][A-Za-z0-9_-]{0,99}$/u;
 const SCANNER_USAGE: string = 'Usage: scanner <project-name> <folder[,folder...]> --types <test|class|test,class> [--server-url <url>] [--slowtrace] [--logfile <path>]';
 
-export function parseScannerArguments(argumentsList: readonly string[]): CliArgumentsT {
+export function parseScannerArguments(argumentsList: readonly string[]): CliArguments {
   if (argumentsList.length < 2) return usageError('Scanner requires a project name and at least one scan folder.');
   const projectName: string = argumentsList[0]!;
   const rootArgument: string = argumentsList[1]!;

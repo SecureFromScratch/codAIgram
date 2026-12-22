@@ -1,6 +1,6 @@
 import type { ArchitecturalModule } from '../architecture/index';
 import { logAndThrow, loggedFetch } from '../client_utils/index.js';
-import type { TestFlowFileT, TestTypeT } from '@codaigram/shared/model/test';
+import type { WorkspaceRelativeFile, TestTypeT } from '@codaigram/shared/model/test';
 import { isSafeTestFlowPath } from '../bridge-protocol/index';
 
 export interface TestCaseDetails {
@@ -9,7 +9,7 @@ export interface TestCaseDetails {
   description: string;
   lastChangedAt: string;
   testType?: TestTypeT;
-  flowFile?: TestFlowFileT;
+  flowFile?: WorkspaceRelativeFile;
 }
 
 export async function loadTestsInventory(signal: AbortSignal, projectName: string): Promise<TestCaseDetails[]> {

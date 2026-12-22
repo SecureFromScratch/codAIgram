@@ -1,5 +1,5 @@
 import type { ArchitecturalModule } from '../architecture/index';
-import type { TestFlowCall, TestFlowNode, TestFlowProperty } from '../bridge-protocol/index';
+import type { TestFlowCall, TestFlowNodeT, TestFlowProperty } from '../bridge-protocol/index';
 
 const EXPECT_MATCHER_PATTERN: RegExp = /^to(?:Be|Equal|StrictEqual|Contain|Match|Throw|Have|BeDefined|BeUndefined|BeNull|BeTruthy|BeFalsy|BeGreaterThan|BeLessThan|BeInstanceOf|BeCloseTo)/u;
 const CHAI_MATCHER_NAMES: ReadonlySet<string> = new Set([
@@ -134,7 +134,7 @@ export class AssertionsPretifier {
     return base.length > 0 ? `${base}.${property.property}` : property.property;
   }
 
-  private isFlowNode(value: unknown): value is TestFlowNode {
+  private isFlowNode(value: unknown): value is TestFlowNodeT {
     return typeof value === 'object' && value !== null && 'calltype' in value && (value.calltype === 'prop' || 'call' in value && typeof value.call === 'string');
   }
 }

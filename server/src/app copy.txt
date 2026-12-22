@@ -3,7 +3,6 @@ import { RequestValidationError } from '@untrust/mandate-core';
 import { ALLOWDUPS, UNIQUE, CodingIdentifier, PUBLIC, PublicDisclosure, JsonMap as VVJsonMap, ValidatedRegex, ZodAdapter, vv, vv_CodingIdentifier } from '@untrust/vv/zod';
 import { z } from 'zod';
 import { Archetype, array, defineTypes, defineUncheckedCustomArchetype, DisclosurePolicy, disclosures, issue, noAdditionalValidation, object, PrintableAscii, regexString, type InferValue, type ValidationResult } from '@untrust/vv';
-import { JsonMap } from '@codaigram/shared/json-map';
 import { ProjectName } from '@codaigram/shared/project-name';
 import { type ClassDetails, type CompositeTypeT, type FieldType } from '@codaigram/shared/class-types';
 import type { ClassRepository, TestDetails, TestIdentifier, TestInventoryRepository, TestRecord } from './memory-repository.js';
@@ -148,7 +147,7 @@ class NonTrivialTypeText extends PrintableAscii<PublicDisclosure> {
   public max() : number { return 1000; }
 };
 
-type CompositeTypeDto = NonTrivialTypeText | CodingIdentifier[] | JsonMap<CodingIdentifier, CompositeTypeDto>;
+type CompositeTypeDto = NonTrivialTypeText | CodingIdentifier[] | VVJsonMap<CodingIdentifier, CompositeTypeDto>;
 const COMPOSITE_TYPE_SCHEMA: z.ZodType<CompositeTypeDto> = vv.lazy(() => {
   const enumValues: z.ZodType<CodingIdentifier[]> = vv.array(CodingIdentifier, { min: 0, max: 100 }, ALLOWDUPS);
   const namedTuple = vv.recordMap(CodingIdentifier, COMPOSITE_TYPE_SCHEMA, { min: 0, max: 100 });
@@ -166,11 +165,7 @@ function validateFieldType(input: unknown): ValidationResult<FieldType> {
   if (!compositeResult.success) return {
     success: false,
     issues: [issue(ERROR_CODES.FIELD_TYPE_INVALID, 'Invalid composite field type.')] };
-  if ('mutability' in input && input.mutability !== 'm' && input.mutability !== 'x' && input.mutability !== 'r') return {
-    success: false,
-    issues: [issue(ERROR_CODES.FIELD_TYPE_INVALID, 'Invalid argument mutability.')] };
   const field: FieldType = { arg: input.arg, t: compositeResult.data };
-  if ('mutability' in input && (input.mutability === 'm' || input.mutability === 'x' || input.mutability === 'r')) field.mutability = input.mutability;
   return { success: true, value: field };
 }
 
@@ -428,15 +423,12 @@ export function createApp(repository: ClassRepository & TestInventoryRepository)
   app.get('/api/:projectName/getClasses', { params: vv_ProjectParams }, async (request, response) => {
     const projectName: string = request.params.projectName.exposeUnchecked();
     const current: CurrentClass[] = await repository.getClassSnapshots(projectName);
-    const names: Set<string> = new Set(current.map((item: CurrentClass) => item.name));
-    // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
-    const legacy: ClassDetails[] = (await repository.getClasses(projectName)).filter((item: ClassDetails) => !names.has(item.name));
     const exposed: ClassDetails[] = current.map(classDetailsFromCurrent);
     const result: {
       classes: ClassDetails[];
       lastChange?: DatabaseClassChange;
     } = {
-      classes: [...legacy, ...exposed].sort((left, right) => left.name.localeCompare(right.name)),
+      classes: exposed.sort((left, right) => left.name.localeCompare(right.name)),
     };
     const lastChange: DatabaseClassChange | undefined = await repository.getLastClassChange(projectName);
     if (lastChange) result.lastChange = lastChange;

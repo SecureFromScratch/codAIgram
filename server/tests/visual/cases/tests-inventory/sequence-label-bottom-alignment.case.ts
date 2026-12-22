@@ -4,7 +4,7 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { REGULAR_SEQUENCE_GEOMETRY_FLOW, withSequenceDiagram } from '../../semantic-sequence-diagram.js';
 
-interface MessageBoundsT {
+interface MessageBounds {
   readonly arrowY: number;
   readonly labelBottom: number;
   readonly kind: string;
@@ -33,7 +33,8 @@ async function inspectLabelBottomAlignment(diagram: Locator): Promise<void> {
     const gap: number = arrowBounds.y - (labelBounds.y + labelBounds.height);
     const labelIsAlmostTouchingArrow: boolean = gap >= 0 && gap <= MAXIMUM_LABEL_ARROW_GAP;
     const messageKind: string = await message.getAttribute('data-kind') ?? 'unknown';
-    assert.ok(labelIsAlmostTouchingArrow, `${messageKind} label gap is ${String(gap)}px; expected 0-${String(MAXIMUM_LABEL_ARROW_GAP)}px`);
+    const labelGapFailureMessage: string = `${messageKind} label gap is ${String(gap)}px; expected 0-${String(MAXIMUM_LABEL_ARROW_GAP)}px`;
+    assert.ok(labelIsAlmostTouchingArrow, labelGapFailureMessage);
   }
 }
 

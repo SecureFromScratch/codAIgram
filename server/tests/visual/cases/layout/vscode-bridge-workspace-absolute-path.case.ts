@@ -17,7 +17,7 @@ export function registerVscodeBridgeWorkspaceAbsolutePathCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const { mock, dialog }: Awaited<ReturnType<typeof openSingleWorkspaceBridgeSettings>> = await openSingleWorkspaceBridgeSettings();
     try {
-      await dialog.waitFor({ state: 'hidden' });
+      await dialog.locator('.vscode-workspace-list').waitFor({ state: 'visible' });
       await page.waitForFunction((uri: string) => window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') === JSON.stringify([uri]), SINGLE_WORKSPACE.uri);
 
       const savedLocations: readonly string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
@@ -28,6 +28,8 @@ export function registerVscodeBridgeWorkspaceAbsolutePathCase(): void {
       const savedWorkspacePathIsAbsolute: boolean = savedLocation.pathname.startsWith('/');
       assert.equal(savedWorkspacePathIsAbsolute, true);
       assert.equal(savedLocation.href, SINGLE_WORKSPACE.uri);
+      await dialog.getByRole('button', { name: 'Close VS Code bridge settings' }).click();
+      await dialog.waitFor({ state: 'hidden' });
     } finally {
       await closeSingleWorkspaceBridge(mock);
     }

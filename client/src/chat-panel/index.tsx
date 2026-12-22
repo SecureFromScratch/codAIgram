@@ -8,9 +8,6 @@ interface ChatMessage {
   readonly role: 'user' | 'assistant';
   readonly text: string;
 }
-
-type ChatMessageT = ChatMessage;
-
 interface ChatPanelProps {
   readonly onClose: () => void;
   readonly bridgeConnectionStatus: BridgeConnectionStatusT;
@@ -21,20 +18,20 @@ interface ChatPanelProps {
 
 export function ChatPanel({ onClose, bridgeConnectionStatus, onConnect, onSend, askAboutHeader }: ChatPanelProps) {
   const [draft, setDraft]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
-  const [messages, setMessages]: [readonly ChatMessageT[], React.Dispatch<React.SetStateAction<readonly ChatMessageT[]>>] = useState<readonly ChatMessageT[]>([]);
+  const [messages, setMessages]: [readonly ChatMessage[], React.Dispatch<React.SetStateAction<readonly ChatMessage[]>>] = useState<readonly ChatMessage[]>([]);
   const [sending, setSending]: [boolean, React.Dispatch<React.SetStateAction<boolean>>] = useState<boolean>(false);
   const [sendError, setSendError]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
 
   async function sendPrompt(): Promise<void> {
     const prompt: string = draft.trim();
     if (bridgeConnectionStatus !== 'connected' || prompt.length === 0 || sending) return;
-    setMessages((current: readonly ChatMessageT[]) => [...current, { role: 'user', text: prompt }]);
+    setMessages((current: readonly ChatMessage[]) => [...current, { role: 'user', text: prompt }]);
     setDraft('');
     setSendError('');
     setSending(true);
     try {
       const response: string = await onSend(prompt);
-      setMessages((current: readonly ChatMessageT[]) => [...current, { role: 'assistant', text: response }]);
+      setMessages((current: readonly ChatMessage[]) => [...current, { role: 'assistant', text: response }]);
     } catch (error: unknown) {
       console.error(`[${new Date().toISOString()}] Chat prompt failed through the VS Code bridge.`, error);
       setSendError(error instanceof Error ? error.message : 'The VS Code bridge could not answer the prompt.');
@@ -51,7 +48,7 @@ export function ChatPanel({ onClose, bridgeConnectionStatus, onConnect, onSend, 
       </div>
       <div className="chat-transcript" role="log" aria-live="polite">
         <p>Ask a question about the current diagram.</p>
-        {messages.map((message: ChatMessageT, index: number) : ReactElement => <p key={`${message.role}-${index}`} data-chat-role={message.role}>{message.text}</p>)}
+        {messages.map((message: ChatMessage, index: number) : ReactElement => <p key={`${message.role}-${index}`} data-chat-role={message.role}>{message.text}</p>)}
         {sendError ? <p role="alert">{sendError}</p> : ''}
       </div>
       <div className="chat-composer">

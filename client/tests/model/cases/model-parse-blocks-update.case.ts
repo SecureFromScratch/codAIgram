@@ -2,21 +2,21 @@ import { expect, test } from 'vitest';
 import { Model } from '../../../src/model-current/index';
 import type { Result } from 'neverthrow';
 import { logAndThrow } from '../../../src/client_utils/index';
-import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
 const CLASS_TEXTS: readonly string[] = [
   'Root\n  add(value: string)\nOWNS children: Child[]',
   'Child\n  name: string',
 ];
 
-function parseClassDescription(text: string): ClassDetails {
-  const parsed: ClassDetails | Error = Model.parse(text);
+function parseClassDescription(text: string): ClassDetailsT {
+  const parsed: ClassDetailsT | Error = Model.parse(text);
   if (parsed instanceof Error) logAndThrow(parsed);
   return parsed;
 }
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'parses each valid editor class block and updates them together',
   testType: 'internalApi',
   prompt: {
@@ -29,15 +29,15 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 export function registerModelParseBlocksUpdateCase(): void {
   test(TEST_CASE_METADATA.title, () => {
     const model: Model = new Model();
-    const parsedClasses: ClassDetails[] = CLASS_TEXTS.map(parseClassDescription);
+    const parsedClasses: ClassDetailsT[] = CLASS_TEXTS.map(parseClassDescription);
 
     model.current.updateClasses(parsedClasses);
 
     const currentClassNames: string[] = Array.from(model.current.current.keys());
     const expectedClassNames: readonly string[] = ['Root', 'Child'];
     expect(currentClassNames).toEqual(expectedClassNames);
-    const root: Result<ClassDetails, Error> = model.current.tryGetModel('Root');
-    const child: Result<ClassDetails, Error> = model.current.tryGetModel('Child');
+    const root: Result<ClassDetailsT, Error> = model.current.tryGetModel('Root');
+    const child: Result<ClassDetailsT, Error> = model.current.tryGetModel('Child');
     expect(root.isOk()).toBe(true);
     expect(child.isOk()).toBe(true);
     if (root.isOk()) expect(root.value.relations[0]?.target).toBe('Child');

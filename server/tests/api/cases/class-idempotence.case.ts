@@ -4,8 +4,12 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { SCAN, classData, initial, runWithServer, update } from '../support/class-history-support.js';
+import { classDetailsFromJson, classDetailsFromResponseJson } from '../support/class-history-support.js';
 import type { ClassHistory, CurrentClassDto } from '../support/class-history-support.js';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "repeated identical updates retain the exact class and provenance",
@@ -26,11 +30,11 @@ export function registerClassIdempotenceCase(): void {
 async function runServerFixtureBody0(base: string): Promise<void> {
   const input: ClassDto = initial();
   await update(base, input, SCAN);
-  const first: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
+  const first: ClassDetailsT[] = classDetailsFromResponseJson(await (await loggedFetch(`${base}/getClasses`)).json());
   await update(base, input, SCAN);
-  const second: CurrentClassDto[] = (await (await loggedFetch(`${base}/getClasses`)).json() as { classes: CurrentClassDto[] }).classes;
+  const second: ClassDetailsT[] = classDetailsFromResponseJson(await (await loggedFetch(`${base}/getClasses`)).json());
   assert.deepEqual(second, first);
-  const expectedIdempotentClassData: CurrentClassDto[] = [classData(input)];
+  const expectedIdempotentClassData: ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([classDetailsFromCurrentClassDto(classData(input))]);
   assert.deepEqual(second, expectedIdempotentClassData);
   const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
     method: 'POST',
@@ -54,4 +58,14 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     const relationHistoryDatesAreValid: boolean = relation.history.every((entry): boolean => !Number.isNaN(Date.parse(entry.when)));
     assert.ok(relationHistoryDatesAreValid);
   }
+}
+
+function classDetailsFromCurrentClassDto(value: CurrentClassDto): ClassDetailsT {
+  return classDetailsFromJson({
+    ...value,
+    methods: value.methods.map((member): { name: string; overloads: { args: CurrentClassDto['methods'][number]['overloads'][number] }[] } => ({
+      name: member.name,
+      overloads: member.overloads.map((args): { args: CurrentClassDto['methods'][number]['overloads'][number] } => ({ args })),
+    })),
+  });
 }

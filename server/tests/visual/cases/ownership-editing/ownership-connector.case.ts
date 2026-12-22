@@ -9,7 +9,7 @@ function extractedServerTestCallback015(): OwnershipConnectorVisual {
     '[data-class-name="ClassDiagram"] rect[joint-selector="header"]',
   );
   const partial: ReturnType<Document["querySelector"]> = document.querySelector(
-    '[data-class-name="Class"] rect',
+    '[data-class-name="Class"] rect[joint-selector="body"]',
   );
   const link: ReturnType<Document["querySelector"]> = document.querySelector(
     '.joint-link path[joint-selector="line"]',

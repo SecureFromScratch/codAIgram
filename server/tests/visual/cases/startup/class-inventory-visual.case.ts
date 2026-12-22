@@ -3,7 +3,9 @@ import type { Locator } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { isClassDetails, parseClassDetails, type ClassDetails, type ClassMember, type CompositeTypeT, type FieldType } from '@codaigram/shared/class-types';
+import { onlyForTests, TypeExpression, StringLiteral, type ClassDetailsT, type ClassMemberT, type CompositeTypeValueT } from '@codaigram/shared/class-types';
+import { CodingIdentifier } from '@untrust/vv/prebuilt';
+import { JsonMap } from '@untrust/vv/zod';
 import { page, setVisualClasses } from '../../test-support.js';
 import { logAndThrow, logVisualEvent } from '../../logging.js';
 
@@ -36,52 +38,64 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   }
 };
 
-function expectedType(typeDescription: CompositeTypeT): string {
-  if (typeof typeDescription === 'string') return typeDescription;
-  if (Array.isArray(typeDescription)) return typeDescription.map((unionLiteral: string) : string => `'${unionLiteral}'`).join(' | ');
-  return `{ ${Array.from(typeDescription, ([propertyName, propertyType]: [string, CompositeTypeT]) : string => `${propertyName}: ${expectedType(propertyType)}`).join(', ')} }`;
+function expectedType(typeDescription: CompositeTypeValueT): string {
+  if (typeDescription instanceof TypeExpression) return typeDescription.exposeUnchecked();
+  if (Array.isArray(typeDescription)) return typeDescription.map((unionLiteral: StringLiteral) : string => `'${unionLiteral.exposeUnchecked()}'`).join(' | ');
+  return `{ ${Array.from((typeDescription as JsonMap<CodingIdentifier, CompositeTypeValueT>).entries(), ([propertyName, propertyType]: readonly [CodingIdentifier, CompositeTypeValueT]) : string => `${propertyName.exposeUnchecked()}: ${expectedType(propertyType)}`).join(', ')} }`;
 }
 
-function expectedMemberLines(member: ClassMember): string[] {
-  const first: FieldType | undefined = member.overloads.at(0)?.at(0);
-  if (first?.arg.startsWith('+')) return [`  ${member.name}: ${expectedType(first.t)}`];
-  return member.overloads.map((args: FieldType[]) : string => `  ${member.name}(${args.map((field: FieldType) : string => `${field.arg}: ${expectedType(field.t)}`).join(', ')})`);
+function expectedMemberLines(member: ClassMemberT): string[] {
+  return member.overloads.map((overload): string => {
+    const args = overload.args;
+    const first = args.at(0);
+    const memberName: string = identifierText(member.name);
+    const firstArgumentName: string = first ? identifierText(first.arg) : '';
+    if (first && ['+RO', '+RW', '+GET', '+SET', '+PROP'].includes(firstArgumentName)) return `  ${memberName}: ${expectedType(first.t)}`;
+    const returnType = first?.arg === '+RET' ? first : undefined;
+    const parameters = returnType ? args.slice(1) : args;
+    const callable: string = `  ${memberName}(${parameters.map((field): string => `${identifierText(field.arg)}: ${expectedType(field.t)}`).join(', ')})`;
+    return returnType ? `${callable} => ${expectedType(returnType.t)}` : callable;
+  });
 }
 
-function expectedDsl(details: ClassDetails): string {
-  return [details.name, ...details.methods.flatMap(expectedMemberLines), ...details.relations.map((relation: ClassDetails['relations'][number]) : string => `${relation.kind} ${relation.name}: ${relation.target}${relation.many ? '[]' : ''}`)].join('\n');
+function expectedDsl(details: ClassDetailsT): string {
+  return [details.name.exposeUnchecked(), ...details.methods.flatMap(expectedMemberLines), ...details.relations.map((relation: ClassDetailsT['relations'][number]) : string => `${relation.kind} ${identifierText(relation.name)}: ${relation.target.exposeUnchecked()}${relation.many ? '[]' : ''}`)].join('\n');
 }
 
-async function checkClass(details: ClassDetails, failures: string[]): Promise<void> {
+function identifierText(value: CodingIdentifier | string): string { return value instanceof CodingIdentifier ? value.exposeUnchecked() : value; }
+
+async function checkClass(details: ClassDetailsT, failures: string[]): Promise<void> {
   await page.reload();
-  await page.locator(`[data-class-name="${details.name}"]`).waitFor();
-  const box: Locator = page.locator(`[data-class-name="${details.name}"]`);
+  const className: string = details.name.exposeUnchecked();
+  await page.locator(`[data-class-name="${className}"]`).waitFor();
+  const box: Locator = page.locator(`[data-class-name="${className}"]`);
   try {
      const renderedClassBoxCount: number = await box.count();
-     const classBoxCountMessage: string = `${details.name}: expected one class box`;
+     const classBoxCountMessage: string = `${className}: expected one class box`;
      assert.equal(renderedClassBoxCount, 1, classBoxCountMessage);
     const boxText: string = await box.textContent() ?? '';
-    for (let index: number = 0; index < details.methods.length; index += 1) {
-      const member: ClassMember = details.methods[index]!;
-      if (!boxText.includes(member.name)) failures.push(`${details.name}: visual box is missing member ${member.name}`);
+    for (const member of details.methods) {
+      const memberName: string = identifierText(member.name);
+      if (!boxText.includes(memberName)) failures.push(`${className}: visual box is missing member ${memberName}`);
     }
-    for (let index: number = 0; index < details.relations.length; index += 1) {
-      const relation: ClassDetails['relations'][number] = details.relations[index]!;
-      if (await page.locator(`[data-class-name="${relation.target}"]`).count() !== 1) failures.push(`${details.name}: missing relationship target ${relation.target}`);
+    for (const relation of details.relations) {
+      const targetName: string = relation.target.exposeUnchecked();
+      const relationName: string = identifierText(relation.name);
+      if (await page.locator(`[data-class-name="${targetName}"]`).count() !== 1) failures.push(`${className}: missing relationship target ${targetName}`);
       const connector: Locator = page.locator('.joint-link').filter({
-        has: page.locator('text').getByText(relation.name, { exact: true }) 
+        has: page.locator('text').getByText(relationName, { exact: true }) 
       });
-      if (await connector.count() !== 1) failures.push(`${details.name}: missing connector ${relation.name}`);
+      if (await connector.count() !== 1) failures.push(`${className}: missing connector ${relationName}`);
       else {
-        if (await connector.locator('text').getByText('*', { exact: true }).count() !== (relation.many ? 1 : 0)) failures.push(`${details.name}.${relation.name}: incorrect multiplicity`);
-        const connected: boolean = await connector.evaluate(extractedServerTestCallback017, { source: details.name, target: relation.target });
-        if (!connected) failures.push(`${details.name}.${relation.name}: connector does not join ${relation.target}`);
+        if (await connector.locator('text').getByText('*', { exact: true }).count() !== (relation.many ? 1 : 0)) failures.push(`${className}.${relationName}: incorrect multiplicity`);
+        const connected: boolean = await connector.evaluate(extractedServerTestCallback017, { source: className, target: targetName });
+        if (!connected) failures.push(`${className}.${relationName}: connector does not join ${targetName}`);
       }
     }
   } catch (error: unknown) {
     console.error('Visual class check failed:', error);
     logVisualEvent('ERROR', `${details.name}: ${error instanceof Error ? error.message : String(error)}`);
-    failures.push(`${details.name} visual: ${error instanceof Error ? error.message : String(error)}`);
+    failures.push(`${className} visual: ${error instanceof Error ? error.message : String(error)}`);
   }
   try {
     await box.dblclick({ timeout: 1500 });
@@ -92,16 +106,16 @@ async function checkClass(details: ClassDetails, failures: string[]): Promise<vo
   } catch (error: unknown) {
     console.error('Visual editor check failed:', error);
     const actual: string = (await page.locator('.cm-content .cm-line').allTextContents()).join('\n');
-    logVisualEvent('ERROR', `${details.name} editor mismatch: actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
-    failures.push(`${details.name} editor: expected ${JSON.stringify(expectedDsl(details))}; actual ${JSON.stringify(actual)}`);
+    logVisualEvent('ERROR', `${className} editor mismatch: actual=${JSON.stringify(actual)}; ${error instanceof Error ? error.message : String(error)}`);
+    failures.push(`${className} editor: expected ${JSON.stringify(expectedDsl(details))}; actual ${JSON.stringify(actual)}`);
   }
 }
 
 export function registerClassInventoryVisualCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const data: unknown = JSON.parse(readFileSync('server/tests/visual/fixtures/class-inventory.json', 'utf8'));
-    if (!Array.isArray(data) || !data.every(isClassDetails)) return logAndThrow(new Error('Invalid class inventory test fixture.'));
-    const classes: ClassDetails[] = data.map((item: unknown) : ClassDetails => parseClassDetails(item, logAndThrow));
+    if (!Array.isArray(data)) return logAndThrow(new Error('Invalid class inventory test fixture.'));
+    const classes: ClassDetailsT[] = data.map((item: unknown) : ClassDetailsT => onlyForTests.vv_ClassDetails.parse(item));
     await setVisualClasses(classes);
     const failures: string[] = [];
     for (let index: number = 0; index < classes.length; index += 1) {

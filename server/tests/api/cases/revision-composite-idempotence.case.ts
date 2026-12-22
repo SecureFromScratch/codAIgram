@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { JsonMap } from '@codaigram/shared/json-map';
+import { JsonMap } from '@untrust/vv/zod';
+import { CodingIdentifier } from '@untrust/vv/prebuilt';
 import type { CompositeTypeT } from '@codaigram/shared/class-types';
 import { reviseClass } from '../../../dist/class-revision.js';
 import type { ClassUpdate, RevisionResult } from '../../../dist/class-revision.js';
 import { createInitialRevision, SCAN, USER } from '../support/class-revision-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'ignores composite field key order when detecting unchanged overloads',
@@ -18,10 +21,20 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
+function namedTuple(entries: readonly (readonly [string, CompositeTypeT])[]): JsonMap<CodingIdentifier, CompositeTypeT> {
+  const result: JsonMap<CodingIdentifier, CompositeTypeT> = new JsonMap<CodingIdentifier, CompositeTypeT>();
+  for (const [name, value] of entries) {
+    const parsed: ReturnType<typeof CodingIdentifier.tryParse> = CodingIdentifier.tryParse(name);
+    assert.ok(parsed.isOk());
+    if (parsed.isOk()) result.set(parsed.value, value);
+  }
+  return result;
+}
+
 export function registerRevisionCompositeIdempotenceCase(): void {
   test(TEST_CASE_METADATA.title, () => {
-    const firstType: JsonMap<string, CompositeTypeT> = new JsonMap<string, CompositeTypeT>([['first', 'string'], ['second', 'number']]);
-    const reorderedType: JsonMap<string, CompositeTypeT> = new JsonMap<string, CompositeTypeT>([['second', 'number'], ['first', 'string']]);
+    const firstType: JsonMap<CodingIdentifier, CompositeTypeT> = namedTuple([['first', 'string'], ['second', 'number']]);
+    const reorderedType: JsonMap<CodingIdentifier, CompositeTypeT> = namedTuple([['second', 'number'], ['first', 'string']]);
     const first: ClassUpdate = {
       name: 'Notebook',
       component: '',

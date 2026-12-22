@@ -46,7 +46,7 @@ export function registerPropertyAfterRelationshipCase(): void {
     assert.ok(syntaxErrorHasUnderline);
     assert.equal(style.style, "wavy");
     assert.equal(style.color, "rgb(220, 38, 38)");
-    const propertyOrderingDiagnostic: string | null = await diagnostic.getAttribute("title");
+    const propertyOrderingDiagnostic: string = await diagnostic.getAttribute("title") ?? '';
     assert.equal(
       propertyOrderingDiagnostic,
       "Properties and methods must precede relationships.",

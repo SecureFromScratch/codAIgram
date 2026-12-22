@@ -5,11 +5,11 @@ import { page } from '../../test-support.js';
 import { closeSingleWorkspaceBridge, openSingleWorkspaceBridgeSettings, SINGLE_WORKSPACE } from './vscode-bridge-single-workspace.support.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
-  title: 'connects through the settings gear and auto-selects the only workspace',
+  title: 'connects through settings and keeps the single workspace list open',
   testType: 'playwright',
   prompt: {
     availability: 'available',
-    history: [{ when: '2026/11/30 00:00', text: 'While disconnected, the active project settings gear opens bridge pairing. Connecting to a bridge with one workspace auto-selects it and finishes without opening the workspace selection view.' }],
+    history: [{ when: '2026/12/07 00:00', text: 'While disconnected, connect through the settings gear. After a one-folder bridge connects, keep settings open and display the selected workspace.' }],
   },
 };
 
@@ -29,8 +29,12 @@ export function registerVscodeBridgeSingleWorkspaceDisconnectedCase(): void {
 
     const { mock, dialog }: Awaited<ReturnType<typeof openSingleWorkspaceBridgeSettings>> = await openSingleWorkspaceBridgeSettings();
     try {
-      await dialog.waitFor({ state: 'hidden' });
+      await dialog.waitFor({ state: 'visible' });
       await page.waitForFunction((uri: string) => window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') === JSON.stringify([uri]), SINGLE_WORKSPACE.uri);
+      const workspaceCheckbox: Locator = dialog.getByRole('checkbox', { name: SINGLE_WORKSPACE.name });
+      await workspaceCheckbox.waitFor({ state: 'visible' });
+      const workspaceIsSelected: boolean = await workspaceCheckbox.isChecked();
+      assert.equal(workspaceIsSelected, true);
       const selectedUris: string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
       const expectedSelectedWorkspaceUris: string[] = [SINGLE_WORKSPACE.uri];
       assert.deepEqual(selectedUris, expectedSelectedWorkspaceUris);

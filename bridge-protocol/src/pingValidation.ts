@@ -1,11 +1,9 @@
-﻿import { ALLOWDUPS, type DisclosurePolicy, PUBLIC, PublicDisclosure, RedactedDisclosure, ValidatedNumber, ValidatedString, vv } from "@untrust/vv/zod";
+﻿import { ALLOWDUPS, type DisclosurePolicy, PUBLIC, PublicDisclosure, RedactedDisclosure, ValidatedNumber, ValidatedString, ValidationError, vv } from "@untrust/vv/zod";
 import { compileValidator, type CompiledValidator } from "@untrust/mandate-core";
 import { err, ok, Result, ResultAsync } from "neverthrow";
 import { ProjectName } from "@codaigram/shared/project-name";
-function validValueOrUndefined<T>(isValid: boolean, value: T): T | undefined {
-  if (isValid) return value;
-  // UNTRUST-ALLOW-NULLISH: VV's normalization hook requires undefined to signal that the candidate value failed its value validation, so this boundary adapter must return it for every invalid candidate.
-  return undefined;
+function valueOrValidationError<T>(isValid: boolean, value: T, message: string): Result<T, ValidationError> {
+  return isValid ? ok(value) : err(new ValidationError(value, message));
 }
 class NumberDisclosure implements DisclosurePolicy<number, number> {
   toPublicValue(value: number): number { return value; }
@@ -16,49 +14,49 @@ const REDACTED: RedactedDisclosure = new RedactedDisclosure();
 // Typical values: 1
 class ProtocolVersion extends ValidatedNumber<NumberDisclosure> {
   public constructor(value: number) { super(value, 1, 1, PUBLIC_NUMBER); }
-  protected normalizeOrUndefine(value: number): number | undefined { return validValueOrUndefined(Number.isSafeInteger(value), value); }
+  protected normalizeOrError(value: number): Result<number, ValidationError> { return valueOrValidationError(Number.isSafeInteger(value), value, this.validityDescription()); }
   protected validityDescription() { return "Must be a supported protocol version."; }
 }
 // Typical values: "chat", "chat/ask", "scan/classes", "code/get"
 class MessageType extends ValidatedString<RedactedDisclosure> {
   public constructor(value: string) { super(value, 1, 128, REDACTED); }
-  protected normalizeOrUndefine(value: string): string | undefined { return validValueOrUndefined(/^[\s\S]+$/u.test(value), value); }
+  protected normalizeOrError(value: string): Result<string, ValidationError> { return valueOrValidationError(/^[\s\S]+$/u.test(value), value, this.validityDescription()); }
   protected validityDescription() { return "Must not be empty."; }
 }
 // Typical values: "cancel"
 class CancellationType extends ValidatedString<RedactedDisclosure> {
   public constructor(value: string) { super(value, 6, 6, REDACTED); }
-  protected normalizeOrUndefine(value: string): string | undefined { return validValueOrUndefined(value === "cancel", value); }
+  protected normalizeOrError(value: string): Result<string, ValidationError> { return valueOrValidationError(value === "cancel", value, this.validityDescription()); }
   protected validityDescription() { return "Must be a supported cancellation message type."; }
 }
 // Typical values: "request-1", "0e3d5b84-7e6b-4da8-8f62-385fd2bc9e1d"
 class RequestId extends ValidatedString<RedactedDisclosure> {
   public constructor(value: string) { super(value, 1, 4096, REDACTED); }
-  protected normalizeOrUndefine(value: string): string | undefined { return validValueOrUndefined(/^[\s\S]+$/u.test(value), value); }
+  protected normalizeOrError(value: string): Result<string, ValidationError> { return valueOrValidationError(/^[\s\S]+$/u.test(value), value, this.validityDescription()); }
   protected validityDescription() { return "Must not be empty."; }
 }
 // Typical values: "Explain this class", "Summarize the selected method."
 class ChatPrompt extends ValidatedString<PublicDisclosure> {
   public constructor(value: string) { super(value, 1, 65536, PUBLIC); }
-  protected normalizeOrUndefine(value: string): string | undefined { return validValueOrUndefined(/^[\s\S]+$/u.test(value), value); }
+  protected normalizeOrError(value: string): Result<string, ValidationError> { return valueOrValidationError(/^[\s\S]+$/u.test(value), value, this.validityDescription()); }
   protected validityDescription() { return "Must not be empty."; }
 }
 // Typical values: "C:/work/project", "workspace/project"
 class WorkspacePath extends ValidatedString<RedactedDisclosure> {
   public constructor(value: string) { super(value, 1, 4096, REDACTED); }
-  protected normalizeOrUndefine(value: string): string | undefined { return validValueOrUndefined(/^[\s\S]+$/u.test(value), value); }
+  protected normalizeOrError(value: string): Result<string, ValidationError> { return valueOrValidationError(/^[\s\S]+$/u.test(value), value, this.validityDescription()); }
   protected validityDescription() { return "Must not be empty."; }
 }
 // Typical values: 0, 1732640000000
 class UnixTimestampMilliseconds extends ValidatedNumber<NumberDisclosure> {
   public constructor(value: number) { super(value, 0, Number.MAX_SAFE_INTEGER, PUBLIC_NUMBER); }
-  protected normalizeOrUndefine(value: number): number | undefined { return validValueOrUndefined(Number.isSafeInteger(value), value); }
+  protected normalizeOrError(value: number): Result<number, ValidationError> { return valueOrValidationError(Number.isSafeInteger(value), value, this.validityDescription()); }
   protected validityDescription() { return "Must be a nonnegative safe integer."; }
 }
 // Typical values: "src/app.ts", "Customer", "getName"
 class Text extends ValidatedString<PublicDisclosure> {
   public constructor(value: string) { super(value, 0, 4096, PUBLIC); }
-  protected normalizeOrUndefine(value: string): string | undefined { return validValueOrUndefined(/^[\s\S]*$/u.test(value), value); }
+  protected normalizeOrError(value: string): Result<string, ValidationError> { return valueOrValidationError(/^[\s\S]*$/u.test(value), value, this.validityDescription()); }
   protected validityDescription() { return "Must be valid text."; }
 }
 const vv_ProtocolVersion = vv.number(ProtocolVersion);

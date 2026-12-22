@@ -2,12 +2,15 @@ import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from "node:assert/strict";
 import type { Locator } from "playwright";
 import { test } from "node:test";
+import { logAndThrow } from '../../logging.js';
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
-import type { ClassDetails } from "../../../../dist/memory-repository.js";
+import type { ClassDetailsT } from "../../../../dist/memory-repository.js";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 import { page, setVisualClasses } from "../../test-support.js";
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from "../../support/mock-bridge.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 function measureActualCodeLayout(element: HTMLElement): ActualCodeLayout {
   const sourceElements: readonly HTMLElement[] = Array.from(element.querySelectorAll<HTMLElement>(".actual-code-line"));
@@ -112,14 +115,14 @@ const ACTUAL_SOURCE: string = [
   "}",
 ].join("\n");
 
-const CLASS: ClassDetails = {
+const CLASS: ClassDetailsT = onlyForTests.vv_ClassDetails.parse({
   name: CLASS_NAME,
   component: '',
-  methods: [{ name: "run", overloads: [[]] }],
+  methods: [{ name: "run", overloads: [{ args: [] }] }],
   relations: [],
   sourceFile: "src/wrapped-source.ts",
   modifiedAt: "2026-11-22T09:00:00.000Z",
-};
+});
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "wraps long fetched source lines and indents continuation lines in the class tooltip",
@@ -140,13 +143,13 @@ export function registerActualCodeWrappingCase(): void {
 
     const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([
       {
-          name: "mock-get-code-project-one",
-          uri: pathToFileURL(WORKSPACE_ROOT).href,
-          index: 0 },
+        name: "mock-get-code-project-one",
+        uri: pathToFileURL(WORKSPACE_ROOT).href,
+        index: 0 },
     ], 0, [], [{
       projectName: "mock-project",
       expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, "/")],
-      filepath: CLASS.sourceFile ?? "",
+      filepath: CLASS.sourceFile?.exposeUnchecked() ?? "",
       typeName: CLASS_NAME,
       code: ACTUAL_SOURCE,
     }]);
@@ -209,7 +212,7 @@ export function registerActualCodeWrappingCase(): void {
       for (let rowIndex: number = 1; rowIndex < descriptionLine.rows.length; rowIndex += 1) {
         const previousRow: VisualLine | undefined = descriptionLine.rows[rowIndex - 1];
         const currentRow: VisualLine | undefined = descriptionLine.rows[rowIndex];
-        if (!previousRow || !currentRow) throw new Error("Expected adjacent wrapped description rows.");
+        if (!previousRow || !currentRow) logAndThrow(new Error("Expected adjacent wrapped description rows."));
         const previousCharacter: string = descriptionLine.source[previousRow.endIndex] ?? "";
         const currentCharacter: string = descriptionLine.source[currentRow.startIndex] ?? "";
         const descriptionWrapTouchesWhitespace: unknown = /\s/u.test(previousCharacter) || /\s/u.test(currentCharacter);

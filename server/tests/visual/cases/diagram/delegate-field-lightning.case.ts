@@ -1,20 +1,22 @@
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 const OWNER_CLASS: string = 'FactoryOwner';
 const DELEGATE_NAME: string = 'SocketFactory';
-const CLASSES: readonly ClassDetails[] = [
+const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: OWNER_CLASS,
     component: '',
     methods: [
       {
         name: 'factory',
-        overloads: [[{ arg: '+RO', t: DELEGATE_NAME }]],
+        overloads: [{ args: [{ arg: '+RO', t: DELEGATE_NAME }] }],
       },
     ],
     relations: [],
@@ -24,11 +26,11 @@ const CLASSES: readonly ClassDetails[] = [
     component: '',
     state: 'delegate',
     methods: [
-      { name: '', overloads: [[{ arg: '+RET', t: 'Socket' }]] },
+      { name: '', overloads: [{ args: [{ arg: '+RET', t: 'Socket' }] }] },
     ],
     relations: [],
   },
-];
+]);
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'prefixes delegate-typed member fields with a lightning emoji',

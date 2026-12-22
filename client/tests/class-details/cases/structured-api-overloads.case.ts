@@ -1,10 +1,10 @@
 import { expect, test } from 'vitest';
-import { parseClassDetails, type ClassDetails } from '@codaigram/shared/class-types';
+import { parseClassDetails, type ClassDetailsT } from '@codaigram/shared/class-types';
 import { classDetailsToText } from '../../../src/class-projection/index';
 import { logAndThrow } from '../../../src/client_utils/index';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'projects provenance-bearing API overload objects into the editor',
   testType: 'internalApi',
   prompt: {
@@ -30,7 +30,7 @@ export function registerStructuredApiOverloadsCase(): void {
       relations: [],
       
     };
-    const details: ClassDetails = parseClassDetails(response, logAndThrow);
+    const details: ClassDetailsT = parseClassDetails(response, logAndThrow);
     expect(classDetailsToText(details)).toBe('Notebook\n  find(key: string)');
   });
 }

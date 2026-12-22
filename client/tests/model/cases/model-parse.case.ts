@@ -1,11 +1,11 @@
 import { expect, test } from 'vitest';
 import { Model } from '../../../src/model-current/index';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
 type ModelParseFunctionT = typeof Model.parse;
 type ModelParseResultT = ReturnType<ModelParseFunctionT>;
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'parses class descriptions and returns parse errors for invalid text',
   testType: 'internalApi',
   prompt: {
@@ -22,7 +22,7 @@ export function registerModelParseCase(): void {
       component: '',
       methods: [{
         name: 'run',
-        overloads: [[{ arg: 'value', t: 'string' }]],
+        overloads: [{ args: [{ arg: 'value', t: 'string' }] }],
       }],
       relations: [],
     };

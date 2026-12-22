@@ -39,7 +39,8 @@ export function registerWorkspaceSyncIntegrationCase(getApi: () => BridgeApi): v
         version: 1,
         type: "workspace_folders",
         id: "folders",
-        projectName: "mock-project"
+        projectName: "mock-project",
+        scannedFolderPaths: []
       }));
       const folders: WorkspaceFoldersResponse = JSON.parse(await nextMessage(connection)) as WorkspaceFoldersResponse;
       assert.strictEqual(folders.version, 1);

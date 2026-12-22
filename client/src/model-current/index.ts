@@ -1,5 +1,5 @@
 import type { ArchitecturalModule } from '../architecture/index';
-import type { ClassDetails } from '@codaigram/shared/class-types';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
 import { ClassWorkspaceModel } from '../class-model/index';
 import { decompileClass } from '../class-decompiler/index';
 
@@ -12,9 +12,9 @@ export class Model {
   static set current(value: ClassWorkspaceModel) { Model.#active = value; }
   get current(): ClassWorkspaceModel { return this.#current; }
   set current(value: ClassWorkspaceModel) { this.#current = value; }
-  static parse(classDesc: string): ClassDetails | Error { return ClassWorkspaceModel.parse(classDesc); }
+  static parse(classDesc: string): ClassDetailsT | Error { return ClassWorkspaceModel.parse(classDesc); }
 
-  static decompile(model: ClassDetails): string { return decompileClass(model); }
+  static decompile(model: ClassDetailsT): string { return decompileClass(model); }
 
   
 

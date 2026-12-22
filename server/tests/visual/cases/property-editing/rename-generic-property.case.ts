@@ -11,7 +11,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   prompt: {
     availability: "available",
     history: [
-      { when: "2026/11/17 09:35", text: "I changed the name of the property from description to desc1 and received a DSL message even though the property was valid; the editor showed no red wavy underline.", },
+      { when: "2026/11/17 09:35", text: "I changed the name of the property from description to desc1 and received a DSL message even though the property was valid; the editor showed no red wavy underline." },
     ],
   },
 };
@@ -23,17 +23,17 @@ export function registerRenameGenericPropertyCase(): void {
         name: "Archetype",
         component: '',
         methods: [
-          { name: "kind", overloads: [[{ arg: "+RO", t: "string" }]] },
+          { name: "kind", overloads: [{ args: [{ arg: "+RO", t: "string" }] }] },
           {
             name: "description",
-            overloads: [[{ arg: "+RO", t: "Readonly<ValueDescription>" }]],
+            overloads: [{ args: [{ arg: "+RO", t: "Readonly<ValueDescription>" }] }],
           },
           {
             name: "validate",
-            overloads: [[
+            overloads: [{ args: [
               { arg: "input", t: "unknown" },
               { arg: "context", t: "ArchetypeContext" },
-            ]],
+            ] }],
           },
         ],
         relations: [
@@ -51,7 +51,7 @@ export function registerRenameGenericPropertyCase(): void {
         methods: [
           { 
             name: "typeName", 
-            overloads: [[{ arg: "+RO", t: "string" }]] 
+            overloads: [{ args: [{ arg: "+RO", t: "string" }] }] 
           },
         ],
         relations: [],
@@ -78,13 +78,15 @@ export function registerRenameGenericPropertyCase(): void {
     const classBox: Locator = page.locator(
       '[data-class-name="Archetype"]',
     );
-    await page.waitForFunction(() =>
-        document
-          .querySelector('[data-class-name="Archetype"]')
-          ?.textContent?.includes("desc1: ValueDescription") === true,
-    );
-    const classBoxShowsRenamedDescriptionProperty: boolean | undefined = (await classBox.textContent())?.includes("desc1: ValueDescription");
-    assert.ok(classBoxShowsRenamedDescriptionProperty);
+    const renamedPropertyRow: Locator = classBox.locator('[data-method-tooltip^="desc1:"]');
+    await renamedPropertyRow.waitFor();
+    const renamedPropertyTooltip: string = await renamedPropertyRow.getAttribute("data-method-tooltip") ?? '';
+    assert.equal(renamedPropertyTooltip, "desc1: ValueDescription");
+    const visiblePropertyText: string = (await renamedPropertyRow.textContent()) ?? "";
+    const visiblePropertyHasRenamedName: boolean = visiblePropertyText.startsWith("desc1:");
+    assert.ok(visiblePropertyHasRenamedName);
+    const visiblePropertyIncludesOldName: boolean = visiblePropertyText.includes("description:");
+    assert.equal(visiblePropertyIncludesOldName, false);
     const dslErrorCountAfterRenamingProperty: number = await editor.locator(".dsl-error").count();
     assert.equal(dslErrorCountAfterRenamingProperty, 0);
   });

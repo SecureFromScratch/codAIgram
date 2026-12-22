@@ -8,8 +8,22 @@ import path from 'node:path';
 import { createApp } from '../../../server/dist/app.js';
 import { MemoryClassRepository } from '../../../server/dist/memory-class-repository.js';
 import { loggedFetch } from '../../dist/scanner_utils.js';
-import type { ClassDetails, CompositeTypeT } from '@codaigram/shared/class-types';
-import { JsonMap } from '@codaigram/shared/json-map';
+import type { ClassDetailsT, CompositeTypeT } from '@codaigram/shared/class-types';
+import { JsonMap } from '@untrust/vv/zod';
+import { CodingIdentifier } from '@untrust/vv/prebuilt';
+
+function codingIdentifier(value: string): CodingIdentifier {
+  const result: ReturnType<typeof CodingIdentifier.tryParse> = CodingIdentifier.tryParse(value);
+  assert.ok(result.isOk());
+  if (result.isOk()) return result.value;
+  throw result.error;
+}
+
+function namedTuple(entries: readonly (readonly [string, CompositeTypeT])[]): JsonMap<CodingIdentifier, CompositeTypeT> {
+  const result: JsonMap<CodingIdentifier, CompositeTypeT> = new JsonMap<CodingIdentifier, CompositeTypeT>();
+  for (const [name, value] of entries) result.set(codingIdentifier(name), value);
+  return result;
+}
 
 export const TEST_CASE_METADATA = {
   title: 'uploads every scanned member and unknown reference relationship',
@@ -24,13 +38,13 @@ export const TEST_CASE_METADATA = {
       { when: "2026/11/15 09:35", text: "i think the scanner's class scanning tests are misdefined, methods section should also include public attributes, especially readonly.\na public attribute will not have () after its name.\nchange ClassDetails format - methods should be an array of\n{\n  name: string,\n  overloads: string[]\n}\noverloads is the args list of a single method, no parantheses, separated by comma.\nspecial values for overload strings:\n\"+READONLY\" - read only public variable member,\n \"+MUTABLE\" - mutable member var\n\"+GET\" - has a getter\n\"+SET\" - has a setter.\nadjust the interface of ClassDetails, tests" },
       { when: "2026/11/15 09:35", text: "1\\) make sure the api tests try to updateClasses with a mix of single-overload-method, several-overloaded method, radonly variable ,mutable variable, property with get+set\n\nTest that returned classes contain all information updated.\n\n2\\) make sure api tests for updating classes succeed.\n\n3\\) make sure scanner update classes test stores all information ion server and retrieves it back" },
       { when: "2026/11/15 09:35", text: "mock-project for scanner slightlty changes:\n\n&#x20;limits: {\\\n&#x20;     // this is a comment to ensure comments are ignored\\\n&#x20;     limitType: 'none' | 'count' | 'size';\\\n&#x20;     maximum: number;\\\n&#x20;   };\n\n(used to only have maximum\n\n---\n\nexec scanner tests. they should fail because data tests expect differs from actual mock project data" },
-      { when: "2026/11/16 09:35", text: "mock-testproject now has a new class-details.ts file with more types. update tests:\n\n1) scan tests should detect these type in testproject but not in testproject2\n2) relations field in ClassDetails contains a comment and relations contains a complext type that is not an interface - make sure the scan correctly analyzes and filters the type, AFAIK it should be an entry under the \"methods\" array, with a single overload representing a complex field type (CompositeTypeT).\n3) when testproject2 is scanned all of the types in this file should be marked as delete." },
+      { when: "2026/11/16 09:35", text: "mock-testproject now has a new fixture---class-details.ts file with more types. update tests:\n\n1) scan tests should detect these type in testproject but not in testproject2\n2) relations field in ClassDetails contains a comment and relations contains a complext type that is not an interface - make sure the scan correctly analyzes and filters the type, AFAIK it should be an entry under the \"methods\" array, with a single overload representing a complex field type (CompositeTypeT).\n3) when testproject2 is scanned all of the types in this file should be marked as delete." },
       { when: "2026/11/17 09:35", text: "mock-testproject2 now defines an evolved ClassDetails declaration. Change scan tests to reflect the change, ensure getClasses returns all modifications, ensure getClassesHistory returns all modifications, and document the class modification database and response schemas." },
     ],
   }
 };
 
-const EXPECTED_DETAILS: readonly ClassDetails[] = [
+const EXPECTED_DETAILS: readonly ClassDetailsT[] = [
   { name: 'AssigneeContract', component: 'task', methods: [], relations: [], },
   { name: 'ChildTask', component: 'task', methods: [], relations: [], },
   { name: 'Queue', component: 'task', methods: [], relations: [], },
@@ -38,19 +52,19 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
     name: 'ClassDetails',
     component: 'classDetails',
     methods: [
-      { name: 'name', overloads: [[{ arg: '+RW', t: 'string' }]] },
-      { name: 'usage', overloads: [[{ arg: '+RW', t: "'ex'" }]] },
-      { name: 'sourceFile', overloads: [[{ arg: '+RW', t: 'string' }]] },
-      { name: 'modifiedAt', overloads: [[{ arg: '+RW', t: 'string' }]] },
-      { name: 'methods', overloads: [[{ arg: '+RW', t: 'ClassMember[]' }]] },
+      { name: 'name', overloads: [{ args: [{ arg: '+RW', t: 'string' }] }] },
+      { name: 'usage', overloads: [{ args: [{ arg: '+RW', t: "'ex'" }] }] },
+      { name: 'sourceFile', overloads: [{ args: [{ arg: '+RW', t: 'string' }] }] },
+      { name: 'modifiedAt', overloads: [{ args: [{ arg: '+RW', t: 'string' }] }] },
+      { name: 'methods', overloads: [{ args: [{ arg: '+RW', t: 'ClassMember[]' }] }] },
       {
         name: 'relations',
-        overloads: [[{
+        overloads: [{ args: [{
           arg: '+RW',
           t: "{ kind: 'OWNS' | 'REF' | 'UNK'; name: string; member?: string; target: string; many: boolean; }[]"
-        }]]
+        }] }]
       },
-      { name: 'state', overloads: [[{ arg: '+RW', t: ['partial', 'deleted'] }]] }
+      { name: 'state', overloads: [{ args: [{ arg: '+RW', t: ['partial', 'deleted'] }] }] }
     ],
     relations: [{ kind: 'UNK', name: 'methods', target: 'ClassMember', many: true }],
   },
@@ -58,8 +72,8 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
     name: 'ClassMember',
     component: 'classDetails',
     methods: [
-      { name: 'name', overloads: [[{ arg: '+RW', t: 'string' }]] },
-      { name: 'overloads', overloads: [[{ arg: '+RW', t: 'ArgsListT[]' }]] }
+      { name: 'name', overloads: [{ args: [{ arg: '+RW', t: 'string' }] }] },
+      { name: 'overloads', overloads: [{ args: [{ arg: '+RW', t: 'ArgsListT[]' }] }] }
     ],
     relations: [{ kind: 'UNK', name: 'overloads', target: 'ArgsListT', many: true }],
   },
@@ -67,9 +81,8 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
     name: 'FieldType',
     component: 'classDetails',
     methods: [
-      { name: 'arg', overloads: [[{ arg: '+RW', t: 'string' }]] },
-      { name: 't', overloads: [[{ arg: '+RW', t: 'CompositeTypeT' }]] },
-      { name: 'mutability', overloads: [[{ arg: '+RW', t: ['m', 'x', 'r'] }]] }
+      { name: 'arg', overloads: [{ args: [{ arg: '+RW', t: 'string' }] }] },
+      { name: 't', overloads: [{ args: [{ arg: '+RW', t: 'CompositeTypeT' }] }] },
     ],
     relations: [{ kind: 'UNK', name: 't', target: 'CompositeTypeT', many: false }],
   },
@@ -77,24 +90,24 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
     name: 'Task',
     component: 'task',
     methods: [
-      { name: 'contract', overloads: [[{ arg: '+RO', t: 'TaskContract' }]] },
-      { name: 'children', overloads: [[{ arg: '+RW', t: 'ChildTask[]' }]] },
-      { name: 'assignees', overloads: [[{ arg: '+RW', t: 'Queue<AssigneeContract>' }]] },
+      { name: 'contract', overloads: [{ args: [{ arg: '+RO', t: 'TaskContract' }] }] },
+      { name: 'children', overloads: [{ args: [{ arg: '+RW', t: 'ChildTask[]' }] }] },
+      { name: 'assignees', overloads: [{ args: [{ arg: '+RW', t: 'Queue<AssigneeContract>' }] }] },
       {
         name: 'assign',
-        overloads: [[
+        overloads: [{ args: [
           { arg: '+RET', t: 'void' },
           { arg: 'assignee', t: 'AssigneeContract' },
           { arg: 'urgent', t: 'boolean' }
-        ]]
+        ] }]
       },
-      { name: 'count', overloads: [[{ arg: '+PROP', t: 'number' }]] },
+      { name: 'count', overloads: [{ args: [{ arg: '+PROP', t: 'number' }] }] },
       {
         name: 'lookup',
         overloads: [
-          [{ arg: '+RET', t: 'ChildTask' }, { arg: 'value', t: 'string' }],
-          [{ arg: '+RET', t: 'ChildTask' }, { arg: 'value', t: 'number' }],
-          [{ arg: '+RET', t: 'ChildTask' }, { arg: 'value', t: 'string | number' }]
+          { args: [{ arg: '+RET', t: 'ChildTask' }, { arg: 'value', t: 'string' }] },
+          { args: [{ arg: '+RET', t: 'ChildTask' }, { arg: 'value', t: 'number' }] },
+          { args: [{ arg: '+RET', t: 'ChildTask' }, { arg: 'value', t: 'string | number' }] }
         ]
       }
     ],
@@ -110,40 +123,42 @@ const EXPECTED_DETAILS: readonly ClassDetails[] = [
     name: 'TaskContract',
     component: 'task',
     methods: [
-      { name: 'task', overloads: [[{ arg: '+RW', t: 'Task' }]] },
+      { name: 'task', overloads: [{ args: [{ arg: '+RW', t: 'Task' }] }] },
       {
         name: 'options',
-        overloads: [[{
+        overloads: [{ args: [{
           arg: '+RW',
-          t: new JsonMap<string, CompositeTypeT>([
-                ['format', 'string'],
-                ['limits', new JsonMap<string, CompositeTypeT>([
+          t: namedTuple([
+            ['format', 'string'],
+            ['limits', namedTuple([
               ['limitType', ['none', 'count', 'size']],
-              ['maximum', 'number'] ])] ])
-        }]]
+              ['maximum', 'number'],
+            ])],
+          ])
+        }] }]
       },
-      { name: 'describe', overloads: [[{ arg: '+RET', t: 'string' }, { arg: 'format', t: 'string' }]] }
+      { name: 'describe', overloads: [{ args: [{ arg: '+RET', t: 'string' }, { arg: 'format', t: 'string' }] }] }
     ],
     relations: [{ kind: 'UNK', name: 'task', target: 'Task', many: false }],
   }
 ];
 
-const SECOND_CLASS_DETAILS: ClassDetails = {
+const SECOND_CLASS_DETAILS: ClassDetailsT = {
   name: 'ClassDetails',
   component: 'classDetails',
   methods: [
-    { name: 'name', overloads: [[{ arg: '+RW', t: 'string' }]] },
-    { name: 'usage', overloads: [[{ arg: '+RW', t: "'ex' | 'dto' | undefined" }]] },
-    { name: 'sourceFile', overloads: [[{ arg: '+RW', t: 'string' }]] },
-    { name: 'modifiedAt', overloads: [[{ arg: '+RW', t: 'string' }]] },
+    { name: 'name', overloads: [{ args: [{ arg: '+RW', t: 'string' }] }] },
+    { name: 'usage', overloads: [{ args: [{ arg: '+RW', t: "'ex' | 'dto' | undefined" }] }] },
+    { name: 'sourceFile', overloads: [{ args: [{ arg: '+RW', t: 'string' }] }] },
+    { name: 'modifiedAt', overloads: [{ args: [{ arg: '+RW', t: 'string' }] }] },
     {
       name: 'relations',
-      overloads: [[{
+      overloads: [{ args: [{
         arg: '+RW',
         t: "{ kind: 'OWNS' | 'REF'; name: string; many: '1' | '*' | '+'; }[]"
-      }]]
+      }] }]
     },
-    { name: 'state', overloads: [[{ arg: '+RW', t: 'string' }]] }
+    { name: 'state', overloads: [{ args: [{ arg: '+RW', t: 'string' }] }] }
   ],
   relations: [],
 };
@@ -198,21 +213,21 @@ export function registerUploadsMockProjectClassesCase(): void {
       const response: Response = await loggedFetch(`${serverUrl}/api/mock-class-project/classesDetails`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ classNames: EXPECTED_DETAILS.map((detail: ClassDetails) => detail.name) }) });
+        body: JSON.stringify({ classNames: EXPECTED_DETAILS.map((detail: ClassDetailsT) => detail.name) }) });
       assert.equal(response.status, 200);
-      const received: ClassDetails[] = await response.json() as ClassDetails[];
-      const scannedTask: ClassDetails | undefined = received.find((detail: ClassDetails) => detail.name === 'Task');
+      const received: ClassDetailsT[] = await response.json() as ClassDetailsT[];
+      const scannedTask: ClassDetailsT | undefined = received.find((detail: ClassDetailsT) => detail.name === 'Task');
       assert.ok(scannedTask);
-      const publicRelation: ClassDetails['relations'][number] | undefined = scannedTask.relations.find((relation) => relation.name === 'contract');
+      const publicRelation: ClassDetailsT['relations'][number] | undefined = scannedTask.relations.find((relation) => relation.name === 'contract');
       assert.ok(publicRelation);
       assert.equal(Object.hasOwn(publicRelation, 'member'), false);
-      const privateRelation: ClassDetails['relations'][number] | undefined = scannedTask.relations.find((relation) => relation.name === 'internalCode');
+      const privateRelation: ClassDetailsT['relations'][number] | undefined = scannedTask.relations.find((relation) => relation.name === 'internalCode');
       assert.ok(privateRelation);
       assert.equal(privateRelation.member, 'internalCode');
-      const protectedRelation: ClassDetails['relations'][number] | undefined = scannedTask.relations.find((relation) => relation.name === 'hiddenChildren');
+      const protectedRelation: ClassDetailsT['relations'][number] | undefined = scannedTask.relations.find((relation) => relation.name === 'hiddenChildren');
       assert.ok(protectedRelation);
       assert.equal(protectedRelation.member, 'hiddenChildren');
-      received.forEach((item: ClassDetails) => {
+      received.forEach((item: ClassDetailsT) => {
         assert.ok(item.sourceFile);
         assert.equal(item.modifiedAt, statSync(path.resolve('scanner/tests/test-fixtures/mock-testproject', item.sourceFile)).mtime.toISOString());
         delete item.sourceFile;
@@ -224,34 +239,34 @@ export function registerUploadsMockProjectClassesCase(): void {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ classNames: ['task', 'classDetails', 'app', 'exceptions'] }) });
       assert.equal(moduleResponse.status, 200);
-      const modules: ClassDetails[] = await moduleResponse.json() as ClassDetails[];
-      assert.deepEqual(modules.map((item: ClassDetails) => [item.name, item.component, item.state]), [
+      const modules: ClassDetailsT[] = await moduleResponse.json() as ClassDetailsT[];
+      assert.deepEqual(modules.map((item: ClassDetailsT) => [item.name, item.component, item.state]), [
         ['task', '', 'module'],
         ['classDetails', '', 'module'],
         ['app', '', 'module'],
         ['exceptions', '', 'module'],
       ]);
-      const taskModule: ClassDetails | undefined = modules.find((item: ClassDetails) => item.name === 'task');
+      const taskModule: ClassDetailsT | undefined = modules.find((item: ClassDetailsT) => item.name === 'task');
       assert.ok(taskModule);
       assert.deepEqual(taskModule.methods.map((member) => member.name).sort(), ['AssigneeContract', 'ChildTask', 'Queue', 'Task', 'TaskContract']);
-      const classDetailsModule: ClassDetails | undefined = modules.find((item: ClassDetails) => item.name === 'classDetails');
+      const classDetailsModule: ClassDetailsT | undefined = modules.find((item: ClassDetailsT) => item.name === 'classDetails');
       assert.ok(classDetailsModule);
       assert.ok(classDetailsModule.methods.some((member) => member.name === 'ClassDetails'));
       assert.ok(classDetailsModule.methods.some((member) => member.name === 'ClassMember'));
-      const appModule: ClassDetails | undefined = modules.find((item: ClassDetails) => item.name === 'app');
+      const appModule: ClassDetailsT | undefined = modules.find((item: ClassDetailsT) => item.name === 'app');
       assert.ok(appModule);
       assert.ok(appModule.methods.some((member) => member.name === 'createApp'));
-      const exceptionsModule: ClassDetails | undefined = modules.find((item: ClassDetails) => item.name === 'exceptions');
+      const exceptionsModule: ClassDetailsT | undefined = modules.find((item: ClassDetailsT) => item.name === 'exceptions');
       assert.ok(exceptionsModule);
       assert.ok(exceptionsModule.methods.some((member) => member.name === 'ThrownError'));
       assert.ok(exceptionsModule.methods.some((member) => member.name === 'raiseExample'));
       const allResponse: Response = await loggedFetch(`${serverUrl}/api/mock-class-project/getClasses`);
       assert.equal(allResponse.status, 200);
       const firstInventory: {
-        classes: readonly ClassDetails[];
+        classes: readonly ClassDetailsT[];
         lastChange?: { origin: { kind: string; name: string; version: string } };
       } = await allResponse.json() as {
-        classes: readonly ClassDetails[];
+        classes: readonly ClassDetailsT[];
         lastChange?: { origin: { kind: string; name: string; version: string } };
       };
       const actor = firstInventory.lastChange?.origin;
@@ -288,7 +303,7 @@ export function registerUploadsMockProjectClassesCase(): void {
         rmSync(secondLogDirectory, { recursive: true, force: true });
       }
       const afterSecondScan: {
-        classes: ClassDetails[];
+        classes: ClassDetailsT[];
         lastChange: {
           classes: {
             name: string;
@@ -301,7 +316,7 @@ export function registerUploadsMockProjectClassesCase(): void {
           }[];
         };
       } = await (await loggedFetch(`${serverUrl}/api/mock-class-project/getClasses`)).json() as {
-        classes: ClassDetails[];
+        classes: ClassDetailsT[];
         lastChange: {
           classes: {
             name: string;
@@ -314,15 +329,15 @@ export function registerUploadsMockProjectClassesCase(): void {
           }[];
         };
       };
-      const classDetails: ClassDetails | undefined = afterSecondScan.classes.find((candidate: ClassDetails) => candidate.name === 'ClassDetails');
+      const classDetails: ClassDetailsT | undefined = afterSecondScan.classes.find((candidate: ClassDetailsT) => candidate.name === 'ClassDetails');
       assert.ok(classDetails);
-      assert.equal(classDetails.sourceFile, 'src/classDetails/class-details.ts');
-      assert.equal(classDetails.modifiedAt, statSync(path.resolve('scanner/tests/test-fixtures/mock-testproject2', 'src/classDetails/class-details.ts')).mtime.toISOString());
+      assert.equal(classDetails.sourceFile, 'src/classDetails/fixture---class-details.ts');
+      assert.equal(classDetails.modifiedAt, statSync(path.resolve('scanner/tests/test-fixtures/mock-testproject2', 'src/classDetails/fixture---class-details.ts')).mtime.toISOString());
       delete classDetails.sourceFile;
       delete classDetails.modifiedAt;
       assert.deepEqual(classDetails, SECOND_CLASS_DETAILS);
       ['ClassMember', 'FieldType'].forEach((name: string) => {
-        const item: ClassDetails | undefined = afterSecondScan.classes.find((candidate: ClassDetails) => candidate.name === name);
+        const item: ClassDetailsT | undefined = afterSecondScan.classes.find((candidate: ClassDetailsT) => candidate.name === name);
         assert.equal(item?.state, 'deleted');
       });
       const modified: {

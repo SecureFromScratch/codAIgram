@@ -44,9 +44,9 @@ export function registerWorkspaceChangeDuringFlowCase(): void {
     };
     const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([
       {
-          name: SOURCE_WORKSPACE,
-          uri: 'file:///C:/alpha',
-          index: 0
+        name: SOURCE_WORKSPACE,
+        uri: 'file:///C:/alpha',
+        index: 0
         },
       { name: 'beta', uri: 'file:///C:/beta', index: 1 },
     ], 0, [], [], [testFlowResponse]);
@@ -57,8 +57,8 @@ export function registerWorkspaceChangeDuringFlowCase(): void {
         description: 'belongs to the alpha workspace',
         prompt: 'Keep this selection scoped to alpha.',
         sourceFile: {
-            workspaceFolder: SOURCE_WORKSPACE,
-            path: 'tests/alpha.case.ts'
+          workspaceFolder: SOURCE_WORKSPACE,
+          path: 'tests/alpha.case.ts'
           },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: { workspaceFolder: SOURCE_WORKSPACE, path: FLOW_FILE },

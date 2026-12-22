@@ -4,9 +4,12 @@ import type { Server } from "node:net";
 import { test } from "node:test";
 import { createApp } from "../../../dist/app.js";
 import { MemoryClassRepository } from "../../../dist/memory-class-repository.js";
-import type { ClassDetails } from "../../../dist/memory-repository.js";
+import type { ClassDetailsT } from "../../../dist/memory-repository.js";
 import { classDetailsToUpdate } from "../../firestore/firestore_case_support.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
+import { classDetailsFromJson, classDetailsFromResponseJson } from '../support/class-history-support.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "stores and returns class inventories separately for each project",
@@ -17,11 +20,11 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-const CLASSES_OF_MOCK_TEST_PROJECT: readonly ClassDetails[] = [
-  {
+const CLASSES_OF_MOCK_TEST_PROJECT: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
+  classDetailsFromJson({
     name: "Task",
     component: '',
-    methods: [{ name: "complete", overloads: [[]] }],
+    methods: [{ name: "complete", overloads: [{ args: [] }] }],
     relations: [
       {
         kind: "OWNS",
@@ -30,40 +33,40 @@ const CLASSES_OF_MOCK_TEST_PROJECT: readonly ClassDetails[] = [
         many: false,
       },
     ],
-  },
-  {
+  }),
+  classDetailsFromJson({
     name: "TaskContract",
     component: '',
     methods: [{
       name: "isSatisfied",
-      overloads: [[{ arg: "task", t: "Task" }]],
+      overloads: [{ args: [{ arg: "task", t: "Task" }] }],
     }],
     relations: [],
-  },
-];
+  }),
+]);
 
-const CLASSES_OF_MOCK_TEST_PROJECT_TWO: readonly ClassDetails[] = [
-  {
+const CLASSES_OF_MOCK_TEST_PROJECT_TWO: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
+  classDetailsFromJson({
     name: "Task",
     component: '',
     methods: [{
       name: "archive",
-      overloads: [[{ arg: "reason", t: "string" }]],
+      overloads: [{ args: [{ arg: "reason", t: "string" }] }],
     }],
     relations: [],
-  },
-  {
+  }),
+  classDetailsFromJson({
     name: "ClassDetails",
     component: '',
-    methods: [{ name: "getSummary", overloads: [[]] }],
+    methods: [{ name: "getSummary", overloads: [{ args: [] }] }],
     relations: [],
-  },
-];
+  }),
+]);
 
 export function registerProjectIsolationCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const server: ReturnType<ReturnType<typeof createApp>["listen"]> =
-      createApp(new MemoryClassRepository([])).listen(0, "127.0.0.1");
+      createApp(new MemoryClassRepository()).listen(0, "127.0.0.1");
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
       const address: ReturnType<Server["address"]> = server.address();
@@ -72,7 +75,7 @@ export function registerProjectIsolationCase(): void {
 
       async function updateClasses(
         projectName: string,
-        classes: readonly ClassDetails[],
+        classes: readonly ClassDetailsT[],
       ): Promise<void> {
         const response: Response = await loggedFetch(
           `${base}/${projectName}/updateClasses`,
@@ -80,34 +83,33 @@ export function registerProjectIsolationCase(): void {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-            origin: { kind: "scan", name: "test-scanner", version: "v1" },
-            classes: classes.map(classDetailsToUpdate),
+              origin: { kind: "scan", name: "test-scanner", version: "v1" },
+              classes: classes.map(classDetailsToUpdate),
           }),
           },
         );
         assert.equal(response.status, 200);
       }
 
-      async function getClasses(projectName: string): Promise<ClassDetails[]> {
+      async function getClasses(projectName: string): Promise<ClassDetailsT[]> {
         const response: Response = await loggedFetch(
           `${base}/${projectName}/getClasses`,
         );
         assert.equal(response.status, 200);
-        const result: ClassesResponse = await response.json() as ClassesResponse;
-        return result.classes;
+        return classDetailsFromResponseJson(await response.json());
       }
 
       await updateClasses("mock-project", CLASSES_OF_MOCK_TEST_PROJECT);
       await updateClasses("another", CLASSES_OF_MOCK_TEST_PROJECT_TWO);
 
-      const mockProjectClasses: ClassDetails[] = await getClasses("mock-project");
-      const expectedMockProjectClasses: ClassDetails[] = [...CLASSES_OF_MOCK_TEST_PROJECT].sort((left, right) => left.name.localeCompare(right.name));
+      const mockProjectClasses: ClassDetailsT[] = await getClasses("mock-project");
+      const expectedMockProjectClasses: ClassDetailsT[] = [...CLASSES_OF_MOCK_TEST_PROJECT].sort((left, right) => left.name.exposeUnchecked().localeCompare(right.name.exposeUnchecked()));
       assert.deepEqual(
         mockProjectClasses,
         expectedMockProjectClasses,
       );
-      const anotherProjectClasses: ClassDetails[] = await getClasses("another");
-      const expectedAnotherProjectClasses: ClassDetails[] = [...CLASSES_OF_MOCK_TEST_PROJECT_TWO].sort((left, right) => left.name.localeCompare(right.name));
+      const anotherProjectClasses: ClassDetailsT[] = await getClasses("another");
+      const expectedAnotherProjectClasses: ClassDetailsT[] = [...CLASSES_OF_MOCK_TEST_PROJECT_TWO].sort((left, right) => left.name.exposeUnchecked().localeCompare(right.name.exposeUnchecked()));
       assert.deepEqual(
         anotherProjectClasses,
         expectedAnotherProjectClasses,
@@ -121,6 +123,3 @@ export function registerProjectIsolationCase(): void {
   });
 }
 
-interface ClassesResponse {
-  classes: ClassDetails[];
-}

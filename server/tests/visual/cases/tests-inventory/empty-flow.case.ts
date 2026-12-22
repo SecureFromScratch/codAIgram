@@ -53,8 +53,8 @@ export function registerEmptyTestFlowCase(): void {
         description: 'has an empty flow',
         prompt: 'No calls.',
         sourceFile: {
-            workspaceFolder: WORKSPACE_NAME,
-            path: 'server/tests/visual/cases/tests-inventory/empty-flow.case.ts'
+          workspaceFolder: WORKSPACE_NAME,
+          path: 'server/tests/visual/cases/tests-inventory/empty-flow.case.ts'
           },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: { workspaceFolder: WORKSPACE_NAME, path: FLOW_FILE },

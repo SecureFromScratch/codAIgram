@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { rebuildClassHistory, reviseClass } from '../../../dist/class-revision.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
-import { parseStoredClassRevision, parseStoredClassSnapshot } from '../../../dist/class-storage-schema.js';
+import { parseStoredClassRevision } from '../../../dist/class-storage-schema.js';
 import type { ClassOrigin, ClassRevision, ClassUpdate, RevisionResult } from '../../../dist/class-revision.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const SCAN: ClassOrigin = { kind: 'scan', name: 'scanner', version: 'v1' };
 export const USER: ClassOrigin = { kind: 'user', name: 'alice', version: 'v2' };

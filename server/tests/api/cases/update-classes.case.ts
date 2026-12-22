@@ -5,9 +5,11 @@ import type { Server } from "node:net";
 import { test } from "node:test";
 import { createApp } from "../../../dist/app.js";
 import { MemoryClassRepository } from "../../../dist/memory-class-repository.js";
-import type { ClassDetails } from "../../../dist/memory-repository.js";
-import { JsonMap } from "@codaigram/shared/json-map";
-import type { ArgsListT } from "@codaigram/shared/class-types";
+import type { ClassDetailsT } from "../../../dist/memory-repository.js";
+import { StringLiteral, TypeExpression, type CompositeTypeValueT } from "@codaigram/shared/class-types";
+import { classDetailsFromJson } from '../support/class-history-support.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "updates classes with every structured member form",
   testType: 'webapi',
@@ -22,20 +24,30 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
     ],
   },
 };
-interface ApiClassUpdateOverload { args: ArgsListT; }
+
+interface CompositeTypeJsonRecord { readonly [key: string]: CompositeTypeJsonT; }
+type CompositeTypeJsonT = string | string[] | CompositeTypeJsonRecord;
+interface ApiClassUpdateOverload { args: { arg: string; t: CompositeTypeJsonT }[]; }
 interface ApiClassUpdateMethod {
   name: string;
   overloads: ApiClassUpdateOverload[];
 }
+interface ApiClassUpdateRelation {
+  kind: 'OWNS' | 'REF' | 'UNK';
+  name: string;
+  target: string;
+  many: boolean;
+  member?: string;
+}
 interface ApiClassUpdate {
   name: string;
   component: string;
-  usage?: ClassDetails['usage'];
+  usage?: ClassDetailsT['usage'];
   sourceFile?: string;
   modifiedAt?: string;
   methods: ApiClassUpdateMethod[];
-  relations: ClassDetails['relations'];
-  state?: ClassDetails['state'];
+  relations: ApiClassUpdateRelation[];
+  state?: ClassDetailsT['state'];
 }
 export function registerUpdateClassesCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
@@ -48,8 +60,8 @@ export function registerUpdateClassesCase(): void {
       const address: ReturnType<Server["address"]> = server.address();
       assert.ok(address && typeof address !== "string");
       const base: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
-      const updates: ClassDetails[] = [
-        {
+      const updates: ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
+        classDetailsFromJson({
           name: "NewClass",
           component: '',
           usage: "ex",
@@ -58,40 +70,37 @@ export function registerUpdateClassesCase(): void {
           methods: [
             { 
               name: "run", 
-              overloads: [[
-                { arg: "values", t: "string[]", mutability: "m" },
-                { arg: "value", t: "string", mutability: "x" },
-                { arg: "items", t: "readonly string[]", mutability: "r" },
-              ]] 
+              overloads: [{ args: [
+                { arg: "values", t: "string[]" },
+                { arg: "value", t: "string" },
+                { arg: "items", t: "readonly string[]" },
+              ] }] 
             },
             {
               name: "lookup",
               overloads: [
-                [{ arg: "name", t: "string" }],
-                [{ arg: "index", t: "number" }],
+                { args: [{ arg: "name", t: "string" }] },
+                { args: [{ arg: "index", t: "number" }] },
               ],
             },
             { 
               name: "identifier", 
-              overloads: [[{ arg: "+RO", t: "string" }]] 
+              overloads: [{ args: [{ arg: "+RO", t: "string" }] }] 
             },
             { 
               name: "enabled", 
-              overloads: [[{ arg: "+RW", t: "boolean" }]] 
+              overloads: [{ args: [{ arg: "+RW", t: "boolean" }] }] 
             },
             { 
               name: "status", 
-              overloads: [[{ arg: "+PROP", t: "Status" }]] 
+              overloads: [{ args: [{ arg: "+PROP", t: "Status" }] }] 
             },
             {
               name: "configuration",
-              overloads: [[{
+              overloads: [{ args: [{
                 arg: "+RO",
-                t: new JsonMap<string, string | JsonMap<string, string>>([
-                      ["mode", "string"],
-                      ["limits", new JsonMap<string, string>([["maximum", "number"]])],
-                    ]),
-              }]],
+                t: { mode: "string", limits: { maximum: "number" } },
+              }] }],
             },
           ],
           relations: [
@@ -115,15 +124,15 @@ export function registerUpdateClassesCase(): void {
             },
           ],
           
-        },
-        {
+        }),
+        classDetailsFromJson({
           name: "Class",
           component: '',
-          methods: [{ name: "inspect", overloads: [[]] }],
+          methods: [{ name: "inspect", overloads: [{ args: [] }] }],
           relations: [],
           
-        },
-      ];
+        }),
+      ]);
       const apiUpdates: ApiClassUpdate[] = updates.map(toApiClassUpdate);
       const response: Response = await loggedFetch(`${base}/updateClasses`, {
         method: "POST",
@@ -177,27 +186,46 @@ export function registerUpdateClassesCase(): void {
   });
 }
 
-function toApiClassUpdate(item: ClassDetails): ApiClassUpdate {
+function toApiClassUpdate(item: ClassDetailsT): ApiClassUpdate {
   const mapped: ApiClassUpdate = {
-    name: item.name,
-    component: '',
+    name: item.name.exposeUnchecked(),
+    component: item.component === '' ? '' : item.component.exposeUnchecked(),
     methods: item.methods.map(toApiClassUpdateMethod),
-    relations: item.relations,
+    relations: item.relations.map((relation): ApiClassUpdateRelation => ({
+      kind: relation.kind,
+      name: typeof relation.name === 'string' ? relation.name : relation.name.exposeUnchecked(),
+      target: relation.target.exposeUnchecked(),
+      many: relation.many,
+      ...(relation.member === undefined ? {} : { member: relation.member.exposeUnchecked() }),
+    })),
   };
   if (item.usage) mapped.usage = item.usage;
-  if (item.sourceFile) mapped.sourceFile = item.sourceFile;
-  if (item.modifiedAt) mapped.modifiedAt = item.modifiedAt;
+  if (item.sourceFile) mapped.sourceFile = item.sourceFile.exposeUnchecked();
+  if (item.modifiedAt) mapped.modifiedAt = item.modifiedAt.exposeUnchecked();
   if (item.state) mapped.state = item.state;
   return mapped;
 }
 
-function toApiClassUpdateMethod(member: ClassDetails['methods'][number]): ApiClassUpdateMethod {
+function toApiClassUpdateMethod(member: ClassDetailsT['methods'][number]): ApiClassUpdateMethod {
   return {
-    name: member.name,
+    name: typeof member.name === 'string' ? member.name : member.name.exposeUnchecked(),
     overloads: member.overloads.map(toApiClassUpdateOverload),
   };
 }
 
-function toApiClassUpdateOverload(args: ArgsListT): ApiClassUpdateOverload {
-  return { args };
+function toApiClassUpdateOverload(overload: ClassDetailsT['methods'][number]['overloads'][number]): ApiClassUpdateOverload {
+  return {
+    args: overload.args.map((field): { arg: string; t: CompositeTypeJsonT } => ({
+      arg: typeof field.arg === 'string' ? field.arg : field.arg.exposeUnchecked(),
+      t: exposeCompositeType(field.t),
+    })),
+  };
+}
+
+function exposeCompositeType(value: CompositeTypeValueT): CompositeTypeJsonT {
+  if (value instanceof TypeExpression) return value.exposeUnchecked();
+  if (Array.isArray(value)) return value.map((item: StringLiteral): string => item.exposeUnchecked());
+  const result: Record<string, CompositeTypeJsonT> = {};
+  for (const [key, child] of value) result[key.exposeUnchecked()] = exposeCompositeType(child);
+  return result;
 }

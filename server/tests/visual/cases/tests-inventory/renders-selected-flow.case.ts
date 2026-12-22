@@ -2,6 +2,7 @@ import type { Page, Locator } from 'playwright';
 import type { RunningMockBridge, TestFlowCall } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { logAndThrow } from '../../logging.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
@@ -112,7 +113,7 @@ export function registerSelectedFlowDiagramCase(): void {
       const sourceBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await sequenceGrid.locator('.test-sequence-lifeline[data-participant="Test"]').boundingBox();
       const targetBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await sequenceGrid.locator('.test-sequence-lifeline[data-participant="loadClasses"]').boundingBox();
       const arrowBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await firstMessage.locator('.sequence-message-arrow').boundingBox();
-      if (!sourceBox || !targetBox || !arrowBox) throw new Error("Expected call arrow geometry and participant lifelines.");
+      if (!sourceBox || !targetBox || !arrowBox) logAndThrow(new Error("Expected call arrow geometry and participant lifelines."));
       const firstCallArrowStartsAtSourceCenter: unknown = Math.abs(arrowBox.x - (sourceBox.x + sourceBox.width / 2)) <= 1;
       assert.ok(firstCallArrowStartsAtSourceCenter);
       const firstCallArrowEndsAtTargetCenter: unknown = Math.abs(arrowBox.x + arrowBox.width - (targetBox.x + targetBox.width / 2)) <= 1;

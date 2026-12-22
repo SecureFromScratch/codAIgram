@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactElement } from 'react';
 import type { ArchitecturalModule } from '../architecture/index';
 import type { BridgeConnectionStatusT, BridgeRequestStatusT, EffectCleanupT } from '../ui-state/index';
-import { workspaceFolderDisplayName, workspaceFolderDisplayPath, type VscodeWorkspaceFolderT } from '../vscode-bridge/index';
+import { workspaceFolderDisplayName, workspaceFolderDisplayPath, type WorkspaceFolderT } from '../vscode-bridge/index';
 import { workspaceSelectionMode, workspaceFolderUris, workspaceSelectionIcon, toggleSetEntry, type WorkspaceSelectionModeT } from '../workspace-folders/index';
 
 export declare abstract class ProjectDialogsModule extends ArchitecturalModule {}
@@ -15,7 +15,7 @@ interface VscodeBridgeSettingsDialogProps {
   readonly connectionStatus: BridgeConnectionStatusT;
   readonly requestStatus: BridgeRequestStatusT;
   readonly connectionUrl: string;
-  readonly workspaces: readonly VscodeWorkspaceFolderT[];
+  readonly workspaces: readonly WorkspaceFolderT[];
   readonly selectedWorkspaceUris: readonly string[];
   readonly selectedAgentUris: readonly string[];
   readonly errorMessage: string;
@@ -27,7 +27,7 @@ interface VscodeBridgeSettingsDialogProps {
 }
 
 interface VscodeWorkspaceListProps {
-  readonly folders: readonly VscodeWorkspaceFolderT[];
+  readonly folders: readonly WorkspaceFolderT[];
   readonly depth: number;
   readonly selectedWorkspaceUris: readonly string[];
   readonly selectedAgentUris: readonly string[];
@@ -39,7 +39,7 @@ interface VscodeWorkspaceListProps {
 }
 
 interface VscodeWorkspaceRowProps extends Omit<VscodeWorkspaceListProps, 'folders' | 'depth'> {
-  readonly workspace: VscodeWorkspaceFolderT;
+  readonly workspace: WorkspaceFolderT;
   readonly depth: number;
 }
 
@@ -97,7 +97,7 @@ function VscodeWorkspaceRow({ workspace, depth, selectedWorkspaceUris, selectedA
   const mode: WorkspaceSelectionModeT = workspaceSelectionMode(workspace, selectedWorkspaceUris, selectedAgentUris);
   const displayName: string = workspaceFolderDisplayName(workspace.name);
   const selected: boolean = mode === 'folder';
-  const subfolders: readonly VscodeWorkspaceFolderT[] = workspace.subfolders ?? [];
+  const subfolders: readonly WorkspaceFolderT[] = workspace.subfolders ?? [];
   const descendantUris: readonly string[] = workspaceFolderUris(subfolders);
   const selectedUriSet: ReadonlySet<string> = new Set<string>([...selectedWorkspaceUris, ...selectedAgentUris]);
   const selectedDescendantCount: number = descendantUris.filter((uri: string) : unknown => selectedUriSet.has(uri)).length;

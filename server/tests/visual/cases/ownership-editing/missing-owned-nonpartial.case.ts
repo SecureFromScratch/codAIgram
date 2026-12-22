@@ -3,15 +3,17 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page, setVisualClasses, VISUAL_CLASSES } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
-import type { ClassDetails } from "../../../../dist/memory-repository.js";
+import type { ClassDetailsT } from "../../../../dist/memory-repository.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
 
-function withoutOwnedRelations(item: ClassDetails): ClassDetails {
-  return {
+
+function withoutOwnedRelations(item: ClassDetailsT): ClassDetailsT {
+  return onlyForTests.vv_ClassDetails.parse({
     name: item.name,
     component: '',
     methods: item.methods,
     relations: item.relations,
-  };
+  });
 }
 
 
@@ -29,7 +31,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 export function registerMissingOwnedNonpartialCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const classes: ClassDetails[] = VISUAL_CLASSES.map(withoutOwnedRelations);
+    const classes: ClassDetailsT[] = VISUAL_CLASSES.map(withoutOwnedRelations);
     await setVisualClasses(classes);
     const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
       await resetOwnershipEditor();

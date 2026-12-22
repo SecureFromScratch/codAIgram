@@ -12,7 +12,6 @@ import { registerTestPromptHistoryCase } from "./cases/test-prompt-history.case.
 import { registerClassGlobalLastChangeCase } from "./cases/class-global-last-change.case.js";
 import { registerClassLastDeltaCase } from "./cases/class-last-delta.case.js";
 import { registerClassRenameDeleteCase } from "./cases/class-rename-delete.case.js";
-import { registerClassLegacyBaselineCase } from "./cases/class-legacy-baseline.case.js";
 import { registerClassRenameConflictsCase } from "./cases/class-rename-conflicts.case.js";
 import { registerClassStateValidationCase } from "./cases/class-state-validation.case.js";
 import { registerFileTimestampCase } from "./cases/file-timestamp.case.js";
@@ -34,7 +33,6 @@ function registerTestsInventoryCases(): void {
   registerClassGlobalLastChangeCase();
   registerClassLastDeltaCase();
   registerClassRenameDeleteCase();
-  registerClassLegacyBaselineCase();
   registerClassRenameConflictsCase();
   registerClassStateValidationCase();
   registerFileTimestampCase();

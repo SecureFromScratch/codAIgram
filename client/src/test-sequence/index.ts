@@ -1,5 +1,5 @@
 import type { ArchitecturalModule } from '../architecture/index';
-import type { TestFlow, TestFlowCall, TestFlowNode } from '../bridge-protocol/index';
+import type { TestFlow, TestFlowCall, TestFlowNodeT } from '../bridge-protocol/index';
 import { AssertionsPretifier } from '../assertions-pretifier/index';
 
 export interface TestSequenceMessage {
@@ -9,22 +9,18 @@ export interface TestSequenceMessage {
   readonly kind: 'call' | 'recursive' | 'return' | 'assertion' | 'resume';
   readonly participants?: readonly string[];
 }
-export type TestSequenceMessageT = TestSequenceMessage;
-
 export interface TestSequenceDiagram {
   readonly participants: readonly string[];
-  readonly messages: readonly TestSequenceMessageT[];
+  readonly messages: readonly TestSequenceMessage[];
 }
-export type TestSequenceDiagramT = TestSequenceDiagram;
-
-export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagramT {
+export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagram {
   const participants: Set<string> = new Set<string>(['Test']);
-  const messages: TestSequenceMessageT[] = [];
+  const messages: TestSequenceMessage[] = [];
   const routeParticipants: Map<string, string> = new Map<string, string>();
   const assertionPretifier: AssertionsPretifier = new AssertionsPretifier();
   flow.calls.forEach((call: TestFlowCall) => collectParticipants(call));
 
-  function collectParticipants(node: TestFlowNode): void {
+  function collectParticipants(node: TestFlowNodeT): void {
     if (node.calltype === 'prop') {
       if (typeof node.object === 'object') collectParticipants(node.object);
       return;
@@ -42,7 +38,7 @@ export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagramT {
     return assertionPretifier.isAssertion(typeof call.object === 'string' ? call.object : null, call.call);
   }
 
-  function visitNode(node: TestFlowNode, caller: string, parentRoute: readonly string[]): void {
+  function visitNode(node: TestFlowNodeT, caller: string, parentRoute: readonly string[]): void {
     if (node.calltype === 'prop') {
       if (typeof node.object === 'object') visitNode(node.object, caller, parentRoute);
       return;

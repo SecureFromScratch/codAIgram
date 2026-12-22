@@ -5,6 +5,8 @@ import { loggedFetch } from '../../../dist/server_utils.js';
 import { AI, SCAN, USER, classData, initial, runWithServer, update } from '../support/class-history-support.js';
 import type { ClassDto, ClassHistory } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "attributes deletion of every member and relationship to the update origin",
@@ -24,7 +26,11 @@ export function registerClassHistoryDeletionCase(): void {
 
 async function runServerFixtureBody0(base: string): Promise<void> {
   await update(base, initial(), SCAN);
-  await update(base, { name: 'Notebook', component: '', methods: [], relations: [], }, { kind: 'user', name: 'alice', version: USER.version });
+  await update(base, { 
+    name: 'Notebook', 
+    component: '', 
+    methods: [], 
+    relations: [], }, { kind: 'user', name: 'alice', version: USER.version });
   const response: Response = await loggedFetch(`${base}/getClassesHistory`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },

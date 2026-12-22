@@ -20,6 +20,7 @@ interface EventListenerOptions {
 }
 export type BridgeSocketFactoryT = (url: string, origin: string) => BridgeSocket;
 const browserSocketFactory = (url: string, _origin: string): BridgeSocket => new WebSocket(url);
+// ALLOW_PURE_RENAME_ALIAS: This package type is part of the published bridge-client API and preserves the existing consumer name while folder data is shared with workspace-sync messages. Removing it would force downstream packages to coordinate a breaking rename even though both APIs represent the same folder record.
 export type WorkspaceFolderT = WorkspaceFolderInfo;
 export interface PromptOptions {
   readonly cwd: string;
@@ -138,11 +139,11 @@ export class BridgeClient {
       this.disconnectListeners.delete(listener);
     };
   }
-  public async getFolders(projectName: string): Promise<readonly WorkspaceFolderT[]> {
+  public async getFolders(projectName: string, scannedFolderPaths: readonly string[] = []): Promise<readonly WorkspaceFolderT[]> {
     if (!projectName)
       logAndThrow(new Error("projectName must not be empty."));
     await this.ready;
-    const response: BridgeMessage = await this.requestWorkspaceFolders(projectName);
+    const response: BridgeMessage = await this.requestWorkspaceFolders(projectName, scannedFolderPaths);
     if (response.type !== "workspace_folders" || response.projectName !== projectName || !Array.isArray(response.folders) || typeof response.syncTimestamp !== "number") {
       // UNTRUST-ALLOW-UNLOGGED-THROW: The malformed response is reported without exposing its payload contents; the caller receives only a stable validation error.
       logAndThrow(new Error("The bridge returned an invalid workspace folder response."));
@@ -336,9 +337,15 @@ export class BridgeClient {
     });
     return this.sendRequest(id, "chat/ask", request, this.chatTimeoutMs);
   }
-  private requestWorkspaceFolders(projectName: string): Promise<BridgeMessage> {
+  private requestWorkspaceFolders(projectName: string, scannedFolderPaths: readonly string[]): Promise<BridgeMessage> {
     const id: string = `client-${this.nextId++}`;
-    const request: string = JSON.stringify({ version: 1, type: "workspace_folders", id, projectName});
+    const request: string = JSON.stringify({
+      version: 1,
+      type: "workspace_folders",
+      id,
+      projectName,
+      scannedFolderPaths,
+    });
     return this.sendRequest(id, "workspace_folders", request);
   }
   private requestScan(type: "scan/tests" | "scan/classes", projectName: string, workFolders: readonly string[]): Promise<BridgeMessage> {

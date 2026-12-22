@@ -1,54 +1,55 @@
 import type { Result } from 'neverthrow';
-import { type ClassDetails, type ClassMember, type CompositeTypeT } from '@codaigram/shared/class-types';
+import { TypeExpression, StringLiteral, type ClassDetailsT, type ClassMemberT, type CompositeTypeValueT } from '@codaigram/shared/class-types';
+import { CodingIdentifier } from '@untrust/vv/prebuilt';
 import { Model } from '../model-current/index';
 import type { Diagram, Relation } from '../model/index';
 import type { ArchitecturalModule } from '../architecture/index';
 import { memberToDslLines, typeToDsl } from '../class-decompiler/index';
-import type { ClassMemberChangesT, MemberChangeT } from '../class-inventory-api/index';
+import type { ClassMemberChangesT, MemberChange } from '../class-inventory-api/index';
 
 export declare abstract class ClassProjectionModule extends ArchitecturalModule {}
-export type { ClassDetails } from '@codaigram/shared/class-types';
+export type { ClassDetailsT } from '@codaigram/shared/class-types';
 
-export function classDetailsToText(details: ClassDetails): string {
+export function classDetailsToText(details: ClassDetailsT): string {
   return Model.decompile(details);
 }
 
-export function classDetailsToDiagram(details: ClassDetails, changes: readonly MemberChangeT[] = []): Diagram {
+export function classDetailsToDiagram(details: ClassDetailsT, changes: readonly MemberChange[] = []): Diagram {
   const targets: Relation[] = details.relations.map(relationToDiagram);
-  const deleted: ClassMember[] = [];
-  changes.forEach((change: MemberChangeT) => {
+  const deleted: ClassMemberT[] = [];
+  changes.forEach((change: MemberChange) => {
     if (change.status === 'deleted' && change.member) deleted.push(change.member);
   });
-  const members: string[] = details.methods.flatMap((member: ClassMember) : string | readonly string[] => memberToDslLines(member, details.state === 'delegate'));
-  deleted.forEach((member: ClassMember) => members.push(...memberToDslLines(member)));
+  const members: string[] = details.methods.flatMap((member: ClassMemberT) : string | readonly string[] => memberToDslLines(member, details.state === 'delegate'));
+  deleted.forEach((member: ClassMemberT) => members.push(...memberToDslLines(member)));
   const memberStatuses: ('normal' | 'changed' | 'deleted')[] = [
-    ...details.methods.flatMap((member) : "normal" | "changed" | readonly ("normal" | "changed")[] => memberToDslLines(member).map(() : "normal" | "changed" => changes.some((change) : unknown => change.status === 'changed' && change.name === member.name) ? 'changed' as const : 'normal' as const)),
+    ...details.methods.flatMap((member: ClassMemberT) : "normal" | "changed" | readonly ("normal" | "changed")[] => memberToDslLines(member).map(() : "normal" | "changed" => changes.some((change) : unknown => change.status === 'changed' && change.name === identifierText(member.name)) ? 'changed' as const : 'normal' as const)),
     ...deleted.flatMap((member) : "deleted" | readonly "deleted"[] => memberToDslLines(member).map(() : "deleted" => 'deleted' as const)),
   ];
-  const result: Diagram = { title: details.name, members, targets };
+  const result: Diagram = { title: details.name.exposeUnchecked(), members, targets };
   if (changes.length > 0) result.memberStatuses = memberStatuses;
   if (details.state) result.state = details.state;
   if (details.state === 'union' && details.aliasType !== undefined) result.unionPanels = unionPanels(details.aliasType);
   return result;
 }
 
-function relationToDiagram(relation: ClassDetails['relations'][number]): Relation {
+function relationToDiagram(relation: ClassDetailsT['relations'][number]): Relation {
   return {
     kind: relation.kind,
-    name: relation.name,
-    target: relation.target,
+    name: identifierText(relation.name),
+    target: relation.target.exposeUnchecked(),
     multiplicity: relation.many ? 'many' : 'one'
   };
 }
 
-export function classDetailsToDiagramSet(details: readonly ClassDetails[], changes: ClassMemberChangesT = new Map()): Diagram | undefined {
-  const graphDetails: ClassDetails[] = details.filter((item: ClassDetails) : unknown => item.state !== 'alias');
-  const first: ClassDetails | undefined = graphDetails.at(0);
+export function classDetailsToDiagramSet(details: readonly ClassDetailsT[], changes: ClassMemberChangesT = new Map()): Diagram | undefined {
+  const graphDetails: ClassDetailsT[] = details.filter((item: ClassDetailsT) : unknown => item.state !== 'alias');
+  const first: ClassDetailsT | undefined = graphDetails.at(0);
   // UNTRUST-ALLOW-NULLISH: An empty class inventory has no diagram to project, and the existing caller explicitly handles the absence before opening the editor.
   if (!first) return undefined;
   // UNTRUST-ALLOW-NULLISH: A class without a latest member delta has no highlights, so the optional map lookup intentionally uses the converter's empty-list default.
-  const initial: Diagram = classDetailsToDiagram(first, changes.get(first.name));
-  const remaining: Diagram[] = graphDetails.slice(1).map((item: ClassDetails) : Diagram => classDetailsToDiagram(item, changes.get(item.name)));
+  const initial: Diagram = classDetailsToDiagram(first, changes.get(first.name.exposeUnchecked()));
+  const remaining: Diagram[] = graphDetails.slice(1).map((item: ClassDetailsT) : Diagram => classDetailsToDiagram(item, changes.get(item.name.exposeUnchecked())));
   if (remaining.length === 0) return initial;
   const result: Diagram = {
     title: initial.title,
@@ -61,18 +62,20 @@ export function classDetailsToDiagramSet(details: readonly ClassDetails[], chang
   return result;
 }
 
-function unionPanels(type: CompositeTypeT): { type: string; aliasExpansion?: string }[] {
+function unionPanels(type: CompositeTypeValueT): { type: string; aliasExpansion?: string }[] {
   let alternatives: string[];
-  if (Array.isArray(type)) alternatives = type.map((value: string) : string => `'${value}'`);
-  else if (typeof type === 'string') alternatives = splitUnion(type);
+  if (Array.isArray(type)) alternatives = type.map((value: StringLiteral) : string => `'${value.exposeUnchecked()}'`);
+  else if (type instanceof TypeExpression) alternatives = splitUnion(type.exposeUnchecked());
   else alternatives = [];
   return alternatives.map(toUnionPanel);
 }
 
+function identifierText(value: CodingIdentifier | string): string { return value instanceof CodingIdentifier ? value.exposeUnchecked() : value; }
+
 function toUnionPanel(alternative: string): { type: string; aliasExpansion?: string } {
   const result: { type: string; aliasExpansion?: string } = { type: alternative };
-  const alias: Result<ClassDetails, Error> = Model.current.tryGetModel(alternative);
-  if (alias.isOk() && alias.value.state === 'alias' && alias.value.aliasType !== undefined) result.aliasExpansion = `         (\u{1F3AD}${typeToDsl(alias.value.aliasType)})`;
+  const alias: Result<ClassDetailsT, Error> = Model.current.tryGetModel(alternative);
+  if (alias.isOk() && alias.value.state === 'alias' && alias.value.aliasType !== undefined) result.aliasExpansion = `  (\u{1F3AD}${typeToDsl(alias.value.aliasType)})`;
   return result;
 }
 

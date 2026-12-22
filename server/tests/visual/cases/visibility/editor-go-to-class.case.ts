@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page, setVisualClasses } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
-import type { ClassDetails } from "../../../../dist/memory-repository.js";
+import type { ClassDetailsT } from "../../../../dist/memory-repository.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 function extractedServerTestCallback037(): void {
   const app: { selectClass: (name: string) => void } | undefined =
@@ -13,13 +15,13 @@ function extractedServerTestCallback037(): void {
   app.selectClass("ClassDiagram");
 }
 
-function extractedServerTestCallback038(_unused: unknown, index: number): ClassDetails { return ({
+function extractedServerTestCallback038(_unused: unknown, index: number): ClassDetailsT { return onlyForTests.vv_ClassDetails.parse({
   name: `FarClass${String(index + 1).padStart(2, "0")}`,
   component: '',
   methods: [
-      { 
-          name: "value", 
-          overloads: [[{ arg: "+RO", t: "string" }]] 
+      {
+        name: "value",
+        overloads: [{ args: [{ arg: "+RO", t: "string" }] }]
         },
     ],
   relations: [],
@@ -85,41 +87,49 @@ async function graphPosition(className: string): Promise<GraphPosition> {
 
 export function registerEditorGoToClassCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const additionalClasses: readonly ClassDetails[] = Array.from({ length: 14 }, extractedServerTestCallback038);
+    const additionalClasses: readonly ClassDetailsT[] = Array.from({ length: 40 }, extractedServerTestCallback038);
     await setVisualClasses([
-      { name: "ClassDiagram", component: '', methods: [], relations: [] },
+      { 
+        name: "ClassDiagram", 
+        component: '', 
+        methods: [], 
+        relations: [] },
       ...additionalClasses,
     ]);
+    await page.setViewportSize({ width: 1600, height: 500 });
+    try {
+      const { editor }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
+        await resetOwnershipEditor("FarClass17");
+      const classHeading: Locator = editor
+        .locator(".cm-line")
+        .filter({ hasText: /^FarClass17$/ });
+      await classHeading.click();
+      await editor.press("Control+g");
 
-    const { editor }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
-      await resetOwnershipEditor("FarClass13");
-    const classHeading: Locator = editor
-      .locator(".cm-line")
-      .filter({ hasText: /^FarClass13$/ });
-    await classHeading.click();
-    await editor.press("Control+g");
+      const farClassPosition: GraphPosition = await graphPosition("FarClass17");
+      const farClassPositionDiagnostic: string = JSON.stringify(farClassPosition);
+      assert.equal(farClassPosition.centeredHorizontally, "centered", farClassPositionDiagnostic);
+      assert.equal(farClassPosition.centeredVertically, "centered", farClassPositionDiagnostic);
+      assert.equal(farClassPosition.fullyVisible, "fully-visible", farClassPositionDiagnostic);
+      const farClassScrollLeftIsCentered: boolean = Math.abs(farClassPosition.scrollLeft - farClassPosition.expectedLeft) <= 1;
+      assert.ok(farClassScrollLeftIsCentered);
+      const farClassScrollTopIsCentered: boolean = Math.abs(farClassPosition.scrollTop - farClassPosition.expectedTop) <= 1;
+      assert.ok(farClassScrollTopIsCentered);
 
-    const farClassPosition: GraphPosition = await graphPosition("FarClass13");
-    assert.equal(farClassPosition.centeredHorizontally, "centered");
-    assert.equal(farClassPosition.centeredVertically, "centered");
-    const farClassPositionDiagnostic: string = JSON.stringify(farClassPosition);
-    assert.equal(farClassPosition.fullyVisible, "fully-visible", farClassPositionDiagnostic);
-    const farClassScrollLeftIsCentered: boolean = Math.abs(farClassPosition.scrollLeft - farClassPosition.expectedLeft) <= 1;
-    assert.ok(farClassScrollLeftIsCentered);
-    const farClassScrollTopIsCentered: boolean = Math.abs(farClassPosition.scrollTop - farClassPosition.expectedTop) <= 1;
-    assert.ok(farClassScrollTopIsCentered);
-
-    await page.evaluate(extractedServerTestCallback037);
-    await page.waitForFunction(() =>
-      document.querySelector(".cm-content .cm-line")?.textContent === "ClassDiagram",
-    );
-    const firstHeading: Locator = editor.locator(".cm-line").first();
-    await firstHeading.click();
-    await editor.press("Control+g");
-    const firstClassPosition: GraphPosition = await graphPosition("ClassDiagram");
-    assert.equal(firstClassPosition.centeredHorizontally, "at-scroll-edge");
-    assert.equal(firstClassPosition.centeredVertically, "at-scroll-edge");
-    assert.equal(firstClassPosition.scrollLeft, 0);
-    assert.equal(firstClassPosition.scrollTop, 0);
+      await page.evaluate(extractedServerTestCallback037);
+      await page.waitForFunction(() =>
+        document.querySelector(".cm-content .cm-line")?.textContent === "ClassDiagram",
+      );
+      const firstHeading: Locator = editor.locator(".cm-line").first();
+      await firstHeading.click();
+      await editor.press("Control+g");
+      const firstClassPosition: GraphPosition = await graphPosition("ClassDiagram");
+      assert.equal(firstClassPosition.centeredHorizontally, "at-scroll-edge");
+      assert.equal(firstClassPosition.centeredVertically, "at-scroll-edge");
+      assert.equal(firstClassPosition.scrollLeft, 0);
+      assert.equal(firstClassPosition.scrollTop, 0);
+    } finally {
+      await page.setViewportSize({ width: 1600, height: 1000 });
+    }
   });
 }

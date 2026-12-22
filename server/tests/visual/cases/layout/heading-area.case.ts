@@ -35,6 +35,11 @@ interface HeadingAreaInspection {
 }
 
 function inspectHeadingAreaInBrowser(): HeadingAreaInspection {
+  function overlapsHeader(element: Element, header: DOMRect): boolean {
+    const bounds: DOMRect = element.getBoundingClientRect();
+    return bounds.top < header.bottom && bounds.bottom > header.top &&
+      bounds.left < header.right && bounds.right > header.left;
+  }
   const box: ReturnType<Document["querySelector"]> = document.querySelector('[data-class-name="ClassDiagram"]');
   if (!box) window.logAndThrow(new Error("Expected class box."));
   const header: ReturnType<Element["querySelector"]> = box.querySelector('rect[joint-selector="header"]');
@@ -51,10 +56,4 @@ function inspectHeadingAreaInBrowser(): HeadingAreaInspection {
     headerBounds,
     textBounds,
   };
-}
-
-function overlapsHeader(element: Element, header: DOMRect): boolean {
-  const bounds: DOMRect = element.getBoundingClientRect();
-  return bounds.top < header.bottom && bounds.bottom > header.top &&
-    bounds.left < header.right && bounds.right > header.left;
 }

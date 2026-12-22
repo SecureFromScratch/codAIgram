@@ -3,12 +3,19 @@ import type { Locator, Response } from "playwright";
 import { test } from "node:test";
 import { logAndThrow } from "../../logging.js";
 import { page, setVisualClasses } from "../../test-support.js";
-import type { ClassDetails } from "../../../../dist/memory-repository.js";
+import type { ClassDetailsT } from "../../../../dist/memory-repository.js";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 import { jsonRoute } from '../../support/json-route.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 const PROJECT_NAME: string = "mock-project";
-const STARTUP_CLASS: ClassDetails = { name: "StartupVisibleClass", component: '', methods: [], relations: [], };
+const STARTUP_CLASS: ClassDetailsT = onlyForTests.vv_ClassDetails.parse({
+  name: "StartupVisibleClass",
+  component: '',
+  methods: [],
+  relations: []
+});
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "shows a class on startup when the selected project has classes",

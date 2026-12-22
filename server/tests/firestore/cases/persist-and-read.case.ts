@@ -9,10 +9,11 @@ import {
   createLocalFirestore,
   FirestoreClassRepository,
 } from "../../../dist/firestore-repository.js";
-import { INITIAL_CLASSES } from "../../../dist/memory-class-repository.js";
-import type { ClassDetails } from "../../../dist/memory-repository.js";
+import type { ClassDetailsT } from "../../../dist/memory-repository.js";
 import type { ClassUpdate } from "../../../dist/class-revision.js";
-import { classDetailsToUpdate } from "../firestore_case_support.js";
+import { classDetailsToUpdate, INITIAL_CLASS_DETAILS_FIXTURES } from "../firestore_case_support.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "persists a batch which the details route reads",
   testType: 'internalApi',
@@ -27,19 +28,19 @@ export function registerPersistAndReadCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const database: FirebaseFirestore.Firestore = createLocalFirestore();
     const collection: string = `codaigram_test_${randomUUID().replaceAll("-", "")}`;
-    const added: ClassDetails = {
+    const added: ClassDetailsT = onlyForTests.vv_ClassDetails.parse({
       name: "IntegrationAdded",
       component: '',
       methods: [{ 
         name: "save", 
-        overloads: [[{ arg: "value", t: "string" }]] 
+        overloads: [{ args: [{ arg: "value", t: "string" }] }]
       }],
       relations: [],
       
-    };
+    });
     try {
       const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
-      const initialUpdates: ClassUpdate[] = INITIAL_CLASSES.map(classDetailsToUpdate);
+      const initialUpdates: ClassUpdate[] = INITIAL_CLASS_DETAILS_FIXTURES.map(classDetailsToUpdate);
       await repository.updateClassSnapshots("mock-project", initialUpdates, {
         kind: 'scan',
         name: 'firestore-test',
@@ -57,13 +58,13 @@ export function registerPersistAndReadCase(): void {
         const address: ReturnType<Server["address"]> = server.address();
          assert.ok(address && typeof address !== "string");
         const base: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
-        const changed: ClassDetails = {
+        const changed: ClassDetailsT = onlyForTests.vv_ClassDetails.parse({
           name: "Class",
           component: '',
-          methods: [{ name: "inspect", overloads: [[]] }],
+          methods: [{ name: "inspect", overloads: [{ args: [] }] }],
           relations: [],
           
-        };
+        });
         const apiClasses: ClassUpdate[] = [added, changed].map(classDetailsToUpdate);
         const update: Response = await loggedFetch(`${base}/updateClasses`, {
           method: "POST",
@@ -80,7 +81,7 @@ export function registerPersistAndReadCase(): void {
           body: JSON.stringify({ classNames: [added.name, changed.name] }),
         });
          const persistedClassDetails: unknown = await read.json();
-         const expectedPersistedClassDetails: ClassDetails[] = [added, changed];
+         const expectedPersistedClassDetails: ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([added, changed]);
          assert.deepEqual(persistedClassDetails, expectedPersistedClassDetails);
       } finally {
         await new Promise<void>((resolve, reject) =>

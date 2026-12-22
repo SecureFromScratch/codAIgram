@@ -1,24 +1,18 @@
 import type { ArchitecturalModule } from '../architecture/index';
 import { createBridgeClient, createBridgeClientForSession, type BridgeClient, type WorkspaceFolderT } from '../bridge-protocol/index';
+export type { WorkspaceFolderT } from '../bridge-protocol/index';
 import { readAppStorageValue, removeAppStorageValue, writeAppStorageValue } from '../app-storage/index';
 import type { AppStorageKeyT, AppStorageReadT } from '../app-storage/index';
 import { logAndThrow } from '../client_utils/index';
-
-export type VscodeWorkspaceFolderT = WorkspaceFolderT;
-
 export interface VscodeBridgeConnection {
   readonly client: BridgeClient;
-  readonly workspaces: readonly VscodeWorkspaceFolderT[];
-  readonly session: PersistedVscodeBridgeSessionT;
+  readonly workspaces: readonly WorkspaceFolderT[];
+  readonly session: PersistedVscodeBridgeSession;
 }
-export type VscodeBridgeConnectionT = VscodeBridgeConnection;
-
 export interface PersistedVscodeBridgeSession {
   readonly endpoint: string;
   readonly sessionId: string;
 }
-export type PersistedVscodeBridgeSessionT = PersistedVscodeBridgeSession;
-
 export function bridgeConnectionFailureMessage(error: unknown): string {
   if (!(error instanceof Error)) {
     return 'The browser could not connect to the VS Code bridge and did not provide a reason. Check that the bridge is running and that the link is current.';
@@ -35,7 +29,7 @@ export function bridgeConnectionFailureMessage(error: unknown): string {
   return error.message;
 }
 
-export function loadPersistedVscodeBridgeSession(): PersistedVscodeBridgeSessionT | undefined {
+export function loadPersistedVscodeBridgeSession(): PersistedVscodeBridgeSession | undefined {
   try {
     const key: AppStorageKeyT = 'vscodeBridgeSession';
     const persistedSessionStorage: AppStorageReadT = readAppStorageValue(key);
@@ -70,7 +64,7 @@ function noPersistedBridgeSession(): undefined {
   return undefined;
 }
 
-export function savePersistedVscodeBridgeSession(session: PersistedVscodeBridgeSessionT): void {
+export function savePersistedVscodeBridgeSession(session: PersistedVscodeBridgeSession): void {
   try {
     const key: AppStorageKeyT = 'vscodeBridgeSession';
     writeAppStorageValue(key, JSON.stringify(session));
@@ -122,7 +116,7 @@ export function workspaceFolderDisplayName(folderName: string): string {
   return nameFromPath.length > 0 ? nameFromPath : folderName;
 }
 
-export async function connectToVscodeBridge(connectionLink: string, projectName: string, sessionId?: string): Promise<VscodeBridgeConnectionT> {
+export async function connectToVscodeBridge(connectionLink: string, projectName: string, scannedFolderPaths: readonly string[], sessionId?: string): Promise<VscodeBridgeConnection> {
   if (!projectName) logAndThrow(new Error('A current project is required to connect to the VS Code bridge.'));
   let connectionUrl: URL;
   try {
@@ -154,7 +148,7 @@ export async function connectToVscodeBridge(connectionLink: string, projectName:
     ? createBridgeClient(connectionUrl.toString(), window.location.origin)
     : createBridgeClientForSession(endpoint, sessionId, window.location.origin);
   try {
-    const workspaces: readonly VscodeWorkspaceFolderT[] = await client.getFolders(projectName);
+    const workspaces: readonly WorkspaceFolderT[] = await client.getFolders(projectName, scannedFolderPaths);
     const connectedSessionId: string = await client.waitForSessionId();
     return {
       client,

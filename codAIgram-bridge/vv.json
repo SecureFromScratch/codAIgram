@@ -1,0 +1,7 @@
+{
+  "requireDefineTypesReturnTypeAlias": true,
+  "requireDefineTypesFieldAlias": true,
+  "requireVvSchemaConstants": true,
+  "requireVvParsingMethods": false,
+  "requireDisclosurePolicyGenericOnVvExtension": true
+}

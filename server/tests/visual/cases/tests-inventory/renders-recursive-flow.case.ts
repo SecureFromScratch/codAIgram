@@ -80,13 +80,13 @@ export function registerRecursiveFlowCase(): void {
       const expectedParticipantNames: string[] = ['Test', 'load', 'parse'];
       assert.deepEqual(renderedParticipantNames, expectedParticipantNames);
       const recursiveMessage: ReturnType<DiagramLocatorMethodT> = diagram.locator('.sequence-message[data-kind="recursive"]');
-      const recursiveCallSourceParticipant: string | null = await recursiveMessage.getAttribute('data-from');
+      const recursiveCallSourceParticipant: string = await recursiveMessage.getAttribute('data-from') ?? '';
       assert.equal(recursiveCallSourceParticipant, 'parse');
-      const recursiveCallTargetParticipant: string | null = await recursiveMessage.getAttribute('data-to');
+      const recursiveCallTargetParticipant: string = await recursiveMessage.getAttribute('data-to') ?? '';
       assert.equal(recursiveCallTargetParticipant, 'load');
-      const recursiveCallArrowClass: string | null = await recursiveMessage.locator('.sequence-message-arrow').getAttribute('class');
+      const recursiveCallArrowClass: string = await recursiveMessage.locator('.sequence-message-arrow').getAttribute('class') ?? '';
       assert.equal(recursiveCallArrowClass, 'sequence-message-arrow left recursive');
-      const recursiveCallDescription: string | null = await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').nth(2).textContent();
+      const recursiveCallDescription: string = await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').nth(2).textContent() ?? '';
       assert.equal(recursiveCallDescription, 'parse calls load: load() (recursive call)');
     } finally {
       await stopMockBridge(mockBridge.process);

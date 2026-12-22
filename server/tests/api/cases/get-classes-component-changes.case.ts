@@ -17,13 +17,24 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
+interface ClassChangeDetail {
+  readonly kind: string;
+  readonly before?: unknown;
+  readonly after?: unknown;
+}
+
 interface ClassChangeSummary {
   readonly name: string;
-  readonly changes: readonly { readonly kind: string; readonly before?: unknown; readonly after?: unknown }[];
+  readonly changes: readonly ClassChangeDetail[];
+}
+
+interface GetClassesItem {
+  readonly name: string;
+  readonly component: string;
 }
 
 interface GetClassesResponse {
-  readonly classes: readonly { readonly name: string; readonly component: string }[];
+  readonly classes: readonly GetClassesItem[];
   readonly lastChange?: { readonly classes?: readonly ClassChangeSummary[] };
 }
 
@@ -42,15 +53,26 @@ export function registerGetClassesComponentChangesCase(): void {
         body: JSON.stringify({
           origin: { kind: 'scan', name: 'yariv', version: 'components-v1' },
           classes: [
-            { name: 'FeatureClass', component: 'feature', methods: [], relations: [] },
-            { name: 'ArchiveClass', component: 'archive', methods: [], relations: [] },
+            {
+              name: 'FeatureClass',
+              component: 'feature',
+              methods: [],
+              relations: [],
+            },
+            {
+              name: 'ArchiveClass',
+              component: 'archive',
+              methods: [],
+              relations: [],
+            },
           ],
         }),
       });
       assert.equal(initialUpdateResponse.status, 200);
       const initialFeatureResponse: Response = await loggedFetch(`${base}/getClasses?component=feature`);
       const initialFeatureResult: GetClassesResponse = await initialFeatureResponse.json() as GetClassesResponse;
-      assert.deepEqual(initialFeatureResult.lastChange?.classes?.map((item: ClassChangeSummary) => item.name), ['FeatureClass']);
+      const initialFeatureClassNames: string[] = initialFeatureResult.lastChange?.classes?.map((item: ClassChangeSummary): string => item.name) ?? [];
+      assert.deepEqual(initialFeatureClassNames, ['FeatureClass']);
 
       const movedClassUpdateResponse: Response = await loggedFetch(`${base}/updateClasses`, {
         method: 'POST',
@@ -58,8 +80,19 @@ export function registerGetClassesComponentChangesCase(): void {
         body: JSON.stringify({
           origin: { kind: 'scan', name: 'yariv', version: 'components-v2' },
           classes: [
-            { name: 'FeatureClass', component: 'archive', methods: [], relations: [] },
-            { name: 'ArchiveClass', component: 'archive', methods: [], relations: [], sourceFile: 'src/archive.ts' },
+            {
+              name: 'FeatureClass',
+              component: 'archive',
+              methods: [],
+              relations: [],
+            },
+            {
+              name: 'ArchiveClass',
+              component: 'archive',
+              methods: [],
+              relations: [],
+              sourceFile: 'src/archive.ts',
+            },
           ],
         }),
       });
@@ -68,14 +101,18 @@ export function registerGetClassesComponentChangesCase(): void {
       const featureResponse: Response = await loggedFetch(`${base}/getClasses?component=feature`);
       const featureResult: GetClassesResponse = await featureResponse.json() as GetClassesResponse;
       assert.deepEqual(featureResult.classes, []);
-      assert.deepEqual(featureResult.lastChange?.classes?.map((item: ClassChangeSummary) => item.name), ['FeatureClass']);
+      const featureChangeClassNames: string[] = featureResult.lastChange?.classes?.map((item: ClassChangeSummary): string => item.name) ?? [];
+      assert.deepEqual(featureChangeClassNames, ['FeatureClass']);
       const movedComponentChange: ClassChangeSummary | undefined = featureResult.lastChange?.classes?.[0];
-      assert.ok(movedComponentChange?.changes.some((change) => change.kind === 'component' && change.before === 'feature' && change.after === 'archive'));
+      const movedComponentWasRecorded: boolean = movedComponentChange?.changes.some((change: ClassChangeDetail): boolean => change.kind === 'component' && change.before === 'feature' && change.after === 'archive') ?? false;
+      assert.ok(movedComponentWasRecorded);
 
       const archiveResponse: Response = await loggedFetch(`${base}/getClasses?component=archive`);
       const archiveResult: GetClassesResponse = await archiveResponse.json() as GetClassesResponse;
-      assert.deepEqual(archiveResult.classes.map((item) => item.name), ['ArchiveClass', 'FeatureClass']);
-      assert.deepEqual(archiveResult.lastChange?.classes?.map((item: ClassChangeSummary) => item.name).sort(), ['ArchiveClass', 'FeatureClass']);
+      const archiveClassNames: string[] = archiveResult.classes.map((item: GetClassesItem): string => item.name);
+      assert.deepEqual(archiveClassNames, ['ArchiveClass', 'FeatureClass']);
+      const archiveChangeClassNames: string[] = archiveResult.lastChange?.classes?.map((item: ClassChangeSummary): string => item.name).sort() ?? [];
+      assert.deepEqual(archiveChangeClassNames, ['ArchiveClass', 'FeatureClass']);
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve()));
     }

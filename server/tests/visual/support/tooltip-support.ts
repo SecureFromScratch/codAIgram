@@ -2,6 +2,61 @@ import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { page } from "../test-support.js";
 export type TooltipPanelEdgeT = "top" | "bottom";
+
+export async function movePointerToClassboxNameHeader(nameOfClassbox: string): Promise<void> {
+  const classboxNameHeader: Locator = page.locator(
+    `[data-class-name="${nameOfClassbox}"] text[joint-selector="headerText"], [data-class-name="${nameOfClassbox}"] text[joint-selector="label"]`,
+  );
+  await classboxNameHeader.waitFor({ state: "visible" });
+  await classboxNameHeader.hover();
+}
+
+export async function assertTooltipShown(): Promise<Locator> {
+  const tooltip: Locator = page.getByRole("tooltip");
+  await tooltip.waitFor({ state: "visible" });
+  const tooltipIsVisible: boolean = await tooltip.isVisible();
+  assert.equal(tooltipIsVisible, true, "The tooltip should be visible.");
+  return tooltip;
+}
+
+export async function movePointerToAnywhereOnTooltip(): Promise<void> {
+  await page.getByRole("tooltip").hover();
+}
+
+export async function movePointerToAreaWithoutAnyClassboxes(): Promise<void> {
+  const emptyArea: PointerLocation = await page.evaluate(findAreaWithoutClassboxesInBrowser);
+  await page.mouse.move(emptyArea.x, emptyArea.y);
+}
+
+export async function assertTooltipRemoved(): Promise<void> {
+  const tooltip: Locator = page.getByRole("tooltip");
+  await tooltip.waitFor({ state: "detached" });
+  const remainingTooltipCount: number = await tooltip.count();
+  assert.equal(remainingTooltipCount, 0, "The tooltip should be removed from the page.");
+}
+
+interface PointerLocation {
+  readonly x: number;
+  readonly y: number;
+}
+
+function findAreaWithoutClassboxesInBrowser(): PointerLocation {
+  const viewportWidth: number = document.documentElement.clientWidth;
+  const viewportHeight: number = document.documentElement.clientHeight;
+  const candidateLocations: readonly PointerLocation[] = [
+    { x: 2, y: 2 },
+    { x: viewportWidth - 2, y: 2 },
+    { x: 2, y: viewportHeight - 2 },
+    { x: viewportWidth - 2, y: viewportHeight - 2 },
+  ];
+  for (const location of candidateLocations) {
+    // UNTRUST-ALLOW-NULLISH: A pointer can land outside every document element, and elementFromPoint reports that absence so the tooltip helper can keep its current safe coordinate.
+    const target: Element | null = document.elementFromPoint(location.x, location.y);
+    if (!target || !target.closest("[data-class-name], [role='tooltip']")) return location;
+  }
+  window.logAndThrow(new Error("Could not find a viewport corner outside all classboxes and tooltips."));
+}
+
 export async function checkTooltipAtPanelEdge(
   edge: TooltipPanelEdgeT,
 ): Promise<void> {
@@ -12,12 +67,14 @@ export async function checkTooltipAtPanelEdge(
     const placement: TooltipPlacement = await canvas.evaluate(readTooltipPlacementInBrowser);
     assert.ok(placement.scrollTop > 0, "the graph scrollbar was used");
     const tooltipIsNearViewportEdge: boolean = Math.abs(edge === "top" ? placement.topGap : placement.bottomGap) <= 4;
+    const tooltipPlacementFailureMessage: string = `class box is at the ${edge} of the graph panel`;
     assert.ok(
        tooltipIsNearViewportEdge,
-      `class box is at the ${edge} of the graph panel`,
+      tooltipPlacementFailureMessage,
     );
     await page
-      .locator('[data-class-name="ClassDiagram"] [data-method-index="0"]')
+      .locator('[data-class-name="ClassDiagram"] [data-method-index]')
+      .first()
       .hover();
     const tooltip: Locator = page.getByRole("tooltip");
     await tooltip.waitFor();

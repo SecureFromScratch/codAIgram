@@ -1,12 +1,14 @@
 import assert from 'node:assert/strict';
+import { resolve } from 'node:path';
 import type { Locator } from 'playwright';
 import { logAndThrow, logVisualEvent } from '../../logging.js';
-import { page } from '../../test-support.js';
+import { page, setVisualScannedFolders } from '../../test-support.js';
 import { connectToBridgeFromSettings, openChatPanel } from '../../semantic-chat.js';
 import { startLiveVscodeHost, stopLiveVscodeHost, type RunningLiveVscodeHost } from '../../support/live-vscode-host.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockWorkspace, type RunningMockBridge } from '../../support/mock-bridge.js';
 
 export const CHAT_PROMPT: string = 'What is the type of the methods field in interface ClassDetails? reply only with the type, i.e. "number", "Date[]", etc';
+export const LIVE_CHAT_PROMPT: string = 'Inspect src/classDetails/class-details.ts in the open workspace. What is the declared type of ClassDetails.methods? Reply with only the type.';
 export const EXPECTED_CHAT_RESPONSE: string = 'ClassMember[]';
 export const TEST_WORKSPACES: readonly MockWorkspace[] = [
   { 
@@ -56,7 +58,10 @@ export async function runDisconnectedChatScenario(): Promise<void> {
 export async function runConnectedChatScenario(): Promise<void> {
   const mock: RunningMockBridge = await startMockBridgeWithFolders(TEST_WORKSPACES);
   try {
-    await connectToBridgeFromSettings(mock.connectionUrl);
+    await connectToBridgeFromSettings(mock.connectionUrl, {
+      aiSupportingFolderNames: ['chat-ai-project'],
+      workFolderNames: ['chat-reference-project'],
+    });
     const chat: Locator = await openChatPanel();
     await chat.getByRole('textbox', { name: 'Message' }).fill(CHAT_PROMPT);
     const sendButtonIsEnabledAfterBridgeConnection: boolean = await chat.getByRole('button', { name: 'Send' }).isEnabled();
@@ -92,7 +97,7 @@ export async function runMockChatResponseScenario(): Promise<void> {
     await chat.getByRole('textbox', { name: 'Message' }).fill(CHAT_PROMPT);
     await chat.getByRole('button', { name: 'Send' }).click();
     await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).waitFor({ state: 'visible' });
-    const mockBridgeResponseText: string | null = await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).textContent();
+    const mockBridgeResponseText: string = await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).textContent() ?? '';
     assert.equal(mockBridgeResponseText, EXPECTED_CHAT_RESPONSE);
   } finally {
     await page.reload();
@@ -121,7 +126,7 @@ export async function runProjectScopedMockChatScenario(): Promise<void> {
     await chat.getByRole('textbox', { name: 'Message' }).fill(CHAT_PROMPT);
     await chat.getByRole('button', { name: 'Send' }).click();
     await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).waitFor({ state: 'visible' });
-    const vscodeBridgeResponseText: string | null = await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).textContent();
+    const vscodeBridgeResponseText: string = await chat.getByText(EXPECTED_CHAT_RESPONSE, { exact: true }).textContent() ?? '';
     assert.equal(vscodeBridgeResponseText, EXPECTED_CHAT_RESPONSE);
   } finally {
     await page.reload();
@@ -131,16 +136,21 @@ export async function runProjectScopedMockChatScenario(): Promise<void> {
 }
 
 export async function runLiveChatResponseScenario(): Promise<void> {
+  const liveProjectName: string = 'mock-testproject';
+  const mockTestProjectPath: string = resolve('scanner/tests/test-fixtures/mock-testproject');
+  await setVisualScannedFolders([mockTestProjectPath], liveProjectName);
+  await page.reload();
+  await page.getByRole('combobox', { name: 'Current project' }).selectOption(liveProjectName);
   const host: RunningLiveVscodeHost = await startLiveVscodeHost();
   try {
     const workspaces: readonly string[] = await connectToBridgeFromSettings(host.connectionUrl, {
       aiSupportingFolderNames: ['mock-testproject'],
-      workFolderNames: [],
+      workFolderNames: ['mock-testproject'],
     });
     const mockTestProjectIsOpenInVscode: boolean = workspaces.includes('mock-testproject');
     assert.ok(mockTestProjectIsOpenInVscode, 'The isolated VS Code host must have mock-testproject open.');
     const chat: Locator = await openChatPanel();
-    await chat.getByRole('textbox', { name: 'Message' }).fill(CHAT_PROMPT);
+    await chat.getByRole('textbox', { name: 'Message' }).fill(LIVE_CHAT_PROMPT);
     await chat.getByRole('button', { name: 'Send' }).click();
     const response: Locator = chat.locator('[data-chat-role="assistant"]').last();
     const chatError: Locator = chat.getByRole('alert');

@@ -21,7 +21,17 @@ export function registerAskAboutMemberHeaderCase(): void {
     await setVisualClasses([{
       name: 'AskHeaderClass',
       component: '',
-      methods: [{ name: 'execute', overloads: [[]] }],
+      methods: [{ name: 'execute', overloads: [{ args: [] }] }],
+      relations: [{ 
+        kind: 'REF', 
+        name: '', 
+        target: 'AskHeaderAnchor', 
+        many: false }],
+    }, {
+      name: 'AskHeaderAnchor',
+      component: '',
+      state: 'partial',
+      methods: [],
       relations: [],
     }]);
     await page.reload();

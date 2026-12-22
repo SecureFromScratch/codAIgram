@@ -4,7 +4,9 @@ import { test } from "node:test";
 import type { Locator } from "playwright";
 import { page, setVisualClasses } from "../../test-support.js";
 import { logAndThrow, logVisualEvent } from "../../logging.js";
-import type { ClassDetails } from "../../../../dist/memory-repository.js";
+import type { ClassDetailsT } from "../../../../dist/memory-repository.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "selects every retrieved class and renders its exact DSL in the editor",
@@ -19,30 +21,30 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 interface ClassDslExpectation {
-  readonly details: ClassDetails;
+  readonly details: ClassDetailsT;
   readonly dsl: string;
 }
 
 const AUDIT_TRAIL: ClassDslExpectation = {
-  details: {
+  details: onlyForTests.vv_ClassDetails.parse({
     name: "AuditTrail",
     component: '',
     methods: [
       { 
         name: "record", 
-        overloads: [[{ arg: "entry", t: "string" }]] 
+        overloads: [{ args: [{ arg: "entry", t: "string" }] }] 
       },
       { 
         name: "identifier", 
-        overloads: [[{ arg: "+RO", t: "string" }]] 
+        overloads: [{ args: [{ arg: "+RO", t: "string" }] }] 
       },
       { 
         name: "enabled", 
-        overloads: [[{ arg: "+RW", t: "boolean" }]] 
+        overloads: [{ args: [{ arg: "+RW", t: "boolean" }] }] 
       },
       { 
         name: "count", 
-        overloads: [[{ arg: "+PROP", t: "number" }]] 
+        overloads: [{ args: [{ arg: "+PROP", t: "number" }] }] 
       },
     ],
     relations: [{
@@ -52,31 +54,31 @@ const AUDIT_TRAIL: ClassDslExpectation = {
       many: true,
     }],
     
-  },
+  }),
   dsl: "AuditTrail\n  record(entry: string)\n  identifier: string\n  enabled: boolean\n  count: number\nOWNS events: AuditEvent[]",
 };
 
 const AUDIT_EVENT: ClassDslExpectation = {
-  details: {
+  details: onlyForTests.vv_ClassDetails.parse({
     name: "AuditEvent",
     component: '',
     methods: [{ 
       name: "occurredAt", 
-      overloads: [[{ arg: "+RO", t: "datetime" }]] 
+      overloads: [{ args: [{ arg: "+RO", t: "datetime" }] }] 
     }],
     relations: [],
     state: 'partial',
-  },
+  }),
   dsl: "AuditEvent\n  occurredAt: datetime",
 };
 
 const AUDIT_SINK: ClassDslExpectation = {
-  details: {
+  details: onlyForTests.vv_ClassDetails.parse({
     name: "AuditSink",
     component: '',
     methods: [{ 
       name: "write", 
-      overloads: [[{ arg: "event", t: "AuditEvent" }]] 
+      overloads: [{ args: [{ arg: "event", t: "AuditEvent" }] }] 
     }],
     relations: [{
       kind: "REF",
@@ -85,7 +87,7 @@ const AUDIT_SINK: ClassDslExpectation = {
       many: false,
     }],
     
-  },
+  }),
   dsl: "AuditSink\n  write(event: AuditEvent)\nREF latest: AuditEvent",
 };
 
@@ -129,7 +131,7 @@ async function editorDslText(): Promise<string> {
 
 export function registerRetrievedClassesDslCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses(EXPECTATIONS.map((item: ClassDslExpectation) : ClassDetails => item.details));
+    await setVisualClasses(EXPECTATIONS.map((item: ClassDslExpectation) : ClassDetailsT => item.details));
     await page.reload();
     await assertSelectedClassDsl(AUDIT_TRAIL);
     await assertSelectedClassDsl(AUDIT_EVENT);

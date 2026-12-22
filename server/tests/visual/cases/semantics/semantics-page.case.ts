@@ -23,7 +23,7 @@ export function registerSemanticsPageCase(): void {
     await semanticsTab.click();
     await assertLoadedPageHasNoScrollbars(page, 'Semantics');
 
-    const semanticsTabIsSelected: string | null = await semanticsTab.getAttribute('aria-selected');
+    const semanticsTabIsSelected: string = await semanticsTab.getAttribute('aria-selected') ?? '';
     assert.equal(semanticsTabIsSelected, 'true');
     const semanticsPageHeadingIsVisible: boolean = await page.getByRole('heading', { name: 'Semantics', level: 1 }).isVisible();
     assert.equal(semanticsPageHeadingIsVisible, true);

@@ -24,12 +24,21 @@ function renderedTextBounds(element: Element): VisualBounds {
   const range: Range = document.createRange();
   range.selectNodeContents(element);
   const bounds: DOMRect = range.getBoundingClientRect();
-  return { x: bounds.x, y: bounds.y, width: bounds.width, height: bounds.height };
+  return {
+    x: bounds.x,
+    y: bounds.y,
+    width: bounds.width,
+    height: bounds.height
+  };
 }
 
 function computedLabelStyle(element: Element): LabelStyle {
   const style: CSSStyleDeclaration = getComputedStyle(element);
-  return { visibility: style.visibility, opacity: style.opacity, color: style.color };
+  return {
+    visibility: style.visibility,
+    opacity: style.opacity,
+    color: style.color
+  };
 }
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -38,10 +47,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   prompt: {
     availability: "available",
     history: [
-      {
-        when: "2026/12/03 13:18",
-        text: "Add a visual test that when getProjects returns no projects and NO PROJECT is displayed in the project selector, the label is clearly visible and not obscured by other selector controls.",
-      },
+      { when: "2026/12/03 13:18", text: "Add a visual test that when getProjects returns no projects and NO PROJECT is displayed in the project selector, the label is clearly visible and not obscured by other selector controls." },
     ],
   },
 };

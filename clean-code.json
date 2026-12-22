@@ -1,10 +1,9 @@
 {
   "requireExplicitLocalTypes": true,
   "requireTryMethodResults": true,
+  "disallowPureRenameTypeAliases": true,
   "interfaceFieldPerLine": true,
   "requireQualifiedTypeofAlias": true,
-  "requireDefineTypesReturnTypeAlias": true,
-  "requireDefineTypesFieldAlias": true,
   "disallowBareFlagName": true,
   "disallowBooleanFields": true,
   "requireTestCaseModules": true,

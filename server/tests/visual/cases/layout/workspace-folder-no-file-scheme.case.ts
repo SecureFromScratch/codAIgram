@@ -29,8 +29,8 @@ export function registerWorkspaceFolderNoFileSchemeCase(): void {
     {
       const setup: { readonly mock: RunningMockBridge; readonly uri: string; } = await connectSingleProjectFolder(SAMPLE_PROJECT_FOLDER);
       try {
-        const workspaceDialogCountAfterSelection: number = await page.getByRole('dialog', { name: 'VS Code workspaces' }).count();
-        assert.equal(workspaceDialogCountAfterSelection, 0);
+        await page.getByRole('dialog', { name: 'VS Code workspaces' }).waitFor({ state: 'visible' });
+        await page.locator('.vscode-workspace-list').waitFor({ state: 'visible' });
         const selectedUris: string[] = await page.evaluate(() => JSON.parse(window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') ?? '[]') as string[]);
         const expectedSelectedWorkspaceUris: string[] = [setup.uri];
         assert.deepEqual(selectedUris, expectedSelectedWorkspaceUris);

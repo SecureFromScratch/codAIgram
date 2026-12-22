@@ -31,7 +31,7 @@ export function registerVscodeBridgeCurrentProjectWorkspacesCase(): void {
     const setup: ConnectedWorkspacePopup = await connectAndOpenProjectFolders([
       CURRENT_PROJECT_FOLDER,
       UNRELATED_PROJECT_FOLDER,
-    ]);
+    ], [CURRENT_PROJECT_FOLDER.uri]);
     try {
       const selectedProjectName: string = await page.getByRole('combobox', { name: 'Current project' }).inputValue();
       assert.equal(selectedProjectName, 'mock-project');

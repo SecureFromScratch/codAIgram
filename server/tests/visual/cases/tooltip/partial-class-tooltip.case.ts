@@ -1,15 +1,17 @@
 import assert from "node:assert/strict";
 import type { Locator } from "playwright";
 import { test } from "node:test";
-import type { ClassDetails } from "../../../../dist/memory-repository.js";
+import type { ClassDetailsT } from "../../../../dist/memory-repository.js";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 import { page, setVisualClasses } from "../../test-support.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 const REGULAR_CLASS_NAME: string = "RegularTooltipClass";
 const PARTIAL_CLASS_NAME: string = "PartialTooltipClass";
 const PARTIAL_CLASS_WITHOUT_SOURCE_NAME: string = "PartialClassWithoutSourceMetadata";
 
-const CLASSES: readonly ClassDetails[] = [
+const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: REGULAR_CLASS_NAME,
     component: '',
@@ -34,7 +36,7 @@ const CLASSES: readonly ClassDetails[] = [
     relations: [],
     state: "partial",
   },
-];
+]);
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "shows the class source tooltip when hovering over a partial class name",

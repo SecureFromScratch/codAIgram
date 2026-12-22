@@ -32,6 +32,18 @@ export async function inspectDiagram(
 }
 
 function inspectDiagramInBrowser(names: DiagramInspectionNames): DiagramInspection {
+    function readDiagramRow(row: Element): string {
+      function readDiagramNode(node: ChildNode): string {
+        function isTextNode(node: ChildNode): boolean {
+          return node.nodeType === Node.TEXT_NODE;
+        }
+        return node.nodeName.toLowerCase() !== "tspan" ? node.textContent ?? "" : [...node.childNodes]
+          .filter(isTextNode)
+          .map((textNode: ChildNode) : string => textNode.textContent ?? "")
+          .join("");
+      }
+      return [...row.childNodes].map(readDiagramNode).join("");
+    }
     const { sourceName, targetName }: DiagramInspectionNames = names;
     const source: ReturnType<Document["querySelector"]> = document.querySelector(
       `[data-class-name="${sourceName}"]`,
@@ -41,22 +53,16 @@ function inspectDiagramInBrowser(names: DiagramInspectionNames): DiagramInspecti
     );
     if (!source || !target)
       window.logAndThrow(new Error("Expected both class boxes."));
-    const rectangles: NodeListOf<SVGRectElement> =
-      source.querySelectorAll("rect");
-    const text: NodeListOf<SVGTextElement> = source.querySelectorAll("text");
-    if (rectangles.length !== 2 || text.length !== 2)
+    const bodyRectangle: ReturnType<Element["querySelector"]> =
+      source.querySelector<SVGRectElement>('rect[joint-selector="body"]');
+    const headerRectangle: ReturnType<Element["querySelector"]> =
+      source.querySelector<SVGRectElement>('rect[joint-selector="header"]');
+    const headerText: ReturnType<Element["querySelector"]> =
+      source.querySelector<SVGTextElement>('text[joint-selector="headerText"]');
+    const bodyText: ReturnType<Element["querySelector"]> =
+      source.querySelector<SVGTextElement>('text[joint-selector="bodyText"]');
+    if (!bodyRectangle || !headerRectangle || !headerText || !bodyText)
       window.logAndThrow(new Error("Expected a class body, header and two text areas."));
-    const bodyRectangle: SVGRectElement = rectangles.item(0);
-    const headerRectangle: SVGRectElement = rectangles.item(1);
-    const headerText: SVGTextElement = text.item(0);
-    const bodyText: SVGTextElement = text.item(1);
-    if (
-      !bodyRectangle ||
-      !headerRectangle ||
-      !headerText ||
-      !bodyText
-    )
-      window.logAndThrow(new Error("Expected a complete class box."));
     function bounds(element: Element): Bounds {
       const rectangle: DOMRect = element.getBoundingClientRect();
       return {
@@ -96,24 +102,4 @@ function inspectDiagramInBrowser(names: DiagramInspectionNames): DiagramInspecti
       inHeader,
       target: bounds(targetRectangle),
     };
-}
-
-function readDiagramRow(row: Element): string {
-  return [...row.childNodes].map(readDiagramNode).join("");
-}
-
-function readDiagramNode(node: ChildNode): string {
-  if (node.nodeName.toLowerCase() !== "tspan") return node.textContent ?? "";
-  return [...node.childNodes]
-    .filter(isTextNode)
-    .map(readTextContent)
-    .join("");
-}
-
-function isTextNode(node: ChildNode): boolean {
-  return node.nodeType === Node.TEXT_NODE;
-}
-
-function readTextContent(node: ChildNode): string {
-  return node.textContent ?? "";
 }

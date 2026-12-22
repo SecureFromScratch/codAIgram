@@ -33,30 +33,30 @@ export function registerLateFlowResponseCase(): void {
       index: 0,
     }], 0, [], [], [
       {
-          projectName: PROJECT_NAME,
-          expectedWorkFolders: [WORKSPACE_PATH],
-          workspaceFolder: WORKSPACE_NAME,
-          filepath: 'tests/slow.case.flow.json',
-          group: 'diagram',
-          testName: 'slow-flow',
-          flow: {
+        projectName: PROJECT_NAME,
+        expectedWorkFolders: [WORKSPACE_PATH],
+        workspaceFolder: WORKSPACE_NAME,
+        filepath: 'tests/slow.case.flow.json',
+        group: 'diagram',
+        testName: 'slow-flow',
+        flow: {
           testname: 'slow flow',
           testType: 'playwright',
           calls: [mockFlowCall('slowResult')]
         },
-          delayMs: 350,
+        delayMs: 350,
         },
       {
-          projectName: PROJECT_NAME,
-          expectedWorkFolders: [WORKSPACE_PATH],
-          workspaceFolder: WORKSPACE_NAME,
-          filepath: 'tests/fast.case.flow.json',
-          group: 'diagram',
-          testName: 'fast-flow',
-          flow: {
-            testname: 'fast flow',
-            testType: 'playwright',
-            calls: [mockFlowCall('fastResult')]
+        projectName: PROJECT_NAME,
+        expectedWorkFolders: [WORKSPACE_PATH],
+        workspaceFolder: WORKSPACE_NAME,
+        filepath: 'tests/fast.case.flow.json',
+        group: 'diagram',
+        testName: 'fast-flow',
+        flow: {
+          testname: 'fast flow',
+          testType: 'playwright',
+          calls: [mockFlowCall('fastResult')]
           },
         },
     ]);

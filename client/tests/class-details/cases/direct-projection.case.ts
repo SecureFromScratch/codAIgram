@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
-import { classDetailsToDiagramSet, type ClassDetails } from '../../../src/class-projection/index';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import { classDetailsToDiagramSet, type ClassDetailsT } from '../../../src/class-projection/index';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 import type { Diagram } from '../../../src/model/index';
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'projects scanned class details without reparsing them as DSL',
   testType: 'internalApi',
   prompt: {
@@ -14,13 +14,13 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
   }
 };
 
-const DETAILS: readonly ClassDetails[] = [
+const DETAILS: readonly ClassDetailsT[] = [
   {
     name: 'StandardSchemaV1',
     component: '',
     methods: [{
       name: '~standard',
-      overloads: [[{ arg: '+RO', t: 'unknown' }]]
+      overloads: [{ args: [{ arg: '+RO', t: 'unknown' }] }]
     }],
     relations: [],
   },

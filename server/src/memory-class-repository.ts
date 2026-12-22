@@ -1,87 +1,57 @@
-import type { ClassDetails, ClassRepository, TestDetails, TestHistory, TestIdentifier, TestInventoryRepository, TestRecord } from './memory-repository.js';
+/**
+ * Architecture: the root repository owns one child repository per project name. Root calls
+ * select a child by the requested project name, then delegate to that already-scoped child.
+ * Delegation passes 'local' because the repository interface still requires a projectName;
+ * a project-scoped repository ignores that argument and operates on itself. 'local' is not a
+ * project identifier and does not select or create a project. This implementation is used
+ * in tests and in-memory scenarios; production uses FirestoreClassRepository.
+ */
+import type { ClassRepository, ScannedFolderRecord, TestDetails, TestHistory, TestIdentifier, TestInventoryRepository, TestRecord } from './memory-repository.js';
 import type { DatabaseClassChange, DatabaseClassDelta } from './memory-repository.js';
 import { testRecordHistory, updateTestRecord } from './test-history.js';
 import { parseClassDetails } from '@codaigram/shared/class-types';
-import type { ArgsListT, ClassMember } from '@codaigram/shared/class-types';
+import type { ArgsListT, ClassDetailsT } from '@codaigram/shared/class-types';
 import { logAndThrow } from './server_utils.js';
-import { classUpdateStatus, cloneClassSnapshot, InvalidClassRevisionError, rebuildClassHistory, reviseClass } from './class-revision.js';
+import { classUpdateStatus, InvalidClassRevisionError, rebuildClassHistory, reviseClass } from './class-revision.js';
 import { createNonCryptoGuid } from './non-crypto-guid.js';
-import { legacyClassBaseline, LEGACY_ORIGIN } from './legacy-class-baseline.js';
 import type { ClassHistory, ClassOrigin, ClassRevision, ClassUpdate, CurrentClass, CurrentMember, CurrentRelation, RevisionResult } from './class-revision.js';
+import { cloneClassSnapshot } from './current-class-cloning.js';
 
-function memberDetailsFromSnapshot(member: CurrentMember): ClassMember {
+function memberDetailsFromSnapshot(member: CurrentMember): { name: string; overloads: { args: ArgsListT }[] } {
   return {
     name: member.name,
-    overloads: member.overloads.map((overload) : ArgsListT => overload.args),
+    overloads: member.overloads.map((overload): { args: ArgsListT } => ({ args: overload.args })),
   };
 }
 
-function relationDetailsFromSnapshot(relation: CurrentRelation): ClassDetails['relations'][number] {
-  const result: ClassDetails['relations'][number] = {
+function relationDetailsFromSnapshot(relation: CurrentRelation) {
+  return {
     kind: relation.kind,
     name: relation.name,
     target: relation.target,
     many: relation.many,
+    ...(relation.member ? { member: relation.member } : {}),
   };
-  if (typeof relation.member === 'string') result.member = relation.member;
-  return result;
 }
 
-function cloneClassDetails(value: ClassDetails): ClassDetails {
-  return parseClassDetails(JSON.parse(JSON.stringify(value)) as unknown, logAndThrow);
+function currentClassDetails(snapshot: CurrentClass): ClassDetailsT {
+  return parseClassDetails(JSON.parse(JSON.stringify({
+    name: snapshot.name,
+    component: snapshot.component,
+    usage: snapshot.usage,
+    sourceFile: snapshot.sourceFile,
+    modifiedAt: snapshot.modifiedAt,
+    aliasType: snapshot.aliasType,
+    methods: snapshot.methods.map(memberDetailsFromSnapshot),
+    relations: snapshot.relations.map(relationDetailsFromSnapshot),
+    state: snapshot.state,
+  })) as unknown, logAndThrow);
 }
-
-function componentValue(component: ClassDetails['component']): string {
-  return component === '' ? '' : component.exposeUnchecked();
-}
-
-export const INITIAL_CLASSES: readonly ClassDetails[] = [
-  {
-    name: 'ClassDiagram',
-    component: '',
-    methods: [
-      {
-        name: 'addClass',
-        overloads: [[
-          { arg: 'name', t: 'string' },
-          { arg: 'publicMethods', t: 'string[]' }
-        ]]
-      },
-      {
-        name: 'addPartialClass',
-        overloads: [[{ arg: 'name', t: 'string' }]]
-      },
-      {
-        name: 'connectClasses',
-        overloads: [[
-          { arg: 'from', t: 'string' },
-          { arg: 'to', t: 'string' },
-          { arg: 'connectionType', t: 'ConnectionType' },
-          { arg: 'arity', t: 'integer' }
-        ]]
-      },
-      { name: 'recalcLayout', overloads: [[]] }
-    ],
-    relations: [{
-      kind: 'OWNS',
-      name: 'classes',
-      target: 'Class',
-      many: true }],
-    },
-  {
-    name: 'Class',
-    component: '',
-    methods: [],
-    relations: [],
-    state: 'partial' }
-];
 
 export class MemoryClassRepository implements ClassRepository, TestInventoryRepository {
-  readonly #initialClasses: readonly ClassDetails[];
   readonly #projectRepositories: Map<string, MemoryClassRepository> = new Map<string, MemoryClassRepository>();
   readonly #registeredProjectNames: Set<string> = new Set<string>();
   readonly #repositoryScope: 'root' | 'project';
-  readonly #classes: Map<string, ClassDetails>;
   readonly #classSnapshots: Map<string, CurrentClass> = new Map<string, CurrentClass>();
   readonly #classRevisions: Map<string, ClassRevision[]> = new Map<string, ClassRevision[]>();
   readonly #revisionIds: string[] = [];
@@ -89,10 +59,9 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
   readonly #renamedNames: Set<string> = new Set<string>();
   #lastClassChange: DatabaseClassChange | undefined;
   readonly #tests: Map<string, TestRecord> = new Map<string, TestRecord>();
-  constructor(initialClasses: readonly ClassDetails[] = INITIAL_CLASSES, repositoryScope: 'root' | 'project' = 'root') {
-    this.#initialClasses = initialClasses.map(cloneClassDetails);
+  readonly #scannedFolders: Map<string, ScannedFolderRecord> = new Map<string, ScannedFolderRecord>();
+  constructor(repositoryScope: 'root' | 'project' = 'root') {
     this.#repositoryScope = repositoryScope;
-    this.#classes = new Map(this.#initialClasses.map((item: ClassDetails) : [string, ClassDetails] => [item.name, cloneClassDetails(item)]));
   }
   private projectRepository(projectName: string, registerProject: boolean = false): MemoryClassRepository {
     if (this.#repositoryScope === 'project') return this;
@@ -100,7 +69,7 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
     if (registerProject) this.#registeredProjectNames.add(projectName);
     let repository: MemoryClassRepository | undefined = this.#projectRepositories.get(projectName);
     if (!repository) {
-      repository = new MemoryClassRepository(this.#initialClasses, 'project');
+      repository = new MemoryClassRepository('project');
       this.#projectRepositories.set(projectName, repository);
     }
     return repository;
@@ -113,50 +82,40 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
     if (!/^[A-Za-z0-9_-]{1,100}$/.test(projectName)) return logAndThrow(new Error('Invalid project name.'));
     if (this.#registeredProjectNames.has(projectName)) return;
     this.#registeredProjectNames.add(projectName);
-    this.#projectRepositories.set(projectName, new MemoryClassRepository([], 'project'));
+    this.#projectRepositories.set(projectName, new MemoryClassRepository('project'));
   }
-  async getDetails(projectName: string, names: readonly string[]): Promise<ClassDetails[]> {
+  async getDetails(projectName: string, names: readonly string[]): Promise<ClassDetailsT[]> {
     const repository: MemoryClassRepository = this.projectRepository(projectName);
     if (repository !== this) return repository.getDetails('local', names);
-    const result: ClassDetails[] = [];
+    const result: ClassDetailsT[] = [];
     names.forEach((name: string) => {
       const snapshot: CurrentClass | undefined = this.#classSnapshots.get(name);
-      if (snapshot) {
-        result.push(parseClassDetails(JSON.parse(JSON.stringify({
-          name: snapshot.name,
-          component: snapshot.component,
-          usage: snapshot.usage,
-          sourceFile: snapshot.sourceFile,
-          modifiedAt: snapshot.modifiedAt,
-          aliasType: snapshot.aliasType,
-          methods: snapshot.methods.map(memberDetailsFromSnapshot),
-          relations: snapshot.relations.map(relationDetailsFromSnapshot),
-          state: snapshot.state,
-        })) as unknown, logAndThrow));
-        return;
-      }
-      // UNTRUST-ALLOW-NULLISH: A class can be absent from the fixture or reserved after a rename; the explicit check omits both while preserving the requested order.
-      const matchingClassDetails: ClassDetails | undefined = this.#renamedNames.has(name) ? undefined : this.#classes.get(name);
-      if (matchingClassDetails) result.push(cloneClassDetails(matchingClassDetails));
+      if (snapshot) result.push(currentClassDetails(snapshot));
     });
     return result;
   }
-  async getClasses(projectName: string, component?: string): Promise<ClassDetails[]> {
+  async getScannedFolders(projectName: string): Promise<ScannedFolderRecord[]> {
     const repository: MemoryClassRepository = this.projectRepository(projectName);
-    if (repository !== this) return repository.getClasses('local', component);
-    return Array.from(this.#classes.values()).filter((item: ClassDetails) : unknown => !this.#renamedNames.has(item.name) && (component === undefined || componentValue(item.component) === component)).map((item: ClassDetails) : ClassDetails => cloneClassDetails(item)).sort((left: ClassDetails, right: ClassDetails) => left.name.localeCompare(right.name));
+    if (repository !== this) return repository.getScannedFolders('local');
+    return Array.from(this.#scannedFolders.values())
+      .map(cloneScannedFolderRecord)
+      .sort((left: ScannedFolderRecord, right: ScannedFolderRecord) => left.path.localeCompare(right.path));
   }
-  async updateClasses(projectName: string, classes: readonly ClassDetails[]): Promise<void> {
+  async updateScannedFolders(projectName: string, folders: readonly string[]): Promise<void> {
     const repository: MemoryClassRepository = this.projectRepository(projectName, true);
-    if (repository !== this) return repository.updateClasses('local', classes);
-    for (const item of classes) this.#classes.set(item.name, cloneClassDetails(item));
+    if (repository !== this) return repository.updateScannedFolders('local', folders);
+    const scannedAt: string = new Date().toISOString();
+    const currentFolders: Set<string> = new Set(folders);
+    for (const path of currentFolders) this.#scannedFolders.set(path, { path, lastScanned: scannedAt });
+    for (const [path, record] of this.#scannedFolders) {
+      if (!currentFolders.has(path) && record.lastScanned) this.#scannedFolders.set(path, { path, removedOn: scannedAt });
+    }
   }
   async updateClassSnapshots(projectName: string, classes: readonly ClassUpdate[], origin: ClassOrigin): Promise<void> {
     const repository: MemoryClassRepository = this.projectRepository(projectName, true);
     if (repository !== this) return repository.updateClassSnapshots('local', classes, origin);
     const staged: Map<string, RevisionResult> = new Map<string, RevisionResult>();
     const oldNames: Map<string, string> = new Map<string, string>();
-    const baselines: Map<string, RevisionResult> = new Map<string, RevisionResult>();
     const deltas: DatabaseClassDelta[] = [];
     const when: string = new Date().toISOString();
     const involved: Set<string> = new Set<string>();
@@ -172,15 +131,7 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
       if (staged.has(item.name)) logAndThrow(new Error('Duplicate class name.'));
       const sourceName: string = item.renameOf ?? item.name;
       let previous: CurrentClass | undefined = this.#classSnapshots.get(sourceName);
-      // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
-      const legacy: ClassDetails | undefined = this.#classes.get(sourceName);
-      if (!previous && legacy && (item.renameOf || item.state === 'deleted') && !this.#renamedNames.has(sourceName)) {
-        const baseline: RevisionResult = legacyClassBaseline(legacy);
-        previous = baseline.current;
-        baselines.set(item.name, baseline);
-      }
-      // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
-      if (item.renameOf && (!previous || this.#classSnapshots.has(item.name) || this.#classes.has(item.name) || this.#renamedNames.has(item.name))) logAndThrow(new InvalidClassRevisionError('Invalid class rename.'));
+      if (item.renameOf && (!previous || this.#classSnapshots.has(item.name) || this.#renamedNames.has(item.name))) logAndThrow(new InvalidClassRevisionError('Invalid class rename.'));
       if (!item.renameOf && this.#renamedNames.has(item.name)) logAndThrow(new InvalidClassRevisionError('Class name is reserved by a previous rename.'));
       if (item.state === 'deleted' && !previous) logAndThrow(new InvalidClassRevisionError('Cannot delete an unknown class.'));
       const result: RevisionResult = reviseClass(item, previous, origin, when);
@@ -191,10 +142,6 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
         result.current.nonCryptoGuid = nonCryptoGuid;
         this.#classGuids.add(nonCryptoGuid);
       }
-      // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
-      const baseline: RevisionResult | undefined = baselines.get(item.name);
-      if (baseline && result.current.nonCryptoGuid) baseline.current.nonCryptoGuid = result.current.nonCryptoGuid;
-      // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
       staged.set(item.name, result);
       if (!previous || result.changes.length > 0) {
         const delta: DatabaseClassDelta = {
@@ -219,18 +166,6 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
       this.#classSnapshots.set(name, cloneClassSnapshot(result.current));
       if (result.changes.length > 0 || !this.#classRevisions.has(name)) {
         const revisions: ClassRevision[] = this.#classRevisions.get(name) ?? [];
-        // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
-        const baseline: RevisionResult | undefined = baselines.get(name);
-        if (baseline) {
-          const revision: ClassRevision = {
-            origin: LEGACY_ORIGIN,
-            when: 'unknown',
-            changes: baseline.changes,
-          };
-          if (baseline.current.nonCryptoGuid) revision.nonCryptoGuid = baseline.current.nonCryptoGuid;
-          revisions.push(revision);
-        }
-        // LEGACY HANDLING SHOULD BE REMOVED BY 2026/12/01 BY MIGRATING OLD STORAGE TO NEW FORMAT
         revisions.push(JSON.parse(JSON.stringify({
           nonCryptoGuid: result.current.nonCryptoGuid,
           origin,
@@ -267,6 +202,7 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
   async getClassSnapshots(projectName: string, component?: string): Promise<CurrentClass[]> {
     const repository: MemoryClassRepository = this.projectRepository(projectName);
     if (repository !== this) return repository.getClassSnapshots('local', component);
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
     return Array.from(this.#classSnapshots.values()).filter((item: CurrentClass) : unknown => component === undefined || item.component === component).map((item: CurrentClass) : CurrentClass => cloneClassSnapshot(item)).sort((left: CurrentClass, right: CurrentClass) => left.name.localeCompare(right.name));
   }
   async getClassHistory(projectName: string, names: readonly string[]): Promise<ClassHistory[]> {
@@ -303,4 +239,10 @@ export class MemoryClassRepository implements ClassRepository, TestInventoryRepo
       this.#tests.set(key, updateTestRecord(item, this.#tests.get(key)));
     });
   }
+}
+
+function cloneScannedFolderRecord(folder: ScannedFolderRecord): ScannedFolderRecord {
+  if (folder.lastScanned !== undefined) return { path: folder.path, lastScanned: folder.lastScanned };
+  if (folder.removedOn !== undefined) return { path: folder.path, removedOn: folder.removedOn };
+  return { path: folder.path };
 }

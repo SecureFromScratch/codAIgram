@@ -11,6 +11,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
     history: [
       { when: '2026/11/22 09:35', text: 'Run live chat in an isolated VS Code instance with mock-testproject and the bridge extension; send the exact type question and log any answer differing from ClassMember[].' },
       { when: '2026/11/23 09:35', text: 'Select mock-testproject as the only folder for the chat request before sending the live prompt.' },
+      { when: '2026/12/08 13:46', text: 'Make the live prompt identify src/classDetails/class-details.ts and ask for the declared type of ClassDetails.methods, replying only with the type.' },
     ],
   },
 };

@@ -51,8 +51,8 @@ export function registerFlowConnectRetriesSelectionCase(): void {
         description: 'retries loading after bridge pairing',
         prompt: 'Show the generated sequence diagram.',
         sourceFile: {
-            workspaceFolder: PROJECT_NAME,
-            path: 'tests/pairing-retry.case.ts'
+          workspaceFolder: PROJECT_NAME,
+          path: 'tests/pairing-retry.case.ts'
           },
         modifiedAt: '2026-11-30T00:00:00.000Z',
         flowFile: { workspaceFolder: PROJECT_NAME, path: FLOW_FILE },
@@ -67,6 +67,8 @@ export function registerFlowConnectRetriesSelectionCase(): void {
       await settings.waitFor({ state: 'visible' });
       await settings.getByRole('textbox', { name: 'VS Code bridge link' }).fill(mockBridge.connectionUrl);
       await settings.getByRole('button', { name: 'Connect' }).click();
+      await settings.locator('.vscode-workspace-list').waitFor({ state: 'visible' });
+      await settings.getByRole('button', { name: 'Close VS Code bridge settings' }).click();
       await settings.waitFor({ state: 'hidden' });
 
       const sequenceDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', {

@@ -4,6 +4,8 @@ import { randomUUID } from "node:crypto";
 import { test } from "node:test";
 import { createLocalFirestore, FirestoreClassRepository } from "../../../dist/firestore-repository.js";
 import type { ClassOrigin, ClassUpdate, CurrentClass } from "../../../dist/class-revision.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "stores Firestore class snapshots in separate project collections",

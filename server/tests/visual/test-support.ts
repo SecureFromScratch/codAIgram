@@ -1,5 +1,5 @@
 import type { ClassHistory, CurrentClass } from '../../dist/class-revision.js';
-import type { TestHistory, TestRecord } from '../../dist/memory-repository.js';
+import type { ScannedFolderRecord, TestHistory, TestRecord } from '../../dist/memory-repository.js';
 import assert from "node:assert/strict";
 import type { Server } from "node:net";
 import { after, before, beforeEach, type SuiteContext, type TestContext } from "node:test";
@@ -7,37 +7,40 @@ import { chromium, type Browser, type Page } from "playwright";
 import { build, preview, type PreviewServer } from "vite";
 import { createApp } from "../../dist/app.js";
 import { MemoryClassRepository } from "../../dist/memory-class-repository.js";
-import type { ClassDetails, ClassRepository, DatabaseClassChange, TestInventoryRepository } from "../../dist/memory-repository.js";
+import type { ClassDetailsT, ClassRepository, DatabaseClassChange, TestInventoryRepository } from "../../dist/memory-repository.js";
 import { initializeVisualLog, logVisualEvent } from "./logging.js";
+import { classDetailsToUpdate } from "../firestore/firestore_case_support.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 let browser: Browser | undefined;
 let server: PreviewServer | undefined;
 let api: ReturnType<ReturnType<typeof createApp>["listen"]> | undefined;
 let repository: MemoryClassRepository = new MemoryClassRepository();
 export let page: Page;
 
-export const VISUAL_CLASSES: readonly ClassDetails[] = [
+export const VISUAL_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: "ClassDiagram",
     component: '',
     methods: [
       {
         name: "addClass",
-        overloads: [[{ arg: "name", t: "string" }, { arg: "publicMethods", t: "string[]" }]] 
+        overloads: [{ args: [{ arg: "name", t: "string" }, { arg: "publicMethods", t: "string[]" }] }]
       },
       {
         name: "addPartialClass",
-        overloads: [[{ arg: "name", t: "string" }]] 
+        overloads: [{ args: [{ arg: "name", t: "string" }] }] 
       },
       {
         name: "connectClasses",
-        overloads: [[
+        overloads: [{ args: [
         { arg: "from", t: "string" },
         { arg: "to", t: "string" },
         { arg: "connectionType", t: "ConnectionType" },
         { arg: "arity", t: "integer" },
-      ]] 
+      ] }] 
       },
-      { name: "recalcLayout", overloads: [[]] },
+      { name: "recalcLayout", overloads: [{ args: [] }] },
     ],
     relations: [{
       kind: "OWNS",
@@ -54,22 +57,14 @@ export const VISUAL_CLASSES: readonly ClassDetails[] = [
     relations: [],
     state: 'partial' 
   },
-];
+]);
 
 class VisualMemoryRepository extends MemoryClassRepository {
-  readonly #classOrder: readonly string[];
   readonly #lastChange: DatabaseClassChange | undefined;
 
-  constructor(classes: readonly ClassDetails[], lastChange?: DatabaseClassChange) {
-    super([]);
-    this.#classOrder = classes.map((item: ClassDetails) : string => item.name);
+  constructor(lastChange?: DatabaseClassChange) {
+    super();
     this.#lastChange = lastChange;
-  }
-
-  // TEMPORARY COMPONENT FILTER FEATURE: Keep component-scoped inventory requests scoped in the visual fixture repository.
-  override async getClasses(projectName: string, component?: string): Promise<ClassDetails[]> {
-    const classes: ClassDetails[] = await super.getClasses(projectName, component);
-    return classes.sort((left: ClassDetails, right: ClassDetails) => this.#classOrder.indexOf(left.name) - this.#classOrder.indexOf(right.name));
   }
 
   override async getLastClassChange(projectName: string): Promise<DatabaseClassChange | undefined> {
@@ -78,9 +73,10 @@ class VisualMemoryRepository extends MemoryClassRepository {
   }
 }
 
-export async function setVisualClasses(classes: readonly ClassDetails[], lastChange?: DatabaseClassChange): Promise<void> {
-  repository = new VisualMemoryRepository(classes, lastChange);
-  await repository.updateClasses("mock-project", classes);
+export async function setVisualClasses(classes: unknown, lastChange?: DatabaseClassChange): Promise<void> {
+  const parsedClasses: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse(classes);
+  repository = new VisualMemoryRepository(lastChange);
+  await repository.updateClassSnapshots("mock-project", parsedClasses.map(classDetailsToUpdate), { kind: 'user', name: 'visual-fixture', version: 'v1' });
   await repository.updateTests("mock-project", [
     {
       group: "diagram",
@@ -95,10 +91,18 @@ export async function setVisualClasses(classes: readonly ClassDetails[], lastCha
       prompt: "Store class details." 
     },
   ]);
-  const otherProjectClasses: readonly ClassDetails[] = [
-    { name: "AnotherProjectClass", component: '', methods: [], relations: [] },
-  ];
-  await repository.updateClasses("another", otherProjectClasses);
+  const otherProjectClasses: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
+    { 
+      name: "AnotherProjectClass", 
+      component: '', 
+      methods: [], 
+      relations: [] },
+  ]);
+  await repository.updateClassSnapshots("another", otherProjectClasses.map(classDetailsToUpdate), { kind: 'user', name: 'visual-fixture', version: 'v1' });
+}
+
+export async function setVisualScannedFolders(paths: readonly string[], projectName: string = 'mock-project'): Promise<void> {
+  await repository.updateScannedFolders(projectName, paths);
 }
 
 export async function setVisualTests(tests: Parameters<MemoryClassRepository['updateTests']>[1], projectName: string = 'mock-project'): Promise<void> {
@@ -115,14 +119,14 @@ export function visualApiBaseUrl(): string {
 const visualRepository: ClassRepository & TestInventoryRepository = {
   getProjects: () : Promise<string[]> => repository.getProjects(),
   createProject: (projectName) : Promise<void> => repository.createProject(projectName),
-  getDetails: (projectName, names) : Promise<ClassDetails[]> => repository.getDetails(projectName, names),
-  // TEMPORARY COMPONENT FILTER FEATURE: Preserve component filtering through the visual API adapter so browser tests exercise production behavior.
-  getClasses: (projectName, component) : Promise<ClassDetails[]> => repository.getClasses(projectName, component),
+  getDetails: (projectName, names) : Promise<ClassDetailsT[]> => repository.getDetails(projectName, names),
   getClassSnapshots: (projectName, component) : Promise<CurrentClass[]> => repository.getClassSnapshots(projectName, component),
   getClassHistory: (projectName, names) : Promise<ClassHistory[]> => repository.getClassHistory(projectName, names),
   getRevisionIds: (projectName, howFarBack) : Promise<string[]> => repository.getRevisionIds(projectName, howFarBack),
   getLastClassChange: (projectName) : Promise<DatabaseClassChange | undefined> => repository.getLastClassChange(projectName),
   updateClassSnapshots: (projectName, classes, origin) : Promise<void> => repository.updateClassSnapshots(projectName, classes, origin),
+  getScannedFolders: (projectName) : Promise<ScannedFolderRecord[]> => repository.getScannedFolders(projectName),
+  updateScannedFolders: (projectName, folders) : Promise<void> => repository.updateScannedFolders(projectName, folders),
   getTests: (projectName) : Promise<TestRecord[]> => repository.getTests(projectName),
   getHistory: (projectName, identifiers) : Promise<TestHistory[]> => repository.getHistory(projectName, identifiers),
   updateTests: (projectName, tests) : Promise<void> => repository.updateTests(projectName, tests),

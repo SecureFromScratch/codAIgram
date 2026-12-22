@@ -7,6 +7,8 @@ import { parseStoredClassRevision, parseStoredClassSnapshot } from '../../../dis
 import type { ClassRevision, ClassUpdate } from '../../../dist/class-revision.js';
 import { INITIAL, SCAN, USER } from '../support/class-revision-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "keeps current snapshots and deletion history separately in memory",
@@ -22,7 +24,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerRevisionMemoryPersistenceCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const repository: MemoryClassRepository = new MemoryClassRepository([]);
+    const repository: MemoryClassRepository = new MemoryClassRepository();
     await repository.updateClassSnapshots("mock-project", [INITIAL], SCAN);
     const first: CurrentClass[] = await repository.getClassSnapshots("mock-project");
     const persistedClassId: string = first[0]?.nonCryptoGuid ?? '';
@@ -31,7 +33,7 @@ export function registerRevisionMemoryPersistenceCase(): void {
     await repository.updateClassSnapshots("mock-project", [INITIAL], USER);
     const classSnapshotsAfterReload: CurrentClass[] = await repository.getClassSnapshots("mock-project");
     assert.deepEqual(classSnapshotsAfterReload, first);
-    await repository.updateClassSnapshots("mock-project", [{ name: 'Notebook', methods: [], relations: [], }], USER);
+    await repository.updateClassSnapshots("mock-project", [{ name: 'Notebook', component: '', methods: [], relations: [], state: 'deleted' }], USER);
     const history: ClassHistory[] = await repository.getClassHistory("mock-project", ['Notebook']);
     const classIdAfterSecondUpdate: string | undefined = (await repository.getClassSnapshots("mock-project"))[0]?.nonCryptoGuid;
     assert.equal(classIdAfterSecondUpdate, first[0]?.nonCryptoGuid);

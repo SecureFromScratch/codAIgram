@@ -4,15 +4,45 @@ import { createApp } from '../../../dist/app.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import type { ClassUpdate, MemberUpdate, OverloadUpdate, RelationUpdate } from '../../../dist/class-revision.js';
-import type { ClassDetails, DatabaseClassChange, DatabaseClassDelta } from '../../../dist/memory-repository.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import type { DatabaseClassChange, DatabaseClassDelta } from '../../../dist/memory-repository.js';
 
 export interface ClassResponseLastChange extends DatabaseClassChange {
   classes: DatabaseClassDelta[];
 }
 
 export interface ClassResponse {
-  classes: ClassDetails[];
+  classes: ClassDetailsT[];
   lastChange: ClassResponseLastChange;
+}
+
+export function classDetailsFromJson(value: unknown): ClassDetailsT {
+  return onlyForTests.vv_ClassDetails.parse(value);
+}
+
+export function classDetailsArrayFromJson(value: unknown): ClassDetailsT[] {
+  if (!Array.isArray(value)) throw new Error('Expected a class details array.');
+  return value.map(classDetailsFromJson);
+}
+
+export function classDetailsFromResponseJson(value: unknown): ClassDetailsT[] {
+  if (!isObjectRecord(value) || !('classes' in value)) throw new Error('Expected a class response with a classes field.');
+  return classDetailsArrayFromJson(value.classes);
+}
+
+export function classResponseFromJson(value: unknown): ClassResponse {
+  if (!isObjectRecord(value) || !Array.isArray(value.classes) || !isObjectRecord(value.lastChange) || !Array.isArray(value.lastChange.classes)) {
+    throw new Error('Expected a class response with classes and lastChange arrays.');
+  }
+  return {
+    classes: classDetailsArrayFromJson(value.classes),
+    lastChange: value.lastChange as unknown as ClassResponseLastChange,
+  };
+}
+
+function isObjectRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
 export interface CurrentRelationDto {
@@ -91,7 +121,7 @@ export const USER: Origin = {
 };
 
 export async function runWithServer(run: (base: string) => Promise<void>): Promise<void> {
-  const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(new MemoryClassRepository([])).listen(0, '127.0.0.1');
+  const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(new MemoryClassRepository()).listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.once('listening', resolve));
   const address: ReturnType<Server['address']> = server.address();
    assert.ok(address && typeof address !== 'string');

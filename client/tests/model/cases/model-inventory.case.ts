@@ -1,9 +1,9 @@
 import { expect, test } from 'vitest';
 import { Model } from '../../../src/model-current/index';
-import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'initializes inventory and notifies subscribers when a class is removed',
   testType: 'internalApi',
   prompt: {
@@ -12,10 +12,10 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
   },
 };
 
-const CLASS_A: ClassDetails = {
+const CLASS_A: ClassDetailsT = {
   name: 'A',
   component: '',
-  methods: [{ name: 'run', overloads: [[]] }],
+  methods: [{ name: 'run', overloads: [{ args: [] }] }],
   relations: [],
 };
 

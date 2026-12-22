@@ -1,16 +1,18 @@
 import { FieldValue, Firestore, Timestamp, type DocumentReference, type DocumentSnapshot } from '@google-cloud/firestore';
-import { parseClassDetails } from '@codaigram/shared/class-types';
-import type { ArgsListT } from '@codaigram/shared/class-types';
+import { createHash } from 'node:crypto';
+import { parseClassDetails, validateExposedCompositeType, vv_ClassMember } from '@codaigram/shared/class-types';
+import type { ArgsListT, ClassMemberT } from '@codaigram/shared/class-types';
 import { logAndThrow, logFirestoreOperationFailure } from './server_utils.js';
 import { StorageError } from './storage-error.js';
 import { ERROR_CODES } from './error-codes.js';
-import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { ClassRepository, TestDetails, TestHistory, TestIdentifier, TestInventoryRepository, TestRecord } from './memory-repository.js';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import type { ClassRepository, ScannedFolderRecord, TestDetails, TestHistory, TestIdentifier, TestInventoryRepository, TestRecord } from './memory-repository.js';
 import type { DatabaseClassChange, DatabaseClassDelta } from './memory-repository.js';
 import { testRecordHistory, updateTestRecord } from './test-history.js';
 import { classUpdateStatus, InvalidClassRevisionError, rebuildClassHistory, reviseClass } from './class-revision.js';
 import { createNonCryptoGuid } from './non-crypto-guid.js';
-import { parseStoredClassRevision, parseStoredClassRevisionEnvelope, parseStoredClassSnapshot } from './class-storage-schema.js';
+import { parseStoredClassRevision, parseStoredClassRevisionEnvelope, parseStoredClassSnapshot, reduceStoredClassSnapshot } from './class-storage-schema.js';
+import type { StoredClassSnapshotT } from './class-storage-schema.js';
 import type { ClassHistory, ClassOrigin, ClassRevision, ClassUpdate, CurrentClass, CurrentMember, CurrentRelation, RevisionResult } from './class-revision.js';
 
 export function createLocalFirestore(): Firestore {
@@ -22,14 +24,14 @@ export function createLocalFirestore(): Firestore {
   return new Firestore({ projectId });
 }
 
-function classMemberFromCurrent(member: CurrentMember): ClassDetails['methods'][number] {
-  return {
+function classMemberFromCurrent(member: CurrentMember): ClassMemberT {
+  return vv_ClassMember.parse({
     name: member.name,
     overloads: member.overloads.map((overload) : ArgsListT => overload.args),
-  };
+  });
 }
 
-function classRelationFromCurrent(relation: CurrentRelation): ClassDetails['relations'][number] {
+function classRelationFromCurrent(relation: CurrentRelation) {
   return {
     kind: relation.kind,
     name: relation.name,
@@ -38,7 +40,7 @@ function classRelationFromCurrent(relation: CurrentRelation): ClassDetails['rela
   };
 }
 
-function classDetailsFromCurrent(value: CurrentClass): ClassDetails {
+function classDetailsFromCurrent(value: CurrentClass): ClassDetailsT {
   return parseClassDetails(JSON.parse(JSON.stringify({
     name: value.name,
     component: value.component,
@@ -50,6 +52,34 @@ function classDetailsFromCurrent(value: CurrentClass): ClassDetails {
     relations: value.relations.map(classRelationFromCurrent),
     state: value.state,
   })) as unknown, logAndThrow);
+}
+
+function classDetailsFromStored(value: StoredClassSnapshotT): ClassDetailsT {
+  return parseClassDetails({
+    name: value.name.exposeUnchecked(),
+    component: value.component === '' ? '' : value.component.exposeUnchecked(),
+    usage: value.usage,
+    sourceFile: value.sourceFile?.exposeUnchecked(),
+    modifiedAt: value.modifiedAt?.exposeUnchecked(),
+    aliasType: value.aliasType === undefined ? undefined : validateExposedCompositeType(value.aliasType, logAndThrow),
+    methods: value.methods.map((member) => ({
+      name: member.name === '' ? '' : member.name.exposeUnchecked(),
+      overloads: member.overloads.map((overload) => ({
+        args: overload.args.map((field) => ({
+          arg: typeof field.arg === 'string' ? field.arg : field.arg.exposeUnchecked(),
+          t: validateExposedCompositeType(field.t, logAndThrow),
+        })),
+      })),
+    })),
+    relations: value.relations.map((relation) => ({
+      kind: relation.kind,
+      name: relation.name === '' ? '' : relation.name.exposeUnchecked(),
+      target: relation.target.exposeUnchecked(),
+      many: relation.many,
+      ...(relation.member !== undefined ? { member: relation.member.exposeUnchecked() } : {}),
+    })),
+    state: value.state,
+  }, logAndThrow);
 }
 
 function isTestDetails(value: unknown): value is TestDetails {
@@ -87,6 +117,9 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
   #collectionForProject(projectName: string, name: string): FirebaseFirestore.CollectionReference {
     return this.#projectReference(projectName).collection(name);
   }
+  #scannedFolderDocumentId(folderPath: string): string {
+    return createHash('sha256').update(folderPath).digest('hex');
+  }
   async getProjects(): Promise<string[]> {
     const projectDocuments: DocumentReference[] = await observeFirestoreOperation('projects/list', this.#database.collection('projects').listDocuments());
     return projectDocuments
@@ -97,25 +130,61 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
   async createProject(projectName: string): Promise<void> {
     await observeFirestoreOperation('projects/create', this.#projectReference(projectName).set({ name: projectName }, { merge: true }));
   }
-  async getDetails(projectName: string, names: readonly string[]): Promise<ClassDetails[]> {
+  async getScannedFolders(projectName: string): Promise<ScannedFolderRecord[]> {
+    const snapshot: FirebaseFirestore.QuerySnapshot = await observeFirestoreOperation('scanned-folders/list', this.#collectionForProject(projectName, 'scanned_folders').get());
+    const records: ScannedFolderRecord[] = [];
+    for (const document of snapshot.docs) {
+      const data: FirebaseFirestore.DocumentData = document.data();
+      if (typeof data.path !== 'string') return logAndThrow(new Error('Stored scanned folder is invalid.'));
+      if (data.lastScanned instanceof Timestamp) records.push({
+        path: data.path,
+        lastScanned: data.lastScanned.toDate().toISOString(),
+      });
+      else if (data.removedOn instanceof Timestamp) records.push({
+        path: data.path,
+        removedOn: data.removedOn.toDate().toISOString(),
+      });
+      else return logAndThrow(new Error('Stored scanned folder is invalid.'));
+    }
+    return records.sort((left: ScannedFolderRecord, right: ScannedFolderRecord) => left.path.localeCompare(right.path));
+  }
+  async updateScannedFolders(projectName: string, folders: readonly string[]): Promise<void> {
+    await observeFirestoreOperation('scanned-folders/update', this.#database.runTransaction(async (transaction) : Promise<void> => {
+      const collection: FirebaseFirestore.CollectionReference = this.#collectionForProject(projectName, 'scanned_folders');
+      const existing: FirebaseFirestore.QuerySnapshot = await transaction.get(collection);
+      const currentPaths: Set<string> = new Set(folders);
+      const scannedAt: Timestamp = Timestamp.now();
+      for (const document of existing.docs) {
+        const data: FirebaseFirestore.DocumentData = document.data();
+        if (typeof data.path !== 'string') return logAndThrow(new Error('Stored scanned folder is invalid.'));
+        if (!currentPaths.has(data.path) && data.lastScanned instanceof Timestamp) transaction.set(document.ref, { path: data.path, removedOn: scannedAt });
+      }
+      for (const folderPath of currentPaths) {
+        const reference: DocumentReference = collection.doc(this.#scannedFolderDocumentId(folderPath));
+        transaction.set(reference, { path: folderPath, lastScanned: scannedAt });
+      }
+      transaction.set(this.#projectReference(projectName), { name: projectName }, { merge: true });
+    }));
+  }
+  async getDetails(projectName: string, names: readonly string[]): Promise<ClassDetailsT[]> {
     const currentSnapshots: DocumentSnapshot[] = await observeFirestoreOperation('class-snapshots/details', Promise.all(names.map((name: string) : Promise<DocumentSnapshot<FirebaseFirestore.DocumentData, FirebaseFirestore.DocumentData>> => this.#collectionForProject(projectName, `${this.#collection}_snapshots`).doc(name).get())));
-    const result: ClassDetails[] = [];
+    const result: ClassDetailsT[] = [];
     for (let index: number = 0; index < currentSnapshots.length; index += 1) {
       const snapshot: DocumentSnapshot = currentSnapshots[index]!;
       if (!snapshot.exists) continue;
       const data: FirebaseFirestore.DocumentData | undefined = snapshot.data();
       if (!data) logAndThrow(new Error('Stored class snapshot is invalid.'));
       if (typeof data.renamedTo === 'string') continue;
-      const currentClassSnapshot: CurrentClass = parseStoredClassSnapshot(data.value, snapshot.id);
-      if (currentClassSnapshot.name !== names.at(index)) logAndThrow(new Error('Stored class snapshot is invalid.'));
-      result.push(classDetailsFromCurrent(currentClassSnapshot));
+      const storedClassSnapshot = parseStoredClassSnapshot(data.value, snapshot.id);
+      if (storedClassSnapshot.name.exposeUnchecked() !== names.at(index)) logAndThrow(new Error('Stored class snapshot is invalid.'));
+      result.push(classDetailsFromStored(storedClassSnapshot));
     }
     return result;
   }
-  async getClasses(projectName: string, component?: string): Promise<ClassDetails[]> {
+  /*async getClasses(projectName: string, component?: string): Promise<ClassDetailsT[]> {
     const classes: CurrentClass[] = await this.getClassSnapshots(projectName, component);
     return classes.map(classDetailsFromCurrent);
-  }
+  }*/
   async updateClassSnapshots(projectName: string, classes: readonly ClassUpdate[], origin: ClassOrigin): Promise<void> {
     const unique: Set<string> = new Set<string>();
     for (const item of classes) {
@@ -145,7 +214,7 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
         if (item.renameOf && (!data || data.renamedTo || snapshots[index]!.exists)) logAndThrow(new InvalidClassRevisionError('Invalid class rename.'));
         if (!item.renameOf && data?.renamedTo) logAndThrow(new InvalidClassRevisionError('Class name is reserved by a previous rename.'));
         // UNTRUST-ALLOW-NULLISH: A missing Firestore document has no prior class snapshot; undefined represents that legitimate first-update state for revision comparison.
-        const previous: CurrentClass | undefined = data ? parseStoredClassSnapshot(data.value, sourceSnapshots[index]!.id) : undefined;
+        const previous: CurrentClass | undefined = data ? reduceStoredClassSnapshot(parseStoredClassSnapshot(data.value, sourceSnapshots[index]!.id), sourceSnapshots[index]!.id) : undefined;
         if (item.state === 'deleted' && !previous) logAndThrow(new InvalidClassRevisionError('Cannot delete an unknown class.'));
         if (previous && previous.name !== (item.renameOf ?? item.name)) logAndThrow(new Error('Stored class snapshot is invalid.'));
         const result: RevisionResult = reviseClass(item, previous, origin, when);
@@ -268,8 +337,10 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
     const classes: CurrentClass[] = [];
     for (const document of snapshot.docs) {
       if (typeof document.data().renamedTo === 'string') continue;
-      const currentClassSnapshot: CurrentClass = parseStoredClassSnapshot(document.data().value, document.id);
+      const storedClassSnapshot = parseStoredClassSnapshot(document.data().value, document.id);
+      const currentClassSnapshot: CurrentClass = reduceStoredClassSnapshot(storedClassSnapshot, document.id);
       if (currentClassSnapshot.name !== document.id) logAndThrow(new Error('Stored class snapshot is invalid.'));
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
       if (component === undefined || currentClassSnapshot.component === component) classes.push(currentClassSnapshot);
     }
     return classes.sort((left: CurrentClass, right: CurrentClass) => left.name.localeCompare(right.name));
@@ -289,7 +360,8 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
         if (!/^[A-Za-z_][A-Za-z0-9_]{0,99}$/.test(historyName)) return logAndThrow(new Error('Stored class history location is invalid.'));
         const revisions: FirebaseFirestore.QuerySnapshot = await transaction.get(this.#collectionForProject(projectName, `${this.#collection}_snapshots`).doc(historyName).collection('revisions').orderBy('ordinal'));
         if (revisions.size !== data.revisionCount) return logAndThrow(new StorageError(ERROR_CODES.CLASS_HISTORY_INCOMPLETE, 'Stored class history is incomplete.'));
-        const currentClassSnapshot: CurrentClass = parseStoredClassSnapshot(data.value, current.id);
+        const storedClassSnapshot = parseStoredClassSnapshot(data.value, current.id);
+        const currentClassSnapshot: CurrentClass = reduceStoredClassSnapshot(storedClassSnapshot, current.id);
         if (currentClassSnapshot.name !== name) return logAndThrow(new Error('Stored class snapshot is invalid.'));
         const history: ClassRevision[] = [];
         for (let ordinal: number = 0; ordinal < revisions.docs.length; ordinal += 1) {

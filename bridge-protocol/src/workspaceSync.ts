@@ -14,6 +14,7 @@ export interface WorkspaceSyncRequest extends ValidatedRequest {
   readonly cwd?: string;
   readonly workFolders?: readonly string[];
   readonly projectName?: string;
+  readonly scannedFolderPaths?: readonly string[];
   readonly relatedFile?: string;
   readonly relatedClass?: string;
   readonly relatedMember?: string;
@@ -76,6 +77,7 @@ interface RawSyncRequest {
   readonly cwd?: unknown;
   readonly workFolders?: unknown;
   readonly projectName?: unknown;
+  readonly scannedFolderPaths?: unknown;
   readonly relatedFile?: unknown;
   readonly relatedClass?: unknown;
   readonly relatedMember?: unknown;
@@ -96,6 +98,7 @@ interface WorkspaceSyncRequestBuilder {
   cwd?: string;
   workFolders?: readonly string[];
   projectName?: string;
+  scannedFolderPaths?: readonly string[];
   relatedFile?: string;
   relatedClass?: string;
   relatedMember?: string;
@@ -142,11 +145,12 @@ export async function validateWorkspaceRequest(text: string): Promise<Result<Wor
   if (raw.type === "cancel") allowed = ["version", "type", "id", "targetId", "syncTimestamp"];
   else if (isChat) allowed = ["version", "type", "id", "syncTimestamp", "prompt", "cwd", "workFolders", "projectName", "relatedFile", "relatedClass", "relatedMember"];
   else if (isScan) allowed = ["version", "type", "id", "projectName", "workFolders"];
-  else if (raw.type === "workspace_folders") allowed = ["version", "type", "id", "projectName"];
+  else if (raw.type === "workspace_folders") allowed = ["version", "type", "id", "projectName", "scannedFolderPaths"];
   else if (isCodeGet) allowed = ["version", "type", "id", "projectName", "workFolders", "filepath", "typeName"];
   else if (isTestFlowGet) allowed = ["version", "type", "id", "projectName", "workFolders", "workspaceFolder", "filepath", "group", "testName"];
   if ((raw.type === "workspace_folders" || isScan) && (typeof raw.projectName !== "string" || raw.projectName.length === 0))
     return err("Invalid project name");
+  if (raw.type === "workspace_folders" && (!Array.isArray(raw.scannedFolderPaths) || raw.scannedFolderPaths.some((folderPath: unknown): boolean => typeof folderPath !== "string" || folderPath.length === 0))) return err("Invalid scanned folder paths");
   if (keys.some((key: string): boolean => !allowed.includes(key)))
     return err("Invalid request");
   if (isChat && (typeof raw.prompt !== "string" || raw.prompt.length === 0 || raw.prompt.length > 65536))
@@ -194,6 +198,7 @@ export async function validateWorkspaceRequest(text: string): Promise<Result<Wor
   if (typeof raw.cwd === "string") context.cwd = raw.cwd;
   if (Array.isArray(raw.workFolders)) context.workFolders = raw.workFolders as readonly string[];
   if (typeof raw.projectName === "string") context.projectName = raw.projectName;
+  if (Array.isArray(raw.scannedFolderPaths)) context.scannedFolderPaths = raw.scannedFolderPaths as readonly string[];
   if (typeof raw.relatedFile === "string") context.relatedFile = raw.relatedFile;
   if (typeof raw.relatedClass === "string") context.relatedClass = raw.relatedClass;
   if (typeof raw.relatedMember === "string") context.relatedMember = raw.relatedMember;

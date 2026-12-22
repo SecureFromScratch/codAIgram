@@ -125,7 +125,7 @@ export function registerMethodSignaturesCase(): void {
     );
     await first.focus();
     await page.getByRole("tooltip").waitFor();
-    const firstMethodTooltipId: string | null = await first.getAttribute("aria-describedby");
+    const firstMethodTooltipId: string = await first.getAttribute("aria-describedby") ?? '';
     assert.equal(
       firstMethodTooltipId,
       "method-tooltip",

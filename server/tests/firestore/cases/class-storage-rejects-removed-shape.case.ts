@@ -3,8 +3,10 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { createLocalFirestore, FirestoreClassRepository } from '../../../dist/firestore-repository.js';
-import type { ClassDetails } from '../../../dist/memory-repository.js';
 import type { CurrentClass } from '../../../dist/class-revision.js';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'ignores flat legacy class documents and rejects legacy fields in snapshots',
@@ -32,19 +34,19 @@ export function registerClassStorageRejectsRemovedShapeCase(): void {
         isPartial: true,
       });
       const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
-      const classesAfterInvalidLegacyData: ClassDetails[] = await repository.getClasses('mock-project');
-      const expectedClassesAfterInvalidLegacyData: ClassDetails[] = [];
+      const classesAfterInvalidLegacyData: CurrentClass[] = await repository.getClassSnapshots('mock-project');
+      const expectedClassesAfterInvalidLegacyData: CurrentClass[] = [];
       assert.deepEqual(classesAfterInvalidLegacyData, expectedClassesAfterInvalidLegacyData);
-      const detailsAfterInvalidLegacyData: ClassDetails[] = await repository.getDetails('mock-project', [legacyName]);
-      const expectedDetailsAfterInvalidLegacyData: ClassDetails[] = [];
+      const detailsAfterInvalidLegacyData: ClassDetailsT[] = await repository.getDetails('mock-project', [legacyName]);
+      const expectedDetailsAfterInvalidLegacyData: ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([]);
       assert.deepEqual(detailsAfterInvalidLegacyData, expectedDetailsAfterInvalidLegacyData);
       await database.collection(`projects/mock-project/${collection}_snapshots`).doc(snapshotName).set({
         value: {
-            name: snapshotName,
-            component: '',
-            methods: [],
-            relations: [],
-            isPartial: true,
+          name: snapshotName,
+          component: '',
+          methods: [],
+          relations: [],
+          isPartial: true,
           },
         revisionCount: 1,
       });

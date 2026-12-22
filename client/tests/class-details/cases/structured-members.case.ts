@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
-import { classDetailsToText, type ClassDetails } from '../../../src/class-projection/index';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import { classDetailsToText, type ClassDetailsT } from '../../../src/class-projection/index';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'converts structured methods, public fields, and accessors to DSL lines',
   testType: 'internalApi',
   prompt: {
@@ -13,27 +13,27 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
   }
 };
 
-const DETAILS: ClassDetails = {
+const DETAILS: ClassDetailsT = {
   name: 'Task',
   component: '',
   methods: [
     {
       name: 'assign',
-      overloads: [[
+      overloads: [{ args: [
         { arg: 'assignee', t: 'User' },
         { arg: 'urgent', t: 'boolean' }
-      ]]
+      ] }]
     },
     {
       name: 'identifier',
-      overloads: [[{ arg: '+RO', t: 'TaskId' }]]
+      overloads: [{ args: [{ arg: '+RO', t: 'TaskId' }] }]
     },
     {
       name: 'status',
-      overloads: [[{ arg: '+RW', t: 'Status' }]] },
+      overloads: [{ args: [{ arg: '+RW', t: 'Status' }] }] },
     {
       name: 'count',
-      overloads: [[{ arg: '+PROP', t: 'number' }]]
+      overloads: [{ args: [{ arg: '+PROP', t: 'number' }] }]
     }
   ],
   relations: [],

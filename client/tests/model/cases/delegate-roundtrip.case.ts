@@ -1,23 +1,23 @@
 import { expect, test } from 'vitest';
 import { Model } from '../../../src/model-current/index';
-import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-const DELEGATE: ClassDetails = {
+const DELEGATE: ClassDetailsT = {
   name: 'BridgeSocketFactory',
   component: '',
   state: 'delegate',
   methods: [{
     name: '',
     overloads: [
-        [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }, { arg: 'origin', t: 'string' }],
-        [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'URL' }],
+        { args: [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }, { arg: 'origin', t: 'string' }] },
+        { args: [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'URL' }] },
       ],
   }],
   relations: [],
 };
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'preserves delegate signature through DSL decompile and parse',
   testType: 'internalApi',
   prompt: {
@@ -30,7 +30,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 
 export function registerDelegateRoundtripCase(): void {
   test(TEST_CASE_METADATA.title, () => {
-    const parsed: ClassDetails | Error = Model.parse(Model.decompile(DELEGATE));
+    const parsed: ClassDetailsT | Error = Model.parse(Model.decompile(DELEGATE));
     expect(parsed).toEqual(DELEGATE);
   });
 }

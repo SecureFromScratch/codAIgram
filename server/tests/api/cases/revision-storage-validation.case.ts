@@ -5,10 +5,13 @@ import { readFileSync } from 'node:fs';
 import path from 'node:path';
 import { rebuildClassHistory, reviseClass } from '../../../dist/class-revision.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
-import { parseStoredClassRevision, parseStoredClassSnapshot } from '../../../dist/class-storage-schema.js';
-import type { ClassRevision, ClassUpdate } from '../../../dist/class-revision.js';
+import { parseStoredClassRevision, parseStoredClassSnapshot, reduceStoredClassSnapshot } from '../../../dist/class-storage-schema.js';
+import { Filepath, IsoDateTime, OverloadSignature, vv_SourcePath, vv_SourcePathOrEmpty } from '../../../dist/class-storage-values.js';
+import type { ClassRevision, ClassUpdate, CurrentClass } from '../../../dist/class-revision.js';
 import { INITIAL, SCAN, USER } from '../support/class-revision-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
+import type { Result } from 'neverthrow';
+import { ValidationError } from '@untrust/vv/zod';
 
 interface StorageValidationIssue {
   path: (string | number)[];
@@ -35,9 +38,45 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerRevisionStorageValidationCase(): void {
   test(TEST_CASE_METADATA.title, () => {
+    const validIsoDateTimeMillisecondSamples: readonly [string, number][] = [
+      ['2026-01-31T23:59:58Z', 0],
+      ['2026-01-31T23:59:58.000Z', 0],
+      ['2026-01-31T23:59:58.001Z', 1],
+      ['2026-01-31T23:59:58.999Z', 999],
+      ['2026-01-31T23:59:58.1Z', 100],
+      ['2026-01-31T23:59:58.123456789Z', 123],
+    ];
+    for (const [timestampText, expectedMilliseconds] of validIsoDateTimeMillisecondSamples) {
+      const parsedTimestamp: Result<IsoDateTime, ValidationError> = IsoDateTime.tryParse(timestampText);
+      assert.ok(parsedTimestamp.isOk(), 'Valid UTC timestamps with fractional seconds should parse.');
+      if (parsedTimestamp.isOk()) {
+        const preservedTimestampText: string = parsedTimestamp.value.exposeUnchecked();
+        const actualMilliseconds: number = new Date(preservedTimestampText).getUTCMilliseconds();
+        assert.equal(actualMilliseconds, expectedMilliseconds, 'The millisecond component should match the timestamp fraction.');
+        assert.equal(preservedTimestampText, timestampText, 'Parsing should preserve the timestamp fraction without rounding or truncation.');
+      }
+    }
+    const invalidIsoDateTimeSamples: readonly string[] = [
+      '2026-02-30T23:59:58.001Z',
+      '2026-01-31T23:59:60.001Z',
+      '2026-01-31T23:59:58.1234567890Z',
+    ];
+    for (const invalidTimestampText of invalidIsoDateTimeSamples) {
+      const invalidTimestampResult: Result<IsoDateTime, ValidationError> = IsoDateTime.tryParse(invalidTimestampText);
+      assert.equal(invalidTimestampResult.isOk(), false, 'Invalid calendar, clock, or fractional precision should be rejected.');
+    }
+    assert.ok(Filepath.tryParse('src/app.ts').isOk());
+    assert.ok(Filepath.tryParse('C:\\src\\app.ts').isOk());
+    assert.ok(Filepath.tryParse('/workspace/app.ts').isOk());
+    const parsedSourcePath: unknown = vv_SourcePath.parse('src\\app.ts');
+    assert.ok(parsedSourcePath instanceof Filepath);
+    const parsedEmptySourcePath: unknown = vv_SourcePathOrEmpty.parse('');
+    assert.equal(parsedEmptySourcePath, '');
+    assert.ok(OverloadSignature.tryParse('key: string').isOk());
+    assert.equal(OverloadSignature.tryParse('key: string\nresult: number').isOk(), false);
     // UNTRUST-ALLOW-NULLISH: This case creates the class's first revision, so the reducer must receive no previous snapshot and record an initial state.
     const created: RevisionResult = reviseClass(INITIAL, undefined, SCAN, '2026-11-15T09:35:00Z');
-    assert.deepEqual(parseStoredClassSnapshot(created.current), created.current);
+    assert.deepEqual(reduceStoredClassSnapshot(parseStoredClassSnapshot(created.current)), created.current);
     const delegateOrigin: { kind: string; name: string; version: string } = { kind: 'scan', name: 'yariv', version: 'scan-1' };
     const delegateSnapshot: unknown = {
       name: 'BridgeSocketFactoryT',
@@ -55,7 +94,7 @@ export function registerRevisionStorageValidationCase(): void {
       }],
       relations: [],
     };
-    const storedDelegate = parseStoredClassSnapshot(delegateSnapshot);
+    const storedDelegate: CurrentClass = reduceStoredClassSnapshot(parseStoredClassSnapshot(delegateSnapshot));
     assert.equal(storedDelegate.state, 'delegate');
     assert.equal(storedDelegate.methods[0]?.name, '');
     const unnamedMemberOnOrdinaryClass: unknown = {

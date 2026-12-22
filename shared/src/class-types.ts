@@ -1,17 +1,8 @@
-import { JsonMap } from './json-map.js';
-import { FileName } from './file-name.js';
-
-export interface ClassDetails {
-  name: string;
-  component: FileName | '';
-  usage?: 'ex'|'dto';
-  sourceFile?: string;
-  modifiedAt?: string;
-  methods: ClassMember[];
-  relations: ClassRelation[];
-  state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
-  aliasType?: CompositeTypeT;
-}
+import { vv_ComponentName, vv_SourcePath } from './file-and-path.js';
+import { IsoDateTime } from './iso-date-time.js';
+import { ALLOWDUPS, PUBLIC, PublicDisclosure, UNIQUE, JsonMap, ValidationError, vv, type VVInfer, type VvSafeParseResultT, type VvSchema } from '@untrust/vv/zod';
+import { CodingIdentifier, PrintableAscii } from '@untrust/vv/prebuilt';
+import type { Result } from 'neverthrow';
 
 export interface ClassRelation {
   kind: 'OWNS' | 'REF' | 'UNK';
@@ -22,115 +13,228 @@ export interface ClassRelation {
   many: boolean;
 }
 
-export interface ClassMember {
+/*export interface ClassMember {
   name: string;
-  overloads: ArgsListT[];
-}
+  overloads: { args: ArgsListT }[];
+}*/
 
 export interface FieldType {
   arg: string;
   t: CompositeTypeT;
-  mutability?: 'm' | 'x' | 'r';
+}
+
+// Typical values: "example", "example with spaces"
+export class TypeExpression extends PrintableAscii<PublicDisclosure> {
+  public constructor(value: string) { super(value, PUBLIC); }
+  protected min(): number { return 1; }
+  protected max(): number { return 1000; }
+};
+// Typical values: "example", "example with spaces"
+export class StringLiteral extends PrintableAscii<PublicDisclosure> {
+  public constructor(value: string) { super(value, PUBLIC); }
+  protected min(): number { return 1; }
+  protected max(): number { return 30; }
+}
+
+export type CompositeTypeValueT = TypeExpression | StringLiteral[] | JsonMap<CodingIdentifier, CompositeTypeValueT>;
+export const vv_CompositeType: VvSchema<CompositeTypeValueT> = vv.lazy(
+  (): VvSchema<CompositeTypeValueT> => vv.union([TypeExpression, vv.array(StringLiteral, { min: 0, max: 100 }, ALLOWDUPS), vv.recordMap(CodingIdentifier, vv_CompositeType, { min: 0, max: 100 })]),
+);
+
+export const vv_PseudoArgForField = vv.object({
+  arg: vv.enum(['+RO', '+RW', '+GET', '+SET', '+PROP']),
+  t: vv_CompositeType
+});
+
+const vv_PseudoArgForReturnType = vv.object({ arg: vv.literal('+RET'), t: vv_CompositeType });
+
+// Typical values: "options", "value"
+const vv_CallArgument = vv.object({ arg: CodingIdentifier, t: vv_CompositeType });
+
+const vv_OverloadField = vv.object({
+  args: vv.array(vv_PseudoArgForField, { min: 1, max: 1 }, ALLOWDUPS)
+})
+
+// Typical values: "", "+RW: string", "options: { name: string }"
+class OverloadSignature extends PrintableAscii<PublicDisclosure> {
+  public constructor(value: string) { super(value, PUBLIC); }
+  protected min(): number { return 0; }
+  protected max(): number { return 256000; }
+}
+
+export const vv_MethodArguments = vv.refine(
+  vv.array(
+    vv.union([vv_PseudoArgForReturnType, vv_CallArgument]),
+    { min: 0, max: 100 }, ALLOWDUPS),
+  (arr): boolean => arr.every((field, index): boolean => field.arg !== '+RET' || index === 0));
+export const vv_OverloadMethod = vv.object({
+  args: vv_MethodArguments,
+});
+const vv_ModifiedOverloadMethod = vv.object({
+  args: vv_MethodArguments,
+  modifies: vv.union([vv.val(OverloadSignature), vv.literal('')]).optional(),
+});
+
+const vv_ClassName = vv.val(CodingIdentifier);
+const vv_RelationName = vv.union([CodingIdentifier, vv.literal('')]);
+export const vv_ClassRelation = vv.object({
+  kind: vv.enum(['OWNS', 'REF', 'UNK']),
+  name: vv_RelationName,
+  member: vv.optional(CodingIdentifier),
+  target: vv_ClassName,
+  many: vv.boolean(),
+});
+export const vv_ModifiedClassRelation = vv.object({
+  kind: vv.enum(['OWNS', 'REF', 'UNK']),
+  name: vv_RelationName,
+  member: vv.optional(CodingIdentifier),
+  target: vv_ClassName,
+  many: vv.boolean(),
+  modifies: vv_RelationName.optional(),
+});
+export type ModifiedClassRelationT = VVInfer<typeof vv_ModifiedClassRelation>;
+export type ClassRelationT = VVInfer<typeof vv_ClassRelation>;
+
+export const vv_ClassMemberField = vv.object({ // Member field output
+  name: CodingIdentifier,
+  overloads: vv.array(vv_OverloadField, { min: 1, max: 1 }, ALLOWDUPS),
+});
+export const vv_ModifiedClassMemberField = vv.object({ // Member field update
+  name: CodingIdentifier,
+  overloads: vv.array(vv_OverloadField, { min: 1, max: 1 }, ALLOWDUPS),
+  modifies: vv.val(CodingIdentifier).optional(),
+});
+export type ModifiedClassMemberFieldT = VVInfer<typeof vv_ModifiedClassMemberField>;
+export type ClassMemberFieldT = VVInfer<typeof vv_ClassMemberField>;
+
+export const vv_ClassMethodCall = vv.object({ // Method call output
+  name: CodingIdentifier,
+  overloads: vv.array(vv_OverloadMethod, { min: 0, max: 100 }, ALLOWDUPS),
+});
+export const vv_ModifiedClassMethodCall = vv.object({ // Method call update
+  name: CodingIdentifier,
+  overloads: vv.array(vv_ModifiedOverloadMethod, { min: 0, max: 100 }, ALLOWDUPS),
+  modifies: vv.val(CodingIdentifier).optional(),
+});
+export type ModifiedClassMethodCallT = VVInfer<typeof vv_ModifiedClassMethodCall>;
+export type ClassMethodCallT = VVInfer<typeof vv_ClassMethodCall>;
+
+export const vv_ClassCallable = vv.object({ // Callable object output
+  name: vv.enum(['']),
+  overloads: vv.array(vv_OverloadMethod, { min: 1, max: 100 }, ALLOWDUPS),
+});
+export type ClassCallableT = VVInfer<typeof vv_ClassCallable>;
+
+export const vv_ModifiedClassMember = vv.union([
+  vv_ModifiedClassMemberField,
+  vv_ModifiedClassMethodCall,
+  vv_ClassCallable,
+]);
+export const vv_ClassMember = vv.union([
+  vv_ClassMemberField,
+  vv_ClassMethodCall,
+  vv_ClassCallable
+]);
+export type ModifiedClassMemberT = VVInfer<typeof vv_ModifiedClassMember>;
+export type ClassMemberT = VVInfer<typeof vv_ClassMember>;
+
+type ClassStateT = 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
+interface ClassDetailsMethodsValidationInput {
+  readonly state: ClassStateT | undefined;
+  readonly aliasType: CompositeTypeValueT | undefined;
+  readonly methods: readonly { readonly name: CodingIdentifier | ''; readonly overloads: readonly unknown[] }[];
+  readonly relations: readonly unknown[];
+}
+
+function hasValidClassDetailsAliasType(details: ClassDetailsMethodsValidationInput): boolean {
+  return details.aliasType === undefined || details.state === 'alias' || details.state === 'union';
+}
+
+function hasValidClassDetailsMethods(details: ClassDetailsMethodsValidationInput): boolean {
+  if (details.state === 'delegate') {
+    return details.methods.length === 1
+      && details.methods[0]?.name === ''
+      && details.methods[0].overloads.length > 0
+      && details.relations.length === 0;
+  }
+  return details.methods.every((member): boolean => member.name !== '' || member.overloads.length > 0);
+}
+
+export const vv_ClassDetailsBase = vv.object({
+  name: CodingIdentifier,
+  component: vv_ComponentName,
+  usage: vv.enum(['ex', 'dto']).optional(),
+  sourceFile: vv_SourcePath.optional(),
+  modifiedAt: vv.optional(IsoDateTime),
+  state: vv.enum(['partial', 'deleted', 'delegate', 'union', 'alias', 'module']).optional(),
+  aliasType: vv_CompositeType.optional(),
+});
+const vv_ClassDetails = vv.refine(vv.refine(vv_ClassDetailsBase.extend({
+  methods: vv.array(vv_ClassMember, { min: 0, max: 100 }, UNIQUE, (value: ClassMemberT) => value.name),
+  relations: vv.array(vv_ClassRelation, { min: 0, max: 100 }, UNIQUE, (value: ClassRelationT) => value.name),
+}), hasValidClassDetailsAliasType, 'Alias types are only valid for alias or union classes.'), hasValidClassDetailsMethods, 'Invalid class members for this class state.');
+const vv_ModifiedClassDetails = vv.refine(vv.refine(vv_ClassDetailsBase.extend({
+  methods: vv.array(vv_ModifiedClassMember, { min: 0, max: 100 }, UNIQUE, (value: ModifiedClassMemberT) => value.name),
+  relations: vv.array(vv_ModifiedClassRelation, { min: 0, max: 100 }, UNIQUE, (value: ModifiedClassRelationT) => value.name),
+}), hasValidClassDetailsAliasType, 'Alias types are only valid for alias or union classes.'), hasValidClassDetailsMethods, 'Invalid class members for this class state.');
+export type ClassDetailsT = VVInfer<typeof vv_ClassDetails>;
+export type ModifiedClassDetailsT = VVInfer<typeof vv_ModifiedClassDetails>;
+
+type ClassDetailsSchemaT = typeof vv_ClassDetails;
+type ModifiedClassDetailsSchemaT = typeof vv_ModifiedClassDetails;
+const classDetailsDuplicateNameWorkaround: ClassDetailsSchemaT = vv_ClassDetails;
+const modifiedClassDetailsDuplicateNameWorkaround: ModifiedClassDetailsSchemaT = vv_ModifiedClassDetails;
+export namespace onlyForTests {
+  export const vv_ClassDetails: ClassDetailsSchemaT = classDetailsDuplicateNameWorkaround;
+  export const vv_ModifiedClassDetails: ModifiedClassDetailsSchemaT = modifiedClassDetailsDuplicateNameWorkaround;
+  export const vv_ClassDetailsList = vv.array(vv_ClassDetails, { min: 0, max: 100 }, ALLOWDUPS);
+  export const vv_ModifiedClassDetailsList = vv.array(vv_ModifiedClassDetails, { min: 0, max: 100 }, ALLOWDUPS);
 }
 
 export type ArgsListT = FieldType[];
 export type EnumValuesT = string[];
 export type TypeNameT = string;
-export type NamedTupleT = JsonMap<string, CompositeTypeT>;
+export type NamedTupleT = JsonMap<CodingIdentifier, CompositeTypeT>;
 export type CompositeTypeT = TypeNameT | EnumValuesT | NamedTupleT;
 
-export function isClassDetails(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && !('isPartial' in value) && (!('state' in value) || value.state === 'partial' || value.state === 'deleted' || value.state === 'delegate' || value.state === 'union' || value.state === 'alias' || value.state === 'module') && (!('aliasType' in value) || value.aliasType === undefined || isCompositeType(value.aliasType)) && (!('usage' in value) || value.usage === 'ex' || value.usage === 'dto' || value.usage === undefined) && (!('sourceFile' in value) || value.sourceFile === undefined || typeof value.sourceFile === 'string') && (!('modifiedAt' in value) || value.modifiedAt === undefined || typeof value.modifiedAt === 'string') && 'name' in value && typeof value.name === 'string' && 'component' in value && isFileNameValue(value.component) && 'methods' in value && Array.isArray(value.methods) && value.methods.every(isClassMember) && 'relations' in value && Array.isArray(value.relations) && value.relations.every(isClassRelation) && ('state' in value && value.state === 'delegate' ? isDelegateMemberList(value.methods) && value.relations.length === 0 : value.methods.every((member: ClassMember) : unknown => member.name !== '' || member.overloads.length > 0 && member.overloads.every(isCallableOverload)));
+export function parseClassDetails(value: unknown, onInvalidInput: (error: Error) => never): ClassDetailsT {
+  const parsed: VvSafeParseResultT<ClassDetailsT> = vv_ClassDetails.safeParse(value);
+  if (!parsed.success) {
+    const validationMessage: string = parsed.error.issues.map((issue): string => issue.message).join('; ');
+    return onInvalidInput(new Error(`Invalid class details: ${validationMessage}`));
+  }
+  return parsed.data;
 }
 
-function isFileNameValue(value: unknown): value is FileName | '' {
-  return value === '' || value instanceof FileName || typeof value === 'string' && /^[A-Za-z0-9][A-Za-z0-9_.-]{0,199}$/u.test(value);
+export function parseModifiedClassDetails(value: unknown, onInvalidInput: (error: Error) => never): ModifiedClassDetailsT {
+  const parsed: VvSafeParseResultT<ModifiedClassDetailsT> = vv_ModifiedClassDetails.safeParse(value);
+  if (!parsed.success) {
+    const validationMessage: string = parsed.error.issues.map((issue): string => issue.message).join('; ');
+    return onInvalidInput(new Error(`Invalid class details: ${validationMessage}`));
+  }
+  return parsed.data;
 }
 
-function isDelegateMemberList(value: unknown): boolean {
-  if (!Array.isArray(value) || value.length !== 1) return false;
-  const members: ClassMember[] = value.filter(isClassMember);
-  const member: ClassMember | undefined = members.at(0);
-  if (!member) return false;
-  return member.name === '' && member.overloads.length > 0 && member.overloads.every(isCallableOverload);
+export function validateExposedCompositeType(value: unknown, onInvalidInput: (error: Error) => never): CompositeTypeT {
+  if (value instanceof TypeExpression) return value.exposeUnchecked();
+  if (Array.isArray(value) && value.every((item: unknown): boolean => item instanceof StringLiteral)) {
+    return value.map((item: StringLiteral): string => item.exposeUnchecked());
+  }
+  if (value instanceof JsonMap) {
+    const result: NamedTupleT = new JsonMap<CodingIdentifier, CompositeTypeT>();
+    for (const [key, child] of value) result.set(key, validateExposedCompositeType(child, onInvalidInput));
+    return result;
+  }
+  const parsed: VvSafeParseResultT<CompositeTypeValueT> = vv_CompositeType.safeParse(value);
+  if (!parsed.success) {
+    const message: string = parsed.error.issues.map((issue): string => issue.message).join('; ');
+    return onInvalidInput(new Error(`Invalid composite type: ${message}`));
+  }
+  return validateExposedCompositeType(parsed.data, onInvalidInput);
 }
 
-function isCallableOverload(value: ArgsListT): boolean {
-  return value.every((field: FieldType, index: number) : unknown => field.arg !== '+RET' || index === 0);
-}
-
-function isNonNullObject(value: unknown): value is object {
-  return typeof value === 'object' && value !== null;
-}
-
-export function isClassMember(value: unknown): boolean {
-  // UNTRUST-ALLOW-NULLISH: A class-member value arrives from JSON or persistence and may be null, so reject it before inspecting its required name and overload fields.
-  return typeof value === 'object' && value !== null && 'name' in value && typeof value.name === 'string' && 'overloads' in value && Array.isArray(value.overloads) && value.overloads.every(isClassOverload);
-}
-
-function isClassOverload(value: unknown): boolean {
-  if (Array.isArray(value)) return value.every(isFieldType) && hasFirstReturnMarker(value);
-  // UNTRUST-ALLOW-NULLISH: Overloads arrive as untrusted JSON; reject null before checking the structured overload's argument array.
-  return typeof value === 'object' && !!value && 'args' in value && Array.isArray(value.args) && value.args.every(isFieldType) && hasFirstReturnMarker(value.args);
-}
-
-function hasFirstReturnMarker(value: readonly unknown[]): boolean {
-  return value.every((field: unknown, index: number) : unknown => !isNonNullObject(field) || !('arg' in field) || field.arg !== '+RET' || index === 0);
-}
-
-export function isFieldType(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && 'arg' in value && typeof value.arg === 'string' && 't' in value && isCompositeType(value.t) && (!('mutability' in value) || value.mutability === 'm' || value.mutability === 'x' || value.mutability === 'r');
-}
-
-export function isCompositeType(value: unknown): boolean {
-  if (Array.isArray(value)) return value.every((item: unknown) : boolean => typeof item === 'string');
-  return typeof value === 'string' || typeof value === 'object' && value !== null && !Array.isArray(value) && Object.values(value).every(isCompositeType);
-}
-
-export function isClassRelation(value: unknown): boolean {
-  return typeof value === 'object' && value !== null && 'kind' in value && (value.kind === 'OWNS' || value.kind === 'REF' || value.kind === 'UNK') && 'name' in value && typeof value.name === 'string' && (!('member' in value) || typeof value.member === 'string') && 'target' in value && typeof value.target === 'string' && 'many' in value && typeof value.many === 'boolean';
-}
-
-export function parseClassDetails(value: unknown, onInvalidInput: (error: Error) => never): ClassDetails {
-  if (!isClassDetails(value)) return onInvalidInput(new Error('Invalid class details.'));
-  const details: ClassDetails = value as ClassDetails;
-  const result: ClassDetails = {
-    name: details.name,
-    component: details.component === '' || details.component instanceof FileName ? details.component : new FileName(details.component),
-    relations: details.relations,
-    methods: details.methods.map((member: ClassMember): ClassMember => parseClassMember(member, onInvalidInput)) };
-  if (details.usage) result.usage = details.usage;
-  if (details.state) result.state = details.state;
-  if (details.aliasType !== undefined) result.aliasType = parseCompositeType(details.aliasType, onInvalidInput);
-  if (details.sourceFile) result.sourceFile = details.sourceFile;
-  if (details.modifiedAt) result.modifiedAt = details.modifiedAt;
-  return result;
-}
-
-function parseClassMember(member: ClassMember, onInvalidInput: (error: Error) => never): ClassMember {
-  const overloads: (ArgsListT | { args: ArgsListT })[] = member.overloads as (ArgsListT | { args: ArgsListT })[];
-  return {
-    name: member.name,
-    overloads: overloads.map((overload: ArgsListT | { args: ArgsListT }): ArgsListT => parseClassOverload(overload, onInvalidInput))
-  };
-}
-
-function parseClassOverload(overload: ArgsListT | { args: ArgsListT }, onInvalidInput: (error: Error) => never): ArgsListT {
-  const fields: ArgsListT = Array.isArray(overload) ? overload : overload.args;
-  return fields.map((field: FieldType): FieldType => parseFieldType(field, onInvalidInput));
-}
-
-function parseFieldType(field: FieldType, onInvalidInput: (error: Error) => never): FieldType {
-  const result: FieldType = {
-    arg: field.arg,
-    t: parseCompositeType(field.t, onInvalidInput),
-  };
-  if (field.mutability) result.mutability = field.mutability;
-  return result;
-}
-
-function parseCompositeType(value: unknown, onInvalidInput: (error: Error) => never): CompositeTypeT {
-  if (typeof value === 'string') return value;
-  if (Array.isArray(value) && value.every((item: unknown) : boolean => typeof item === 'string')) return value as string[];
-  return JsonMap.fromJson<string, CompositeTypeT>(value, (name: string) : string => name, (child: unknown) : CompositeTypeT => parseCompositeType(child, onInvalidInput), onInvalidInput);
+export function parseCodingIdentifier(value: string, onInvalidInput: (error: Error) => never): CodingIdentifier {
+  const parsed: Result<CodingIdentifier, ValidationError> = CodingIdentifier.tryParse(value);
+  if (parsed.isErr()) return onInvalidInput(new Error(`Invalid named tuple key '${value}': ${parsed.error.message}`));
+  return parsed.value;
 }

@@ -1,16 +1,14 @@
 import { expect, test } from 'vitest';
 import { type ClassWorkspaceModel } from '../../../src/class-model/index';
 import { Model } from '../../../src/model-current/index';
-import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-const CLASS_A: ClassDetails = { name: 'A', component: '', methods: [], relations: [] };
+const CLASS_A: ClassDetailsT = { name: 'A', component: '', methods: [], relations: [] };
 
-const CLASS_B: ClassDetails = { name: 'B', component: '', methods: [], relations: [] };
+const CLASS_B: ClassDetailsT = { name: 'B', component: '', methods: [], relations: [] };
 
-type ClassWorkspaceModelT = ClassWorkspaceModel;
-
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'keeps separately swappable model instances isolated',
   testType: 'internalApi',
   prompt: {
@@ -23,7 +21,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
 export function registerModelSwappingCase(): void {
   test(TEST_CASE_METADATA.title, () => {
     const model: Model = new Model();
-    const original: ClassWorkspaceModelT = model.current;
+    const original: ClassWorkspaceModel = model.current;
     original.initClasses([CLASS_A]);
 
     model.current = new Model().current;

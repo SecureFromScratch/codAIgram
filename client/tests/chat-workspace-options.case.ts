@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import type { WorkspaceFolderT } from '@codaigram/bridge-protocol/client';
 import { buildChatPromptOptions } from '../src/chat-workspace/index';
-import type { TestCaseMetadataT } from './test-case-metadata';
+import type { TestCaseMetadata } from './test-case-metadata';
 
 const WORKSPACES: readonly WorkspaceFolderT[] = [
   {
@@ -29,7 +29,7 @@ const THIRD_WORKSPACE_URI: string = 'file:///C:/work/three';
 type ChatPromptOptionsT = ReturnType<typeof buildChatPromptOptions>;
 type ChatPromptDefaultsT = Pick<ChatPromptOptionsT, 'projectName' | 'relatedFile' | 'relatedClass' | 'relatedMember'>;
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'sends the selected AI folder as cwd and all selected folders as work folders',
   testType: 'internalApi',
   prompt: {

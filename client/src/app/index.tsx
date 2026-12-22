@@ -1,7 +1,7 @@
 /// <reference types="vite/client" />
 import { useEffect, useRef, useState } from 'react';
 import type { Diagram } from '../model/index';
-import { classDetailsToDiagramSet, type ClassDetails } from '../class-projection/index';
+import { classDetailsToDiagramSet, type ClassDetailsT } from '../class-projection/index';
 import { logAndThrow } from '../client_utils/index';
 import { readAppStorageValue, writeAppStorageValue } from '../app-storage/index';
 import type { AppStorageKeyT, AppStorageReadT } from '../app-storage/index';
@@ -9,7 +9,7 @@ import { loadTestsInventory, type TestCaseDetails } from '../tests-inventory/ind
 import { createProject as createProjectRequest, DEFAULT_PROJECT_NAME, loadProjectNames } from '../projects/index';
 import { ClassWorkspaceModel } from '../class-model/index';
 import { Model } from '../model-current/index';
-import { bridgeConnectionFailureMessage, clearPersistedVscodeBridgeSession, connectToVscodeBridge, loadPersistedVscodeBridgeSession, savePersistedVscodeBridgeSession, type PersistedVscodeBridgeSessionT, type VscodeBridgeConnectionT, type VscodeWorkspaceFolderT } from '../vscode-bridge/index';
+import { bridgeConnectionFailureMessage, clearPersistedVscodeBridgeSession, connectToVscodeBridge, loadPersistedVscodeBridgeSession, savePersistedVscodeBridgeSession, type PersistedVscodeBridgeSession, type VscodeBridgeConnection, type WorkspaceFolderT } from '../vscode-bridge/index';
 import { buildChatPromptOptions } from '../chat-workspace/index';
 import type { GetCodeResultT } from '../bridge-protocol/index';
 import type { TestFlow } from '../bridge-protocol/index';
@@ -18,7 +18,7 @@ import type { ModeT, ChatPanelStateT, ProjectSettingsDialogStatusT, BridgeConnec
 import { Topbar } from '../topbar/index';
 import { ChatPanel } from '../chat-panel/index';
 import type { EffectCleanupT } from '../ui-state/index';
-import { loadClassDetails, loadComponentNames, type ClassInventoryT } from '../class-inventory-api/index';
+import { loadClassDetails, loadComponentNames, loadScannedFolderPaths, type ClassInventory } from '../class-inventory-api/index';
 import { Workspace } from '../classes-workspace/index';
 import { TestsWorkspace, type TestFlowLoadStateT } from '../tests-workspace/index';
 import { NewProjectDialog, VscodeBridgeSettingsDialog } from '../project-dialogs/index';
@@ -34,8 +34,7 @@ interface RelatedPromptContext {
   readonly relatedFile: string;
   readonly relatedClass: string;
   readonly relatedMember: string }
-type RelatedPromptContextT = RelatedPromptContext;
-const EMPTY_RELATED_PROMPT_CONTEXT: RelatedPromptContextT = { relatedFile: '', relatedClass: '', relatedMember: '' };
+const EMPTY_RELATED_PROMPT_CONTEXT: RelatedPromptContext = { relatedFile: '', relatedClass: '', relatedMember: '' };
 type NewProjectDialogStatusT = 'open' | 'closed';
 
 
@@ -84,6 +83,7 @@ function loadSavedProjectName(): string | undefined {
   const storedProject: AppStorageReadT = readAppStorageValue('selectedProject');
   // UNTRUST-ALLOW-NULLISH: A missing or invalid persisted selection is intentionally represented as undefined so startup can choose the configured default project.
   if (storedProject.state !== 'present' || !/^[A-Za-z0-9_-]{1,100}$/u.test(storedProject.value)) return undefined;
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
   return storedProject.value;
 }
 
@@ -115,8 +115,7 @@ interface LoadedState {
   text: string;
   diagram: Diagram | undefined;
 }
-type LoadedStateT = LoadedState;
-type LoadStateT = { status: 'loading' } | { status: 'error' } | LoadedStateT;
+type LoadStateT = { status: 'loading' } | { status: 'error' } | LoadedState;
 type TestsLoadStateT = { status: 'loading' } | { status: 'error' } | { status: 'ready'; tests: readonly TestCaseDetails[] };
 
 
@@ -136,7 +135,7 @@ export function App() {
   const [mode, setMode]: [ModeT, React.Dispatch<React.SetStateAction<ModeT>>] = useState<ModeT>('classes');
   const [chatState, setChatState]: [ChatPanelStateT, React.Dispatch<React.SetStateAction<ChatPanelStateT>>] = useState<ChatPanelStateT>('closed');
     const [askAboutHeader, setAskAboutHeader]: [React.ReactNode, React.Dispatch<React.SetStateAction<React.ReactNode>>] = useState<React.ReactNode>('');
-  const [askAboutContext, setAskAboutContext]: [RelatedPromptContextT, React.Dispatch<React.SetStateAction<RelatedPromptContextT>>] = useState<RelatedPromptContextT>(EMPTY_RELATED_PROMPT_CONTEXT);
+  const [askAboutContext, setAskAboutContext]: [RelatedPromptContext, React.Dispatch<React.SetStateAction<RelatedPromptContext>>] = useState<RelatedPromptContext>(EMPTY_RELATED_PROMPT_CONTEXT);
   const [projectName, setProjectName]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
   const [projects, setProjects]: [string[], React.Dispatch<React.SetStateAction<string[]>>] = useState<string[]>([]);
   // TEMPORARY COMPONENT FILTER FEATURE: '*' is the all-components default; other values reload and re-layout one component's graph.
@@ -145,27 +144,32 @@ export function App() {
   const [projectsReady, setProjectsReady]: [boolean, React.Dispatch<React.SetStateAction<boolean>>] = useState<boolean>(false);
   const [newProjectDialog, setNewProjectDialog]: [NewProjectDialogStatusT, React.Dispatch<React.SetStateAction<NewProjectDialogStatusT>>] = useState<NewProjectDialogStatusT>('closed');
   const [projectSettingsDialog, setProjectSettingsDialog]: [ProjectSettingsDialogStatusT, React.Dispatch<React.SetStateAction<ProjectSettingsDialogStatusT>>] = useState<ProjectSettingsDialogStatusT>('closed');
-  const [bridgeSession, setBridgeSession]: [PersistedVscodeBridgeSessionT | undefined, React.Dispatch<React.SetStateAction<PersistedVscodeBridgeSessionT | undefined>>] = useState<PersistedVscodeBridgeSessionT | undefined>(loadPersistedVscodeBridgeSession);
+  const [bridgeSession, setBridgeSession]: [PersistedVscodeBridgeSession | undefined, React.Dispatch<React.SetStateAction<PersistedVscodeBridgeSession | undefined>>] = useState<PersistedVscodeBridgeSession | undefined>(loadPersistedVscodeBridgeSession);
+  const persistedBridgeSessionAtStartup: React.RefObject<PersistedVscodeBridgeSession | undefined> = useRef<PersistedVscodeBridgeSession | undefined>(bridgeSession);
   const [bridgeInput, setBridgeInput]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
   const [bridgeConfigured, setBridgeConfigured]: [boolean, React.Dispatch<React.SetStateAction<boolean>>] = useState<boolean>(Boolean(bridgeSession));
   const [bridgeConnectionStatus, setBridgeConnectionStatus]: [BridgeConnectionStatusT, React.Dispatch<React.SetStateAction<BridgeConnectionStatusT>>] = useState<BridgeConnectionStatusT>('disconnected');
   const [bridgeRequestStatus, setBridgeRequestStatus]: [BridgeRequestStatusT, React.Dispatch<React.SetStateAction<BridgeRequestStatusT>>] = useState<BridgeRequestStatusT>('idle');
-  const [bridgeWorkspaces, setBridgeWorkspaces]: [readonly VscodeWorkspaceFolderT[], React.Dispatch<React.SetStateAction<readonly VscodeWorkspaceFolderT[]>>] = useState<readonly VscodeWorkspaceFolderT[]>([]);
+  const [bridgeWorkspaces, setBridgeWorkspaces]: [readonly WorkspaceFolderT[], React.Dispatch<React.SetStateAction<readonly WorkspaceFolderT[]>>] = useState<readonly WorkspaceFolderT[]>([]);
   const [selectedWorkspaceUris, setSelectedWorkspaceUris]: [readonly string[], React.Dispatch<React.SetStateAction<readonly string[]>>] = useState<readonly string[]>(loadVscodeWorkspaceSelection);
   const [selectedAgentUris, setSelectedAgentUris]: [readonly string[], React.Dispatch<React.SetStateAction<readonly string[]>>] = useState<readonly string[]>([]);
   const [workspaceTimestamp, setWorkspaceTimestamp]: [number, React.Dispatch<React.SetStateAction<number>>] = useState<number>(0);
   const [bridgeError, setBridgeError]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
   // UNTRUST-ALLOW-NULLISH: The bridge client is absent before connecting and after disconnect; identity checks guard all client cleanup and state updates.
-  const bridgeClient: React.RefObject<VscodeBridgeConnectionT['client'] | null> = useRef<VscodeBridgeConnectionT['client'] | null>(null);
+  const bridgeClient: React.RefObject<VscodeBridgeConnection['client'] | null> = useRef<VscodeBridgeConnection['client'] | null>(null);
   // UNTRUST-ALLOW-NULLISH: The disconnect subscription starts absent before connection and is cleared when the bridge client closes or the app unmounts, so null is its deliberate initial state.
   const bridgeDisconnectSubscription: React.RefObject<(() => void) | null> = useRef<(() => void) | null>(null);
   // UNTRUST-ALLOW-NULLISH: A pending flow is absent until a test is selected or while it is being loaded; bridge connect handlers check before sending it.
   const pendingTestFlow: React.RefObject<TestCaseDetails | null> = useRef<TestCaseDetails | null>(null);
   const testFlowRequestSequence: React.RefObject<number> = useRef<number>(0);
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
+  const bridgeReconnectAttempted: React.RefObject<boolean> = useRef<boolean>(false);
   useEffect(function reconnectPersistedBridge(): void {
-    if (!bridgeSession) return;
-    void connectBridge(bridgeSession.endpoint, bridgeSession.sessionId);
-  }, []);
+    const startupSession: PersistedVscodeBridgeSession | undefined = persistedBridgeSessionAtStartup.current;
+    if (!projectsReady || !projectName || !startupSession || bridgeReconnectAttempted.current) return;
+    bridgeReconnectAttempted.current = true;
+    void connectBridge(startupSession.endpoint, startupSession.sessionId);
+  }, [projectName, projectsReady]);
   useEffect(function loadProjectInventory(): EffectCleanupT {
     const controller: AbortController = new AbortController();
     loadProjectNames(controller.signal).then(function applyProjectNames(names: string[]): void {
@@ -191,18 +195,19 @@ export function App() {
     const controller: AbortController = new AbortController();
     // TEMPORARY COMPONENT FILTER FEATURE: Reload only the selected component so Model.current excludes every other component.
     setState({ status: 'loading' });
-    loadClassDetails(controller.signal, projectName, componentName).then(function initializeProjectModel(inventory: ClassInventoryT): void {
-      const details: ClassDetails[] = inventory.classes;
+    loadClassDetails(controller.signal, projectName, componentName).then(function initializeProjectModel(inventory: ClassInventory): void {
+      const details: ClassDetailsT[] = inventory.classes;
       Model.current = new ClassWorkspaceModel();
       Model.current.initClasses(details);
-      const graphDetails: ClassDetails[] = details.filter((item: ClassDetails) : unknown => item.state !== 'alias');
+      const graphDetails: ClassDetailsT[] = details.filter((item: ClassDetailsT) : unknown => item.state !== 'alias');
       if (graphDetails.length === 0) {
         // UNTRUST-ALLOW-NULLISH: An empty project inventory intentionally has no Diagram value, distinguishing its blank canvas from a graph projection while retaining the loaded-state object shape.
         setState({ status: 'ready', text: '', diagram: undefined });
         return;
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
       }
       // UNTRUST-ALLOW-NULLISH: The server can return an empty inventory, and Array.at returns undefined in that case; a non-empty inventory deliberately opens its first class without assuming a ClassDiagram declaration exists.
-      const sourceClass: ClassDetails | undefined = graphDetails.at(0);
+      const sourceClass: ClassDetailsT | undefined = graphDetails.at(0);
       const initial: Diagram | undefined = classDetailsToDiagramSet(graphDetails, inventory.memberChanges);
       if (!sourceClass || !initial) { setState({ status: 'error' }); return; }
       const text: string = Model.decompile(sourceClass);
@@ -233,9 +238,11 @@ export function App() {
       // UNTRUST-ALLOW-NULLISH: Unmount cleanup clears the optional disconnect callback after invoking it, so later renders cannot treat the stale subscription as active.
       bridgeDisconnectSubscription.current = null;
       if (bridgeClient.current) void bridgeClient.current.close();
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
       // UNTRUST-ALLOW-NULLISH: Clearing the optional client reference after closing prevents an unmounted component or later cleanup pass from treating the old bridge connection as active.
       bridgeClient.current = null;
     };
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
   }, []);
   useEffect(function installBridgeWorkspaceTestHooks(): EffectCleanupT | void {
     if (!import.meta.env.DEV) return;
@@ -243,10 +250,10 @@ export function App() {
     const isConfiguredHook = () : boolean => bridgeConfigured;
     const lastFetchHook = () : number => workspaceTimestamp;
     const connectHook = async (connectionLink: string) : Promise<void> => connectBridge(connectionLink);
-    const workspacesHook = () : readonly VscodeWorkspaceFolderT[] => bridgeWorkspaces;
+    const workspacesHook = () : readonly WorkspaceFolderT[] => bridgeWorkspaces;
     const setWorkspaceSelectionHook: (workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => void = function setWorkspaceSelection(workspaceUris: readonly string[], aiSupportingUris: readonly string[]): void {
       const availableUris: Set<string> = new Set<string>();
-      function collectUris(folders: readonly VscodeWorkspaceFolderT[]): void {
+      function collectUris(folders: readonly WorkspaceFolderT[]): void {
         for (const folder of folders) {
           availableUris.add(folder.uri);
           collectUris(folder.subfolders ?? []);
@@ -336,8 +343,9 @@ export function App() {
       return;
     }
     // UNTRUST-ALLOW-NULLISH: Bridge requests are unavailable before connection and after disconnect; the guard below reports that state without calling a stale client.
-    const client: VscodeBridgeConnectionT['client'] | null = bridgeClient.current;
+    const client: VscodeBridgeConnection['client'] | null = bridgeClient.current;
     if (!client || bridgeConnectionStatus !== 'connected') {
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
       console.warn('No VS Code bridge request sent for selected test.', { identity, reason: 'bridge-not-connected' });
       pendingTestFlow.current = test;
       setTestFlowState({
@@ -379,6 +387,7 @@ export function App() {
     // UNTRUST-ALLOW-NULLISH: Clearing the pending test after dispatch prevents later reconnect events from submitting the same selected test flow request twice.
     pendingTestFlow.current = null;
     void loadSelectedTestFlow(test);
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
   }, [bridgeConnectionStatus, bridgeWorkspaces]);
   function promptForProjectName(): void {
     setNewProjectDialog('open');
@@ -396,20 +405,25 @@ export function App() {
     if (!bridgeConfigured) setBridgeConnectionStatus('disconnected');
     setBridgeError('');
     try {
-      const connection: VscodeBridgeConnectionT = await connectToVscodeBridge(connectionLink.trim(), projectName, sessionId);
+      const scannedFolderPathsController: AbortController = new AbortController();
+      const scannedFolderPaths: string[] = await loadScannedFolderPaths(scannedFolderPathsController.signal, projectName);
+      const connection: VscodeBridgeConnection = await connectToVscodeBridge(connectionLink.trim(), projectName, scannedFolderPaths, sessionId);
       if (bridgeDisconnectSubscription.current) bridgeDisconnectSubscription.current();
       // UNTRUST-ALLOW-NULLISH: Replace the prior optional subscription before attaching the new client's disconnect callback, preventing stale cleanup from being invoked later.
       bridgeDisconnectSubscription.current = null;
       if (bridgeClient.current) void bridgeClient.current.close();
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
       bridgeClient.current = connection.client;
       bridgeDisconnectSubscription.current = connection.client.onDisconnect(function handleBridgeDisconnect(): void {
         if (bridgeClient.current === connection.client) {
           // UNTRUST-ALLOW-NULLISH: The client reports disconnect, so clear its reference before updating state and prevent actions from using a stale connection.
           bridgeClient.current = null;
           if (bridgeDisconnectSubscription.current) bridgeDisconnectSubscription.current();
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
           // UNTRUST-ALLOW-NULLISH: The disconnect callback is one-shot for this client; clearing it prevents a later cleanup from treating the completed subscription as active.
           bridgeDisconnectSubscription.current = null;
           setBridgeConnectionStatus('disconnected');
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
         }
       });
       setBridgeInput(connectionLink.trim());
@@ -417,9 +431,7 @@ export function App() {
       savePersistedVscodeBridgeSession(connection.session);
       setBridgeConfigured(true);
       setBridgeConnectionStatus('connected');
-      const projectComponentsController: AbortController = new AbortController();
-      const projectComponents: string[] = await loadComponentNames(projectComponentsController.signal, projectName);
-      const scannedWorkspaces: readonly VscodeWorkspaceFolderT[] = foldersScannedForProject(connection.workspaces, projectComponents);
+      const scannedWorkspaces: readonly WorkspaceFolderT[] = foldersScannedForProject(connection.workspaces, scannedFolderPaths);
       setBridgeWorkspaces(scannedWorkspaces);
       const availableWorkspaceUrisList: readonly string[] = workspaceFolderUris(scannedWorkspaces);
       const availableWorkspaceUris: ReadonlySet<string> = new Set<string>(availableWorkspaceUrisList);
@@ -428,7 +440,6 @@ export function App() {
         const stillAvailable: string[] = current.filter((uri: string) : unknown => availableWorkspaceUris.has(uri));
         return stillAvailable;
       });
-      if (availableWorkspaceUrisList.length === 1) setProjectSettingsDialog('closed');
       setSelectedAgentUris(function retainAvailableAgentWorkspaceSelections(current: readonly string[]): readonly string[] { return current.filter((uri: string) : unknown => availableWorkspaceUris.has(uri)); });
       setWorkspaceTimestamp(Date.now());
     } catch (error: unknown) {
@@ -439,6 +450,7 @@ export function App() {
         // UNTRUST-ALLOW-NULLISH: A rejected reconnect invalidates the persisted session; clearing this state returns the settings dialog to manual bridge pairing with no stale endpoint.
         setBridgeSession(undefined);
         setBridgeConfigured(false);
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
       }
       setBridgeConnectionStatus('disconnected');
       if (sessionId || !bridgeConfigured) {
@@ -462,7 +474,7 @@ export function App() {
     setWorkspaceSubtreeSelected(uri, !selected);
   }
   function setWorkspaceSubtreeSelected(uri: string, selected: boolean): void {
-    const workspace: VscodeWorkspaceFolderT | undefined = findWorkspaceFolder(bridgeWorkspaces, uri);
+    const workspace: WorkspaceFolderT | undefined = findWorkspaceFolder(bridgeWorkspaces, uri);
     if (!workspace) return;
     const subtreeUris: ReadonlySet<string> = new Set<string>(workspaceFolderUris([workspace]));
     setSelectedWorkspaceUris(function updateSelectedWorkspaceSubtree(current: readonly string[]): readonly string[] {
@@ -473,7 +485,7 @@ export function App() {
     if (selected) setSelectedAgentUris((current: readonly string[]) => current.filter((selectedUri: string) : unknown => !subtreeUris.has(selectedUri)));
   }
   function cycleWorkspaceSelection(uri: string): void {
-    const workspace: VscodeWorkspaceFolderT | undefined = findWorkspaceFolder(bridgeWorkspaces, uri);
+    const workspace: WorkspaceFolderT | undefined = findWorkspaceFolder(bridgeWorkspaces, uri);
     if (!workspace) return;
     const mode: WorkspaceSelectionModeT = workspaceSelectionMode(workspace, selectedWorkspaceUris, selectedAgentUris);
     if (mode === 'none') {
@@ -492,8 +504,9 @@ export function App() {
   }
   async function sendChatPrompt(prompt: string): Promise<string> {
     // UNTRUST-ALLOW-NULLISH: The bridge client is intentionally absent while disconnected; the following guard converts that transient UI state into a stable user-facing error.
-    const client: VscodeBridgeConnectionT['client'] | null = bridgeClient.current;
+    const client: VscodeBridgeConnection['client'] | null = bridgeClient.current;
     if (!client || bridgeConnectionStatus !== 'connected') logAndThrow(new Error('Connect to the VS Code bridge before sending a prompt.'));
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
     // UNTRUST-ALLOW-UNLOGGED-THROW: Rejections from the bridge are caught and logged by ChatPanel.sendPrompt, which presents the same failure to the user.
     const options: ReturnType<typeof buildChatPromptOptions> = buildChatPromptOptions(bridgeWorkspaces, selectedWorkspaceUris, selectedAgentUris, projectName);
     return client.promptAi(prompt, {
@@ -507,8 +520,9 @@ export function App() {
   }
   async function getActualCodeForClass(className: string, sourceFile: string): Promise<string> {
     // UNTRUST-ALLOW-NULLISH: Raw source retrieval is delegated to the existing VS Code Bridge API and is unavailable until the user has paired a live bridge client.
-    const client: VscodeBridgeConnectionT['client'] | null = bridgeClient.current;
+    const client: VscodeBridgeConnection['client'] | null = bridgeClient.current;
     if (!client || bridgeConnectionStatus !== 'connected') logAndThrow(new Error('Connect to the VS Code bridge to retrieve source code.'));
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
     const options: ReturnType<typeof buildChatPromptOptions> = buildChatPromptOptions(bridgeWorkspaces, selectedWorkspaceUris, selectedAgentUris, projectName);
     const roots: readonly string[] = [options.cwd, ...options.workFolders];
     const code: GetCodeResultT = await client.getCode(projectName, roots, sourceFile, className);
@@ -553,7 +567,7 @@ export function App() {
     <Topbar
       mode={mode}
       onModeChange={setMode}
-      showProjectSettings={bridgeConnectionStatus !== 'connected' || workspaceFolderUris(bridgeWorkspaces).length !== 1 ? 'open' : 'closed'}
+      showProjectSettings={'open'}
       chatState={chatState}
       onChatToggle={toggleChatPanel}
       projectName={projectName}

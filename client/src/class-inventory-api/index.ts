@@ -1,7 +1,10 @@
 import type { ArchitecturalModule } from '../architecture/index';
 import { logAndThrow, loggedFetch } from '../client_utils/index.js';
-import { isClassDetails, isClassMember, parseClassDetails, type ClassDetails, type ClassMember } from '@codaigram/shared/class-types';
+import { parseClassDetails, type ClassDetailsT, type ClassMemberT } from '@codaigram/shared/class-types';
 import type { UnknownJsonRecord } from '@codaigram/shared/unknown-json-record';
+import { vv_SourcePath } from '@codaigram/shared/file-and-path';
+import { IsoDateTime } from '@codaigram/shared/iso-date-time';
+import { vv, type VVInfer, type VvSafeParseResultT } from '@untrust/vv/zod';
 
 export declare abstract class ClassInventoryApiModule extends ArchitecturalModule {}
 
@@ -9,16 +12,13 @@ export type MemberChangeStatusT = 'changed' | 'deleted';
 export interface MemberChange {
   name: string;
   status: MemberChangeStatusT;
-  member?: ClassMember;
+  member?: ClassMemberT;
 }
-export type MemberChangeT = MemberChange;
-export type ClassMemberChangesT = ReadonlyMap<string, readonly MemberChangeT[]>;
+export type ClassMemberChangesT = ReadonlyMap<string, readonly MemberChange[]>;
 export interface ClassInventory {
-  classes: ClassDetails[];
+  classes: ClassDetailsT[];
   memberChanges: ClassMemberChangesT;
 }
-export type ClassInventoryT = ClassInventory;
-
 // TEMPORARY COMPONENT FILTER FEATURE: Remove this endpoint helper together with the component selector if temporary graph filtering is retired.
 export async function loadComponentNames(signal: AbortSignal, projectName: string): Promise<string[]> {
   const response: Response = await loggedFetch(`/api/${encodeURIComponent(projectName)}/getComponents`, { signal });
@@ -26,6 +26,29 @@ export async function loadComponentNames(signal: AbortSignal, projectName: strin
   const data: unknown = await response.json();
   if (!Array.isArray(data) || !data.every((item: unknown) : boolean => typeof item === 'string')) logAndThrow(new Error('Invalid component names response.'));
   return data;
+}
+
+const vv_ScannedFolderApiRecord = vv.object({
+  path: vv_SourcePath,
+  lastScanned: vv.optional(IsoDateTime),
+  removedOn: vv.optional(IsoDateTime),
+});
+type ScannedFolderApiRecordT = VVInfer<typeof vv_ScannedFolderApiRecord>;
+
+export async function loadScannedFolderPaths(signal: AbortSignal, projectName: string): Promise<string[]> {
+  const response: Response = await loggedFetch(`/api/${encodeURIComponent(projectName)}/getScannedFolders`, { signal });
+  if (!response.ok) logAndThrow(new Error('Could not load scanned folder paths.'));
+  const data: unknown = await response.json();
+  if (!Array.isArray(data)) logAndThrow(new Error('Invalid scanned folder paths response.'));
+  const items: unknown[] = data;
+  const records: ScannedFolderApiRecordT[] = [];
+  for (const item of items) {
+    const parsed: VvSafeParseResultT<ScannedFolderApiRecordT> = vv_ScannedFolderApiRecord.safeParse(item);
+    if (!parsed.success) logAndThrow(new Error('Invalid scanned folder paths response.'));
+    records.push(parsed.data);
+  }
+  // TODO: Return SourcePathT values from this API instead of exposing them as strings.
+  return records.flatMap((record: ScannedFolderApiRecordT): string[] => record.lastScanned && !record.removedOn ? [record.path.exposeUnchecked()] : []);
 }
 
 interface GetClassesResponseJson {
@@ -48,13 +71,13 @@ interface MemberDeltaJson {
   readonly after: unknown;
 }
 
-export async function loadClassDetails(signal: AbortSignal, projectName: string, component: string = '*'): Promise<ClassInventoryT> {
+export async function loadClassDetails(signal: AbortSignal, projectName: string, component: string = '*'): Promise<ClassInventory> {
   const response: Response = await loggedFetch(`/api/${encodeURIComponent(projectName)}/getClasses?component=${encodeURIComponent(component)}`, { signal });
   if (!response.ok) logAndThrow(new Error('Could not load class details.'));
   const data: unknown = await response.json();
-  if (!isGetClassesResponseJson(data) || !data.classes.every(isClassDetails)) logAndThrow(new Error('Invalid class details response.'));
+  if (!isGetClassesResponseJson(data)) logAndThrow(new Error('Invalid class details response.'));
   return {
-    classes: data.classes.map((item: unknown) : ClassDetails => parseClassDetails(item, logAndThrow)),
+    classes: data.classes.map((item: unknown) : ClassDetailsT => parseClassDetails(item, logAndThrow)),
     memberChanges: memberChanges(data),
   };
 }
@@ -81,38 +104,51 @@ function isRecord(value: unknown): value is UnknownJsonRecord {
 }
 
 function memberChanges(data: GetClassesResponseJson): ClassMemberChangesT {
-  const result: Map<string, MemberChangeT[]> = new Map();
+  const result: Map<string, MemberChange[]> = new Map();
   if (!('lastChange' in data) || !isLastClassChangeJson(data.lastChange)) return result;
   data.lastChange.classes.forEach((classChange: unknown): void => collectClassMemberChanges(classChange, result));
   return result;
 }
 
-function collectClassMemberChanges(classChange: unknown, result: Map<string, MemberChangeT[]>): void {
+function collectClassMemberChanges(classChange: unknown, result: Map<string, MemberChange[]>): void {
   if (!isChangedClassJson(classChange)) return;
-  const changes: MemberChangeT[] = [];
+  const changes: MemberChange[] = [];
   classChange.changes.forEach((change: unknown): void => collectMemberChange(change, changes));
   if (changes.length > 0) result.set(classChange.name, changes);
 }
 
-function collectMemberChange(change: unknown, changes: MemberChangeT[]): void {
+function collectMemberChange(change: unknown, changes: MemberChange[]): void {
   if (!isMemberDeltaJson(change)) return;
   const before: unknown = change.before;
   const after: unknown = change.after;
-  if (after === 'absent' && isClassMember(before)) {
-    const member: ClassMember = before as ClassMember;
+  const beforeMember: ClassMemberT | undefined = parseMember(before);
+  const afterMember: ClassMemberT | undefined = parseMember(after);
+  if (after === 'absent' && beforeMember) {
     changes.push({
-      name: member.name,
+      name: identifierText(beforeMember.name),
       status: 'deleted',
-      member: parseMember(member),
+      member: beforeMember,
     });
-  } else if (after !== 'absent' && isClassMember(after)) {
-    const member: ClassMember = after as ClassMember;
-    changes.push({ name: member.name, status: 'changed' });
+  } else if (after !== 'absent' && afterMember) {
+    changes.push({ name: identifierText(afterMember.name), status: 'changed' });
   }
 }
 
-function parseMember(value: ClassMember): ClassMember {
-  const parsed: ClassDetails = parseClassDetails({ name: 'Member', methods: [value], relations: [] }, logAndThrow);
-  return parsed.methods[0]!;
+function parseMember(value: unknown): ClassMemberT | undefined {
+  try {
+    const parsed: ClassDetailsT = parseClassDetails({
+      name: 'Member',
+      component: '',
+      methods: [value],
+      relations: [],
+    }, (error: Error): never => { throw error; });
+    return parsed.methods[0];
+  } catch {
+    return undefined;
+  }
+}
+
+function identifierText(value: ClassMemberT['name']): string {
+  return typeof value === 'string' ? value : value.exposeUnchecked();
 }
 

@@ -19,18 +19,20 @@ interface WorkspaceProjectNode {
   readonly subfolders: readonly WorkspaceProjectNode[];
 };
 
-const NESTED_PROJECT: WorkspaceProjectNode = { name: 'nested-project', subfolders: [] };
 const PROJECTS: readonly WorkspaceProjectNode[] = [
-  { name: 'project-one', subfolders: [NESTED_PROJECT] },
-  { name: 'project-two', subfolders: [] },
+  { name: 'client', subfolders: [] },
+  { name: 'server', subfolders: [] },
+  { name: 'shared', subfolders: [] },
+  { name: 'bridge-protocol', subfolders: [] },
+  { name: 'tools', subfolders: [] },
 ];
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
-  title: 'returns tsconfig project folders recursively from a workspace folder',
+  title: 'returns every scanner-associated folder from the discovered VS Code workspace tree',
   testType: 'internalApi',
   prompt: {
     availability: 'available',
-    history: [{ when: '2026/11/26 00:00', text: 'Return WorkspaceFolderInfo with recursively nested project folders for directories containing tsconfig.json.' }],
+    history: [{ when: '2026/12/07 00:00', text: 'Make the actual bridge return every scanned component folder and exclude discovered folders that were not scanned for the selected project.' }],
   },
 };
 
@@ -46,7 +48,8 @@ export function registerWorkspaceProjectsCase(getApi: () => BridgeApi, trustedOr
     const api: BridgeApi = getApi();
     const workspaceRoot: string | undefined = process.env.CODAIGRAM_BRIDGE_WORKSPACE_PROJECT_ROOT;
     assert.ok(workspaceRoot, 'the workspace project fixture root is configured');
-    const directFolders: readonly WorkspaceProjectInfo[] = api.getWorkspaceFolders('workspace') as unknown as readonly WorkspaceProjectInfo[];
+    const scannedFolderPaths: readonly string[] = ['client', 'shared', 'bridge-protocol'].map((folder: string): string => path.join(workspaceRoot, folder));
+    const directFolders: readonly WorkspaceProjectInfo[] = api.getWorkspaceFolders('workspace', scannedFolderPaths) as unknown as readonly WorkspaceProjectInfo[];
     const expectedProjectTree: unknown = [{ name: path.basename(workspaceRoot), subfolders: PROJECTS }];
     assert.deepStrictEqual(projectTree(directFolders), expectedProjectTree);
 
@@ -55,8 +58,12 @@ export function registerWorkspaceProjectsCase(getApi: () => BridgeApi, trustedOr
         new NodeWebSocket(url, { headers: { Origin: origin } }) as unknown as BridgeSocket,
     );
     try {
-      const wireFolders: readonly WorkspaceProjectInfo[] = await client.getFolders('project-one') as readonly WorkspaceProjectInfo[];
-      const expectedProjectTree: unknown = [PROJECTS[0]];
+      const wireFolders: readonly WorkspaceProjectInfo[] = await client.getFolders('codaigram', scannedFolderPaths) as readonly WorkspaceProjectInfo[];
+      const expectedProjectTree: unknown = [
+        { name: 'client', subfolders: [] },
+        { name: 'shared', subfolders: [] },
+        { name: 'bridge-protocol', subfolders: [] },
+      ];
       assert.deepStrictEqual(projectTree(wireFolders), expectedProjectTree);
     } finally {
       await client.close();

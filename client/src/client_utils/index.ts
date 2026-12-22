@@ -1,7 +1,7 @@
 import type { ArchitecturalModule } from '../architecture/index';
 import type { Result } from 'neverthrow';
-import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { VscodeWorkspaceFolderT } from '../vscode-bridge/index.js';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import type { WorkspaceFolderT } from '../vscode-bridge/index.js';
 
 declare global {
   interface Window {
@@ -13,13 +13,13 @@ declare global {
 interface AppTestHooks {
   selectClass?: (name: string) => void;
   getSelection?: () => readonly string[];
-  tryGetModel?: (name: string) => Result<ClassDetails, Error>;
-  getClassChain?: (name: string) => readonly ClassDetails[];
+  tryGetModel?: (name: string) => Result<ClassDetailsT, Error>;
+  getClassChain?: (name: string) => readonly ClassDetailsT[];
   isVscodeBridgeConnected?: () => boolean;
   isVscodeBridgeConfigured?: () => boolean;
   workspacesLastFetchTimestamp?: () => number;
   connectToVscodeBridge?: (connectionLink: string) => Promise<void>;
-  getVscodeWorkspaces?: () => readonly VscodeWorkspaceFolderT[];
+  getVscodeWorkspaces?: () => readonly WorkspaceFolderT[];
   setVscodeWorkspaceSelection?: (workspaceUris: readonly string[], aiSupportingUris: readonly string[]) => void;
 }
 

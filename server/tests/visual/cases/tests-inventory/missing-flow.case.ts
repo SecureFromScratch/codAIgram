@@ -35,13 +35,13 @@ export function registerMissingTestFlowCase(): void {
         description: 'has a generated flow path',
         prompt: 'Missing flow fixture.',
         sourceFile: {
-            workspaceFolder: 'mock-project',
-            path: 'cases/missing-flow.case.ts'
+          workspaceFolder: 'mock-project',
+          path: 'cases/missing-flow.case.ts'
           },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: {
-            workspaceFolder: 'mock-project',
-            path: 'cases/missing-flow.case.flow.json'
+          workspaceFolder: 'mock-project',
+          path: 'cases/missing-flow.case.flow.json'
           },
       }]);
       await page.reload();
@@ -53,7 +53,7 @@ export function registerMissingTestFlowCase(): void {
 
       const failure: ReturnType<PageGetByRoleMethodT> = page.getByRole('alert');
       await failure.waitFor({ state: 'visible' });
-      const missingFlowErrorText: string | null = await failure.textContent();
+      const missingFlowErrorText: string = await failure.textContent() ?? '';
       assert.equal(missingFlowErrorText, 'Generated flow file was not found in the selected workspace.');
     } finally {
       await stopMockBridge(mockBridge.process);

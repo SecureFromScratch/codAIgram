@@ -104,7 +104,9 @@ export async function withSequenceDiagram(flow: TestFlow, inspect: SequenceDiagr
       name: flow.testname,
       description: 'checks sequence diagram arrow and label geometry',
       prompt: 'Check sequence diagram label and arrow geometry.',
-      sourceFile: { workspaceFolder: projectName, path: `tests/${flow.testname}.case.ts` },
+      sourceFile: { 
+        workspaceFolder: projectName, 
+        path: `tests/${flow.testname}.case.ts` },
       modifiedAt: '2026-12-03T00:00:00.000Z',
       flowFile: { workspaceFolder: projectName, path: flowFile },
     }]);
@@ -114,7 +116,8 @@ export async function withSequenceDiagram(flow: TestFlow, inspect: SequenceDiagr
     await page.getByRole('tab', { name: 'Tests' }).click();
     await assertLoadedPageHasNoScrollbars(page, 'Tests');
     await page.getByRole('button', { name: new RegExp(flow.testname, 'u') }).click();
-    const diagram: Locator = page.getByRole('figure', { name: `Sequence diagram for sequence-geometry.${flow.testname}` });
+    const diagram: Locator = page.getByRole('figure', { 
+      name: `Sequence diagram for sequence-geometry.${flow.testname}` });
     await diagram.waitFor({ state: 'visible' });
     await inspect(diagram);
   } finally {

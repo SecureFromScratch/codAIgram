@@ -88,8 +88,8 @@ function scrollProjectFolderListInBrowser(element: HTMLElement, scrollOptions: P
   return element.scrollTop;
 }
 
-export async function connectAndOpenProjectFolders(folders: readonly MockWorkspace[]): Promise<ConnectedWorkspacePopup> {
-  const mock: RunningMockBridge = await startMockBridgeWithFolders(folders);
+export async function connectAndOpenProjectFolders(folders: readonly MockWorkspace[], scannedFolderPaths?: readonly string[]): Promise<ConnectedWorkspacePopup> {
+  const mock: RunningMockBridge = await startMockBridgeWithFolders(folders, 0, [], [], [], scannedFolderPaths);
   try {
     const firstFolder: MockWorkspace | undefined = folders.at(0);
     if (!firstFolder) {
@@ -124,7 +124,7 @@ export async function connectSingleProjectFolder(folder: MockWorkspace): Promise
     const dialog: Locator = page.getByRole('dialog', { name: 'VS Code workspaces' });
     await dialog.getByRole('textbox', { name: 'VS Code bridge link' }).fill(mock.connectionUrl);
     await dialog.getByRole('button', { name: 'Connect' }).click();
-    await dialog.waitFor({ state: 'hidden' });
+    await dialog.locator('.vscode-workspace-list').waitFor({ state: 'visible' });
     await page.waitForFunction((uri: string) => window.localStorage.getItem('codaigram.vscodeBridgeWorkspaceUris') === JSON.stringify([uri]), folder.uri);
     return { mock, uri: folder.uri };
   } catch (error: unknown) {

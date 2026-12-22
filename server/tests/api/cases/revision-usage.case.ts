@@ -5,6 +5,9 @@ import { test } from 'node:test';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 import { parseStoredClassRevision, parseStoredClassSnapshot } from '../../../dist/class-storage-schema.js';
 import { reviseClass } from '../../../dist/class-revision.js';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'records exception usage changes in class snapshots and revisions',
@@ -45,22 +48,23 @@ export function registerRevisionUsageCase(): void {
       },
     ];
     assert.deepEqual(second.changes, expectedUsageChangeRecord);
-    assert.equal(parseStoredClassSnapshot(second.current).usage, 'ex');
-    assert.equal(parseStoredClassSnapshot(second.current).sourceFile, marked.sourceFile);
-    assert.equal(parseStoredClassSnapshot(second.current).modifiedAt, marked.modifiedAt);
+    const storedSnapshot = parseStoredClassSnapshot(second.current);
+    assert.equal(storedSnapshot.usage, 'ex');
+    assert.equal(storedSnapshot.sourceFile?.exposeUnchecked(), marked.sourceFile);
+    assert.equal(storedSnapshot.modifiedAt?.exposeUnchecked(), marked.modifiedAt);
     const reconstructedUsageRevision: unknown = parseStoredClassRevision({
       origin,
       when: '2026-11-15T00:00:01Z',
       changes: second.changes,
     }).changes;
     assert.deepEqual(reconstructedUsageRevision, second.changes);
-    const repository: MemoryClassRepository = new MemoryClassRepository([]);
+    const repository: MemoryClassRepository = new MemoryClassRepository();
     await repository.updateClassSnapshots("mock-project", [initial], origin);
     await repository.updateClassSnapshots("mock-project", [marked], origin);
     const currentClassUsage: string | undefined = (await repository.getDetails("mock-project", ['Problem']))[0]?.usage;
     assert.equal(currentClassUsage, 'ex');
-    const currentClassSourceFile: string | undefined = (await repository.getDetails("mock-project", ['Problem']))[0]?.sourceFile;
-    assert.equal(currentClassSourceFile, marked.sourceFile);
+    const currentClassSourceFile: ClassDetailsT['sourceFile'] | undefined = (await repository.getDetails("mock-project", ['Problem']))[0]?.sourceFile;
+    assert.equal(currentClassSourceFile?.exposeUnchecked(), marked.sourceFile);
     const historicalClassUsage: string | undefined = (await repository.getClassHistory("mock-project", ['Problem']))[0]?.usage;
     assert.equal(historicalClassUsage, 'ex');
     await repository.updateClassSnapshots("mock-project", [initial], origin);

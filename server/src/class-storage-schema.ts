@@ -1,196 +1,277 @@
-import { ALLOWDUPS, vv, type Infer, type VvSafeParseResult, type VvSchema } from '@untrust/vv/zod';
-import { isCompositeType, isFieldType } from '@codaigram/shared/class-types';
-import type { CompositeTypeT, FieldType } from '@codaigram/shared/class-types';
-import type { ClassRevision, CurrentClass } from './class-revision.js';
+import { ALLOWDUPS, vv, type VVInfer, type VvSafeParseResultT, type VvSchema } from '@untrust/vv/zod';
+import { CodingIdentifier } from '@untrust/vv/prebuilt';
+import { ActorName } from '@codaigram/shared/actor-name';
+import { validateExposedCompositeType, vv_ClassCallable, vv_ClassDetailsBase, vv_ClassMember, vv_ClassMemberField, vv_ClassMethodCall, vv_ClassRelation, vv_MethodArguments, vv_PseudoArgForField } from '@codaigram/shared/class-types';
+import type { ClassMemberT, ClassRelationT, CompositeTypeValueT, FieldType } from '@codaigram/shared/class-types';
+import { vv_ComponentName, vv_SourcePathOrEmpty } from '@codaigram/shared/file-and-path';
+import { IsoDateTime, vv_IsoDateTimeOrEmpty } from '@codaigram/shared/iso-date-time';
+import type { ClassChangeT, ClassRevision, CurrentClass, CurrentRelation, MemberUpdate, RelationUpdate } from './class-revision.js';
 import { logAndThrow, logStorageValidationIssues } from './server_utils.js';
 import { StorageError } from './storage-error.js';
 import { ERROR_CODES } from './error-codes.js';
-import { isPrintableCompositeTypeText, MEMBER_NAME, VERSION_TAG } from './class-storage-values.js';
+import { Ordinal, OverloadSignature, VersionTag, vv_ClassGuid } from './class-storage-values.js';
 
-function isBoundedComposite(value: unknown, depth: number): boolean {
-  if (typeof value === 'string') return isPrintableCompositeTypeText(value);
-  if (Array.isArray(value)) return value.length <= 100 && value.every((item: unknown) : unknown => typeof item === 'string' && isPrintableCompositeTypeText(item));
-  if (!value || typeof value !== 'object' || depth >= 20) return false;
-  const entries: [unknown, unknown][] = value instanceof Map ? Array.from(value.entries()) : Object.entries(value);
-  return entries.length <= 100 && entries.every(([name, item]: [unknown, unknown]) : unknown => typeof name === 'string' && /^[A-Za-z_][A-Za-z0-9_]*$/.test(name) && isBoundedComposite(item, depth + 1));
-}
+const vv_IsoDateTimeOrUnknown = vv.union([
+    vv.enum(['unknown']),
+    IsoDateTime,
+  ]).default('unknown');
 
-function printableText(minimum: number, maximum: number, pattern: RegExp): VvSchema<string> {
-  return vv.guard((value: unknown): value is string => typeof value === 'string'
-    && value.length >= minimum && value.length <= maximum && pattern.test(value), 'Invalid stored text.');
-}
-
-function originDto() { return vv.object({
+const vv_Origin = vv.object({
   kind: vv.enum(['scan', 'ai', 'user']),
-  name: printableText(1, 100, /^[^\x00-\x1f\x7f]+$/u),
-  version: VERSION_TAG,
-}); }
-const ORIGIN_DTO: ReturnType<typeof originDto> = originDto();
-const FIELD_DTO = vv.guard((input: unknown): input is FieldType => isFieldType(input)
-  && typeof input === 'object' && input !== null && 'arg' in input && typeof input.arg === 'string'
-  && input.arg.length <= 100 && /^(?:\+[A-Z]+|[A-Za-z_][A-Za-z0-9_]*)$/.test(input.arg)
-  && 't' in input && isBoundedComposite(input.t, 0), 'Invalid stored field.');
-function argsDto() { return vv.refine(vv.array(FIELD_DTO, { min: 0, max: 100 }, ALLOWDUPS),
-  (args: FieldType[]): boolean => args.every((field: FieldType, index: number): boolean => field.arg !== '+RET' || index === 0),
-  'Return type must be the first field.'); }
-const ARGS_DTO: ReturnType<typeof argsDto> = argsDto();
-const STORED_MEMBER_NAME = vv.union([MEMBER_NAME, vv.enum([''])]);
-const RETURN_TYPE_DTO = vv.guard((input: unknown): input is CompositeTypeT => isCompositeType(input)
-  && isBoundedComposite(input, 0), 'Invalid stored delegate return type.');
-function storedOverloadDto() { return vv.object({
-  args: ARGS_DTO,
-  origin: ORIGIN_DTO,
-  changedAt: printableText(1, 100, /^[\s\S]+$/).default('unknown'),
-}); }
-const STORED_OVERLOAD_DTO: ReturnType<typeof storedOverloadDto> = storedOverloadDto();
-function storedMemberDto() { return vv.object({
-  name: STORED_MEMBER_NAME,
-  overloads: vv.array(STORED_OVERLOAD_DTO, { min: 0, max: 100 }, ALLOWDUPS),
-  origin: ORIGIN_DTO,
-  changedAt: printableText(1, 100, /^[\s\S]+$/).default('unknown'),
-}); }
-const STORED_MEMBER_DTO: ReturnType<typeof storedMemberDto> = storedMemberDto();
-function storedRelationDto() { return vv.object({
-  kind: vv.enum(['OWNS', 'REF', 'UNK']),
-  name: printableText(0, 100, /^(?:[A-Za-z_][A-Za-z0-9_]*)?$/),
-  member: printableText(1, 100, /^[A-Za-z_][A-Za-z0-9_]*$/).optional(),
-  target: printableText(1, 100, /^[A-Za-z_][A-Za-z0-9_]*$/),
-  many: vv.boolean(),
-  origin: ORIGIN_DTO,
-  changedAt: printableText(1, 100, /^[\s\S]+$/).default('unknown'),
-}); }
-const STORED_RELATION_DTO: ReturnType<typeof storedRelationDto> = storedRelationDto();
-function storedClassDto() { return vv.refine(vv.object({
-  name: printableText(1, 100, /^[A-Za-z_][A-Za-z0-9_]*$/),
-  component: printableText(0, 200, /^(?:[A-Za-z0-9][A-Za-z0-9_.-]{0,199})?$/u).default(''),
-  nonCryptoGuid: printableText(36, 36, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i).optional(),
-  usage: vv.enum(['ex', 'dto']).optional(),
-  sourceFile: printableText(1, 1024, /^[^\x00-\x1f\x7f]+$/u).optional(),
-  modifiedAt: printableText(20, 30, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d{1,9})?Z$/u).optional(),
-  methods: vv.array(STORED_MEMBER_DTO, { min: 0, max: 100 }, ALLOWDUPS),
-  relations: vv.array(STORED_RELATION_DTO, { min: 0, max: 100 }, ALLOWDUPS),
-  state: vv.enum(['partial', 'deleted', 'delegate', 'union', 'alias', 'module']).optional(),
-  aliasType: RETURN_TYPE_DTO.optional(),
+  name: ActorName,
+  version: VersionTag,
+});
+const vv_StoredFieldOverload = vv.object({
+  args: vv.array(vv_PseudoArgForField, { min: 1, max: 1 }, ALLOWDUPS),
+  origin: vv_Origin,
+  changedAt: vv_IsoDateTimeOrUnknown,
+});
+const vv_StoredMethodOverload = vv.object({
+  args: vv_MethodArguments,
+  origin: vv_Origin,
+  changedAt: vv_IsoDateTimeOrUnknown,
+});
+type StoredOverloadT = VVInfer<typeof vv_StoredFieldOverload> | VVInfer<typeof vv_StoredMethodOverload>;
+const vv_StoredMemberField = vv_ClassMemberField.extend({
+  overloads: vv.array(vv_StoredFieldOverload, { min: 1, max: 1 }, ALLOWDUPS),
+  origin: vv_Origin,
+  changedAt: vv_IsoDateTimeOrUnknown,
+});
+const vv_StoredMemberMethodCall = vv_ClassMethodCall.extend({
+  overloads: vv.array(vv_StoredMethodOverload, { min: 0, max: 100 }, ALLOWDUPS),
+  origin: vv_Origin,
+  changedAt: vv_IsoDateTimeOrUnknown,
+});
+const vv_StoredMemberCallable = vv_ClassCallable.extend({
+  overloads: vv.array(vv_StoredMethodOverload, { min: 1, max: 100 }, ALLOWDUPS),
+  origin: vv_Origin,
+  changedAt: vv_IsoDateTimeOrUnknown,
+});
+const vv_StoredMember = vv.union([vv_StoredMemberField, vv_StoredMemberMethodCall, vv_StoredMemberCallable]);
+const vv_StoredRelation = vv_ClassRelation.extend({
+  origin: vv_Origin,
+  changedAt: vv_IsoDateTimeOrUnknown,
+});
+
+const vv_StoredClassSnapshot = vv.refine(vv_ClassDetailsBase.extend({
+  nonCryptoGuid: vv_ClassGuid.optional(),
+  methods: vv.array(vv_StoredMember, { min: 0, max: 100 }, ALLOWDUPS),
+  relations: vv.array(vv_StoredRelation, { min: 0, max: 100 }, ALLOWDUPS),
 }), (value): boolean => value.state === 'delegate'
   ? value.methods.length === 1 && value.methods[0]?.name === '' && value.methods[0].overloads.length > 0 && value.relations.length === 0
-  : value.methods.every((member): boolean => member.name !== ''), 'Stored class member names must match the class state.'); }
-const STORED_CLASS_DTO: ReturnType<typeof storedClassDto> = storedClassDto();
-function revisionOverloadDto() { return vv.object({ args: ARGS_DTO }); }
-const REVISION_OVERLOAD_DTO: ReturnType<typeof revisionOverloadDto> = revisionOverloadDto();
-function revisionMemberDto() { return vv.object({
-  name: STORED_MEMBER_NAME,
-  overloads: vv.array(REVISION_OVERLOAD_DTO, { min: 0, max: 100 }, ALLOWDUPS),
-}); }
-const REVISION_MEMBER_DTO: ReturnType<typeof revisionMemberDto> = revisionMemberDto();
-function revisionRelationDto() { return vv.object({
-  kind: vv.enum(['OWNS', 'REF', 'UNK']),
-  name: printableText(0, 100, /^(?:[A-Za-z_][A-Za-z0-9_]*)?$/),
-  member: printableText(1, 100, /^[A-Za-z_][A-Za-z0-9_]*$/).optional(),
-  target: printableText(1, 100, /^[A-Za-z_][A-Za-z0-9_]*$/),
-  many: vv.boolean(),
-}); }
-const REVISION_RELATION_DTO: ReturnType<typeof revisionRelationDto> = revisionRelationDto();
-function revisionRenameDto() { return vv.object({
-  from: printableText(0, 100000, /^[\s\S]*$/),
-  to: printableText(0, 100000, /^[\s\S]*$/),
-}); }
-const REVISION_RENAME_DTO: ReturnType<typeof revisionRenameDto> = revisionRenameDto();
-function classChangeDto() { return vv.object({
+  : value.methods.every((member): boolean => member.name !== ''), 'Stored class member names must match the class state.');
+export type StoredClassSnapshotT = VVInfer<typeof vv_StoredClassSnapshot>;
+
+const vv_RevisionRename = vv.object({ from: OverloadSignature, to: OverloadSignature });
+const vv_ClassStateChange = vv.object({
   kind: vv.enum(['class']),
   before: vv.enum(['partial', 'deleted', 'delegate', 'union', 'alias', 'module', 'complete']),
   after: vv.enum(['partial', 'deleted', 'delegate', 'union', 'alias', 'module', 'complete']),
-}); }
-const CLASS_CHANGE_DTO: ReturnType<typeof classChangeDto> = classChangeDto();
-function componentChangeDto() { return vv.object({
+});
+const vv_ComponentChange = vv.object({
   kind: vv.enum(['component']),
-  before: printableText(0, 100, /^(?:[A-Za-z_][A-Za-z0-9_]{0,99})?$/),
-  after: printableText(0, 100, /^(?:[A-Za-z_][A-Za-z0-9_]{0,99})?$/),
-}); }
-const COMPONENT_CHANGE_DTO: ReturnType<typeof componentChangeDto> = componentChangeDto();
-function usageChangeDto() { return vv.object({
+  before: vv_ComponentName,
+  after: vv_ComponentName,
+});
+const vv_UsageChange = vv.object({
   kind: vv.enum(['usage']),
   before: vv.enum(['ex', 'dto', 'none']),
   after: vv.enum(['ex', 'dto', 'none']),
-}); }
-const USAGE_CHANGE_DTO: ReturnType<typeof usageChangeDto> = usageChangeDto();
-function sourceMetadataDto() { return vv.object({
-  sourceFile: printableText(0, 1024, /^[\s\S]*$/),
-  modifiedAt: printableText(0, 100, /^[\s\S]*$/),
-}); }
-const SOURCE_METADATA_DTO: ReturnType<typeof sourceMetadataDto> = sourceMetadataDto();
-function sourceChangeDto() { return vv.object({
+});
+const vv_SourceMetadata = vv.object({
+  sourceFile: vv_SourcePathOrEmpty,
+  modifiedAt: vv_IsoDateTimeOrEmpty,
+});
+const vv_SourceChange = vv.object({
   kind: vv.enum(['source']),
-  before: SOURCE_METADATA_DTO,
-  after: SOURCE_METADATA_DTO,
-}); }
-const SOURCE_CHANGE_DTO: ReturnType<typeof sourceChangeDto> = sourceChangeDto();
-function classRenameDto() { return vv.object({
+  before: vv_SourceMetadata,
+  after: vv_SourceMetadata,
+});
+const vv_ClassRename = vv.object({
   kind: vv.enum(['rename']),
-  before: printableText(1, 100, /^[A-Za-z_][A-Za-z0-9_]*$/),
-  after: printableText(1, 100, /^[A-Za-z_][A-Za-z0-9_]*$/),
-}); }
-const CLASS_RENAME_DTO: ReturnType<typeof classRenameDto> = classRenameDto();
-function memberChangeDto() { return vv.object({
+  before: CodingIdentifier,
+  after: CodingIdentifier,
+});
+const vv_MemberChange = vv.object({
   kind: vv.enum(['member']),
-  before: vv.union([REVISION_MEMBER_DTO, vv.enum(['absent'])]),
-  after: vv.union([REVISION_MEMBER_DTO, vv.enum(['absent'])]),
-  overloadRenames: vv.array(REVISION_RENAME_DTO, { min: 0, max: 100 }, ALLOWDUPS),
-}); }
-const MEMBER_CHANGE_DTO: ReturnType<typeof memberChangeDto> = memberChangeDto();
-function relationChangeDto() { return vv.object({
+  before: vv.union([vv_ClassMember, vv.enum(['absent'])]),
+  after: vv.union([vv_ClassMember, vv.enum(['absent'])]),
+  overloadRenames: vv.array(vv_RevisionRename, { min: 0, max: 100 }, ALLOWDUPS),
+});
+const vv_RelationChange = vv.object({
   kind: vv.enum(['relation']),
-  before: vv.union([REVISION_RELATION_DTO, vv.enum(['absent'])]),
-  after: vv.union([REVISION_RELATION_DTO, vv.enum(['absent'])]),
-}); }
-const RELATION_CHANGE_DTO: ReturnType<typeof relationChangeDto> = relationChangeDto();
-function changeDto() { return vv.union([CLASS_CHANGE_DTO, COMPONENT_CHANGE_DTO, CLASS_RENAME_DTO, USAGE_CHANGE_DTO, SOURCE_CHANGE_DTO, MEMBER_CHANGE_DTO, RELATION_CHANGE_DTO]); }
-const CHANGE_DTO: ReturnType<typeof changeDto> = changeDto();
-function classRevisionFromInput(value: Infer<typeof REVISION_BASE_DTO>): ClassRevision {
-  const result: ClassRevision = {
-    origin: value.origin,
-    when: value.when,
-    changes: value.changes,
+  before: vv.union([vv_ClassRelation, vv.enum(['absent'])]),
+  after: vv.union([vv_ClassRelation, vv.enum(['absent'])]),
+});
+const vv_ClassChangeUnion = vv.union([vv_ClassStateChange, vv_ComponentChange, vv_ClassRename, vv_UsageChange, vv_SourceChange, vv_MemberChange, vv_RelationChange]);
+function exposeRevisionField(field: { arg: string | CodingIdentifier; t: CompositeTypeValueT }): FieldType {
+  return {
+    arg: field.arg instanceof CodingIdentifier ? field.arg.exposeUnchecked() : field.arg,
+    t: validateExposedCompositeType(field.t, logAndThrow),
   };
-  if (value.nonCryptoGuid) result.nonCryptoGuid = value.nonCryptoGuid;
+}
+
+function exposeRevisionMember(member: ClassMemberT): MemberUpdate {
+  return {
+    name: member.name === '' ? '' : member.name.exposeUnchecked(),
+    overloads: member.overloads.map((overload): MemberUpdate['overloads'][number] => ({ args: overload.args.map(exposeRevisionField) })),
+  };
+}
+
+function classChangeFromInput(change: VVInfer<typeof vv_ClassChangeUnion>): ClassChangeT {
+    if (change.kind === 'source') {
+      const exposeSourcePath = (path: VVInfer<typeof vv_SourcePathOrEmpty>): string => path === '' ? '' : path.exposeUnchecked();
+      const exposeDateTime = (value: VVInfer<typeof vv_IsoDateTimeOrEmpty>): string => value === '' ? '' : value.exposeUnchecked();
+      return {
+        kind: 'source',
+        before: {
+          sourceFile: exposeSourcePath(change.before.sourceFile),
+          modifiedAt: exposeDateTime(change.before.modifiedAt),
+        },
+        after: {
+          sourceFile: exposeSourcePath(change.after.sourceFile),
+          modifiedAt: exposeDateTime(change.after.modifiedAt),
+        },
+      };
+    }
+    if (change.kind === 'member') {
+      return {
+        kind: 'member',
+        before: change.before === 'absent' ? 'absent' : exposeRevisionMember(change.before),
+        after: change.after === 'absent' ? 'absent' : exposeRevisionMember(change.after),
+        overloadRenames: change.overloadRenames.map((rename): { from: string; to: string } => ({
+          from: rename.from.exposeUnchecked(),
+          to: rename.to.exposeUnchecked(),
+        })),
+      };
+    }
+    if (change.kind === 'component') {
+      return {
+        kind: 'component',
+        before: change.before === '' ? '' : change.before.exposeUnchecked(),
+        after: change.after === '' ? '' : change.after.exposeUnchecked(),
+      };
+    }
+    if (change.kind === 'rename') {
+      return {
+        kind: 'rename',
+        before: change.before.exposeUnchecked(),
+        after: change.after.exposeUnchecked(),
+      };
+    }
+    if (change.kind === 'relation') {
+      return {
+        kind: 'relation',
+        before: change.before === 'absent' ? 'absent' : exposeRevisionRelation(change.before),
+        after: change.after === 'absent' ? 'absent' : exposeRevisionRelation(change.after),
+      };
+    }
+    return change;
+}
+
+function classRevisionFromInput(value: VVInfer<typeof vv_ClassRevisionBase>): ClassRevision {
+  const changes: ClassChangeT[] = value.changes.map(classChangeFromInput);
+  const result: ClassRevision = {
+    origin: exposeOrigin(value.origin),
+    when: exposeIsoDateTimeOrUnknown(value.when),
+    changes,
+  };
+  if (value.nonCryptoGuid) result.nonCryptoGuid = value.nonCryptoGuid.exposeUnchecked();
   return result;
 }
 
-function revisionBaseDto() { return vv.object({
-  nonCryptoGuid: printableText(36, 36, /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i).optional(),
-  origin: ORIGIN_DTO,
-  when: printableText(1, 100, /^[\s\S]+$/).default('unknown'),
-  changes: vv.array(CHANGE_DTO, { min: 0, max: 201 }, ALLOWDUPS),
-}); }
-const REVISION_BASE_DTO: ReturnType<typeof revisionBaseDto> = revisionBaseDto();
-const REVISION_DTO = vv.transform(REVISION_BASE_DTO, classRevisionFromInput);
-const REVISION_ENVELOPE_DTO = vv.object({
-  ordinal: vv.guard((value: unknown): value is number => typeof value === 'number' && Number.isSafeInteger(value) && value > 0, 'Invalid revision ordinal.'),
-  value: REVISION_DTO,
+function exposeOrigin(origin: VVInfer<typeof vv_Origin>): ClassRevision['origin'] {
+  return {
+    kind: origin.kind,
+    name: origin.name.exposeUnchecked(),
+    version: origin.version.exposeUnchecked(),
+  };
+}
+
+function exposeIsoDateTimeOrUnknown(value: VVInfer<typeof vv_IsoDateTimeOrUnknown>): string {
+  return value === 'unknown' ? value : value.exposeUnchecked();
+}
+
+function exposeRevisionRelation(relation: ClassRelationT): RelationUpdate {
+  const exposedRelation: RelationUpdate = {
+    kind: relation.kind,
+    name: relation.name === '' ? '' : relation.name.exposeUnchecked(),
+    target: relation.target.exposeUnchecked(),
+    many: relation.many,
+  };
+  if (relation.member !== undefined) exposedRelation.member = relation.member.exposeUnchecked();
+  return exposedRelation;
+}
+
+function exposeStoredOverload(overload: StoredOverloadT): CurrentClass['methods'][number]['overloads'][number] {
+  return {
+    args: overload.args.map(exposeRevisionField),
+    origin: exposeOrigin(overload.origin),
+    changedAt: exposeIsoDateTimeOrUnknown(overload.changedAt),
+  };
+}
+
+function exposeStoredMember(member: VVInfer<typeof vv_StoredMember>): CurrentClass['methods'][number] {
+  return {
+    name: member.name === '' ? '' : member.name.exposeUnchecked(),
+    overloads: member.overloads.map(exposeStoredOverload),
+    origin: exposeOrigin(member.origin),
+    changedAt: exposeIsoDateTimeOrUnknown(member.changedAt),
+  };
+}
+
+function exposeStoredRelation(relation: VVInfer<typeof vv_StoredRelation>): CurrentClass['relations'][number] {
+  const exposedRelation: CurrentClass['relations'][number] = {
+    kind: relation.kind,
+    name: relation.name === '' ? '' : relation.name.exposeUnchecked(),
+    target: relation.target.exposeUnchecked(),
+    many: relation.many,
+    origin: exposeOrigin(relation.origin),
+    changedAt: exposeIsoDateTimeOrUnknown(relation.changedAt),
+  };
+  if (relation.member !== undefined) exposedRelation.member = relation.member.exposeUnchecked();
+  return exposedRelation;
+}
+
+const vv_ClassRevisionBase = vv.object({
+  nonCryptoGuid: vv_ClassGuid.optional(),
+  origin: vv_Origin,
+  when: vv_IsoDateTimeOrUnknown,
+  changes: vv.array(vv_ClassChangeUnion, { min: 0, max: 201 }, ALLOWDUPS),
+});
+const vv_ClassRevisionSchema = vv.transform(vv_ClassRevisionBase, classRevisionFromInput);
+const vv_ClassRevisionEnvelope = vv.object({
+  ordinal: vv.number(Ordinal),
+  value: vv_ClassRevisionSchema,
 });
 
-export function parseStoredClassSnapshot(input: unknown, documentId: string = ''): CurrentClass {
-  const parsed: VvSafeParseResult<Infer<typeof STORED_CLASS_DTO>> = STORED_CLASS_DTO.safeParse(input);
+export function parseStoredClassSnapshot(input: unknown, documentId: string = ''): StoredClassSnapshotT {
+  const parsed: VvSafeParseResultT<VVInfer<typeof vv_StoredClassSnapshot>> = vv_StoredClassSnapshot.safeParse(input);
   if (!parsed.success) {
     logStorageValidationIssues('class snapshot', parsed.error.issues, documentId);
     return logAndThrow(new Error('Stored class snapshot is invalid.'));
   }
+  return parsed.data;
+}
+
+export function reduceStoredClassSnapshot(input: StoredClassSnapshotT, documentId: string = ''): CurrentClass {
   const currentClassSnapshot: CurrentClass = {
-    name: parsed.data.name,
-    component: parsed.data.component,
-    methods: parsed.data.methods,
-    relations: parsed.data.relations,
+    name: input.name.exposeUnchecked(),
+    component: input.component === '' ? '' : input.component.exposeUnchecked(),
+    methods: input.methods.map(exposeStoredMember),
+    relations: input.relations.map(exposeStoredRelation),
   };
-  if (parsed.data.usage) currentClassSnapshot.usage = parsed.data.usage;
-  if (parsed.data.state) currentClassSnapshot.state = parsed.data.state;
-  if (parsed.data.aliasType !== undefined) currentClassSnapshot.aliasType = parsed.data.aliasType;
-  if (parsed.data.nonCryptoGuid) currentClassSnapshot.nonCryptoGuid = parsed.data.nonCryptoGuid;
-  if (parsed.data.sourceFile) currentClassSnapshot.sourceFile = parsed.data.sourceFile;
-  if (parsed.data.modifiedAt) currentClassSnapshot.modifiedAt = parsed.data.modifiedAt;
+  if (input.usage) currentClassSnapshot.usage = input.usage;
+  if (input.state) currentClassSnapshot.state = input.state;
+  if (input.aliasType !== undefined) currentClassSnapshot.aliasType = validateExposedCompositeType(input.aliasType, logAndThrow);
+  if (input.nonCryptoGuid) currentClassSnapshot.nonCryptoGuid = input.nonCryptoGuid.exposeUnchecked();
+  if (input.sourceFile) currentClassSnapshot.sourceFile = input.sourceFile.exposeUnchecked();
+  if (input.modifiedAt) currentClassSnapshot.modifiedAt = input.modifiedAt.exposeUnchecked();
   return currentClassSnapshot;
 }
 
 export function parseStoredClassRevision(input: unknown, documentId: string = ''): ClassRevision {
-  const parsed: VvSafeParseResult<ClassRevision> = REVISION_DTO.safeParse(input);
+  const parsed: VvSafeParseResultT<ClassRevision> = vv_ClassRevisionSchema.safeParse(input);
   if (!parsed.success) {
     logStorageValidationIssues('class revision', parsed.error.issues, documentId);
     return logAndThrow(new StorageError(ERROR_CODES.CLASS_REVISION_INVALID, 'Stored class revision is invalid.'));
@@ -199,10 +280,13 @@ export function parseStoredClassRevision(input: unknown, documentId: string = ''
 }
 
 export function parseStoredClassRevisionEnvelope(input: unknown, documentId: string = ''): { ordinal: number; value: ClassRevision } {
-  const parsed: VvSafeParseResult<Infer<typeof REVISION_ENVELOPE_DTO>> = REVISION_ENVELOPE_DTO.safeParse(input);
+  const parsed: VvSafeParseResultT<VVInfer<typeof vv_ClassRevisionEnvelope>> = vv_ClassRevisionEnvelope.safeParse(input);
   if (!parsed.success) {
     logStorageValidationIssues('class history entry', parsed.error.issues, documentId);
     return logAndThrow(new StorageError(ERROR_CODES.CLASS_REVISION_INVALID, 'Stored class history entry is invalid.'));
   }
-  return parsed.data;
+  return {
+    ordinal: parsed.data.ordinal.exposeUnchecked(),
+    value: parsed.data.value,
+  };
 }

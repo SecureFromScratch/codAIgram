@@ -4,31 +4,22 @@ export interface PromptHistoryEntry {
 }
 
 export type TestTypeT = 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration';
-export type PromptHistoryEntryT = PromptHistoryEntry;
-
 export interface WorkspaceRelativeFile {
   readonly workspaceFolder: string;
   readonly path: string;
 }
-export type WorkspaceRelativeFileT = WorkspaceRelativeFile;
-
-export type TestFlowFileT = WorkspaceRelativeFileT;
-
 export interface ScannedTestCase {
   readonly group: string;
   readonly name: string;
   readonly description: string;
   readonly prompt: string;
-  readonly prompts: readonly PromptHistoryEntryT[];
+  readonly prompts: readonly PromptHistoryEntry[];
   readonly testType?: TestTypeT;
-  readonly sourceFile?: WorkspaceRelativeFileT;
+  readonly sourceFile?: WorkspaceRelativeFile;
   readonly modifiedAt?: string;
-  readonly flowFile?: TestFlowFileT;
+  readonly flowFile?: WorkspaceRelativeFile;
 }
-export type ScannedTestCaseT = ScannedTestCase;
-
 export interface TestScanResult {
   readonly groups: readonly string[];
-  readonly cases: readonly ScannedTestCaseT[];
+  readonly cases: readonly ScannedTestCase[];
 }
-export type TestScanResultT = TestScanResult;

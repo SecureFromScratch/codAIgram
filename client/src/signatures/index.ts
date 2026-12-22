@@ -11,6 +11,11 @@ export interface MemberDisplay {
   aliasExpansion?: string;
 }
 
+interface ParsedMethodSignature {
+  readonly name: string;
+  readonly argumentsText: string;
+}
+
 function displayType(type: string): string {
   let result: string = type.replace(/\breadonly\s+/g, '');
   let previous: string = '';
@@ -23,24 +28,32 @@ function displayType(type: string): string {
 
 /** Formats the preview's simple method syntax; unrecognized text remains unchanged. */
 export function formatMember(member: string, writableFields: readonly string[] = [], delegateTypes: readonly string[] = [], aliasTypes: ReadonlyMap<string, string> = new Map<string, string>()): MemberDisplay {
-  const method: RegExpMatchArray | string[] = member.match(/^\s*([A-Za-z_][A-Za-z0-9_]*)\s*\((.*)\)\s*$/) ?? [];
-  const name: string = method.at(1) ?? '';
-  const argumentText: string = method.at(2) ?? '';
+  const method: ParsedMethodSignature | false = parseMethodSignature(member);
+  const name: string = method === false ? '' : method.name;
+  const argumentText: string = method === false ? '' : method.argumentsText;
   const methodLabel: string = `${name}()`;
   if (!name) {
-    const field: RegExpMatchArray | string[] = member.match(/^(\s*[A-Za-z_][A-Za-z0-9_]*\s*:\s*)(.*)$/) ?? [];
+    const normalizedMember: string = member.trim();
+    const field: RegExpMatchArray | string[] = normalizedMember.match(/^([A-Za-z_][A-Za-z0-9_]*\s*:\s*)(.*)$/) ?? [];
     const fieldName: string = (field.at(1) ?? '').trim().replace(/\s*:\s*$/, '');
     const prefix: string = writableFields.includes(fieldName) ? '\u{270F}\u{FE0F}' : '';
     const rawType: string = field.at(2) ?? '';
     const delegateType: boolean = delegateTypes.some((delegate: string) : unknown => rawType.trim() === delegate);
     const functionType: boolean = rawType.includes('=>') || delegateType;
-    let text: string = member;
+    let text: string = normalizedMember;
     if (field.length) {
       let functionPrefix: string = '';
       if (functionType) functionPrefix = '\u{26A1}';
-      text = `${functionPrefix}${prefix}${(field.at(1) ?? '').trimStart()}${displayType(rawType)}`;
+      text = `${prefix}${functionPrefix}${(field.at(1) ?? '').trimStart()}${displayType(rawType)}`;
     }
-    return { text, tooltip: text };
+    const aliasType: string | undefined = aliasTypes.get(rawType.trim());
+// UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
+    const aliasExpansion: string | undefined = aliasType ? `  (\u{1F3AD}${aliasType})` : undefined;
+    return aliasExpansion ? {
+      text,
+      tooltip: `${text}\n${aliasExpansion}`,
+      aliasExpansion,
+    } : { text, tooltip: text };
   }
   if (!argumentText.trim()) return {
     text: methodLabel,
@@ -53,10 +66,10 @@ export function formatMember(member: string, writableFields: readonly string[] =
     const character: string = argumentText.charAt(position);
     if (character === '<' || character === '[' || character === '(') depth++;
     if ((character === '>' && argumentText.charAt(position - 1) !== '=') || character === ']' || character === ')') depth--;
-    if (depth < 0) return { text: methodLabel, tooltip: member };
+    if (depth < 0) return { text: methodLabel, tooltip: member.trim() };
     if (character === ',' && depth === 0) { argumentsList.push(argumentText.slice(start, position)); start = position + 1; }
   }
-  if (depth !== 0) return { text: methodLabel, tooltip: member };
+  if (depth !== 0) return { text: methodLabel, tooltip: member.trim() };
   argumentsList.push(argumentText.slice(start));
   const names: string[] = [];
   const parameters: Parameter[] = [];
@@ -69,7 +82,7 @@ export function formatMember(member: string, writableFields: readonly string[] =
       names.push(argument.trim());
       continue;
     }
-    if (!parameterName || !type) return { text: methodLabel, tooltip: member };
+    if (!parameterName || !type) return { text: methodLabel, tooltip: member.trim() };
     names.push(parameterName);
     const functionType: boolean = type.includes('=>') || delegateTypes.some((delegate: string) : unknown => type.trim() === delegate);
     const mutable: boolean = !functionType && !/^(?:readonly\b|Readonly\s*<|ReadonlyArray\s*<)/.test(type) && !/^(?:string|number|boolean|bigint|symbol|undefined|null|void|never|unknown|any|integer|positive|datetime)(?:\s*\|\s*(?:string|number|boolean))*$/.test(type);
@@ -79,7 +92,7 @@ export function formatMember(member: string, writableFields: readonly string[] =
     };
     if (functionType) parameter.type = `\u{26A1}${parameter.type}`;
     const aliasType: string | undefined = aliasTypes.get(type.trim());
-    if (aliasType) parameter.aliasExpansion = `         (\u{1F3AD}${aliasType})`;
+    if (aliasType) parameter.aliasExpansion = `  (\u{1F3AD}${aliasType})`;
     parameters.push(parameter);
   }
   const tooltipLines: string[] = [`${name}(${names.join(', ')})`];
@@ -89,6 +102,35 @@ export function formatMember(member: string, writableFields: readonly string[] =
   });
   const tooltip: string = tooltipLines.join('\n');
   return { text: methodLabel, tooltip, parameters };
+}
+
+function parseMethodSignature(member: string): ParsedMethodSignature | false {
+  const normalizedMember: string = member.trim();
+  const methodNameMatch: RegExpMatchArray | string[] = normalizedMember.match(/^([A-Za-z_][A-Za-z0-9_]*)\s*\(/u) ?? [];
+  const name: string = methodNameMatch.at(1) ?? '';
+  if (!name) return false;
+  const openingParenthesis: number = normalizedMember.indexOf('(');
+  let parenthesisDepth: number = 0;
+  let closingParenthesis: number = -1;
+  for (let index: number = openingParenthesis; index < normalizedMember.length; index += 1) {
+    const character: string = normalizedMember.charAt(index);
+    if (character === '(') parenthesisDepth += 1;
+    if (character === ')') {
+      parenthesisDepth -= 1;
+      if (parenthesisDepth === 0) {
+        closingParenthesis = index;
+        break;
+      }
+    }
+  }
+  if (closingParenthesis < 0) return false;
+  const suffix: string = normalizedMember.slice(closingParenthesis + 1).trim();
+  if (suffix.length > 0 && !suffix.startsWith('=>')) return false;
+  if (suffix === '=>') return false;
+  return {
+    name,
+    argumentsText: normalizedMember.slice(openingParenthesis + 1, closingParenthesis),
+  };
 }
 
 export declare abstract class SignaturesModule extends ArchitecturalModule {}

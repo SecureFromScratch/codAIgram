@@ -59,8 +59,8 @@ export function registerKeyboardFlowSelectionCase(): void {
         description: 'supports keyboard selection',
         prompt: 'Read the flow with keyboard navigation.',
         sourceFile: {
-            workspaceFolder: WORKSPACE_NAME,
-            path: 'tests/keyboard.case.ts'
+          workspaceFolder: WORKSPACE_NAME,
+          path: 'tests/keyboard.case.ts'
           },
         modifiedAt: '2026-11-29T00:00:00.000Z',
         flowFile: { workspaceFolder: WORKSPACE_NAME, path: FLOW_FILE },

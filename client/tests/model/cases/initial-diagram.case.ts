@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { INITIAL_TEXT, parseDiagram } from '../../../src/model/index';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'models the initial class, members, and one-to-many relationship',
   testType: 'internalApi',
   prompt: {

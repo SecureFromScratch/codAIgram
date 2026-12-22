@@ -4,6 +4,8 @@ import { test } from 'node:test';
 import { createLocalFirestore, FirestoreClassRepository } from '../../../dist/firestore-repository.js';
 import type { ClassOrigin, ClassUpdate } from '../../../dist/class-revision.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'retains both revision deltas when class updates overlap',

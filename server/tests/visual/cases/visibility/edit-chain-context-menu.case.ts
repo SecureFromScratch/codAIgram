@@ -10,7 +10,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   prompt: {
     availability: "available",
     history: [
-      { when: "2026/11/18 09:35", text: "add test: right clicking a classbox opens a context-menu. add test: the context-menu has an option called Edit chain (search by label, don't depend on its index). choosing it loads the clicked class first and all recursively connected classes into the editor using a DFS-style search; order after the first class is not important.", },
+      { when: "2026/11/18 09:35", text: "add test: right clicking a classbox opens a context-menu. add test: the context-menu has an option called Edit chain (search by label, don't depend on its index). choosing it loads the clicked class first and all recursively connected classes into the editor using a DFS-style search; order after the first class is not important." },
     ],
   },
 };
@@ -50,7 +50,11 @@ export function registerEditChainContextMenuCase(): void {
         relations: [{ kind: "REF", name: "leaf", target: "Leaf", many: false }],
       },
       { name: "Leaf", component: '', methods: [], relations: [] },
-      { name: "Isolated", component: '', methods: [], relations: [] },
+      { 
+        name: "Isolated", 
+        component: '', 
+        methods: [], 
+        relations: [] },
     ]);
     await page.reload();
     await page.locator('[data-class-name="Root"]').waitFor();

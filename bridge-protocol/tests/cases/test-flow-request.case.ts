@@ -69,7 +69,7 @@ function callFixture(name: string, options: FlowCallFixture = {}): FlowCallCandi
   return candidate;
 }
 
-function flow(calls: readonly FlowCallCandidate[], testType: unknown = "internalApi"): unknown {
+function flow(calls: readonly unknown[], testType: unknown = "internalApi"): unknown {
   return { testname: "sample", testType, calls };
 }
 
@@ -132,10 +132,12 @@ export function registerTestFlowRequestCase(): void {
     const assertionFlowIsValid: unknown = isTestFlow(flow([assertionCall], "internalApi"));
     assert.equal(assertionFlowIsValid, true);
 
-    const unwrapCall: FlowCallCandidate = {
-      ...callFixture("_unsafeUnwrap", { module: "neverthrow", classOrInterface: "Ok", object: "scoped" }),
-      calltype: "object",
-    };
+    const unwrapCall: FlowCallCandidate = callFixture("_unsafeUnwrap", {
+      module: "neverthrow",
+      classOrInterface: "Ok",
+      object: "scoped",
+    });
+    unwrapCall.calltype = "object";
     const projectNameAccess: FlowCallCandidate = {
       module: NULL_PROTOCOL_SENTINEL,
       classOrInterface: NULL_PROTOCOL_SENTINEL,
@@ -152,14 +154,28 @@ export function registerTestFlowRequestCase(): void {
       module: "node:assert/strict",
       object: "assert",
       parameters: [
-        { name: "actual", type: "unknown", value: projectNameAccess },
-        { name: "expected", type: "string", value: "\"project-one\"" },
+        {
+          name: "actual",
+          type: "unknown",
+          value: projectNameAccess,
+        },
+        {
+          name: "expected",
+          type: "string",
+          value: "\"project-one\"",
+        },
       ],
     });
-    assert.equal(isTestFlow(flow([propertyAssertion])), true);
-    assert.equal(isTestFlow(flow([callFixture("array-value", {
-      parameters: [{ name: "actual", type: "unknown", value: [projectNameAccess] }],
-    })])), false);
+    const propertyFlowIsValid: unknown = isTestFlow(flow([propertyAssertion]));
+    assert.equal(propertyFlowIsValid, true);
+    const arrayFlowWithNestedPropertyIsRejected: unknown = isTestFlow(flow([callFixture("array-value", {
+      parameters: [{
+        name: "actual",
+        type: "unknown",
+        value: [projectNameAccess],
+      }],
+    })]));
+    assert.equal(arrayFlowWithNestedPropertyIsRejected, false);
 
     const invalidReceiver: FlowCallCandidate = callFixture("join", { object: 42 });
     const nonStringReceiverIsRejected: unknown = isTestFlow(flow([invalidReceiver], NULL_PROTOCOL_SENTINEL));
@@ -170,7 +186,16 @@ export function registerTestFlowRequestCase(): void {
     const nonIntegerLine: FlowCallCandidate = callFixture("join", { line: 1.5 });
     const fractionalFlowLineIsRejected: unknown = isTestFlow(flow([nonIntegerLine]));
     assert.equal(fractionalFlowLineIsRejected, false);
-    const missingLine: FlowCallCandidate = { ...callFixture("join"), line: undefined };
+    const missingLine: unknown = {
+      module: NULL_PROTOCOL_SENTINEL,
+      classOrInterface: NULL_PROTOCOL_SENTINEL,
+      object: NULL_PROTOCOL_SENTINEL,
+      singleton: false,
+      calltype: "function",
+      call: "join",
+      parameters: [],
+      "return-type": "void",
+    };
     const flowWithoutLineNumberIsRejected: unknown = isTestFlow(flow([missingLine]));
     assert.equal(flowWithoutLineNumberIsRejected, false);
     const playwrightFlowWithRecursiveCallIsValid: unknown = isTestFlow(flow([callFixture("root", { recursiveCall: ["root"] })], "playwright"));

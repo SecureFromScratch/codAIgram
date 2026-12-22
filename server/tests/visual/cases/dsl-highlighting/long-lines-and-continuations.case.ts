@@ -47,7 +47,7 @@ export function registerLongLinesAndContinuationsCase(): void {
       .locator('[data-class-name="Diagram"] [data-method-tooltip]')
       .first();
     await method.waitFor();
-    const renderedMethodTooltip: string | null = await method.getAttribute("data-method-tooltip");
+    const renderedMethodTooltip: string = await method.getAttribute("data-method-tooltip") ?? '';
     assert.equal(
       renderedMethodTooltip,
       "f(name, count)\n-name: string\n-count: integer",
@@ -76,7 +76,7 @@ export function registerLongLinesAndContinuationsCase(): void {
           .querySelector(".status")
           ?.textContent?.includes("continuation") === true,
     );
-    const continuationMethodTooltip: string | null = await method.getAttribute("data-method-tooltip");
+    const continuationMethodTooltip: string = await method.getAttribute("data-method-tooltip") ?? '';
     assert.equal(
       continuationMethodTooltip,
       "f(name, count)\n-name: string\n-count: integer",

@@ -191,7 +191,9 @@ export function registerAssertionsPretifierCase(): void {
           name: 'actual',
           type: 'unknown',
           value: {
+            // UNTRUST-ALLOW-NULLISH: The property access is not scoped to a module, so the serialized flow fixture uses null to preserve the protocol's absent-module marker.
             module: null,
+            // UNTRUST-ALLOW-NULLISH: The property access is not scoped to a class or interface, so the serialized fixture keeps the protocol's explicit null class marker.
             classOrInterface: null,
             object: {
               module: 'neverthrow',
@@ -206,6 +208,7 @@ export function registerAssertionsPretifierCase(): void {
             },
             singleton: false,
             calltype: 'prop',
+            // UNTRUST-ALLOW-NULLISH: Property accesses have no method call name; this null sentinel distinguishes the property node from a method call in the flow fixture.
             call: null,
             property: 'projectName',
             line: 29,

@@ -4,8 +4,12 @@ import { unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Locator } from "playwright";
-import { page } from "../../test-support.js";
+import { FileName } from "@codaigram/shared/file-and-path";
+import { page, setVisualClasses, setVisualScannedFolders } from "../../test-support.js";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
+import type { ClassDetailsT } from "../../../../dist/memory-repository.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 interface BridgeTestHook {
   isVscodeBridgeConnected: () => boolean;
@@ -182,12 +186,14 @@ export async function runVscodeBridgeSettingsScenario(): Promise<void> {
         configuration: "unconfigured",
         lastFetch: 0,
       };
-      assert.deepEqual(await readBridgeHelpers(), disconnectedState);
+      const disconnectedHelpers: BridgeTestState = await readBridgeHelpers();
+      assert.deepEqual(disconnectedHelpers, disconnectedState);
 
       await bridgeLink.fill(mock.connectionUrl);
       await dialog.getByRole("button", { name: "Connect" }).click();
       await Promise.all(WORKSPACE_NAMES.map((name: string) : Promise<void> => dialog.getByText(name, { exact: true }).waitFor({ state: "visible" })));
-      assert.equal(await bridgeLink.count(), 0);
+      const visibleBridgeLinkCount: number = await bridgeLink.count();
+      assert.equal(visibleBridgeLinkCount, 0);
       const initiallyDisplayedWorkspaceNames: string[] = await dialog.getByRole("list").locator("li strong").allTextContents();
       assert.deepEqual(initiallyDisplayedWorkspaceNames, [...WORKSPACE_NAMES]);
 
@@ -197,6 +203,7 @@ export async function runVscodeBridgeSettingsScenario(): Promise<void> {
       assert.ok(connectedState.lastFetch > disconnectedState.lastFetch);
       assert.ok(connectedState.lastFetch <= Date.now());
 
+      await dialog.getByRole("checkbox", { name: WORKSPACE_NAMES[0] }).check();
       await dialog.getByRole("button", { name: "Close VS Code bridge settings" }).click();
       await selector.hover();
       await settings.click();
@@ -205,7 +212,9 @@ export async function runVscodeBridgeSettingsScenario(): Promise<void> {
       assert.equal(bridgeLinkInputCountAfterReconnect, 0);
       const workspaceNamesAfterReopen: string[] = await reopenedDialog.getByRole("list").locator("li strong").allTextContents();
       const expectedWorkspaceNamesAfterReopen: string[] = [...WORKSPACE_NAMES];
+      await reopenedDialog.getByRole("checkbox", { name: WORKSPACE_NAMES[0] }).check();
       assert.deepEqual(workspaceNamesAfterReopen, expectedWorkspaceNamesAfterReopen);
+      await reopenedDialog.getByRole("button", { name: "Close VS Code bridge settings" }).click();
     } finally {
       await page.reload();
       await stopMockBridge(mock.process);
@@ -227,6 +236,7 @@ export async function runVscodeBridgeWorkspaceRefreshScenario(): Promise<void> {
       await dialog.getByRole("textbox", { name: "VS Code bridge link" }).fill(firstMock.connectionUrl);
       await dialog.getByRole("button", { name: "Connect" }).click();
       await dialog.getByText(WORKSPACE_NAMES[0], { exact: true }).waitFor({ state: "visible" });
+      await dialog.getByRole("checkbox", { name: WORKSPACE_NAMES[0] }).check();
       const originalFetch: number = (await readBridgeHelpers()).lastFetch;
 
       await dialog.getByRole("button", { name: "Close VS Code bridge settings" }).click();
@@ -241,6 +251,7 @@ export async function runVscodeBridgeWorkspaceRefreshScenario(): Promise<void> {
       await replacementLink.fill(replacementMock.connectionUrl);
       await reopenedDialog.getByRole("button", { name: "Connect" }).click();
       await reopenedDialog.getByText(UPDATED_WORKSPACE_NAMES[0], { exact: true }).waitFor({ state: "visible", timeout: 10_000 });
+      await reopenedDialog.getByRole("checkbox", { name: UPDATED_WORKSPACE_NAMES[0] }).check();
       const reopenedWorkspaceFolderNames: unknown = await reopenedDialog.getByRole("list").locator("li strong").allTextContents();
       assert.deepEqual(reopenedWorkspaceFolderNames, [...UPDATED_WORKSPACE_NAMES]);
       const refreshedState: BridgeTestState = await readBridgeHelpers();
@@ -288,20 +299,20 @@ export async function runVscodeBridgeWorkspaceAgentCycleScenario(): Promise<void
       await Promise.all(WORKSPACE_NAMES.map((name: string) : Promise<void> => dialog.getByText(name, { exact: true }).waitFor({ state: "visible" })));
       const codexIcon: Locator = dialog.locator(".vscode-workspace-list li").nth(0).locator(".workspace-selection-icon");
       const plainIcon: Locator = dialog.locator(".vscode-workspace-list li").nth(2).locator(".workspace-selection-icon");
-      assert.equal(await codexIcon.innerText(), "☐");
-      assert.equal(await plainIcon.innerText(), "☐");
+      await assertIconText(codexIcon, "☐");
+      await assertIconText(plainIcon, "☐");
       await dialog.getByRole("button", { 
         name: `Cycle selection for ${WORKSPACE_NAMES[0]}` 
       }).click();
-      assert.equal(await codexIcon.innerText(), "🤖");
+      await assertIconText(codexIcon, "🤖");
       await dialog.getByRole("button", { 
         name: `Cycle selection for ${WORKSPACE_NAMES[0]}` 
       }).click();
-      assert.equal(await codexIcon.innerText(), "📁");
+      await assertIconText(codexIcon, "📁");
       await dialog.getByRole("button", { 
         name: `Cycle selection for ${WORKSPACE_NAMES[2]}` 
       }).click();
-      assert.equal(await plainIcon.innerText(), "📁");
+      await assertIconText(plainIcon, "📁");
     } finally {
       await page.evaluate(() => window.localStorage.removeItem("codaigram.vscodeBridgeWorkspaceUris"));
       await page.reload();
@@ -357,7 +368,9 @@ async function runWorkspaceFolderRefreshScenario(
       await dialog.getByRole("button", { name: "Connect" }).click();
       await Promise.all(initialFolders.map((name: string) : Promise<void> => dialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
       await setSelectedWorkspaceNames(dialog, initialFolders, initiallySelected);
-      assert.deepEqual(await getSelectedWorkspaceNames(dialog), [...initiallySelected]);
+      const selectedWorkspaceNamesAfterInitialConnection: string[] = await getSelectedWorkspaceNames(dialog);
+      const expectedSelectedWorkspaceNames: string[] = [...initiallySelected];
+      assert.deepEqual(selectedWorkspaceNamesAfterInitialConnection, expectedSelectedWorkspaceNames);
 
       await dialog.getByRole("button", { name: "Close VS Code bridge settings" }).click();
       await stopMockBridge(initialMock.process);
@@ -413,7 +426,9 @@ async function runWorkspaceSelectionPersistenceScenario(selectedNames: readonly 
 
       await Promise.all(WORKSPACE_NAMES.map((name: string) : Promise<void> => dialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
       await setSelectedWorkspaceNames(dialog, WORKSPACE_NAMES, selectedNames);
-      assert.deepEqual(await getSelectedWorkspaceNames(dialog), [...selectedNames]);
+      const persistedWorkspaceNames: string[] = await getSelectedWorkspaceNames(dialog);
+      const expectedPersistedWorkspaceNames: string[] = [...selectedNames];
+      assert.deepEqual(persistedWorkspaceNames, expectedPersistedWorkspaceNames);
 
       await dialog.getByRole("button", { name: "Close VS Code bridge settings" }).click();
       await selector.hover();
@@ -432,7 +447,10 @@ async function runWorkspaceSelectionPersistenceScenario(selectedNames: readonly 
 }
 
 export async function runVscodeBridgeWorkspaceReloadSelectionScenario(): Promise<void> {
-    const mock: RunningMock = await startMockBridge(WORKSPACE_NAMES);
+    const reloadWorkspaceNames: readonly [string, string, string, string, string] = ["CodAIgram", "Shared-TypeScript-Libraries", "BuildGates_ts", "vv_ts", "TypeScript-Samples"];
+    const scannedWorkspaceClasses: readonly ClassDetailsT[] = reloadWorkspaceNames.map(createWorkspaceFixtureClass);
+    await setVisualClasses(scannedWorkspaceClasses);
+    const mock: RunningMock = await startMockBridge(reloadWorkspaceNames);
     try {
       await page.evaluate(() => {
         window.localStorage.removeItem("codaigram.vscodeBridgeWorkspaceUris");
@@ -448,9 +466,11 @@ export async function runVscodeBridgeWorkspaceReloadSelectionScenario(): Promise
       await dialog.getByRole("textbox", { name: "VS Code bridge link" }).fill(mock.connectionUrl);
       await dialog.getByRole("button", { name: "Connect" }).click();
 
-      await Promise.all(WORKSPACE_NAMES.map((name: string) : Promise<void> => dialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
-      await setSelectedWorkspaceNames(dialog, WORKSPACE_NAMES, [WORKSPACE_NAMES[0]]);
-      assert.deepEqual(await getSelectedWorkspaceNames(dialog), [WORKSPACE_NAMES[0]]);
+      await Promise.all(reloadWorkspaceNames.map((name: string) : Promise<void> => dialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
+      await setSelectedWorkspaceNames(dialog, reloadWorkspaceNames, [reloadWorkspaceNames[0]]);
+      const selectedNamesBeforeReload: string[] = await getSelectedWorkspaceNames(dialog, reloadWorkspaceNames);
+      const expectedSelectionBeforeReload: string[] = [reloadWorkspaceNames[0]];
+      assert.deepEqual(selectedNamesBeforeReload, expectedSelectionBeforeReload);
       await dialog.getByRole("button", { name: "Close VS Code bridge settings" }).click();
 
       await page.reload();
@@ -464,8 +484,10 @@ export async function runVscodeBridgeWorkspaceReloadSelectionScenario(): Promise
       assert.equal(reloadedState.configuration, "configured");
       const bridgeLinkInputCountAfterPageReload: number = await reloadedDialog.getByRole("textbox", { name: "VS Code bridge link" }).count();
       assert.equal(bridgeLinkInputCountAfterPageReload, 0);
-      await Promise.all(WORKSPACE_NAMES.map((name: string) : Promise<void> => reloadedDialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
-      assert.deepEqual(await getSelectedWorkspaceNames(reloadedDialog), [WORKSPACE_NAMES[0]]);
+      await Promise.all(reloadWorkspaceNames.map((name: string) : Promise<void> => reloadedDialog.getByRole("checkbox", { name }).waitFor({ state: "visible" })));
+      const selectedNamesAfterReload: string[] = await getSelectedWorkspaceNames(reloadedDialog, reloadWorkspaceNames);
+      const expectedSelectionAfterReload: string[] = [reloadWorkspaceNames[0]];
+      assert.deepEqual(selectedNamesAfterReload, expectedSelectionAfterReload);
     } finally {
       await page.evaluate(() => {
         window.localStorage.removeItem("codaigram.vscodeBridgeWorkspaceUris");
@@ -475,6 +497,15 @@ export async function runVscodeBridgeWorkspaceReloadSelectionScenario(): Promise
       await stopMockBridge(mock.process);
       unlinkSync(mock.configPath);
     }
+}
+
+function createWorkspaceFixtureClass(workspaceName: string, index: number): ClassDetailsT {
+  return onlyForTests.vv_ClassDetails.parse({
+    name: `WorkspaceFolderFixture${String(index + 1)}`,
+    component: new FileName(workspaceName),
+    methods: [],
+    relations: [],
+  });
 }
 
 async function getSelectedWorkspaceNames(dialog: Locator, availableNames: readonly string[] = WORKSPACE_NAMES): Promise<string[]> {
@@ -509,11 +540,13 @@ interface MockWorkspaceConfiguration {
 }
 
 async function startMockBridge(workspaceNames: readonly string[] = WORKSPACE_NAMES, port: number = 0, token: string = MOCK_TOKEN): Promise<RunningMock> {
+  const workspaceFolders: MockWorkspaceConfiguration[] = workspaceNames.map(createMockWorkspaceConfiguration);
+  await setVisualScannedFolders(workspaceFolders.map((folder: MockWorkspaceConfiguration): string => folder.uri));
   const configPath: string = join(tmpdir(), `codaigram-bridge-mock-${process.pid}-${Date.now()}.json`);
   writeFileSync(configPath, JSON.stringify({
     authtoken: token,
     port,
-    workspaceFolders: workspaceNames.map(createMockWorkspaceConfiguration),
+    workspaceFolders,
     workspaceLastModified: WORKSPACE_TIMESTAMP,
     promptResponses: [],
     trustedOrigins: [TRUSTED_TEST_ORIGIN],
@@ -596,3 +629,9 @@ async function stopMockBridge(mockProcess: ChildProcessWithoutNullStreams): Prom
   mockProcess.kill();
   await new Promise<void>((resolveStop) => mockProcess.once("exit", () => resolveStop()));
 }
+
+async function assertIconText(icon: Locator, expectedText: string): Promise<void> {
+  const actualText: string = await icon.innerText();
+  assert.equal(actualText, expectedText);
+}
+

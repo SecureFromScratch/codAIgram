@@ -35,7 +35,7 @@ export function registerClassNameContextMenuActualCodeCase(): void {
       await menu.waitFor();
       const actualCodeOption: Locator = menu.getByRole('menuitemcheckbox', { name: 'Show actual code' });
       await actualCodeOption.waitFor();
-      const actualCodeStartsUnchecked: string | null = await actualCodeOption.getAttribute('aria-checked');
+      const actualCodeStartsUnchecked: string = await actualCodeOption.getAttribute('aria-checked') ?? '';
       assert.equal(actualCodeStartsUnchecked, 'false');
       const actualCodeOptionLabel: string = await actualCodeOption.innerText();
       const uncheckedActualCodeOptionPattern: RegExp = /^\u2610\s*Show actual code$/u;

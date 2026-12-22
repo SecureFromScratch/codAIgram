@@ -1,5 +1,6 @@
-import type { ClassDetails } from '@codaigram/shared/class-types';
-import type { TestFlowFileT, TestTypeT, WorkspaceRelativeFileT } from '@codaigram/shared/model/test';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
+export type { ClassDetailsT } from '@codaigram/shared/class-types';
+import type { WorkspaceRelativeFile, TestTypeT } from '@codaigram/shared/model/test';
 import type { ClassChangeT, ClassHistory, ClassOrigin, ClassUpdate, CurrentClass } from './class-revision.js';
 
 export interface DatabaseClassDelta {
@@ -15,17 +16,23 @@ export interface DatabaseClassChange {
   classes?: DatabaseClassDelta[];
 }
 
-export type { ArgsListT, ClassDetails, ClassMember, CompositeTypeT, FieldType } from '@codaigram/shared/class-types';
+export interface ScannedFolderRecord {
+  readonly path: string;
+  readonly lastScanned?: string;
+  readonly removedOn?: string;
+}
+
 export interface ClassRepository {
   getProjects(): Promise<string[]>;
   createProject(projectName: string): Promise<void>;
-  getDetails(projectName: string, names: readonly string[]): Promise<ClassDetails[]>;
-  getClasses(projectName: string, component?: string): Promise<ClassDetails[]>;
+  getDetails(projectName: string, names: readonly string[]): Promise<ClassDetailsT[]>;
   getClassSnapshots(projectName: string, component?: string): Promise<CurrentClass[]>;
   getClassHistory(projectName: string, names: readonly string[]): Promise<ClassHistory[]>;
   getRevisionIds(projectName: string, howFarBack: number): Promise<string[]>;
   getLastClassChange(projectName: string): Promise<DatabaseClassChange | undefined>;
   updateClassSnapshots(projectName: string, classes: readonly ClassUpdate[], origin: ClassOrigin): Promise<void>;
+  getScannedFolders(projectName: string): Promise<ScannedFolderRecord[]>;
+  updateScannedFolders(projectName: string, folders: readonly string[]): Promise<void>;
 }
 
 export interface TestDetails {
@@ -35,8 +42,8 @@ export interface TestDetails {
   prompt: string;
   testType?: TestTypeT;
   prompts?: TestChange[];
-  flowFile?: TestFlowFileT;
-  sourceFile?: WorkspaceRelativeFileT;
+  flowFile?: WorkspaceRelativeFile;
+  sourceFile?: WorkspaceRelativeFile;
   modifiedAt?: string;
 }
 

@@ -7,9 +7,24 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
-import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type TestFlow } from '../../support/mock-bridge.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type RunningMockBridge, type TestFlow } from '../../support/mock-bridge.js';
 
 type PageGetByRoleMethodT = Page['getByRole'];
+
+interface AssertionStyle {
+  readonly backgroundColor: string;
+  readonly borderTopWidth: string;
+  readonly borderTopColor: string;
+}
+
+function readAssertionStyle(element: HTMLElement): AssertionStyle {
+  const style: CSSStyleDeclaration = getComputedStyle(element);
+  return {
+    backgroundColor: style.backgroundColor,
+    borderTopWidth: style.borderTopWidth,
+    borderTopColor: style.borderTopColor,
+  };
+}
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'renders calls, return values, and assertion breaks from the workspace flow fixture',
@@ -42,7 +57,7 @@ export function registerWorkspaceFoldersAssertionDiagramCase(): void {
       testName: 'workspace-folders-project',
       flow,
     };
-    const mockBridge = await startMockBridgeWithFolders([{
+    const mockBridge: RunningMockBridge = await startMockBridgeWithFolders([{
       name: WORKSPACE_NAME,
       uri: 'file:///C:/mock-project',
       index: 0,
@@ -53,7 +68,9 @@ export function registerWorkspaceFoldersAssertionDiagramCase(): void {
         name: 'workspace-folders-project',
         description: 'workspace request flow with assertion breaks',
         prompt: 'Render calls and assertion boxes.',
-        sourceFile: { workspaceFolder: WORKSPACE_NAME, path: 'bridge-protocol/tests/cases/workspace-folders-project.case.ts' },
+        sourceFile: { 
+          workspaceFolder: WORKSPACE_NAME, 
+          path: 'bridge-protocol/tests/cases/workspace-folders-project.case.ts' },
         modifiedAt: '2026-12-03T00:00:00.000Z',
         flowFile: { workspaceFolder: WORKSPACE_NAME, path: FLOW_PATH },
       }]);
@@ -64,7 +81,8 @@ export function registerWorkspaceFoldersAssertionDiagramCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /workspace-folders-project/u }).click();
 
-      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for project-scope.workspace-folders-project' });
+      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { 
+        name: 'Sequence diagram for project-scope.workspace-folders-project' });
       await diagram.waitFor({ state: 'visible' });
       const participantNames: string[] = await diagram.locator('.test-sequence-participant strong').allTextContents();
       assert.deepEqual(participantNames, ['Test', 'workspaceSync', 'JSON']);
@@ -74,8 +92,10 @@ export function registerWorkspaceFoldersAssertionDiagramCase(): void {
       assert.equal(callLabels[0], 'validateWorkspaceRequest(...)');
       assert.equal(callLabels[1], 'stringify({ version: 1, type: "workspace_folders", id: "folders" })');
       assert.equal(callLabels[2], 'validateWorkspaceRequest(...)');
-      assert.ok(callLabels[3]?.includes('stringify({'));
-      assert.ok(callLabels[3]?.includes('projectName: "project-one"'));
+      const scopedCallContainsSerialization: boolean = callLabels[3]?.includes('stringify({') ?? false;
+      assert.ok(scopedCallContainsSerialization);
+      const scopedCallContainsProjectName: boolean = callLabels[3]?.includes('projectName: "project-one"') ?? false;
+      assert.ok(scopedCallContainsProjectName);
 
       const returnLabels: string[] = await diagram.locator('.sequence-message[data-kind="return"] .sequence-message-label').allTextContents();
       assert.deepEqual(returnLabels, ['string', 'missingProject', 'string', 'scoped']);
@@ -90,11 +110,9 @@ export function registerWorkspaceFoldersAssertionDiagramCase(): void {
       const diagramBox: Awaited<ReturnType<Locator['boundingBox']>> = await diagram.locator('.test-sequence-grid').boundingBox();
       const assertionBox: Awaited<ReturnType<Locator['boundingBox']>> = await assertionBoxes.first().boundingBox();
       assert.ok(diagramBox && assertionBox);
-      assert.ok(Math.abs(assertionBox.width - diagramBox.width) <= 2);
-      const assertionStyle: { readonly backgroundColor: string; readonly borderTopWidth: string; readonly borderTopColor: string } = await assertionBoxes.first().evaluate((element: HTMLElement) => {
-        const style: CSSStyleDeclaration = getComputedStyle(element);
-        return { backgroundColor: style.backgroundColor, borderTopWidth: style.borderTopWidth, borderTopColor: style.borderTopColor };
-      });
+      const assertionBoxWidthMatchesDiagram: boolean = Math.abs(assertionBox.width - diagramBox.width) <= 2;
+      assert.ok(assertionBoxWidthMatchesDiagram);
+      const assertionStyle: AssertionStyle = await assertionBoxes.first().evaluate(readAssertionStyle);
       assert.equal(assertionStyle.backgroundColor, 'rgb(255, 242, 184)');
       assert.equal(assertionStyle.borderTopWidth, '1px');
       assert.equal(assertionStyle.borderTopColor, 'rgb(23, 23, 23)');

@@ -1,8 +1,8 @@
 import { expect, test } from 'vitest';
 import { formatMember } from '../../../src/signatures/index';
-import type { TestCaseMetadataT } from '../../test-case-metadata';
+import type { TestCaseMetadata } from '../../test-case-metadata';
 
-export const TEST_CASE_METADATA: TestCaseMetadataT = {
+export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'keeps empty methods and unrecognized members intact',
   testType: 'internalApi',
   prompt: {

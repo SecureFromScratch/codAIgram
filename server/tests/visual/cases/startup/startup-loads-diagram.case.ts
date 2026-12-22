@@ -4,7 +4,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page, setVisualClasses } from "../../test-support.js";
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
-import type { ClassDetails } from "../../../../dist/memory-repository.js";
+import type { ClassDetailsT } from "../../../../dist/memory-repository.js";
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 function extractedServerTestCallback018(): void {
   const app: { selectClass: (name: string) => void } | undefined =
@@ -27,11 +29,11 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-const ALL_CLASSES: readonly ClassDetails[] = [
+const ALL_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: "AuditTrail",
     component: '',
-    methods: [{ name: "recalcLayout", overloads: [[]] }],
+    methods: [{ name: "recalcLayout", overloads: [{ args: [] }] }],
     relations: [{
       kind: "OWNS",
       name: "events",
@@ -50,11 +52,11 @@ const ALL_CLASSES: readonly ClassDetails[] = [
   {
     name: "AuditSink",
     component: '',
-    methods: [{ name: "record", overloads: [[]] }],
+    methods: [{ name: "record", overloads: [{ args: [] }] }],
     relations: [],
     
   },
-];
+]);
 
 export function registerStartupLoadsDiagramCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
@@ -76,7 +78,7 @@ export function registerStartupLoadsDiagramCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Classes');
       await page.locator('[data-class-name="AuditTrail"]').waitFor();
       assert.equal(getClassesRequestCount, 1);
-      const classNames: readonly string[] = ALL_CLASSES.map((item: ClassDetails) : string => item.name);
+      const classNames: readonly string[] = ALL_CLASSES.map((item: ClassDetailsT) : string => item.name.exposeUnchecked());
       const classBoxWaits: readonly Promise<void>[] = classNames.map((className: string) : Promise<void> => page.locator(`[data-class-name="${className}"]`).waitFor());
       await Promise.all(classBoxWaits);
       await page.evaluate(extractedServerTestCallback018);

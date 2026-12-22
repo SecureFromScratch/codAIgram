@@ -5,9 +5,11 @@ import type { Locator } from 'playwright';
 import { test } from 'node:test';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import type { ClassDetails } from '../../../../dist/memory-repository.js';
+import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
+import { onlyForTests } from '@codaigram/shared/class-types';
+
 
 async function openActualCodeContextMenu(name: Locator): Promise<Locator> {
   await name.click({ button: 'right' });
@@ -38,20 +40,20 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-const CLASSES: readonly ClassDetails[] = [
+const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: 'CodeAlpha',
     component: '',
-    methods: [{ name: 'alpha', overloads: [[]] }],
+    methods: [{ name: 'alpha', overloads: [{ args: [] }] }],
     relations: [],
     sourceFile: 'src/code-alpha.ts' },
   {
     name: 'CodeBeta',
     component: '',
-    methods: [{ name: 'beta', overloads: [[]] }],
+    methods: [{ name: 'beta', overloads: [{ args: [] }] }],
     relations: [],
     sourceFile: 'src/code-beta.ts' },
-];
+]);
 const WORKSPACE_ROOT: string = resolve('codAIgram-bridge/tests/mock-get-code-project-one');
 const CODE_ALPHA: string = 'class CodeAlpha { alpha(): void {} }';
 const CODE_BETA: string = 'class CodeBeta { beta(): void {} }';
@@ -62,22 +64,22 @@ export function registerClassNameContextMenuToggleActualCodeCase(): void {
     await page.reload();
     const mock: RunningMockBridge = await startMockBridgeWithFolders([
       {
-          name: 'mock-get-code-project-one',
-          uri: pathToFileURL(WORKSPACE_ROOT).href,
-          index: 0 },
+        name: 'mock-get-code-project-one',
+        uri: pathToFileURL(WORKSPACE_ROOT).href,
+        index: 0 },
     ], 0, [], [
       {
-          projectName: 'mock-project',
-          expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
-          filepath: 'src/code-alpha.ts',
-          typeName: 'CodeAlpha',
-          code: CODE_ALPHA },
+        projectName: 'mock-project',
+        expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
+        filepath: 'src/code-alpha.ts',
+        typeName: 'CodeAlpha',
+        code: CODE_ALPHA },
       {
-          projectName: 'mock-project',
-          expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
-          filepath: 'src/code-beta.ts',
-          typeName: 'CodeBeta',
-          code: CODE_BETA },
+        projectName: 'mock-project',
+        expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
+        filepath: 'src/code-beta.ts',
+        typeName: 'CodeBeta',
+        code: CODE_BETA },
     ]);
     try {
       await page.evaluate(extractedServerTestCallback035, mock.connectionUrl);
@@ -88,23 +90,23 @@ export function registerClassNameContextMenuToggleActualCodeCase(): void {
       await alphaName.waitFor();
       await betaName.waitFor();
       const alphaOption: Locator = await openActualCodeContextMenu(alphaName);
-      const alphaActualCodeStartsUnchecked: string | null = await alphaOption.getAttribute('aria-checked');
+      const alphaActualCodeStartsUnchecked: string = await alphaOption.getAttribute('aria-checked') ?? '';
       assert.equal(alphaActualCodeStartsUnchecked, 'false');
       await alphaOption.click();
-      const alphaActualCodeIsEnabled: string | null = await alphaOption.getAttribute('aria-checked');
+      const alphaActualCodeIsEnabled: string = await alphaOption.getAttribute('aria-checked') ?? '';
       assert.equal(alphaActualCodeIsEnabled, 'true');
 
       const betaOption: Locator = await openActualCodeContextMenu(betaName);
-      const betaActualCodeIsEnabled: string | null = await betaOption.getAttribute('aria-checked');
+      const betaActualCodeIsEnabled: string = await betaOption.getAttribute('aria-checked') ?? '';
       assert.equal(betaActualCodeIsEnabled, 'true');
       await betaName.hover();
       const betaTooltip: Locator = page.getByRole('tooltip');
       await betaTooltip.locator('pre.actual-code-snippet').waitFor();
-      const betaTooltipCodeSnippet: string | null = await betaTooltip.locator('pre.actual-code-snippet').textContent();
+      const betaTooltipCodeSnippet: string = await betaTooltip.locator('pre.actual-code-snippet').textContent() ?? '';
       assert.equal(betaTooltipCodeSnippet, CODE_BETA);
 
       await betaOption.click();
-      const betaActualCodeIsDisabled: string | null = await betaOption.getAttribute('aria-checked');
+      const betaActualCodeIsDisabled: string = await betaOption.getAttribute('aria-checked') ?? '';
       assert.equal(betaActualCodeIsDisabled, 'false');
       await alphaName.hover();
       const alphaTooltip: Locator = page.getByRole('tooltip');
@@ -115,7 +117,7 @@ export function registerClassNameContextMenuToggleActualCodeCase(): void {
       assert.equal(alphaTooltipSeparatorCount, 0);
 
       const alphaOptionAfterToggle: Locator = await openActualCodeContextMenu(alphaName);
-      const alphaActualCodeIsDisabledAfterSecondToggle: string | null = await alphaOptionAfterToggle.getAttribute('aria-checked');
+      const alphaActualCodeIsDisabledAfterSecondToggle: string = await alphaOptionAfterToggle.getAttribute('aria-checked') ?? '';
       assert.equal(alphaActualCodeIsDisabledAfterSecondToggle, 'false');
     } finally {
       await page.reload();

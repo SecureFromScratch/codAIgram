@@ -37,10 +37,10 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     {
       origin: USER,
       classes: [{ name: 'NewClass', methods: [], relations: [], }, {
-          name: 'Notebook',
-          component: '',
-          methods: [{ name: 'search', modifies: 'missing', overloads: [] }],
-          relations: [],
+        name: 'Notebook',
+        component: '',
+        methods: [{ name: 'search', modifies: 'missing', overloads: [] }],
+        relations: [],
         }]
     },
   ];

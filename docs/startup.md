@@ -51,21 +51,8 @@ the details of each class found; it does not remove classes absent from a scan.
 
 To discard all workbench data, stop the emulator and delete `.workbench/firestore/` yourself. No test or normal development command uses that directory.
 
-To convert older workbench class documents from `isPartial` to optional `state`
-and assign internal non-cryptographic IDs, build the server and run the local
-conversion script. The first command reports changes; the second applies them:
-
-```bash
-npx tsc -b server
-GOOGLE_CLOUD_PROJECT=demo-codaigram FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/migrate-local-class-state.mjs
-GOOGLE_CLOUD_PROJECT=demo-codaigram FIRESTORE_EMULATOR_HOST=127.0.0.1:8080 node scripts/migrate-local-class-state.mjs --apply
-```
-
-The script only accepts the local workbench project and emulator address. It
-preserves existing IDs, assigns the same ID to a class's snapshot and revisions,
-and can be rerun. The server reads versioned snapshots only; flat documents stored
-only in the old `classes` collection are ignored and must be restored with a fresh
-scan. Stop the emulator normally afterward to export its data.
+The server reads versioned snapshots only; flat documents stored only in the old
+`classes` collection are ignored and must be restored with a fresh scan.
 
 ## Temporary emulator and seeded sample data
 

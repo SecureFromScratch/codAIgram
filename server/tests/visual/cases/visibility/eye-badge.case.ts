@@ -2,6 +2,7 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { logAndThrow } from '../../logging.js';
 import { page } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -46,7 +47,7 @@ export function registerEyeBadgeCase(): void {
           badgeIsCompactAndCircular,
           "badge is a small circle",
         );
-        if (typeof info.boxLeft !== "number" || typeof info.boxTop !== "number") throw new Error("Badge belongs to a class box.");
+        if (typeof info.boxLeft !== "number" || typeof info.boxTop !== "number") logAndThrow(new Error("Badge belongs to a class box."));
         const badgeOverlapsClassBoxTopLeft: unknown = Math.abs(info.left - info.boxLeft) <= info.width &&
           Math.abs(info.top - info.boxTop) <= info.height;
         assert.ok(
