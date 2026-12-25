@@ -6,6 +6,7 @@ import { CodingIdentifier } from '@untrust/vv/prebuilt';
 export function cloneClassSnapshot(value: CurrentClass): CurrentClass {
   const result: CurrentClass = {
     name: value.name,
+    ...(value.extends ? { extends: value.extends } : {}),
     component: value.component,
     methods: value.methods.map(cloneCurrentMember),
     relations: value.relations.map(cloneCurrentRelation),

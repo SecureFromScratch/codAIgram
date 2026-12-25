@@ -12,19 +12,19 @@ interface Rectangle {
   readonly height: number;
 }
 interface TextRow {
-  readonly text: Node["textContent"];
+  readonly text: string;
   readonly rect: Rectangle;
 }
 interface DiagramText {
-  readonly heading: Node["textContent"];
+  readonly heading: string;
   readonly headingRect: Rectangle;
   readonly headerRect: Rectangle;
   readonly rows: readonly TextRow[];
   readonly sourceRect: Rectangle;
-  readonly target: Node["textContent"];
+  readonly target: string;
   readonly targetRect: Rectangle;
   readonly targetBoxRect: Rectangle;
-  readonly marker: readonly Node["textContent"][];
+  readonly marker: readonly string[];
 }
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title:
@@ -62,43 +62,44 @@ function inspectDiagramTextInBrowser(query: DiagramTextQuery): DiagramText {
   window.logAndThrow(new Error("Expected both class boxes."));
   const heading: SVGTextElement = source.querySelectorAll("text").item(0);
   const body: SVGTextElement = source.querySelectorAll("text").item(1);
-  const targetText: ReturnType<Element["querySelector"]> = target.querySelector("text");
+  const targetText: unknown = target.querySelector("text");
   const header: SVGRectElement = source.querySelectorAll("rect").item(1);
-  const sourceBox: ReturnType<Element["querySelector"]> = source.querySelector("rect");
-  const targetBox: ReturnType<Element["querySelector"]> = target.querySelector("rect");
+  const sourceBox: unknown = source.querySelector("rect");
+  const targetBox: unknown = target.querySelector("rect");
   if (
       !heading ||
       !body ||
-      !targetText ||
+      !(targetText instanceof Element) ||
       !header ||
-      !sourceBox ||
-      !targetBox
+      !(sourceBox instanceof Element) ||
+      !(targetBox instanceof Element)
     )
   window.logAndThrow(new Error("Diagram text or bounds are missing."));
   const rows: TextRow[] = [...body.querySelectorAll(":scope > tspan")].map(
     (row: Element) : { text: string; rect: DOMRect; } => ({
-      text: row.textContent,
+      text: row.textContent ?? '',
       rect: row.getBoundingClientRect(),
       }),
   );
   return {
-    heading: heading.textContent,
+    heading: heading.textContent ?? '',
     headingRect: heading.getBoundingClientRect(),
     headerRect: header.getBoundingClientRect(),
     rows,
     sourceRect: sourceBox.getBoundingClientRect(),
-    target: targetText.textContent,
+    target: targetText.textContent ?? '',
     targetRect: targetText.getBoundingClientRect(),
     targetBoxRect: targetBox.getBoundingClientRect(),
     marker: [...document.querySelectorAll(".joint-link text")].map(
-      (text: Element) : string => text.textContent,
+      (text: Element) : string => text.textContent ?? '',
     ),
   };
 }
-function fitsOrIsEllipsized(shown: Node["textContent"], full: string): boolean {
+function fitsOrIsEllipsized(shown: string, full: string): boolean {
+  const visibleText: string = shown.replace(/^\u{26A1}/u, '');
   return (
-    shown === full ||
-    (shown?.endsWith("…") === true && full.startsWith(shown.slice(0, -1)))
+    visibleText === full ||
+    (visibleText.endsWith("…") && full.startsWith(visibleText.slice(0, -1)))
   );
 }
 async function verifyText(

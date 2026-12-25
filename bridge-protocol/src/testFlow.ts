@@ -7,10 +7,10 @@ export interface TestFlowCall {
   // UNTRUST-ALLOW-NULLISH: The generated flow file format represents calls without a class using JSON null. This sentinel is part of the existing persisted schema and cannot be replaced by an optional field without changing the protocol.
   readonly classOrInterface: string | null;
   // UNTRUST-ALLOW-NULLISH: The generated flow file format represents calls without a receiver using JSON null. Keeping the sentinel preserves the scanner's serialized format and distinguishes a missing receiver from a named one.
-  readonly object: string | null | TestFlowNodeT;
+  readonly object: TestFlowCallReceiverT;
   // UNTRUST-ALLOW-BOOLEAN: The flow JSON schema uses this historical boolean field to indicate the invocation mode. Replacing it with a string enum would break persisted flow files and bridge consumers; the adjacent calltype identifies the other invocation variants.
   readonly singleton: boolean;
-  readonly calltype: 'static' | 'this' | 'object' | 'module' | 'indirect' | 'function';
+  readonly calltype: TestFlowCallTypeT;
   readonly call: string;
   readonly assignedTo?: string;
   // The 1-based source line where the call expression starts.
@@ -37,17 +37,24 @@ export interface TestFlowProperty {
 }
 
 export type TestFlowNodeT = TestFlowCall | TestFlowProperty;
+export type TestFlowCallTypeT = 'static' | 'this' | 'object' | 'module' | 'indirect' | 'function';
+// UNTRUST-ALLOW-NULLISH: Generated flow JSON uses null for tests whose kind is unknown; preserving that persisted sentinel is required to keep existing flow files compatible.
+export type TestFlowTypeT = 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | null;
 
 export interface TestFlowParameter {
   readonly name: string;
   readonly type: string;
-  readonly value: string | TestFlowNodeT;
+  readonly value: TestFlowParameterValueT;
 }
+
+// UNTRUST-ALLOW-NULLISH: The persisted flow format serializes calls without receiver objects as null; an empty string is not equivalent because it is invalid as a receiver, and omitting the field would change existing flow JSON.
+export type TestFlowCallReceiverT = string | null | TestFlowNodeT;
+export type TestFlowParameterValueT = string | TestFlowNodeT;
 
 export interface TestFlow {
   readonly testname: string;
   // UNTRUST-ALLOW-NULLISH: Flow generation writes null when the scanner cannot classify a test. This value is deliberately part of the persisted wire contract so older flow files remain valid.
-  readonly testType: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | null;
+  readonly testType: TestFlowTypeT;
   readonly calls: readonly TestFlowCall[];
 }
 export function isSafeTestFlowPath(value: unknown): value is string {
@@ -55,7 +62,7 @@ export function isSafeTestFlowPath(value: unknown): value is string {
 }
 export function isTestFlow(value: unknown): value is TestFlow {
   // UNTRUST-ALLOW-NULLISH: The bridge can return arbitrary JSON, including null; reject it before checking the schema fields so untrusted responses never cause property access failures.
-  if (typeof value !== 'object' || value === null || !('testname' in value) || typeof value.testname !== 'string' || value.testname.length === 0 || !('testType' in value) || !isTestType(value.testType) || !('calls' in value) || !Array.isArray(value.calls))
+  if (!value || typeof value !== 'object' || !('testname' in value) || typeof value.testname !== 'string' || value.testname.length === 0 || !('testType' in value) || !isTestType(value.testType) || !('calls' in value) || !Array.isArray(value.calls))
     return false;
   let visitedCalls: number = 0;
   const knownRoutes: Set<string> = new Set<string>();
@@ -140,6 +147,7 @@ function isParameter(
   if (typeof parameterRepresentation === 'string') return true;
   return typeof parameterRepresentation === 'object' && parameterRepresentation !== null && !Array.isArray(parameterRepresentation) && validateNode(parameterRepresentation, depth + 1, route);
 }
-function isTestType(value: unknown): value is TestFlow['testType'] {
+function isTestType(value: unknown): value is TestFlowTypeT {
+  // UNTRUST-ALLOW-NULLISH: Null is the persisted test-kind marker for unclassified tests; replacing it with an omitted field or empty string would change stored JSON and would incorrectly assign a category, so validation must accept this sentinel.
   return value === null || value === 'webapi' || value === 'internalApi' || value === 'playwright' || value === 'vscodeApiMock' || value === 'vscodeHostIntegration';
 }

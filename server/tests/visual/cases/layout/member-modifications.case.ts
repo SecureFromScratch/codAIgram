@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { DatabaseClassChange } from '../../../../dist/memory-repository.js';
 import { loggedFetch } from '../../../../dist/server_utils.js';
-import { page, setVisualClasses, visualApiBaseUrl } from '../../test-support.js';
+import { page, setVisualClassesFromJson, visualApiBaseUrl } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'renders latest added or changed members in blue and deleted members with strikethrough',
@@ -63,7 +63,7 @@ const LAST_CHANGE: DatabaseClassChange = {
 
 export function registerMemberModificationsCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses([{
+    await setVisualClassesFromJson([{
       name: 'Example',
       component: '',
       methods: [
@@ -80,6 +80,7 @@ export function registerMemberModificationsCase(): void {
     const getClassesJson: string = await getClassesResponse.text();
     const changed: Locator = page.locator('[data-class-name="Example"] [data-member-change="changed"]');
     const deleted: Locator = page.locator('[data-class-name="Example"] [data-member-change="deleted"]');
+    await page.locator('[data-class-name="Example"]').waitFor({ state: 'visible' });
     const exampleClassCount: number = await page.locator('[data-class-name="Example"]').count();
     assert.ok(exampleClassCount > 0, 'Example class was not rendered. getClasses=' + getClassesJson);
     const changedMemberCount: number = await changed.count();

@@ -2,7 +2,6 @@ import assert from 'node:assert/strict';
 import type { Result } from 'neverthrow';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
-import { FileName } from '@codaigram/shared/file-and-path';
 import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
@@ -11,7 +10,7 @@ import { onlyForTests } from '@codaigram/shared/class-types';
 
 const OWNER_CLASS_NAME: string = 'OrphanCheckOwner';
 const UNION_ROOT_NAME: string = 'OrphanCheckUnionRoot';
-const COMPONENT_NAME: FileName = new FileName('orphan-check');
+const COMPONENT_NAME: string = 'orphan-check';
 const CONNECTED_TARGET_NAME: string = 'OrphanCheckConnectedTarget';
 const STANDALONE_CLASS_NAME: string = 'OrphanCheckStandaloneBehavior';
 const EMPTY_ORPHAN_NAME: string = 'OrphanCheckEmptyType';

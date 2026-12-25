@@ -32,7 +32,7 @@ test('scans regular test files that are not split into case modules', async () =
     const chunks: Buffer[] = [];
     request.on('data', (chunk: Buffer) => chunks.push(chunk));
     request.on('end', () => {
-      state.payload = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+      if (request.url?.endsWith('/updateTests')) state.payload = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
       response.writeHead(200, { 'Content-Type': 'application/json' });
       response.end('{"updated":2}');
     });
@@ -76,7 +76,7 @@ test('scans regular test files that are not split into case modules', async () =
       flowPath: item.flowFile.path,
     })), [
       {
-          group: 'regular',
+          group: 'fixture---regular',
           name: 'adds-values-through-it',
           description: 'adds values through it',
           prompt: '',
@@ -85,7 +85,7 @@ test('scans regular test files that are not split into case modules', async () =
           flowPath: 'tests/fixture---regular.test.2.flow.json',
         },
       {
-          group: 'regular',
+          group: 'fixture---regular',
           name: 'adds-values-through-test',
           description: 'adds values through test',
           prompt: '',

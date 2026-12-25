@@ -1,5 +1,5 @@
 import type { Result } from 'neverthrow';
-import { TypeExpression, StringLiteral, type ClassDetailsT, type ClassMemberT, type CompositeTypeValueT } from '@codaigram/shared/class-types';
+import { TypeExpression, StringLiteral, GenerifiedCodingIdentifier, type ClassDetailsT, type ClassMemberT, type ClassRelationT, type CompositeTypeValueT } from '@codaigram/shared/class-types';
 import { CodingIdentifier } from '@untrust/vv/prebuilt';
 import { Model } from '../model-current/index';
 import type { Diagram, Relation } from '../model/index';
@@ -27,13 +27,14 @@ export function classDetailsToDiagram(details: ClassDetailsT, changes: readonly 
     ...deleted.flatMap((member) : "deleted" | readonly "deleted"[] => memberToDslLines(member).map(() : "deleted" => 'deleted' as const)),
   ];
   const result: Diagram = { title: details.name.exposeUnchecked(), members, targets };
+  if (details.extends) result.extends = details.extends.exposeUnchecked();
   if (changes.length > 0) result.memberStatuses = memberStatuses;
   if (details.state) result.state = details.state;
   if (details.state === 'union' && details.aliasType !== undefined) result.unionPanels = unionPanels(details.aliasType);
   return result;
 }
 
-function relationToDiagram(relation: ClassDetailsT['relations'][number]): Relation {
+function relationToDiagram(relation: ClassRelationT): Relation {
   return {
     kind: relation.kind,
     name: identifierText(relation.name),
@@ -57,6 +58,7 @@ export function classDetailsToDiagramSet(details: readonly ClassDetailsT[], chan
     targets: initial.targets,
     classes: remaining,
   };
+  if (initial.extends) result.extends = initial.extends;
   if (initial.state) result.state = initial.state;
   if (initial.unionPanels) result.unionPanels = initial.unionPanels;
   return result;
@@ -70,7 +72,7 @@ function unionPanels(type: CompositeTypeValueT): { type: string; aliasExpansion?
   return alternatives.map(toUnionPanel);
 }
 
-function identifierText(value: CodingIdentifier | string): string { return value instanceof CodingIdentifier ? value.exposeUnchecked() : value; }
+function identifierText(value: CodingIdentifier | GenerifiedCodingIdentifier | string): string { return value instanceof CodingIdentifier || value instanceof GenerifiedCodingIdentifier ? value.exposeUnchecked() : value; }
 
 function toUnionPanel(alternative: string): { type: string; aliasExpansion?: string } {
   const result: { type: string; aliasExpansion?: string } = { type: alternative };

@@ -1,3 +1,4 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import type { Page, Locator } from 'playwright';
 import type { RunningMockBridge, TestFlowCall } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
@@ -8,9 +9,6 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
-type SequenceDiagramLocatorMethodT = Locator['locator'];
-type SequenceGridLocatorMethodT = Locator['locator'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -82,10 +80,10 @@ export function registerSelectedFlowDiagramCase(): void {
       await connectToBridgeViaTestHook(mockBridge.connectionUrl);
       await page.getByRole('tab', { name: 'Tests' }).click();
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
-      const selectedTest: ReturnType<PageGetByRoleMethodT> = page.getByRole('button', { name: /renders-class/u });
+      const selectedTest: Locator = page.getByRole('button', { name: /renders-class/u });
       await selectedTest.click();
 
-      const sequenceDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.renders-class' });
+      const sequenceDiagram: Locator = page.getByRole('figure', { name: 'Sequence diagram for diagram.renders-class' });
       await sequenceDiagram.waitFor({ state: 'visible' });
       const renderedParticipantNames: unknown = await sequenceDiagram.locator('.test-sequence-participant').allTextContents();
       const expectedParticipantNames: unknown = ['Test', 'loadClasses', 'fetchClassDetails'];
@@ -100,19 +98,19 @@ export function registerSelectedFlowDiagramCase(): void {
         'loadClasses returns to Test: unknown',
       ];
       assert.deepEqual(accessibleCallSequence, expectedCallSequence);
-      const sequenceGrid: ReturnType<SequenceDiagramLocatorMethodT> = sequenceDiagram.locator('.test-sequence-grid');
+      const sequenceGrid: Locator = sequenceDiagram.locator('.test-sequence-grid');
       const renderedSequenceMessageCount: unknown = await sequenceGrid.locator('.sequence-message').count();
       assert.equal(renderedSequenceMessageCount, 4);
-      const firstMessage: ReturnType<SequenceGridLocatorMethodT> = sequenceGrid.locator('.sequence-message[data-kind="call"]').first();
+      const firstMessage: Locator = sequenceGrid.locator('.sequence-message[data-kind="call"]').first();
       const firstCallSourceParticipant: unknown = await firstMessage.getAttribute('data-from');
       assert.equal(firstCallSourceParticipant, 'Test');
       const firstCallTargetParticipant: unknown = await firstMessage.getAttribute('data-to');
       assert.equal(firstCallTargetParticipant, 'loadClasses');
       const firstCallLabel: unknown = await firstMessage.locator('.sequence-message-label').textContent();
       assert.equal(firstCallLabel, 'loadClasses(...)');
-      const sourceBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await sequenceGrid.locator('.test-sequence-lifeline[data-participant="Test"]').boundingBox();
-      const targetBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await sequenceGrid.locator('.test-sequence-lifeline[data-participant="loadClasses"]').boundingBox();
-      const arrowBox: Awaited<ReturnType<ReturnType<SequenceGridLocatorMethodT>['boundingBox']>> = await firstMessage.locator('.sequence-message-arrow').boundingBox();
+      const sourceBox: OptionalBrowserBoundsT = await sequenceGrid.locator('.test-sequence-lifeline[data-participant="Test"]').boundingBox();
+      const targetBox: OptionalBrowserBoundsT = await sequenceGrid.locator('.test-sequence-lifeline[data-participant="loadClasses"]').boundingBox();
+      const arrowBox: OptionalBrowserBoundsT = await firstMessage.locator('.sequence-message-arrow').boundingBox();
       if (!sourceBox || !targetBox || !arrowBox) logAndThrow(new Error("Expected call arrow geometry and participant lifelines."));
       const firstCallArrowStartsAtSourceCenter: unknown = Math.abs(arrowBox.x - (sourceBox.x + sourceBox.width / 2)) <= 1;
       assert.ok(firstCallArrowStartsAtSourceCenter);

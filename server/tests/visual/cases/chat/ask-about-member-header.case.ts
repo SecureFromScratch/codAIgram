@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
-import { page, setVisualClasses } from '../../test-support.js';
+import { page, setVisualClassesFromJson } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -18,7 +18,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerAskAboutMemberHeaderCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses([{
+    await setVisualClassesFromJson([{
       name: 'AskHeaderClass',
       component: '',
       methods: [{ name: 'execute', overloads: [{ args: [] }] }],

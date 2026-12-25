@@ -31,19 +31,24 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerClassDiagramAtBottomTooltipCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const supportingClasses: ClassDetailsT[] = Array.from({ length: 24 }, createTooltipSupportingClass);
-    await setVisualClasses([
-      ...supportingClasses,
-      {
-        name: 'ClassDiagram',
-        component: '',
-        methods: [
-          { 
-            name: 'addClass', 
-            overloads: [{ args: [{ arg: '+RET', t: 'void' }, { arg: 'name', t: 'string' }, { arg: 'publicMethods', t: 'string[]' }] }] },
-        ],
-        relations: [],
-      },
-    ]);
+    const classDiagram: ClassDetailsT = onlyForTests.vv_ClassDetails.parse({
+      name: 'ClassDiagram',
+      component: '',
+      methods: [
+        {
+          name: 'addClass',
+          overloads: [{
+            args: [
+              { arg: '+RET', t: 'void' },
+              { arg: 'name', t: 'string' },
+              { arg: 'publicMethods', t: 'string[]' },
+            ],
+          }],
+        },
+      ],
+      relations: [],
+    });
+    await setVisualClasses([...supportingClasses, classDiagram]);
     await page.reload();
     await page.locator('[data-class-name="ClassDiagram"]').waitFor();
     await checkTooltipAtPanelEdge("bottom");

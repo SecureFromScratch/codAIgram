@@ -1,6 +1,6 @@
 import { Fragment, useEffect, useLayoutEffect, useRef, useState, type ReactElement } from 'react';
 import { dia, shapes, routers } from '@joint/core';
-import { TypeExpression, StringLiteral, type CompositeTypeValueT, type ClassDetailsT } from '@codaigram/shared/class-types';
+import { TypeExpression, StringLiteral, GenerifiedCodingIdentifier, type ClassDetailsT, type ClassMemberOverloadT, type ClassMemberT, type CompositeTypeValueT } from '@codaigram/shared/class-types';
 import { Filepath } from '@codaigram/shared/file-and-path';
 import { IsoDateTime } from '@codaigram/shared/iso-date-time';
 import { CodingIdentifier } from '@untrust/vv/prebuilt';
@@ -174,9 +174,15 @@ function fitText(text: string, maxWidth: number, font: string): string {
   return `${prefix}…`;
 }
 
-function fitMemberText(text: string): string {
+function fitMemberText(text: string, classBoxWidth: number = 200, moduleClassBox: boolean = false): string {
   const markers: string = /^(?:\u{270F}\u{FE0F}|\u{26A1})*/u.exec(text)?.[0] ?? '';
-  return fitText(text, 168 + measuredTextWidth(markers, '13px monospace'), '13px monospace');
+  const hasModuleLightning: boolean = moduleClassBox && markers.includes('\u{26A1}');
+  const availableTextWidth: number = hasModuleLightning
+    ? classBoxWidth + 6
+    : moduleClassBox
+      ? classBoxWidth - moduleMemberTextOrigin() - 1
+    : classBoxWidth - 32 + measuredTextWidth(markers, '13px monospace');
+  return fitText(text, availableTextWidth, '13px monospace');
 }
 
 function measuredTextWidth(text: string, font: string): number {
@@ -187,15 +193,23 @@ function measuredTextWidth(text: string, font: string): number {
   return context.measureText(text).width;
 }
 
-function memberAnnotations(members: readonly MemberDisplay[], statuses: readonly (MemberChangeStatusT | 'normal')[] | undefined, firstMethodIndex: number): ClassBoxAnnotation[] {
+function moduleMemberTextOrigin(): number {
+  const lightningWidthAfterTrim: number = Math.max(1, measuredTextWidth('\u{26A1}', '13px monospace') - 8);
+  return 1 + lightningWidthAfterTrim + 1;
+}
+
+function memberAnnotations(members: readonly MemberDisplay[], statuses: readonly (MemberChangeStatusT | 'normal')[] | undefined, firstMethodIndex: number, classBoxWidth: number = 200, moduleClassBox: boolean = false): ClassBoxAnnotation[] {
   const annotations: ClassBoxAnnotation[] = [];
   let characterOffset: number = 0;
   for (const [index, member] of members.entries()) {
-    const row: string = fitMemberText(member.text);
+    const row: string = fitMemberText(member.text, classBoxWidth, moduleClassBox);
+    const leadingMarkerText: string = row.match(/^(?:\u{270F}\u{FE0F}|\u{26A1})*/u)?.[0] ?? '';
+    const memberTextStart: number = Array.from(leadingMarkerText).length;
+    const rowCharacterCount: number = Array.from(row).length;
     const memberStatus: MemberChangeStatusT | 'normal' = statuses?.at(index) ?? 'normal';
     annotations.push({
-      start: characterOffset,
-      end: characterOffset + row.length,
+      start: characterOffset + memberTextStart,
+      end: characterOffset + rowCharacterCount,
       attrs: {
         'data-method-tooltip': member.tooltip,
         'data-method-index': String(firstMethodIndex + index),
@@ -210,16 +224,18 @@ function memberAnnotations(members: readonly MemberDisplay[], statuses: readonly
     const markerMatches: RegExpExecArray[] = Array.from(row.matchAll(markerPattern));
     let markerPosition: number = 1;
     for (const marker of markerMatches) {
-      const markerOffset: number = marker.index;
+      const markerOffset: number = Array.from(row.slice(0, marker.index)).length;
+      const markerCharacterCount: number = Array.from(marker[0]).length;
       const isLightning: boolean = marker[0] === '\u{26A1}';
       const naturalMarkerWidth: number = measuredTextWidth(marker[0], '13px monospace');
       const renderedMarkerWidth: number = isLightning ? Math.max(1, naturalMarkerWidth - 8) : naturalMarkerWidth;
       const isOnlyMarker: boolean = markerMatches.length === 1;
+      const markerX: number = moduleClassBox && isLightning && isOnlyMarker ? 1 : markerPosition + (isLightning && isOnlyMarker ? 8 : 0);
       annotations.push({
         start: characterOffset + markerOffset,
-        end: characterOffset + markerOffset + marker[0].length,
+        end: characterOffset + markerOffset + markerCharacterCount,
         attrs: {
-          x: markerPosition + (isLightning && isOnlyMarker ? 8 : 0),
+          x: markerX,
           ...(isLightning ? {
             textLength: renderedMarkerWidth,
             lengthAdjust: 'spacingAndGlyphs',
@@ -228,13 +244,13 @@ function memberAnnotations(members: readonly MemberDisplay[], statuses: readonly
       });
       markerPosition += renderedMarkerWidth + 1;
     }
-    const markerLength: number = markerMatches.reduce((longest: number, marker: RegExpExecArray) : number => Math.max(longest, marker.index + marker[0].length), 0);
-    if (characterOffset + markerLength < characterOffset + row.length) annotations.push({
+    const markerLength: number = markerMatches.reduce((longest: number, marker: RegExpExecArray) : number => Math.max(longest, Array.from(row.slice(0, marker.index + marker[0].length)).length), 0);
+    if (characterOffset + markerLength < characterOffset + rowCharacterCount) annotations.push({
       start: characterOffset + markerLength,
-      end: characterOffset + row.length,
-      attrs: { x: 31 },
+      end: characterOffset + rowCharacterCount,
+      attrs: { x: moduleClassBox ? markerMatches.length > 0 ? markerPosition : moduleMemberTextOrigin() : 31 },
     });
-    characterOffset += row.length + 1;
+    characterOffset += rowCharacterCount + 1;
     if (member.aliasExpansion) {
       const aliasExpansionRow: string = fitText(member.aliasExpansion, 160, '13px monospace');
       annotations.push({
@@ -242,7 +258,7 @@ function memberAnnotations(members: readonly MemberDisplay[], statuses: readonly
         end: characterOffset + aliasExpansionRow.length,
         attrs: { x: 32 },
       });
-      characterOffset += aliasExpansionRow.length + 1;
+      characterOffset += Array.from(aliasExpansionRow).length + 1;
     }
   }
   return annotations;
@@ -314,7 +330,7 @@ function typeIdentifierCanHoldMethods(name: string, visited: ReadonlySet<string>
 
 function classCanHoldMethods(details: ClassDetailsT): boolean {
   if (details.state === 'union' && details.aliasType !== undefined && typeCanHoldMethods(details.aliasType)) return true;
-  return details.methods.some((member: ClassDetailsT['methods'][number]) : boolean => member.overloads.some((overload: ClassDetailsT['methods'][number]['overloads'][number]) : boolean => {
+  return details.methods.some((member: ClassMemberT) : boolean => member.overloads.some((overload: ClassMemberOverloadT) : boolean => {
     if (overload.args.length === 0 || overload.args.some((field) : boolean => field.arg === '+RET' || !argumentName(field.arg).startsWith('+'))) return true;
     return overload.args.some((field) : boolean => typeCanHoldMethods(field.t));
   }));
@@ -322,12 +338,12 @@ function classCanHoldMethods(details: ClassDetailsT): boolean {
 
 function classIsPlainData(details: ClassDetailsT): boolean {
   if (details.state === 'union') return !classCanHoldMethods(details);
-  const hasDataFields: boolean = details.methods.some((member: ClassDetailsT['methods'][number]) : boolean => member.overloads.some((overload: ClassDetailsT['methods'][number]['overloads'][number]) : boolean =>
+  const hasDataFields: boolean = details.methods.some((member: ClassMemberT) : boolean => member.overloads.some((overload: ClassMemberOverloadT) : boolean =>
     overload.args.some((field) : boolean => argumentName(field.arg).startsWith('+') && field.arg !== '+RET')));
   return hasDataFields && !classCanHoldMethods(details);
 }
 
-function argumentName(value: string | CodingIdentifier): string { return value instanceof CodingIdentifier ? value.exposeUnchecked() : value; }
+function argumentName(value: string | CodingIdentifier | GenerifiedCodingIdentifier): string { return value instanceof CodingIdentifier || value instanceof GenerifiedCodingIdentifier ? value.exposeUnchecked() : value; }
 
 function packGraphBoxes(nodes: readonly dia.Element[], firstY: number, horizontalGap: number, verticalGap: number, graphWidth: number): number {
   let x: number = 20;
@@ -473,16 +489,23 @@ export function Canvas({ diagram, componentFilterActive, partialRetention, visib
         }
       }
       const display: MemberDisplay = formatMember(member, writable, delegateTypes, aliasTypes);
+      const isDetailedMethod: boolean = /^[A-Za-z_][A-Za-z0-9_]*\s*\(/u.test(member.trim());
+      if (isDetailedMethod) display.text = `\u{26A1}${display.text}`;
       return display;
     }
     function classHeaderText(name: string, width: number, state?: string): string {
       const details: Result<ClassDetailsT, Error> = Model.current.tryGetModel(name);
       const delegate: boolean = state === 'delegate' || details.isOk() && details.value.state === 'delegate';
       const union: boolean = state === 'union' || details.isOk() && details.value.state === 'union';
+      const module: boolean = state === 'module' || details.isOk() && details.value.state === 'module';
       if (union) return `\u{1F500}${fitText(name, width - 22, 'bold 17px Arial')}`;
+      if (module) return `\u{1F381}${fitText(name, width - 28, 'bold 17px Arial')}`;
       return delegate ? `${fitText(name, width - 22, 'bold 17px Arial')}⚡` : fitText(name, width, 'bold 17px Arial');
     }
     const members: MemberDisplay[] = diagram.members.map((member: string) : MemberDisplay => formatClassMember(member, diagram.title));
+    let sourceWidth: number = 200;
+    if (diagram.state === 'module') sourceWidth = 300;
+    else if (members.length === 0) sourceWidth = 150;
     function unionPanelRows(panels: readonly { type: string; aliasExpansion?: string }[]): string[] {
       const rows: string[] = [];
       for (const [index, panel] of panels.entries()) {
@@ -493,21 +516,23 @@ export function Canvas({ diagram, componentFilterActive, partialRetention, visib
       return rows;
     }
     const rows: string[] = diagram.state === 'union' && diagram.unionPanels ? unionPanelRows(diagram.unionPanels) : members.flatMap((member: MemberDisplay) : string | readonly string[] => [
-      fitMemberText(member.text),
+      fitMemberText(member.text, sourceWidth, diagram.state === 'module'),
       ...(member.aliasExpansion ? [fitText(member.aliasExpansion, 160, '13px monospace')] : []),
     ]);
-    const annotations: ClassBoxAnnotation[] = memberAnnotations(members, diagram.memberStatuses, 0);
+    const annotations: ClassBoxAnnotation[] = memberAnnotations(members, diagram.memberStatuses, 0, sourceWidth, diagram.state === 'module');
     const height: number = Math.max(70, 54 + rows.length * 18);
-    const source: dia.Element = rows.length === 0 ? new shapes.standard.Rectangle() : new shapes.standard.HeaderedRectangle();
-    source.position(50, graphTopPadding); source.resize(rows.length === 0 ? 150 : 200, rows.length === 0 ? 30 : height);
-    if (rows.length === 0) source.attr({
+    const sourceHasHeader: boolean = rows.length > 0 || diagram.state === 'module';
+    const source: dia.Element = sourceHasHeader ? new shapes.standard.HeaderedRectangle() : new shapes.standard.Rectangle();
+    source.position(50, graphTopPadding); source.resize(sourceWidth, sourceHasHeader ? height : 30);
+    if (!sourceHasHeader) source.attr({
       body: { fill: '#e8efff', stroke: '#b5c2d3', strokeWidth: 1.5 },
       label: {
         text: classHeaderText(diagram.title, 130, diagram.state),
         fill: '#233f73',
         fontFamily: 'Arial',
         fontSize: 17,
-        fontWeight: 'bold' },
+        fontWeight: 'bold',
+        ...(diagram.state === 'module' ? { textAnchor: 'start', x: 0.5 } : {}) },
     });
     else source.attr({
       body: { fill: '#fff', stroke: '#b5c2d3', strokeWidth: 1.5 },
@@ -518,6 +543,7 @@ export function Canvas({ diagram, componentFilterActive, partialRetention, visib
         fontFamily: 'Arial',
         fontSize: 17,
         fontWeight: 'bold',
+        ...(diagram.state === 'module' ? { textAnchor: 'start', x: 0.5 } : {}),
         y: 15 },
       bodyText: {
         text: rows.join('\n'),
@@ -526,16 +552,21 @@ export function Canvas({ diagram, componentFilterActive, partialRetention, visib
         fontFamily: 'monospace',
         fontSize: 13,
         textAnchor: 'start',
-        x: 38,
+        x: diagram.state === 'module' ? 30 : 38,
         y: 42,
         textVerticalAnchor: 'top' } });
     source.addTo(graph);
+    const classes: Diagram[] = [diagram, ...(diagram.classes ?? [])];
     const nodeNames: Set<string> = new Set<string>();
     const addRelationTarget = (relation: Relation): void => {
       graphClassTargets(relation.target, new Set<string>(), !componentFilterActive).forEach((target: string) => nodeNames.add(target));
     };
+    const addInheritanceTarget = (item: Diagram): void => {
+      if (item.extends) graphClassTargets(item.extends, new Set<string>(), !componentFilterActive).forEach((target: string) => nodeNames.add(target));
+    };
     diagram.targets.forEach(addRelationTarget);
     (diagram.classes ?? []).forEach((item: Diagram) => { item.targets.forEach(addRelationTarget); });
+    classes.forEach(addInheritanceTarget);
     for (const className of Model.current.getClassNames()) {
       if (className === diagram.title) continue;
       const classModel: Result<ClassDetailsT, Error> = Model.current.tryGetModel(className);
@@ -555,17 +586,18 @@ export function Canvas({ diagram, componentFilterActive, partialRetention, visib
         if (alias.isOk() && alias.value.aliasType !== undefined) graphTypeIdentifiers(alias.value.aliasType).forEach((target: string) => graphClassTargets(target, new Set<string>(), !componentFilterActive).forEach((resolved: string) => nodeNames.add(resolved)));
         continue;
       }
-      if (item.members.length === 0 && item.state !== 'union') { nodeNames.add(item.title); continue; }
+      if (item.members.length === 0 && item.state !== 'union' && item.state !== 'module') { nodeNames.add(item.title); continue; }
       nodeNames.delete(item.title);
       const full: shapes.standard.HeaderedRectangle = new shapes.standard.HeaderedRectangle();
+      const itemWidth: number = item.state === 'module' ? 300 : 200;
       const entries: MemberDisplay[] = item.members.map((member: string) : MemberDisplay => formatClassMember(member, item.title));
       const rows: string[] = item.state === 'union' && item.unionPanels ? unionPanelRows(item.unionPanels) : entries.flatMap((entry: MemberDisplay) : string | readonly string[] => [
-        fitMemberText(entry.text),
+        fitMemberText(entry.text, itemWidth, item.state === 'module'),
         ...(entry.aliasExpansion ? [fitText(entry.aliasExpansion, 160, '13px monospace')] : []),
       ]);
-      const annotations: ClassBoxAnnotation[] = memberAnnotations(entries, item.memberStatuses, memberOffset);
+      const annotations: ClassBoxAnnotation[] = memberAnnotations(entries, item.memberStatuses, memberOffset, itemWidth, item.state === 'module');
       memberOffset += entries.length;
-      full.position(400 + (index % 2) * 250, graphTopPadding + Math.floor(index / 2) * 200); full.resize(200, Math.max(70, 54 + rows.length * 18));
+      full.position(400 + (index % 2) * 250, graphTopPadding + Math.floor(index / 2) * 200); full.resize(itemWidth, Math.max(70, 54 + rows.length * 18));
       full.attr({
         body: { fill: '#fff', stroke: '#b5c2d3', strokeWidth: 1.5 },
         header: { fill: '#e8efff', stroke: '#b5c2d3', height: 30 },
@@ -575,6 +607,7 @@ export function Canvas({ diagram, componentFilterActive, partialRetention, visib
           fontFamily: 'Arial',
           fontSize: 17,
           fontWeight: 'bold',
+          ...(item.state === 'module' ? { textAnchor: 'start', x: 0.5 } : {}),
           y: 15 },
         bodyText: {
           text: rows.join('\n'),
@@ -583,7 +616,7 @@ export function Canvas({ diagram, componentFilterActive, partialRetention, visib
           fontFamily: 'monospace',
           fontSize: 13,
           textAnchor: 'start',
-          x: 38,
+          x: item.state === 'module' ? 30 : 38,
           y: 42,
           textVerticalAnchor: 'top' } });
       full.addTo(graph); nodes.set(item.title, full);
@@ -629,7 +662,6 @@ export function Canvas({ diagram, componentFilterActive, partialRetention, visib
       const label: HTMLDivElement = document.createElement('div'); label.textContent = '👁'; label.style.fontSize = '13px'; label.style.textAlign = 'center';
       icon.appendChild(label); badge.appendChild(circle); badge.appendChild(icon); element.appendChild(badge);
     }
-    const classes: Diagram[] = [diagram, ...(diagram.classes ?? [])];
     const connectedNames: Set<string> = new Set<string>();
     for (const owner of classes) {
       for (const relation of owner.targets) {
@@ -684,12 +716,53 @@ export function Canvas({ diagram, componentFilterActive, partialRetention, visib
       }
       }
     }
+    for (const owner of classes) {
+      if (!owner.extends) continue;
+      const ownerNode: dia.Element | undefined = nodes.get(owner.title);
+      if (!ownerNode) continue;
+      const targetNames: string[] = graphClassTargets(owner.extends, new Set<string>(), !componentFilterActive);
+      const targets: dia.Element[] = targetNames.flatMap((name: string): dia.Element | readonly dia.Element[] => {
+        const target: dia.Element | undefined = nodes.get(name);
+        return target ? [target] : [];
+      });
+      if (targets.length === 0) continue;
+      connectedNames.add(owner.title);
+      targetNames.forEach((name: string) => connectedNames.add(name));
+      for (const [targetIndex, target] of targets.entries()) {
+        const targetName: string = targetNames.filter((name: string): boolean => nodes.get(name) !== undefined).at(targetIndex) ?? owner.extends;
+        const link: shapes.standard.Link = new shapes.standard.Link();
+        link.connector('straight');
+        link.source(ownerNode);
+        link.target(target);
+        link.attr({
+          line: {
+            stroke: '#7488a5',
+            strokeWidth: 2,
+            sourceMarker: { type: 'path', d: '', fill: 'none', stroke: '#233f73' },
+            targetMarker: {
+              type: 'path',
+              d: 'M 14 -7 0 0 14 7 Z',
+              fill: '#fff',
+              stroke: '#233f73',
+            },
+          },
+        });
+        link.labels([]);
+        link.addTo(graph);
+        link.toBack();
+        const linkElement: SVGElement = paper.findViewByModel(link).el;
+        linkElement.setAttribute('data-source-class', owner.title);
+        linkElement.setAttribute('data-target-class', targetName);
+        connectorElements.push(linkElement);
+        connectorRoutes.push({ link, sourceName: owner.title, targetName });
+      }
+    }
     for (const [className, node] of nodes.entries()) {
       const element: SVGElement = paper.findViewByModel(node).el;
-      const onMouseEnter: EventListener = (): void => {
+      const onMouseEnter = (): void => {
         setConnectorHoverState(connectorElements, className, true);
       };
-      const onMouseLeave: EventListener = (): void => {
+      const onMouseLeave = (): void => {
         setConnectorHoverState(connectorElements, className, false);
       };
       element.addEventListener('mouseenter', onMouseEnter);
@@ -697,19 +770,19 @@ export function Canvas({ diagram, componentFilterActive, partialRetention, visib
       connectorHoverBindings.push({ element, onMouseEnter, onMouseLeave });
     }
     const connectedNodeMap: Map<string, dia.Element> = new Map<string, dia.Element>(
-      Array.from(nodes.entries()).filter(([name]: [string, dia.Element]): boolean => connectedNames.has(name)),
+      Array.from(nodes.entries()).filter(([name]): boolean => connectedNames.has(name)),
     );
     const connectedNodes: dia.Element[] = breadthFirstConnectedBoxes(connectedNodeMap, connectorRoutes, diagram.title);
     const standaloneEntries: [string, dia.Element][] = Array.from(nodes.entries())
-      .filter(([name]: [string, dia.Element]): boolean => !connectedNames.has(name));
+      .filter(([name]): boolean => !connectedNames.has(name));
     const standaloneBehaviorNodes: dia.Element[] = standaloneEntries
-      .filter(([name]: [string, dia.Element]): boolean => {
+      .filter(([name]): boolean => {
         const details: Result<ClassDetailsT, Error> = Model.current.tryGetModel(name);
         return details.isOk() && details.value.state !== 'partial' && !classIsPlainData(details.value);
       })
       .map(([, node]: [string, dia.Element]): dia.Element => node);
     const standaloneDataNodes: dia.Element[] = standaloneEntries
-      .filter(([name]: [string, dia.Element]): boolean => {
+      .filter(([name]): boolean => {
         const details: Result<ClassDetailsT, Error> = Model.current.tryGetModel(name);
         return !details.isOk() || details.value.state === 'partial' || classIsPlainData(details.value);
       })

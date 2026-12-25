@@ -88,14 +88,13 @@ async function graphPosition(className: string): Promise<GraphPosition> {
 export function registerEditorGoToClassCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const additionalClasses: readonly ClassDetailsT[] = Array.from({ length: 40 }, extractedServerTestCallback038);
-    await setVisualClasses([
-      { 
-        name: "ClassDiagram", 
-        component: '', 
-        methods: [], 
-        relations: [] },
-      ...additionalClasses,
-    ]);
+    const classDiagram: ClassDetailsT = onlyForTests.vv_ClassDetails.parse({
+      name: "ClassDiagram",
+      component: '',
+      methods: [],
+      relations: [],
+    });
+    await setVisualClasses([classDiagram, ...additionalClasses]);
     await page.setViewportSize({ width: 1600, height: 500 });
     try {
       const { editor }: Awaited<ReturnType<typeof resetOwnershipEditor>> =

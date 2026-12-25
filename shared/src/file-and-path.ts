@@ -8,7 +8,7 @@ export const RELATIVE = 'relative';
 export const ABSOLUTE = 'absolute';
 export const ANY_PATH = 'any';
 
-type PathKind = typeof RELATIVE | typeof ABSOLUTE | typeof ANY_PATH;
+type PathKindT = typeof RELATIVE | typeof ABSOLUTE | typeof ANY_PATH;
 
 // Typical values: "class-inventory-api", "v4-mini", "app_storage"
 export class FileName extends ValidatedRegex<PublicDisclosure> {
@@ -43,6 +43,11 @@ export class Filepath extends ValidatedString<PublicDisclosure> {
 export const vv_SourcePath = vv.val(Filepath);
 export type SourcePathT = VVInfer<typeof vv_SourcePath>;
 
+/** Definition location for a class that is not backed by a source file. */
+export const vv_ClassDefinitionLocation = vv.union([vv.enum(['editor']), vv_SourcePath]);
+export type ClassDefinitionLocationT = VVInfer<typeof vv_ClassDefinitionLocation>;
+export const vv_ClassDefinitionLocationOrEmpty = vv.union([vv_ClassDefinitionLocation, vv.enum([''])]);
+
 // Typical values: "", "src/app.ts"
 export const vv_SourcePathOrEmpty = vv.union([vv.enum(['']), Filepath]);
 
@@ -55,9 +60,9 @@ export class RelativePath extends ValidatedString<PublicDisclosure> {
   protected validityDescription() { return 'Must be a safe relative path without traversal segments.'; }
 }
 
-export const vv_ScannedFolderPath = vv.val(RelativePath);
+export const vv_ScannedFolderPath: typeof vv_SourcePath = vv_SourcePath;
 
-export function isSafePath(value: string, kind: PathKind): boolean {
+export function isSafePath(value: string, kind: PathKindT): boolean {
   if (value.length > 1024) return false;
   if (kind === RELATIVE) return isSafeRelativePath(value);
   if (kind === ABSOLUTE) return isSafeAbsolutePath(value);
@@ -77,8 +82,10 @@ function isSafeAbsolutePath(value: string): boolean {
   if (value.endsWith('/') || value.endsWith('\\')) return false;
   if (value.startsWith('/')) return value.slice(1).split('/').every(isSafeFileNameSegment);
   if (value.startsWith('\\\\')) return value.slice(2).split(/[\\/]/u).every(isSafeFileNameSegment);
-  const drivePath: RegExpMatchArray | null = value.match(/^([A-Za-z]):[\\/](.*)$/u);
-  return drivePath !== null && drivePath[2] !== undefined && drivePath[2].split(/[\\/]/u).every(isSafeFileNameSegment);
+  const drivePath: RegExpMatchArray | '' = value.match(/^([A-Za-z]):[\\/](.*)$/u) || '';
+  if (!drivePath) return false;
+  const pathSegments: string = drivePath[2] || '';
+  return pathSegments.split(/[\\/]/u).every(isSafeFileNameSegment);
 }
 
 function isSafeFileNameSegment(value: string): boolean {

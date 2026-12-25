@@ -1,7 +1,8 @@
 import type { ArchitecturalModule } from '../architecture/index';
 export type AppStorageKeyT = "editorPercent" | "selectedProject" | "vscodeBridgeWorkspaceUris" | "vscodeBridgeSession";
 export type AppStorageReadT = { state: "missing"; } | { state: "present"; value: string; };
-type BrowserStorageReadT = ReturnType<Storage["getItem"]>;
+// UNTRUST-ALLOW-NULLISH: The browser storage API uses null only for a missing key, while an empty string is a valid stored value; both states must remain distinct so the returned missing/present result preserves the value exactly.
+type BrowserStorageReadT = string | null;
 
 const STORAGE_NAMESPACE: string = "codaigram.";
 

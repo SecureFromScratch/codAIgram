@@ -6,13 +6,11 @@ import { page } from "../../test-support.js";
 import type { MethodTooltipStyle } from "../../support/visual-test-types.js";
 
 function extractedServerTestCallback033(element: HTMLElement): MethodTooltipStyle {
-  const signature: ReturnType<HTMLElement["querySelector"]> =
-    element.querySelector<HTMLElement>(".tooltip-signature");
-  if (!signature)
+  const signature: unknown = element.querySelector<HTMLElement>(".tooltip-signature");
+  if (!(signature instanceof HTMLElement))
   window.logAndThrow(new Error("Expected a tooltip signature."));
-  const parentheses: ReturnType<HTMLElement["querySelector"]> =
-    signature.querySelector<HTMLElement>(".tooltip-paren");
-  if (!parentheses)
+  const parentheses: unknown = signature.querySelector<HTMLElement>(".tooltip-paren");
+  if (!(parentheses instanceof HTMLElement))
   window.logAndThrow(new Error("Expected tooltip parentheses."));
   const signatureNames: HTMLElement[] = [
     ...signature.querySelectorAll<HTMLElement>(

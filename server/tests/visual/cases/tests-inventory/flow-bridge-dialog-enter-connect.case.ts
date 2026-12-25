@@ -6,8 +6,6 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
-type SettingsGetByRoleMethodT = Locator['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -62,16 +60,16 @@ export function registerFlowBridgeDialogEnterConnectCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /enter-connect/u }).click();
 
-      const settings: ReturnType<PageGetByRoleMethodT> = page.getByRole('dialog', { name: 'VS Code workspaces' });
+      const settings: Locator = page.getByRole('dialog', { name: 'VS Code workspaces' });
       await settings.waitFor({ state: 'visible' });
-      const linkInput: ReturnType<SettingsGetByRoleMethodT> = settings.getByRole('textbox', { name: 'VS Code bridge link' });
+      const linkInput: Locator = settings.getByRole('textbox', { name: 'VS Code bridge link' });
       await linkInput.fill(mockBridge.connectionUrl);
       await linkInput.press('Enter');
 
       await settings.locator('.vscode-workspace-list').waitFor({ state: 'visible' });
       await settings.getByRole('button', { name: 'Close VS Code bridge settings' }).click();
       await settings.waitFor({ state: 'hidden' });
-      const sequenceDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for pairing.enter-connect' });
+      const sequenceDiagram: Locator = page.getByRole('figure', { name: 'Sequence diagram for pairing.enter-connect' });
       await sequenceDiagram.waitFor({ state: 'visible' });
        const renderedBridgeCallLabels: string[] = await sequenceDiagram.locator('.sequence-message[data-kind="call"] .sequence-message-label').allTextContents();
        const expectedBridgeCallLabels: string[] = ['loadOnEnter()'];

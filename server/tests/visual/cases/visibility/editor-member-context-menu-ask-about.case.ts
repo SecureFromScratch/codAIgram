@@ -2,7 +2,7 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
-import { page, setVisualClasses } from '../../test-support.js';
+import { page, setVisualClassesFromJson } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'offers Ask about from a text editor member context menu',
@@ -17,7 +17,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerEditorMemberContextMenuAskAboutCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses([{
+    await setVisualClassesFromJson([{
       name: 'EditorContextMenuClass',
       component: '',
       methods: [{ name: 'execute', overloads: [{ args: [] }] }],

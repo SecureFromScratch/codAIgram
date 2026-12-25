@@ -1,3 +1,4 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
@@ -6,10 +7,9 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import * as connectorSupport from './connector-port-distribution.support.js';
 
-type BrowserBoundingBoxT = Awaited<ReturnType<Locator['boundingBox']>>;
-type BoundingBox = Exclude<BrowserBoundingBoxT, null>;
+type BoundingBoxT = NonNullable<OptionalBrowserBoundsT>;
 
-function doesConnectorCrossBox(element: Element, box: BoundingBox): boolean {
+function doesConnectorCrossBox(element: Element, box: BoundingBoxT): boolean {
   if (!(element instanceof SVGPathElement)) return true;
   // UNTRUST-ALLOW-NULLISH: SVG paths without an attached rendered screen transform have no usable viewport coordinates, so the geometry predicate treats them as failing the route check.
   const transform: DOMMatrix | null = element.getScreenCTM();
@@ -81,7 +81,7 @@ export function registerConnectorObstaclePathCase(): void {
     const connector: Locator = page.locator(`.joint-link[data-source-class="${connectorSupport.SOURCE_CLASS_NAME}"][data-target-class="${connectorSupport.SECOND_TARGET_NAME}"] path[joint-selector="line"]`);
     await blocker.waitFor();
     await connector.waitFor();
-    const bounds: BrowserBoundingBoxT = await blocker.boundingBox();
+    const bounds: OptionalBrowserBoundsT = await blocker.boundingBox();
     assert.ok(bounds);
     const crossesBox: boolean = await connector.evaluate(doesConnectorCrossBox, bounds);
     assert.equal(crossesBox, false, 'The connector must not pass through the intervening class box.');

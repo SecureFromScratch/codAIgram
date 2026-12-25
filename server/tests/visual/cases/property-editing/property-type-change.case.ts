@@ -1,7 +1,7 @@
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { page, setVisualClasses } from "../../test-support.js";
+import { page, setVisualClassesFromJson } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -17,7 +17,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerPropertyTypeChangeCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses([
+    await setVisualClassesFromJson([
       {
         name: "ClassDiagram",
         component: '',

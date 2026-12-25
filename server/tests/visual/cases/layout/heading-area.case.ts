@@ -28,8 +28,8 @@ export function registerHeadingAreaCase(): void {
 }
 
 interface HeadingAreaInspection {
-  readonly headerValue: Node["textContent"];
-  readonly names: Node["textContent"][];
+  readonly headerValue: string;
+  readonly names: string[];
   readonly headerBounds: DOMRect;
   readonly textBounds: DOMRect;
 }
@@ -40,18 +40,18 @@ function inspectHeadingAreaInBrowser(): HeadingAreaInspection {
     return bounds.top < header.bottom && bounds.bottom > header.top &&
       bounds.left < header.right && bounds.right > header.left;
   }
-  const box: ReturnType<Document["querySelector"]> = document.querySelector('[data-class-name="ClassDiagram"]');
-  if (!box) window.logAndThrow(new Error("Expected class box."));
-  const header: ReturnType<Element["querySelector"]> = box.querySelector('rect[joint-selector="header"]');
-  const text: ReturnType<Element["querySelector"]> = box.querySelector("text");
-  if (!header || !text) window.logAndThrow(new Error("Expected class header."));
+  const box: unknown = document.querySelector('[data-class-name="ClassDiagram"]');
+  if (!(box instanceof Element)) window.logAndThrow(new Error("Expected class box."));
+  const header: unknown = box.querySelector('rect[joint-selector="header"]');
+  const text: unknown = box.querySelector("text");
+  if (!(header instanceof Element) || !(text instanceof Element)) window.logAndThrow(new Error("Expected class header."));
   const headerBounds: DOMRect = header.getBoundingClientRect();
   const textBounds: DOMRect = text.getBoundingClientRect();
-  const names: Node["textContent"][] = [...document.querySelectorAll("svg text")]
+  const names: string[] = [...document.querySelectorAll("svg text")]
     .filter((element: Element): boolean => overlapsHeader(element, headerBounds))
-    .map((element): string => element.textContent);
+    .map((element): string => element.textContent ?? '');
   return {
-    headerValue: text.textContent,
+    headerValue: text.textContent ?? '',
     names,
     headerBounds,
     textBounds,

@@ -16,7 +16,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerCodexThreadStorageCase(): void {
   test(TEST_CASE_METADATA.title, () => {
     const createdInstance: Map<string, unknown> = new Map<string, unknown>();
-    const get: vscode.Memento["get"] = ((key: string, fallback: unknown) => createdInstance.has(key) ? createdInstance.get(key) : fallback) as vscode.Memento["get"];
+    const get: <T>(key: string, fallback?: T) => T | undefined = ((key: string, fallback: unknown) => createdInstance.has(key) ? createdInstance.get(key) : fallback) as <T>(key: string, fallback?: T) => T | undefined;
     const update = async (key: string, value: unknown): Promise<void> => { createdInstance.set(key, value); };
     const state: vscode.Memento = { get, update, keys: () => [...createdInstance.keys()] };
     const store: CodexThreadMappingStoreContract = createCodexThreadMappingStore(state);

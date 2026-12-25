@@ -8,10 +8,10 @@ import { page, setVisualClasses } from '../../test-support.js';
 import { onlyForTests } from '@codaigram/shared/class-types';
 
 
-const SCROLL_GRAPH_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
+const SCROLL_GRAPH_CLASSES: readonly ClassDetailsT[] = [
   ...GRAPH_LAYOUT_CLASSES,
   ...Array.from({ length: 40 }, createScrollBehaviorClass),
-]);
+];
 
 function createScrollBehaviorClass(_value: unknown, index: number): ClassDetailsT {
   return onlyForTests.vv_ClassDetails.parse({

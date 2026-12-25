@@ -8,6 +8,8 @@ import { X509Certificate } from "node:crypto";
 import * as net from "node:net";
 import * as os from "node:os";
 import * as path from "node:path";
+// UNTRUST-ALLOW-NULLISH: Node's address API returns null before binding and a string for IPC; network test fixtures must reject both states before resolving a TCP port.
+type HttpServerAddressT = net.AddressInfo | string | null;
 import { runTests } from "@vscode/test-electron";
 import selfsigned from "selfsigned";
 import { supportsHttpsFixture } from "./httpsSupport";
@@ -191,7 +193,7 @@ function listenOnEphemeralPort(server: http.Server, protocol: string, resolve: (
 }
 
 function resolveEphemeralPort(server: http.Server, protocol: string, resolve: (port: number) => void, reject: (error: Error) => void): void {
-    const address: ReturnType<http.Server["address"]> = server.address();
+    const address: HttpServerAddressT = server.address();
     if (!address || typeof address === "string") {
         reject(new Error(`${protocol} fixture did not receive a TCP port.`));
         return;

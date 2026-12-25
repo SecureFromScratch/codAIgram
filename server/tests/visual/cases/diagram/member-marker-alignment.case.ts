@@ -39,7 +39,10 @@ const CLASS_DETAILS: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList
     name: DELEGATE_CLASS_NAME,
     component: '',
     state: 'delegate',
-    methods: [{ name: '', overloads: [{ args: [{ arg: '+RET', t: 'string' }] }] }],
+    methods: [{
+      name: '',
+      overloads: [{ args: [{ arg: '+RET', t: 'string' }] }]
+    }],
     relations: [],
   },
   {

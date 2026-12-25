@@ -60,32 +60,34 @@ export function registerEyeBadgeCase(): void {
 }
 
 interface EyeBadgeInfo {
-  readonly text: Node["textContent"];
+  readonly text: string;
   readonly circle: string;
   readonly width: number;
   readonly height: number;
   readonly left: number;
   readonly top: number;
-  readonly boxLeft: number | undefined;
-  readonly boxTop: number | undefined;
+  readonly boxLeft: number;
+  readonly boxTop: number;
 }
 
 function readEyeBadgeInfo(element: Element): EyeBadgeInfo {
-  const circle: ReturnType<Element["querySelector"]> =
-              element.querySelector("circle");
-  const box: ReturnType<Element["querySelector"]> | undefined = element
-    .closest(".joint-element")
-    ?.querySelector("rect");
+  const circle: unknown = element.querySelector("circle");
+  const parentBox: unknown = element.closest(".joint-element");
+  if (!(circle instanceof Element) || !(parentBox instanceof Element)) {
+    window.logAndThrow(new Error("Expected the eye badge and class box."));
+  }
+  const box: unknown = parentBox.querySelector("rect");
+  if (!(box instanceof Element)) window.logAndThrow(new Error("Expected the eye badge's class rectangle."));
   const bounds: DOMRect = element.getBoundingClientRect();
-  const boxBounds: DOMRect | undefined = box?.getBoundingClientRect();
+  const boxBounds: DOMRect = box.getBoundingClientRect();
   return {
-    text: element.textContent,
-    circle: circle ? getComputedStyle(circle).fill : "",
+    text: element.textContent ?? '',
+    circle: getComputedStyle(circle).fill,
     width: bounds.width,
     height: bounds.height,
     left: bounds.left,
     top: bounds.top,
-    boxLeft: boxBounds?.left,
-    boxTop: boxBounds?.top,
+    boxLeft: boxBounds.left,
+    boxTop: boxBounds.top,
   };
 }

@@ -1,5 +1,5 @@
 import { JsonMap } from '@untrust/vv/zod';
-import type { ArgsListT, CompositeTypeT, FieldType } from '@codaigram/shared/class-types';
+import type { ArgsListT, ClassStateT, CompositeTypeT, FieldType } from '@codaigram/shared/class-types';
 import { cloneType } from './current-class-cloning.js';
 import { logAndThrow } from './server_utils.js';
 
@@ -36,6 +36,7 @@ export interface RelationUpdate {
 
 export interface ClassUpdate {
   name: string;
+  extends?: string;
   component?: string;
   renameOf?: string;
   state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
@@ -49,7 +50,7 @@ export interface ClassUpdate {
 
 export type ClassChangeStatusT = 'added' | 'modified' | 'deleted';
 
-export function classUpdateStatus(state: ClassUpdate['state'], existed: boolean): ClassChangeStatusT {
+export function classUpdateStatus(state: ClassStateT | undefined, existed: boolean): ClassChangeStatusT {
   if (state === 'deleted') return 'deleted';
   if (existed) return 'modified';
   return 'added';
@@ -81,6 +82,7 @@ export interface CurrentRelation {
 
 export interface CurrentClass {
   name: string;
+  extends?: string;
   component: string;
   nonCryptoGuid?: string;
   usage?: 'ex' | 'dto';
@@ -374,6 +376,7 @@ export function reviseClass(update: ClassUpdate, previous: CurrentClass | undefi
     methods: methods,
     relations: relations,
   };
+  if (update.extends) current.extends = update.extends;
   if (update.usage) current.usage = update.usage;
   if (update.state) current.state = update.state;
   if (update.aliasType !== undefined) current.aliasType = cloneType(update.aliasType);
@@ -386,7 +389,7 @@ export function reviseClass(update: ClassUpdate, previous: CurrentClass | undefi
 export function rebuildClassHistory(current: CurrentClass, revisions: readonly ClassRevision[]): ClassHistory {
   const methods: Map<string, HistoryMember> = new Map<string, HistoryMember>();
   const relations: Map<string, HistoryRelation> = new Map<string, HistoryRelation>();
-  const renames: ClassHistory['renames'] = [];
+  const renames: ClassRenameHistory[] = [];
   for (const revision of revisions) {
     const when: string = revision.when || 'unknown';
     for (const change of revision.changes) {

@@ -10,6 +10,7 @@ import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 import type { ActualCodeLayout } from '../../support/visual-test-types.js';
 import { onlyForTests } from '@codaigram/shared/class-types';
+import { Filepath } from '@codaigram/shared/file-and-path';
 
 
 function extractedServerTestCallback020(element: HTMLElement): ActualCodeLayout { return ({
@@ -64,7 +65,7 @@ export function registerActualCodeNoExtraLinesCase(): void {
     ], 0, [], [{
       projectName: 'mock-project',
       expectedWorkFolders: [WORKSPACE_ROOT.replace(/\\/g, '/')],
-      filepath: CLASS.sourceFile?.exposeUnchecked() ?? '',
+      filepath: CLASS.sourceFile instanceof Filepath ? CLASS.sourceFile.exposeUnchecked() : '',
       typeName: CLASS_NAME,
       code: ACTUAL_SOURCE,
     }]);

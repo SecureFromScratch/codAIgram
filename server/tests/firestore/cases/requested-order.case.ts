@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../../server-address.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { loggedFetch } from "../../../dist/server_utils.js";
@@ -11,6 +12,8 @@ import {
 } from "../../../dist/firestore-repository.js";
 import { classDetailsToUpdate, INITIAL_CLASS_DETAILS_FIXTURES } from "../firestore_case_support.js";
 import type { ClassUpdate } from "../../../dist/class-revision.js";
+import { classDetailsArrayFromJson } from '../../api/support/class-history-support.js';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "preserves requested order and duplicates",
   testType: 'internalApi',
@@ -33,7 +36,7 @@ export function registerRequestedOrderCase(): void {
         name: 'firestore-test',
         version: 'initial-v1',
       });
-      const server: ReturnType<ReturnType<typeof createApp>["listen"]> =
+      const server: Server =
         createApp(repository).listen(
           0,
           "127.0.0.1",
@@ -42,10 +45,9 @@ export function registerRequestedOrderCase(): void {
         await new Promise<void>((resolve) =>
           server.once("listening", resolve),
         );
-        const address: ReturnType<Server["address"]> = server.address();
-         assert.ok(address && typeof address !== "string");
+        const port: number = requireListeningPort(server);
         const response: Response = await loggedFetch(
-          `http://127.0.0.1:${String(address.port)}/api/mock-project/classesDetails`,
+          `http://127.0.0.1:${String(port)}/api/mock-project/classesDetails`,
           {
             method: "POST",
             headers: { "Content-Type": "application/json" },
@@ -54,8 +56,9 @@ export function registerRequestedOrderCase(): void {
             }),
           },
         );
-        const result: readonly { readonly name: string; }[] = (await response.json()) as readonly { readonly name: string; }[];
-         const returnedClassNames: string[] = result.map((item) : string => item.name);
+        assert.equal(response.status, 200);
+        const result: ClassDetailsT[] = classDetailsArrayFromJson(await response.json());
+         const returnedClassNames: string[] = result.map((item) : string => item.name.exposeUnchecked());
          const expectedRequestedClassNames: string[] = ["Class", "ClassDiagram", "Class"];
         assert.deepEqual(
            returnedClassNames,

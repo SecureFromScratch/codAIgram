@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import type { Page } from 'playwright';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
@@ -7,7 +8,6 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
-type PageGetByTextMethodT = Page['getByText'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -66,7 +66,7 @@ export function registerEmptyTestFlowCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /empty-flow/u }).click();
 
-      const emptyState: ReturnType<PageGetByTextMethodT> = page.getByText('No calls were recorded for this test.', { exact: true });
+      const emptyState: Locator = page.getByText('No calls were recorded for this test.', { exact: true });
       await emptyState.waitFor({ state: 'visible' });
       const emptyFlowSequenceDiagramCount: number = await page.getByRole('img', { name: 'Sequence diagram for diagram.empty-flow' }).count();
       assert.equal(emptyFlowSequenceDiagramCount, 0);

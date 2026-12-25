@@ -39,7 +39,7 @@ export function registerScannerHttpLogCase(): void {
       assert.equal(exitCode, 2);
       const contents: string = readFileSync(logPath, 'utf8');
       assert.ok(contents.includes(`HTTP POST ${destination} payload=[`));
-      assert.ok(contents.includes('"name":"initial-diagram"'));
+      assert.ok(contents.includes('"name":"fixture---initial-diagram"'));
       assert.ok(contents.includes(`HTTP POST ${destination} status=404`));
     } finally {
       await new Promise<void>((resolve, reject) => server.close((error) => error ? reject(error) : resolve()));

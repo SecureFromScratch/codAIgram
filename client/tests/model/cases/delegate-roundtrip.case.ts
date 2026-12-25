@@ -1,21 +1,32 @@
 import { expect, test } from 'vitest';
 import { Model } from '../../../src/model-current/index';
-import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import { onlyForTests, type ClassDetailsT } from '@codaigram/shared/class-types';
 import type { TestCaseMetadata } from '../../test-case-metadata';
 
-const DELEGATE: ClassDetailsT = {
+const DELEGATE: ClassDetailsT = onlyForTests.vv_ClassDetails.parse({
   name: 'BridgeSocketFactory',
   component: '',
   state: 'delegate',
   methods: [{
     name: '',
     overloads: [
-        { args: [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }, { arg: 'origin', t: 'string' }] },
-        { args: [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'URL' }] },
+      {
+        args: [
+          { arg: '+RET', t: 'BridgeSocket' },
+          { arg: 'url', t: 'string' },
+          { arg: 'origin', t: 'string' },
+        ],
+      },
+      {
+        args: [
+          { arg: '+RET', t: 'BridgeSocket' },
+          { arg: 'url', t: 'URL' },
+        ],
+      },
       ],
   }],
   relations: [],
-};
+});
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'preserves delegate signature through DSL decompile and parse',

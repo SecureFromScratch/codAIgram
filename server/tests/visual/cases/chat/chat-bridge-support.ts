@@ -8,7 +8,7 @@ import { startLiveVscodeHost, stopLiveVscodeHost, type RunningLiveVscodeHost } f
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockWorkspace, type RunningMockBridge } from '../../support/mock-bridge.js';
 
 export const CHAT_PROMPT: string = 'What is the type of the methods field in interface ClassDetails? reply only with the type, i.e. "number", "Date[]", etc';
-export const LIVE_CHAT_PROMPT: string = 'Inspect src/classDetails/class-details.ts in the open workspace. What is the declared type of ClassDetails.methods? Reply with only the type.';
+export const LIVE_CHAT_PROMPT: string = 'Inspect src/classDetails/fixture---class-details.ts in the open workspace. What is the declared type of ClassDetails.methods? Reply with only the type.';
 export const EXPECTED_CHAT_RESPONSE: string = 'ClassMember[]';
 export const TEST_WORKSPACES: readonly MockWorkspace[] = [
   { 

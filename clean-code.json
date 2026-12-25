@@ -2,6 +2,7 @@
   "requireExplicitLocalTypes": true,
   "requireTryMethodResults": true,
   "disallowPureRenameTypeAliases": true,
+  "disallowNonGenericIndexedAccessTypes": true,
   "interfaceFieldPerLine": true,
   "requireQualifiedTypeofAlias": true,
   "disallowBareFlagName": true,

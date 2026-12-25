@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { runWithServer } from '../support/class-history-support.js';
 import { classResponseFromJson } from '../support/class-history-support.js';
+import type { ClassResponse } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
 
@@ -34,7 +35,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     Promise.resolve(),
   );
   await stateChecks;
-  const current = classResponseFromJson(await (await loggedFetch(`${base}/getClasses`)).json());
+  const current: ClassResponse = classResponseFromJson(await (await loggedFetch(`${base}/getClasses`)).json());
   assert.equal(current.classes[0]?.state, 'partial');
   const currentClassesOmitLegacyIsPartialField: boolean = current.classes.every((item) : unknown => !('isPartial' in item));
   assert.ok(currentClassesOmitLegacyIsPartialField);

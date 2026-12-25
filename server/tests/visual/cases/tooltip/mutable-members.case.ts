@@ -2,7 +2,7 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from 'playwright';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { page, setVisualClasses } from '../../test-support.js';
+import { page, setVisualClassesFromJson } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'marks writable attributes and mutable method arguments with a pencil',
@@ -20,7 +20,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerMutableMembersCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses([{
+    await setVisualClassesFromJson([{
       name: 'Example',
       component: '',
       methods: [
@@ -35,8 +35,12 @@ export function registerMutableMembersCase(): void {
           {
             name: 'run',
             overloads: [
-              { args: [{ arg: 'names', t: 'string[]' }, { arg: 'title', t: 'string' }, { arg: 'count', t: 'number' }] },
-              { args: [{ arg: 'values', t: 'readonly string[]' }, { arg: 'widget', t: 'Widget' }] },
+              {
+                args: [{ arg: 'names', t: 'string[]' }, { arg: 'title', t: 'string' }, { arg: 'count', t: 'number' }]
+              },
+              {
+                args: [{ arg: 'values', t: 'readonly string[]' }, { arg: 'widget', t: 'Widget' }]
+              },
             ]
         },
         ],
@@ -53,7 +57,7 @@ export function registerMutableMembersCase(): void {
     assert.ok(readonlyMemberHasNoPencil);
     const memberPencilsPrecedeNames: boolean = renderedRows.every((row: string) : unknown => !row.includes('✏️') || /^\s*✏️/u.test(row));
     assert.ok(memberPencilsPrecedeNames);
-    const editableMarker: Locator = box.locator('[data-method-tooltip*="editable:"][x="1"]');
+    const editableMarker: Locator = box.locator('text[joint-selector="bodyText"] tspan[x="1"]');
     const editableMarkerText: string = await editableMarker.textContent() ?? '';
     const editableMarkerPattern: RegExp = new RegExp("^\\s*" + String.fromCodePoint(0x270F, 0xFE0F) + "\\s*$", "u");
     assert.match(editableMarkerText, editableMarkerPattern);

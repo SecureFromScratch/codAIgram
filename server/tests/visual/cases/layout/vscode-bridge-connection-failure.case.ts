@@ -5,8 +5,6 @@ import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
-type SettingsGetByRoleMethodT = Locator['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -26,12 +24,12 @@ export function registerVscodeBridgeConnectionFailureCase(): void {
     try {
       await page.getByRole('combobox', { name: 'Current project' }).hover();
       await page.getByRole('button', { name: 'Project settings' }).click();
-      const settings: ReturnType<PageGetByRoleMethodT> = page.getByRole('dialog', { name: 'VS Code workspaces' });
+      const settings: Locator = page.getByRole('dialog', { name: 'VS Code workspaces' });
       const invalidTokenLink: string = mockBridge.connectionUrl.replace('visual-test-token', 'invalid-test-token');
       await settings.getByRole('textbox', { name: 'VS Code bridge link' }).fill(invalidTokenLink);
       await settings.getByRole('button', { name: 'Connect' }).click();
 
-      const connectionError: ReturnType<SettingsGetByRoleMethodT> = settings.getByRole('alert');
+      const connectionError: Locator = settings.getByRole('alert');
       await connectionError.waitFor({ state: 'visible' });
       const errorText: string = (await connectionError.innerText()).trim();
       const websocketHandshakeFailurePattern: RegExp = /could not complete the WebSocket handshake/u;

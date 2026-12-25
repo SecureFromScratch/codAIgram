@@ -26,9 +26,10 @@ export function registerMultipleClassesCase(): void {
     const { editor, text }: Awaited<ReturnType<typeof resetOwnershipEditor>> =
       await resetOwnershipEditor();
     const extra: string =
-      "\n\nClass\n  isPartial : bool\n  modifications: ModificationRecord[]\n  addModification(ModificationRecord)\n\nModificationRecord\n  by: [AI, Human, Scan]\n  at: datetime";
+      "\n\nClass\n  isPartial : bool\n  modifications: ModificationRecord[]\n  addModification(modification: ModificationRecord)\n\nModificationRecord\n  by: [AI, Human, Scan]\n  at: datetime";
     const source: string = text + extra;
     await editor.fill(source);
+    await page.waitForTimeout(200);
     await page.locator('[data-class-name="ModificationRecord"]').waitFor();
     const initialDslErrorCount: number = await editor.locator(".dsl-error").count();
     assert.equal(initialDslErrorCount, 0);

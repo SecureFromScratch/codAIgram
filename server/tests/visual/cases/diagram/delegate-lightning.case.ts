@@ -16,7 +16,9 @@ const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse
     state: 'delegate',
     methods: [{
       name: '',
-      overloads: [{ args: [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }, { arg: 'origin', t: 'string' }] }],
+      overloads: [{
+        args: [{ arg: '+RET', t: 'BridgeSocket' }, { arg: 'url', t: 'string' }, { arg: 'origin', t: 'string' }]
+      }],
     }],
     relations: [],
   },
@@ -29,7 +31,9 @@ const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse
         overloads: [{ args: [{ arg: 'factory', t: DELEGATE_NAME }] }] },
       {
         name: 'on',
-        overloads: [{ args: [{ arg: 'callback', t: '(value: string) => void' }] }] },
+        overloads: [{
+          args: [{ arg: 'callback', t: '(value: string) => void' }]
+        }] },
     ],
     relations: [],
   },

@@ -40,7 +40,7 @@ test(TEST_CASE_METADATA.title, async () => {
     const chunks: Buffer[] = [];
     request.on('data', (chunk: Buffer) => chunks.push(chunk));
     request.on('end', () => {
-      serverState.payload = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
+      if (request.url?.endsWith('/updateTests')) serverState.payload = JSON.parse(Buffer.concat(chunks).toString('utf8')) as unknown;
       response.writeHead(200, { 'Content-Type': 'application/json' });
       response.end('{"updated":1}');
     });

@@ -1,3 +1,4 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
@@ -6,7 +7,6 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import * as connectorSupport from './connector-port-distribution.support.js';
 
-type BrowserBoundingBoxT = Awaited<ReturnType<Locator['boundingBox']>>;
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'distributes connector origins along classbox edges to prevent overlaps',
@@ -50,9 +50,9 @@ export function registerConnectorPortDistributionCase(): void {
     const connectorStartsDetails: string = JSON.stringify(connectorStarts);
     const connectorOriginSeparationFailureMessage: string = `Outgoing connector origins should use separate edge positions: ${connectorStartsDetails}.`;
     assert.ok(originDistance >= 10, connectorOriginSeparationFailureMessage);
-    const sourceBounds: BrowserBoundingBoxT = await sourceClassBox.locator('rect[joint-selector="body"]').boundingBox();
+    const sourceBounds: OptionalBrowserBoundsT = await sourceClassBox.locator('rect[joint-selector="body"]').boundingBox();
     assert.ok(sourceBounds);
-    const headerBounds: BrowserBoundingBoxT = await sourceClassBox.locator('rect[joint-selector="header"]').boundingBox();
+    const headerBounds: OptionalBrowserBoundsT = await sourceClassBox.locator('rect[joint-selector="header"]').boundingBox();
     assert.ok(headerBounds);
     const boxTop: number = Math.min(sourceBounds.y, headerBounds.y);
     const boxHeight: number = Math.max(sourceBounds.y + sourceBounds.height, headerBounds.y + headerBounds.height) - boxTop;

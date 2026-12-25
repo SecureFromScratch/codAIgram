@@ -9,6 +9,7 @@ import { workspaceFoldersForScannedPaths } from "./workspaceFolders";
 import { WebSocket, WebSocketServer } from "ws";
 import type { RawData } from "ws";
 import type { Duplex } from "node:stream";
+import type { AddressInfo } from "node:net";
 
 const HOST: string = "127.0.0.1";
 const DEFAULT_ORIGINS: readonly string[] = ["https://codai.example"];
@@ -41,14 +42,14 @@ class MockBridgeServer {
     // UNTRUST-ALLOW-NULLISH: A missing configured port is the supported request for an ephemeral test-server port; this fallback lets the operating system choose an available port safely.
     this.#httpServer.listen(this.#config.port === undefined ? 0 : this.#config.port, HOST);
     await listening;
-    const address: ReturnType<http.Server["address"]> = this.#httpServer.address();
-    if (!address || typeof address === "string") logAndThrow("Mock listener did not expose an address.");
+    const address: AddressInfo = listeningAddress(this.#httpServer);
     process.stdout.write(`CodAIgram Bridge mock listening on ws://${HOST}:${address.port}\n`);
     return this.#httpServer;
   }
 
   private onUpgrade(request: http.IncomingMessage, socket: Duplex, head: Buffer): void {
-    const address: ReturnType<http.Server["address"]> = this.#httpServer.address();
+    // UNTRUST-ALLOW-NULLISH: Node reports no address before binding and a string for pipe listeners; this server requires a TCP address, so preserve both API sentinel cases until rejecting them here.
+    const address: string | AddressInfo | null = this.#httpServer.address();
     // UNTRUST-ALLOW-NULLISH: The listener can lack a TCP address before binding; preserve that state so host validation rejects upgrades until the port exists.
     const expectedPort: number | undefined = address && typeof address !== "string" ? address.port : undefined;
     const hostHeader: string = request.headers.host ?? "";
@@ -224,6 +225,13 @@ class MockBridgeServer {
     if (waits.size >= 32) sendError(client, id, "too_many_pending_requests");
     else waits.add(id);
   }
+}
+
+function listeningAddress(server: http.Server): AddressInfo {
+  // UNTRUST-ALLOW-NULLISH: Node's public address API includes null before binding and strings for pipe listeners; this helper intentionally narrows those cases to a TCP address after the server starts.
+  const address: string | AddressInfo | null = server.address();
+  if (!address || typeof address === "string") logAndThrow("Mock listener did not expose an address.");
+  return address;
 }
 
 function handleHttpRequest(request: http.IncomingMessage, response: http.ServerResponse): void {

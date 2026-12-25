@@ -1,9 +1,10 @@
 import type { ArchitecturalModule } from '../architecture/index';
 import { logAndThrow, loggedFetch } from '../client_utils/index.js';
-import { parseClassDetails, type ClassDetailsT, type ClassMemberT } from '@codaigram/shared/class-types';
+import { parseClassDetails, vv_ClassDetails, type ClassDetailsT, type ClassMemberNameT, type ClassMemberT } from '@codaigram/shared/class-types';
 import type { UnknownJsonRecord } from '@codaigram/shared/unknown-json-record';
 import { vv_SourcePath } from '@codaigram/shared/file-and-path';
 import { IsoDateTime } from '@codaigram/shared/iso-date-time';
+import { err, ok, type Result } from 'neverthrow';
 import { vv, type VVInfer, type VvSafeParseResultT } from '@untrust/vv/zod';
 
 export declare abstract class ClassInventoryApiModule extends ArchitecturalModule {}
@@ -121,34 +122,37 @@ function collectMemberChange(change: unknown, changes: MemberChange[]): void {
   if (!isMemberDeltaJson(change)) return;
   const before: unknown = change.before;
   const after: unknown = change.after;
-  const beforeMember: ClassMemberT | undefined = parseMember(before);
-  const afterMember: ClassMemberT | undefined = parseMember(after);
-  if (after === 'absent' && beforeMember) {
-    changes.push({
-      name: identifierText(beforeMember.name),
-      status: 'deleted',
-      member: beforeMember,
-    });
-  } else if (after !== 'absent' && afterMember) {
-    changes.push({ name: identifierText(afterMember.name), status: 'changed' });
+  if (after === 'absent') {
+    const beforeMember: Result<ClassMemberT, Error> = parseMember(before);
+    if (beforeMember.isOk()) {
+      changes.push({
+        name: identifierText(beforeMember.value.name),
+        status: 'deleted',
+        member: beforeMember.value,
+      });
+    }
+    return;
   }
+  const afterMember: Result<ClassMemberT, Error> = parseMember(after);
+  if (afterMember.isOk()) changes.push({
+    name: identifierText(afterMember.value.name),
+    status: 'changed',
+  });
 }
 
-function parseMember(value: unknown): ClassMemberT | undefined {
-  try {
-    const parsed: ClassDetailsT = parseClassDetails({
-      name: 'Member',
-      component: '',
-      methods: [value],
-      relations: [],
-    }, (error: Error): never => { throw error; });
-    return parsed.methods[0];
-  } catch {
-    return undefined;
-  }
+function parseMember(value: unknown): Result<ClassMemberT, Error> {
+  const parsed: VvSafeParseResultT<ClassDetailsT> = vv_ClassDetails.safeParse({
+    name: 'Member',
+    component: '',
+    methods: [value],
+    relations: [],
+  });
+  if (!parsed.success) return err(new Error('Invalid class member delta.'));
+  const member: ClassMemberT | undefined = parsed.data.methods.at(0);
+  return member ? ok(member) : err(new Error('Invalid class member delta.'));
 }
 
-function identifierText(value: ClassMemberT['name']): string {
+function identifierText(value: ClassMemberNameT): string {
   return typeof value === 'string' ? value : value.exposeUnchecked();
 }
 

@@ -1,6 +1,7 @@
+import { requireListeningPort } from '../../server-address.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from "node:assert/strict";
-import { loggedFetch } from "../../../dist/server_utils.js";
+import { loggedFetch, logAndThrow } from "../../../dist/server_utils.js";
 import type { Server } from "node:net";
 import { test } from "node:test";
 import { createApp } from "../../../dist/app.js";
@@ -49,27 +50,24 @@ export function registerClassDetailsCase(): void {
       
     });
     await repository.updateClassSnapshots("mock-project", [classDetailsToUpdate(connections)], { kind: 'user', name: 'test', version: 'v1' });
-    const server: ReturnType<ReturnType<typeof createApp>["listen"]> =
+    const server: Server =
       createApp(repository).listen(0, "127.0.0.1");
     try {
       await new Promise<void>((resolve) =>
         server.once("listening", resolve),
       );
-      const address: ReturnType<Server["address"]> = server.address();
-      assert.ok(address && typeof address !== "string");
+      const port: number = requireListeningPort(server);
       const response: Response = await loggedFetch(
-        `http://127.0.0.1:${String(address.port)}/api/mock-project/classesDetails`,
+        `http://127.0.0.1:${String(port)}/api/mock-project/classesDetails`,
         {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            classNames: ["RelationshipSource", "Unknown"],
-          }),
+          body: JSON.stringify({ classNames: ["RelationshipSource", "Unknown"] }),
         },
       );
       assert.equal(response.status, 200);
       const responseBody: unknown = await response.json();
-      if (!Array.isArray(responseBody)) throw new Error('Expected class details response array.');
+      if (!Array.isArray(responseBody)) logAndThrow(new Error('Expected class details response array.'));
       const result: readonly ClassDetailsT[] = responseBody.map((item: unknown): ClassDetailsT => onlyForTests.vv_ClassDetails.parse(item));
       const returnedClassNames: string[] = result.map((item) : string => item.name.exposeUnchecked());
       const expectedClassNames: string[] = ["RelationshipSource"];
@@ -83,7 +81,7 @@ export function registerClassDetailsCase(): void {
     } finally {
       await new Promise<void>((resolve, reject) =>
         server.close((error?: Error) =>
-          error ? reject(error) : resolve(),
+          error ? logAndThrow(error) : resolve(),
         ),
       );
     }

@@ -112,9 +112,9 @@ export async function checkTooltipAtPanelEdge(
 }
 
 function scrollDiagramToEdgeInBrowser(element: Element, edgeName: TooltipPanelEdgeT): void {
-  const box: ReturnType<Element["querySelector"]> = element.querySelector('[data-class-name="ClassDiagram"]');
+  const box: unknown = element.querySelector('[data-class-name="ClassDiagram"]');
   const viewport: DOMRect = element.getBoundingClientRect();
-  if (!box) window.logAndThrow(new Error("Expected the ClassDiagram box."));
+  if (!(box instanceof Element)) window.logAndThrow(new Error("Expected the ClassDiagram box."));
   const rectangle: DOMRect = box.getBoundingClientRect();
   element.scrollTop += edgeName === "top"
     ? rectangle.top - viewport.top - 2
@@ -122,8 +122,8 @@ function scrollDiagramToEdgeInBrowser(element: Element, edgeName: TooltipPanelEd
 }
 
 function readTooltipPlacementInBrowser(element: Element): TooltipPlacement {
-  const box: ReturnType<Element["querySelector"]> = element.querySelector('[data-class-name="ClassDiagram"]');
-  if (!box) window.logAndThrow(new Error("Expected the ClassDiagram box."));
+  const box: unknown = element.querySelector('[data-class-name="ClassDiagram"]');
+  if (!(box instanceof Element)) window.logAndThrow(new Error("Expected the ClassDiagram box."));
   const rectangle: DOMRect = box.getBoundingClientRect();
   const panel: DOMRect = element.getBoundingClientRect();
   return {
@@ -150,8 +150,8 @@ interface TooltipBounds {
 }
 
 function readTooltipBoundsInBrowser(element: HTMLElement): TooltipBounds {
-  const panel: ReturnType<Element["closest"]> = element.closest(".graph-pane");
-  if (!panel) window.logAndThrow(new Error("Expected the graph pane."));
+  const panel: unknown = element.closest(".graph-pane");
+  if (!(panel instanceof Element)) window.logAndThrow(new Error("Expected the graph pane."));
   return {
     tip: element.getBoundingClientRect(),
     panel: panel.getBoundingClientRect(),

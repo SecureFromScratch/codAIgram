@@ -33,7 +33,13 @@ export function registerRevisionMemoryPersistenceCase(): void {
     await repository.updateClassSnapshots("mock-project", [INITIAL], USER);
     const classSnapshotsAfterReload: CurrentClass[] = await repository.getClassSnapshots("mock-project");
     assert.deepEqual(classSnapshotsAfterReload, first);
-    await repository.updateClassSnapshots("mock-project", [{ name: 'Notebook', component: '', methods: [], relations: [], state: 'deleted' }], USER);
+    await repository.updateClassSnapshots("mock-project", [{
+      name: 'Notebook',
+      component: '',
+      methods: [],
+      relations: [],
+      state: 'deleted'
+    }], USER);
     const history: ClassHistory[] = await repository.getClassHistory("mock-project", ['Notebook']);
     const classIdAfterSecondUpdate: string | undefined = (await repository.getClassSnapshots("mock-project"))[0]?.nonCryptoGuid;
     assert.equal(classIdAfterSecondUpdate, first[0]?.nonCryptoGuid);

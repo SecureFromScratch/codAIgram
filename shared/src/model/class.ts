@@ -1,8 +1,7 @@
 import type { ClassDetailsT } from '../class-types.js';
 
-export type ScannedClassT = ClassDetailsT & {
-  readonly declaration: 'CLASS' | 'INTERFACE' | 'TYPE_ALIAS' | 'MODULE';
-};
+export type ScannedClassDeclarationT = 'CLASS' | 'INTERFACE' | 'TYPE_ALIAS' | 'MODULE';
+export type ScannedClassT = ClassDetailsT & { readonly declaration: ScannedClassDeclarationT };
 
 export interface ScannedUnknownRelation {
   readonly kind: 'UNK';

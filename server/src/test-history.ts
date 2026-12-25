@@ -1,4 +1,5 @@
 import type { TestChange, TestDetails, TestHistory, TestRecord } from './memory-repository.js';
+import type { WorkspaceRelativeFile, TestTypeT } from '@codaigram/shared/model/test';
 
 export function updateTestRecord(test: TestDetails, previous: TestRecord | undefined): TestRecord {
   const when: string = new Date().toISOString();
@@ -14,10 +15,10 @@ export function updateTestRecord(test: TestDetails, previous: TestRecord | undef
   if (test.prompt && (!previous || previous.prompt !== test.prompt) && !(test.prompts ?? []).some((item: TestChange) : unknown => item.text === test.prompt)) {
     prompts.push({ when, text: test.prompt });
   }
-  const currentFlowFile: TestDetails['flowFile'] = test.flowFile ?? previous?.flowFile;
-  const currentSourceFile: TestDetails['sourceFile'] = test.sourceFile ?? previous?.sourceFile;
+  const currentFlowFile: WorkspaceRelativeFile | undefined = test.flowFile ?? previous?.flowFile;
+  const currentSourceFile: WorkspaceRelativeFile | undefined = test.sourceFile ?? previous?.sourceFile;
   const currentModifiedAt: string | undefined = test.modifiedAt ?? previous?.modifiedAt;
-  const currentTestType: TestDetails['testType'] = test.testType ?? previous?.testType;
+  const currentTestType: TestTypeT | undefined = test.testType ?? previous?.testType;
   const contentUnchanged: boolean = Boolean(previous && previous.description === test.description && previous.prompt === test.prompt && prompts.length === previous.prompts.length);
   const metadataUnchanged: boolean = Boolean(previous && JSON.stringify(previous.flowFile) === JSON.stringify(currentFlowFile) && JSON.stringify(previous.sourceFile) === JSON.stringify(currentSourceFile) && previous.modifiedAt === currentModifiedAt && previous.testType === currentTestType);
   if (previous && contentUnchanged) {

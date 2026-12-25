@@ -3,8 +3,9 @@ import { Model } from '../../../src/model-current/index';
 import type { Result } from 'neverthrow';
 import type { ClassDetailsT } from '@codaigram/shared/class-types';
 import type { TestCaseMetadata } from '../../test-case-metadata';
+import { parseClassDetailsFixture } from '../class-details-fixtures';
 
-const CLASS_A: ClassDetailsT = { name: 'A', component: '', methods: [], relations: [] };
+const CLASS_A: ClassDetailsT = parseClassDetailsFixture({ name: 'A', component: '', methods: [], relations: [] });
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'looks up a class model from the current model by class name',

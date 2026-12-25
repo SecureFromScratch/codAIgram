@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import type { Page } from 'playwright';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
@@ -7,7 +8,6 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -69,15 +69,15 @@ export function registerKeyboardFlowSelectionCase(): void {
       await page.locator('.canvas').first().waitFor({ state: 'visible' });
       await connectToBridgeViaTestHook(mockBridge.connectionUrl);
 
-      const testsTab: ReturnType<PageGetByRoleMethodT> = page.getByRole('tab', { name: 'Tests' });
+      const testsTab: Locator = page.getByRole('tab', { name: 'Tests' });
       await testsTab.focus();
       await testsTab.press('Enter');
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
-      const testRow: ReturnType<PageGetByRoleMethodT> = page.getByRole('button', { name: /keyboard-flow/u });
+      const testRow: Locator = page.getByRole('button', { name: /keyboard-flow/u });
       await testRow.focus();
       await testRow.press('Enter');
 
-      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.keyboard-flow' });
+      const diagram: Locator = page.getByRole('figure', { name: 'Sequence diagram for diagram.keyboard-flow' });
       await diagram.waitFor({ state: 'visible' });
        const renderedCallSequence: string[] = await diagram.getByRole('list', { name: 'Call sequence' }).getByRole('listitem').allTextContents();
        const expectedCallSequence: string[] = [

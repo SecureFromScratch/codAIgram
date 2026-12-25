@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import type { ClassChangeT, ClassOrigin, ClassUpdate } from '../../../dist/class-revision.js';
 import { classResponseFromJson, runWithServer } from '../support/class-history-support.js';
+import type { ClassResponse } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import { onlyForTests } from '@codaigram/shared/class-types';
 
@@ -67,7 +68,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     relations: [{ kind: 'REF', name: 'owner', target: 'Team', many: false }],
 
   }, { name: 'NewClass', methods: [], relations: [], }], 'second');
-  const result = classResponseFromJson(await (await loggedFetch(`${base}/getClasses`)).json());
+  const result: ClassResponse = classResponseFromJson(await (await loggedFetch(`${base}/getClasses`)).json());
   assert.equal(result.lastChange.origin.version, 'second');
   const changedClassNamesAndStatuses: unknown = result.lastChange.classes.map((item) : string[] => [item.name, item.status]);
   const expectedChangedClassNamesAndStatuses: unknown = [['Task', 'modified'], ['NewClass', 'added']];
@@ -91,10 +92,10 @@ async function runServerFixtureBody0(base: string): Promise<void> {
   const ownerRelationTargetChangeIsRecorded: unknown = task.changes.some((item) : unknown => item.kind === 'relation' && item.before !== 'absent' && item.after !== 'absent' && item.before.target === 'User' && item.after.target === 'Team');
   assert.ok(ownerRelationTargetChangeIsRecorded);
   await update([{ name: 'NewClass', methods: [], relations: [], }], 'noop');
-  const unchanged = classResponseFromJson(await (await loggedFetch(`${base}/getClasses`)).json());
+  const unchanged: ClassResponse = classResponseFromJson(await (await loggedFetch(`${base}/getClasses`)).json());
   assert.deepEqual(unchanged.lastChange, result.lastChange);
   await update([{ name: 'Third', methods: [], relations: [], }], 'third');
-  const latest = classResponseFromJson(await (await loggedFetch(`${base}/getClasses`)).json());
+  const latest: ClassResponse = classResponseFromJson(await (await loggedFetch(`${base}/getClasses`)).json());
   assert.equal(latest.lastChange.origin.version, 'third');
   const latestChangedClassNamesAndStatuses: unknown = latest.lastChange.classes.map((item) : string[] => [item.name, item.status]);
   const expectedLatestChangedClassNamesAndStatuses: unknown = [['Third', 'added']];

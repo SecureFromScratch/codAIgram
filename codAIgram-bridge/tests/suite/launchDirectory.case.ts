@@ -47,7 +47,7 @@ export function registerLaunchDirectoryCase(): void {
     assert.strictEqual(singleWorkspaceDirectory, "invalid_workspace_root");
     const projectRoot: string = path.resolve(__dirname, "../../../../");
     const firstWorkspaceRoot: string = path.resolve(__dirname, "../../../");
-    const secondWorkspaceRoot: string = path.join(projectRoot, "scanner", "mock-testproject");
+    const secondWorkspaceRoot: string = path.join(projectRoot, "scanner", "tests", "test-fixtures", "mock-testproject");
     const workspaceRoots: WorkspaceRootsResultT = resolveWorkspaceFolderRoots([
       { uri: vscode.Uri.file(firstWorkspaceRoot) },
       { uri: vscode.Uri.file(secondWorkspaceRoot) }

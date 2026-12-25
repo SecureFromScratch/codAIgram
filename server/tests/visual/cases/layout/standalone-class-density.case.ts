@@ -7,9 +7,7 @@ import { page, setVisualClasses } from '../../test-support.js';
 import { onlyForTests } from '@codaigram/shared/class-types';
 
 
-const STANDALONE_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
-  ...Array.from({ length: 8 }, createStandaloneClass),
-]);
+const STANDALONE_CLASSES: readonly ClassDetailsT[] = Array.from({ length: 8 }, createStandaloneClass);
 const EXPECTED_ROW_GAP: number = 48;
 const PREVIOUS_ROW_GAP: number = 16;
 

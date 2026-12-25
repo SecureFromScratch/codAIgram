@@ -2,13 +2,14 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { JsonMap } from '@untrust/vv/zod';
 import { CodingIdentifier } from '@untrust/vv/prebuilt';
+import type { Result } from 'neverthrow';
+import type { ValidationError } from '@untrust/vv/zod';
 import type { CompositeTypeT } from '@codaigram/shared/class-types';
 import { reviseClass } from '../../../dist/class-revision.js';
-import type { ClassUpdate, RevisionResult } from '../../../dist/class-revision.js';
+import type { ClassChangeT, ClassUpdate, RevisionResult } from '../../../dist/class-revision.js';
 import { createInitialRevision, SCAN, USER } from '../support/class-revision-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import { onlyForTests } from '@codaigram/shared/class-types';
-
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'ignores composite field key order when detecting unchanged overloads',
@@ -24,7 +25,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 function namedTuple(entries: readonly (readonly [string, CompositeTypeT])[]): JsonMap<CodingIdentifier, CompositeTypeT> {
   const result: JsonMap<CodingIdentifier, CompositeTypeT> = new JsonMap<CodingIdentifier, CompositeTypeT>();
   for (const [name, value] of entries) {
-    const parsed: ReturnType<typeof CodingIdentifier.tryParse> = CodingIdentifier.tryParse(name);
+    const parsed: Result<CodingIdentifier, ValidationError> = CodingIdentifier.tryParse(name);
     assert.ok(parsed.isOk());
     if (parsed.isOk()) result.set(parsed.value, value);
   }
@@ -57,7 +58,7 @@ export function registerRevisionCompositeIdempotenceCase(): void {
     };
     const created: RevisionResult = createInitialRevision(first, SCAN);
     const repeated: RevisionResult = reviseClass(second, created.current, USER);
-    const expectedChangesForUnmodifiedRepeat: RevisionResult['changes'] = [];
+    const expectedChangesForUnmodifiedRepeat: ClassChangeT[] = [];
     assert.deepEqual(repeated.changes, expectedChangesForUnmodifiedRepeat);
     assert.deepEqual(repeated.current, created.current);
     const repeatedClassSnapshotJson: string = JSON.stringify(repeated.current);

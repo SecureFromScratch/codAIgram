@@ -85,10 +85,10 @@ export function registerStartupLoadsDiagramCase(): void {
       await page.waitForFunction(
         () => document.querySelector(".cm-content")?.textContent?.includes("recalcLayout()") === true,
       );
-      const editorText: Awaited<ReturnType<Locator["textContent"]>> = await page
+      const editorText: string = await page
         .getByRole("textbox", { name: "Diagram text" })
-        .textContent();
-      const editorContainsRecalculateLayoutMethod: boolean | undefined = editorText?.includes("recalcLayout()");
+        .textContent() ?? '';
+      const editorContainsRecalculateLayoutMethod: boolean = editorText.includes("recalcLayout()");
       assert.ok(editorContainsRecalculateLayoutMethod);
     } finally {
       page.off("request", countRequest);

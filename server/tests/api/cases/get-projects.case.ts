@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../../server-address.js';
 import assert from "node:assert/strict";
 import type { Server } from "node:net";
 import { test } from "node:test";
@@ -18,12 +19,11 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerGetProjectsCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const repository: MemoryClassRepository = new MemoryClassRepository();
-    const server: ReturnType<ReturnType<typeof createApp>["listen"]> = createApp(repository).listen(0, "127.0.0.1");
+    const server: Server = createApp(repository).listen(0, "127.0.0.1");
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
-      const address: ReturnType<Server["address"]> = server.address();
-      assert.ok(address && typeof address !== "string");
-      const url: string = `http://127.0.0.1:${String(address.port)}/api`;
+      const port: number = requireListeningPort(server);
+      const url: string = `http://127.0.0.1:${String(port)}/api`;
       await registerProject(url, "mock-project", "MockTask");
       await registerProject(url, "another", "AnotherTask");
       const response: Response = await loggedFetch(`${url}/getProjects`);

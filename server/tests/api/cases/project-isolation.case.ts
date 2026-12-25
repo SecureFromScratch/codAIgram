@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../../server-address.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import type { Server } from "node:net";
@@ -8,7 +9,6 @@ import type { ClassDetailsT } from "../../../dist/memory-repository.js";
 import { classDetailsToUpdate } from "../../firestore/firestore_case_support.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
 import { classDetailsFromJson, classDetailsFromResponseJson } from '../support/class-history-support.js';
-import { onlyForTests } from '@codaigram/shared/class-types';
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -20,7 +20,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-const CLASSES_OF_MOCK_TEST_PROJECT: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
+const CLASSES_OF_MOCK_TEST_PROJECT: readonly ClassDetailsT[] = [
   classDetailsFromJson({
     name: "Task",
     component: '',
@@ -43,9 +43,9 @@ const CLASSES_OF_MOCK_TEST_PROJECT: readonly ClassDetailsT[] = onlyForTests.vv_C
     }],
     relations: [],
   }),
-]);
+];
 
-const CLASSES_OF_MOCK_TEST_PROJECT_TWO: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
+const CLASSES_OF_MOCK_TEST_PROJECT_TWO: readonly ClassDetailsT[] = [
   classDetailsFromJson({
     name: "Task",
     component: '',
@@ -61,17 +61,16 @@ const CLASSES_OF_MOCK_TEST_PROJECT_TWO: readonly ClassDetailsT[] = onlyForTests.
     methods: [{ name: "getSummary", overloads: [{ args: [] }] }],
     relations: [],
   }),
-]);
+];
 
 export function registerProjectIsolationCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const server: ReturnType<ReturnType<typeof createApp>["listen"]> =
+    const server: Server =
       createApp(new MemoryClassRepository()).listen(0, "127.0.0.1");
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
-      const address: ReturnType<Server["address"]> = server.address();
-      assert.ok(address && typeof address !== "string");
-      const base: string = `http://127.0.0.1:${String(address.port)}/api`;
+      const port: number = requireListeningPort(server);
+      const base: string = `http://127.0.0.1:${String(port)}/api`;
 
       async function updateClasses(
         projectName: string,

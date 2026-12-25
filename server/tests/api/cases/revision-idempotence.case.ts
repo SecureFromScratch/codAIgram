@@ -1,3 +1,4 @@
+import type { ClassChangeT } from '../../../dist/class-revision.js';
 import type { RevisionResult } from "../../../dist/class-revision.js";
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -26,7 +27,7 @@ export function registerRevisionIdempotenceCase(): void {
     const repeated: RevisionResult = reviseClass(INITIAL, created.current, USER);
     assert.equal(created.changes.length, 2);
     assert.deepEqual(repeated.current, created.current);
-    const expectedChangesForRepeatedUpdate: RevisionResult['changes'] = [];
+    const expectedChangesForRepeatedUpdate: ClassChangeT[] = [];
     assert.deepEqual(repeated.changes, expectedChangesForRepeatedUpdate);
   });
 }

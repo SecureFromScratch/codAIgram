@@ -2,6 +2,8 @@ import type { AddressInfo } from "node:net";
 import type * as http from "node:http";
 
 const host: string = "127.0.0.1";
+// UNTRUST-ALLOW-NULLISH: Node's address API returns null before binding and a string for IPC; this listener startup needs to reject both states before resolving a TCP address.
+type HttpServerAddressT = AddressInfo | string | null;
 
 export function startLoopbackListener(server: http.Server): Promise<AddressInfo> {
     return new Promise((resolve, reject) => new LoopbackListenerStart(server, resolve, reject).start());
@@ -36,7 +38,7 @@ class LoopbackListenerStart {
 
     private onListening(): void {
         this.#server.removeListener("error", this.#onError);
-        const address: ReturnType<http.Server["address"]> = this.#server.address();
+        const address: HttpServerAddressT = this.#server.address();
         if (!address || typeof address === "string" || address.address !== host ||
             !Number.isInteger(address.port) || address.port < 1 || address.port > 65_535) {
             this.#reject(new Error("The CodAIgram Bridge listener returned an invalid listening address."));

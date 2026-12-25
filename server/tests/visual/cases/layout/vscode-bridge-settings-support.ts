@@ -4,7 +4,6 @@ import { unlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import type { Locator } from "playwright";
-import { FileName } from "@codaigram/shared/file-and-path";
 import { page, setVisualClasses, setVisualScannedFolders } from "../../test-support.js";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 import type { ClassDetailsT } from "../../../../dist/memory-repository.js";
@@ -502,7 +501,7 @@ export async function runVscodeBridgeWorkspaceReloadSelectionScenario(): Promise
 function createWorkspaceFixtureClass(workspaceName: string, index: number): ClassDetailsT {
   return onlyForTests.vv_ClassDetails.parse({
     name: `WorkspaceFolderFixture${String(index + 1)}`,
-    component: new FileName(workspaceName),
+    component: workspaceName,
     methods: [],
     relations: [],
   });
@@ -541,7 +540,7 @@ interface MockWorkspaceConfiguration {
 
 async function startMockBridge(workspaceNames: readonly string[] = WORKSPACE_NAMES, port: number = 0, token: string = MOCK_TOKEN): Promise<RunningMock> {
   const workspaceFolders: MockWorkspaceConfiguration[] = workspaceNames.map(createMockWorkspaceConfiguration);
-  await setVisualScannedFolders(workspaceFolders.map((folder: MockWorkspaceConfiguration): string => folder.uri));
+  await setVisualScannedFolders(workspaceFolders.map((folder: MockWorkspaceConfiguration): string => scannedPathFromWorkspaceUri(folder.uri)));
   const configPath: string = join(tmpdir(), `codaigram-bridge-mock-${process.pid}-${Date.now()}.json`);
   writeFileSync(configPath, JSON.stringify({
     authtoken: token,
@@ -615,6 +614,10 @@ function createMockWorkspaceConfiguration(name: string, index: number): MockWork
     index,
     configuredAgents: configuredAgentsForWorkspace(name),
   };
+}
+
+function scannedPathFromWorkspaceUri(uri: string): string {
+  return decodeURIComponent(uri.replace(/^file:\/\//u, '').replace(/^\//u, ''));
 }
 
 function configuredAgentsForWorkspace(name: string): string[] {

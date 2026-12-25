@@ -1,5 +1,5 @@
 import type { ArchitecturalModule } from '../architecture/index';
-import type { TestFlow, TestFlowCall, TestFlowNodeT } from '../bridge-protocol/index';
+import type { TestFlow, TestFlowCall, TestFlowNodeT, TestFlowParameter } from '../bridge-protocol/index';
 import { AssertionsPretifier } from '../assertions-pretifier/index';
 
 export interface TestSequenceMessage {
@@ -22,13 +22,13 @@ export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagram {
 
   function collectParticipants(node: TestFlowNodeT): void {
     if (node.calltype === 'prop') {
-      if (typeof node.object === 'object') collectParticipants(node.object);
+      if (node.object && typeof node.object === 'object') collectParticipants(node.object);
       return;
     }
     if (isAssertion(node)) return;
     participants.add(participantForCall(node));
     if (node.object && typeof node.object === 'object') collectParticipants(node.object);
-    node.parameters.forEach((parameter: TestFlowCall['parameters'][number]) => {
+    node.parameters.forEach((parameter: TestFlowParameter) => {
       if (typeof parameter.value === 'object') collectParticipants(parameter.value);
     });
   }
@@ -40,7 +40,7 @@ export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagram {
 
   function visitNode(node: TestFlowNodeT, caller: string, parentRoute: readonly string[]): void {
     if (node.calltype === 'prop') {
-      if (typeof node.object === 'object') visitNode(node.object, caller, parentRoute);
+      if (node.object && typeof node.object === 'object') visitNode(node.object, caller, parentRoute);
       return;
     }
     visit(node, caller, parentRoute);
@@ -71,7 +71,7 @@ export function buildSequenceDiagram(flow: TestFlow): TestSequenceDiagram {
     if (!call.recursiveCall) {
       routeParticipants.set(JSON.stringify(currentRoute), target);
       if (call.object && typeof call.object === 'object') visitNode(call.object, target, currentRoute);
-      call.parameters.forEach((parameter: TestFlowCall['parameters'][number]) => {
+      call.parameters.forEach((parameter: TestFlowParameter) => {
         if (typeof parameter.value === 'object') visitNode(parameter.value, target, currentRoute);
       });
     }
@@ -116,7 +116,7 @@ function participantForCall(call: TestFlowCall): string {
 }
 
 function callExpression(call: TestFlowCall): string {
-  const argumentsText: string = call.parameters.map((parameter: TestFlowCall['parameters'][number]): string =>
+  const argumentsText: string = call.parameters.map((parameter: TestFlowParameter): string =>
     typeof parameter.value === 'string' ? parameter.value : '...',
   ).join(', ');
   return `${call.call}(${argumentsText})`;

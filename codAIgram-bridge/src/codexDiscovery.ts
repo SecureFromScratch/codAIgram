@@ -3,9 +3,11 @@ import * as path from "node:path";
 import type { Stats } from "node:fs";
 import { err, ok, Result, ResultAsync } from "neverthrow";
 
+export type CodexExecutableKindT = "native" | "command_script";
+
 export interface CodexExecutable {
     readonly path: string;
-    readonly kind: "native" | "command_script";
+    readonly kind: CodexExecutableKindT;
 }
 export type CodexDiscoveryErrorT = "invalid_path" | "not_found";
 export type DiscoveryPlatformT = "windows" | "posix";
@@ -29,7 +31,7 @@ export async function discoverCodexInPath(pathValue: string, platform: Discovery
             const extension: string = extensions[suffixIndex];
             const candidate: string = (windows ? path.win32 : path.posix).join(directories[index], `codex${extension}`);
             if (await probe(candidate, !windows)) {
-                const kind: CodexExecutable["kind"] = extension === ".CMD" || extension === ".BAT" ? "command_script" : "native";
+                const kind: CodexExecutableKindT = extension === ".CMD" || extension === ".BAT" ? "command_script" : "native";
                 return ok({ path: candidate, kind });
             }
         }

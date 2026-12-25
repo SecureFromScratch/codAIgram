@@ -1,5 +1,5 @@
 import type { ArchitecturalModule } from '../architecture/index';
-import type { TestFlowCall, TestFlowNodeT, TestFlowProperty } from '../bridge-protocol/index';
+import type { TestFlowCall, TestFlowCallReceiverT, TestFlowNodeT, TestFlowParameter, TestFlowParameterValueT, TestFlowProperty } from '../bridge-protocol/index';
 
 const EXPECT_MATCHER_PATTERN: RegExp = /^to(?:Be|Equal|StrictEqual|Contain|Match|Throw|Have|BeDefined|BeUndefined|BeNull|BeTruthy|BeFalsy|BeGreaterThan|BeLessThan|BeInstanceOf|BeCloseTo)/u;
 const CHAI_MATCHER_NAMES: ReadonlySet<string> = new Set([
@@ -63,8 +63,8 @@ export class AssertionsPretifier {
     if (!this.isAssertion(typeof call.object === 'string' ? call.object : NO_RECEIVER, call.call))
       return this.callExpression(call);
     if (call.module === 'node:assert' && (call.call === 'deepStrictEqual' || call.call === 'strictEqual')) {
-      const actualParameter: TestFlowCall['parameters'][number] | undefined = call.parameters.find((parameter: TestFlowCall['parameters'][number]) : boolean => parameter.name === 'actual') ?? call.parameters[0];
-      const expectedParameter: TestFlowCall['parameters'][number] | undefined = call.parameters.find((parameter: TestFlowCall['parameters'][number]) : boolean => parameter.name === 'expected') ?? call.parameters[1];
+      const actualParameter: TestFlowParameter | undefined = call.parameters.find((parameter: TestFlowParameter) : boolean => parameter.name === 'actual') ?? call.parameters[0];
+      const expectedParameter: TestFlowParameter | undefined = call.parameters.find((parameter: TestFlowParameter) : boolean => parameter.name === 'expected') ?? call.parameters[1];
       if (actualParameter && expectedParameter) {
         const actualExpression: string = this.parameterExpression(actualParameter.value);
         const expectedExpression: string = this.parameterExpression(expectedParameter.value);
@@ -73,8 +73,8 @@ export class AssertionsPretifier {
       }
     }
     if (call.module === 'node:assert/strict' && call.call === 'equal') {
-      const actualParameter: TestFlowCall['parameters'][number] | undefined = call.parameters.find((parameter: TestFlowCall['parameters'][number]) : boolean => parameter.name === 'actual') ?? call.parameters[0];
-      const expectedParameter: TestFlowCall['parameters'][number] | undefined = call.parameters.find((parameter: TestFlowCall['parameters'][number]) : boolean => parameter.name === 'expected') ?? call.parameters[1];
+      const actualParameter: TestFlowParameter | undefined = call.parameters.find((parameter: TestFlowParameter) : boolean => parameter.name === 'actual') ?? call.parameters[0];
+      const expectedParameter: TestFlowParameter | undefined = call.parameters.find((parameter: TestFlowParameter) : boolean => parameter.name === 'expected') ?? call.parameters[1];
       if (actualParameter && expectedParameter && typeof expectedParameter.value === 'string') {
         if (typeof actualParameter.value === 'string')
           return `${actualParameter.value} === ${expectedParameter.value}`;
@@ -82,10 +82,10 @@ export class AssertionsPretifier {
           return `${this.propertyExpression(actualParameter.value)} === ${expectedParameter.value}`;
       }
     }
-    const assertionParameter: TestFlowCall['parameters'][number] | undefined = call.parameters.find((parameter: TestFlowCall['parameters'][number]) : boolean => parameter.name === 'actual') ?? call.parameters[0];
+    const assertionParameter: TestFlowParameter | undefined = call.parameters.find((parameter: TestFlowParameter) : boolean => parameter.name === 'actual') ?? call.parameters[0];
     if (!assertionParameter)
       return this.callExpression(call);
-    const actualArgument: TestFlowCall['parameters'][number]['value'] = assertionParameter.value;
+    const actualArgument: TestFlowParameterValueT = assertionParameter.value;
     if (typeof actualArgument === 'string') return actualArgument;
     return actualArgument.calltype === 'prop'
       ? this.propertyExpression(actualArgument)
@@ -109,14 +109,14 @@ export class AssertionsPretifier {
     return receiver.length > 0 ? `${receiver}.${call.call}()` : `${call.call}()`;
   }
 
-  private parameterExpression(value: TestFlowCall['parameters'][number]['value']): string {
+  private parameterExpression(value: TestFlowParameterValueT): string {
     if (typeof value === 'string') return value;
     return value.calltype === 'prop'
       ? this.propertyExpression(value)
       : this.callExpression(value);
   }
 
-  private receiverName(receiver: TestFlowCall['object']): string {
+  private receiverName(receiver: TestFlowCallReceiverT): string {
     if (typeof receiver === 'string')
       return receiver;
     if (receiver === NO_RECEIVER)

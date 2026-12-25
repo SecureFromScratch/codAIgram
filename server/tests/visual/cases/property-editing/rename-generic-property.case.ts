@@ -2,7 +2,7 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { page, setVisualClasses } from "../../test-support.js";
+import { page, setVisualClassesFromJson } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -18,22 +18,27 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerRenameGenericPropertyCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses([
+    await setVisualClassesFromJson([
       {
         name: "Archetype",
         component: '',
         methods: [
-          { name: "kind", overloads: [{ args: [{ arg: "+RO", t: "string" }] }] },
+          {
+            name: "kind",
+            overloads: [{ args: [{ arg: "+RO", t: "string" }] }]
+          },
           {
             name: "description",
             overloads: [{ args: [{ arg: "+RO", t: "Readonly<ValueDescription>" }] }],
           },
           {
             name: "validate",
-            overloads: [{ args: [
+            overloads: [{
+              args: [
               { arg: "input", t: "unknown" },
               { arg: "context", t: "ArchetypeContext" },
-            ] }],
+            ]
+            }],
           },
         ],
         relations: [

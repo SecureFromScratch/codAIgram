@@ -1,3 +1,4 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -22,15 +23,14 @@ interface PanelSizes {
   diagramWidth: number;
   editorPercent: number;
 }
-type PanelBoundsT = NonNullable<Awaited<ReturnType<Locator["boundingBox"]>>>;
+type PanelBoundsT = NonNullable<OptionalBrowserBoundsT>;
 interface SubtitleWait {
   subtitleSelector: string;
   expectedOpacity: string;
 }
-type OptionalPanelBoundsT = Awaited<ReturnType<Locator["boundingBox"]>>;
 
 async function requiredBounds(locator: Locator): Promise<PanelBoundsT> {
-  const bounds: OptionalPanelBoundsT = await locator.boundingBox();
+  const bounds: OptionalBrowserBoundsT = await locator.boundingBox();
   if (!bounds) window.logAndThrow(new Error("Expected the panel element to have a visible bounding box."));
   return bounds;
 }

@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../../server-address.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from 'node:assert/strict';
 import type { Server } from 'node:net';
@@ -16,13 +17,11 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerGetScannedFoldersCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const repository: MemoryClassRepository = new MemoryClassRepository();
-    const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(repository).listen(0, '127.0.0.1');
+    const server: Server = createApp(repository).listen(0, '127.0.0.1');
     try {
       await new Promise<void>((resolve) => server.once('listening', resolve));
-      const address: ReturnType<Server['address']> = server.address();
-      // UNTRUST-ALLOW-UNLOGGED-THROW: This local server binding invariant fails before any request is made, and the test runner reports this explicit setup message directly without another logging boundary.
-      if (!address || typeof address === 'string') throw new Error('Expected the server to listen on a TCP port.');
-      const base: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
+      const port: number = requireListeningPort(server);
+      const base: string = `http://127.0.0.1:${String(port)}/api/mock-project`;
       const firstUpdate: Response = await loggedFetch(`${base}/updateScannedFolders`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

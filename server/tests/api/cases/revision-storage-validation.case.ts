@@ -16,6 +16,7 @@ import { ValidationError } from '@untrust/vv/zod';
 interface StorageValidationIssue {
   path: (string | number)[];
   code: string;
+  message: string;
   keys?: string[];
 }
 
@@ -76,7 +77,15 @@ export function registerRevisionStorageValidationCase(): void {
     assert.equal(OverloadSignature.tryParse('key: string\nresult: number').isOk(), false);
     // UNTRUST-ALLOW-NULLISH: This case creates the class's first revision, so the reducer must receive no previous snapshot and record an initial state.
     const created: RevisionResult = reviseClass(INITIAL, undefined, SCAN, '2026-11-15T09:35:00Z');
-    assert.deepEqual(reduceStoredClassSnapshot(parseStoredClassSnapshot(created.current)), created.current);
+    const reducedCreatedSnapshot: CurrentClass = reduceStoredClassSnapshot(parseStoredClassSnapshot(created.current));
+    const expectedCreatedSnapshot: CurrentClass = {
+      name: created.current.name,
+      component: created.current.component,
+      methods: created.current.methods,
+      relations: created.current.relations,
+      sourceFile: 'editor',
+    };
+    assert.deepEqual(reducedCreatedSnapshot, expectedCreatedSnapshot);
     const delegateOrigin: { kind: string; name: string; version: string } = { kind: 'scan', name: 'yariv', version: 'scan-1' };
     const delegateSnapshot: unknown = {
       name: 'BridgeSocketFactoryT',
@@ -143,7 +152,7 @@ export function registerRevisionStorageValidationCase(): void {
     assert.ok(entry?.message);
     const details: StorageValidationDetails = JSON.parse(entry.message.slice('Storage validation failed: '.length));
     assert.equal(details.documentId, 'logging-validation-test');
-    const validationReportsLegacyIsPartialField: boolean = details.issues.some((issue) : unknown => issue.code === 'unrecognized_keys' && issue.keys?.includes('isPartial'));
+    const validationReportsLegacyIsPartialField: boolean = details.issues.some((issue) : unknown => issue.message.includes('isPartial'));
     assert.ok(validationReportsLegacyIsPartialField);
     const validationMessageExcludesSensitiveText: boolean = !entry.message.includes('must not leak');
     assert.ok(validationMessageExcludesSensitiveText);

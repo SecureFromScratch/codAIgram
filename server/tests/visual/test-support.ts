@@ -7,14 +7,15 @@ import { chromium, type Browser, type Page } from "playwright";
 import { build, preview, type PreviewServer } from "vite";
 import { createApp } from "../../dist/app.js";
 import { MemoryClassRepository } from "../../dist/memory-class-repository.js";
-import type { ClassDetailsT, ClassRepository, DatabaseClassChange, TestInventoryRepository } from "../../dist/memory-repository.js";
+import type { ClassDetailsT, ClassRepository, DatabaseClassChange, TestDetails, TestInventoryRepository } from "../../dist/memory-repository.js";
 import { initializeVisualLog, logVisualEvent } from "./logging.js";
 import { classDetailsToUpdate } from "../firestore/firestore_case_support.js";
 import { onlyForTests } from '@codaigram/shared/class-types';
+import { requireListeningPort } from '../server-address.js';
 
 let browser: Browser | undefined;
 let server: PreviewServer | undefined;
-let api: ReturnType<ReturnType<typeof createApp>["listen"]> | undefined;
+let api: Server | undefined;
 let repository: MemoryClassRepository = new MemoryClassRepository();
 export let page: Page;
 
@@ -25,7 +26,9 @@ export const VISUAL_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDet
     methods: [
       {
         name: "addClass",
-        overloads: [{ args: [{ arg: "name", t: "string" }, { arg: "publicMethods", t: "string[]" }] }]
+        overloads: [{
+          args: [{ arg: "name", t: "string" }, { arg: "publicMethods", t: "string[]" }]
+        }]
       },
       {
         name: "addPartialClass",
@@ -33,12 +36,14 @@ export const VISUAL_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDet
       },
       {
         name: "connectClasses",
-        overloads: [{ args: [
+        overloads: [{
+          args: [
         { arg: "from", t: "string" },
         { arg: "to", t: "string" },
         { arg: "connectionType", t: "ConnectionType" },
         { arg: "arity", t: "integer" },
-      ] }] 
+      ]
+        }] 
       },
       { name: "recalcLayout", overloads: [{ args: [] }] },
     ],
@@ -73,10 +78,9 @@ class VisualMemoryRepository extends MemoryClassRepository {
   }
 }
 
-export async function setVisualClasses(classes: unknown, lastChange?: DatabaseClassChange): Promise<void> {
-  const parsedClasses: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse(classes);
+export async function setVisualClasses(classes: readonly ClassDetailsT[], lastChange?: DatabaseClassChange): Promise<void> {
   repository = new VisualMemoryRepository(lastChange);
-  await repository.updateClassSnapshots("mock-project", parsedClasses.map(classDetailsToUpdate), { kind: 'user', name: 'visual-fixture', version: 'v1' });
+  await repository.updateClassSnapshots("mock-project", classes.map(classDetailsToUpdate), { kind: 'user', name: 'visual-fixture', version: 'v1' });
   await repository.updateTests("mock-project", [
     {
       group: "diagram",
@@ -101,19 +105,22 @@ export async function setVisualClasses(classes: unknown, lastChange?: DatabaseCl
   await repository.updateClassSnapshots("another", otherProjectClasses.map(classDetailsToUpdate), { kind: 'user', name: 'visual-fixture', version: 'v1' });
 }
 
+export async function setVisualClassesFromJson(classes: unknown, lastChange?: DatabaseClassChange): Promise<void> {
+  await setVisualClasses(onlyForTests.vv_ClassDetailsList.parse(classes), lastChange);
+}
+
 export async function setVisualScannedFolders(paths: readonly string[], projectName: string = 'mock-project'): Promise<void> {
   await repository.updateScannedFolders(projectName, paths);
 }
 
-export async function setVisualTests(tests: Parameters<MemoryClassRepository['updateTests']>[1], projectName: string = 'mock-project'): Promise<void> {
+export async function setVisualTests(tests: readonly TestDetails[], projectName: string = 'mock-project'): Promise<void> {
   await repository.updateTests(projectName, tests);
 }
 
 export function visualApiBaseUrl(): string {
   assert.ok(api, 'the visual API server has started');
-  const address: ReturnType<NonNullable<typeof api>['address']> = api.address();
-  assert.ok(address && typeof address !== 'string');
-  return `http://127.0.0.1:${String(address.port)}`;
+  const port: number = requireListeningPort(api);
+  return `http://127.0.0.1:${port}`;
 }
 
 const visualRepository: ClassRepository & TestInventoryRepository = {
@@ -155,9 +162,8 @@ async function startVisualSuite(): Promise<void> {
     await setVisualClasses(VISUAL_CLASSES);
     api = createApp(visualRepository).listen(0, "127.0.0.1");
     await new Promise<void>((resolve) => api?.once("listening", resolve));
-    const apiAddress: ReturnType<NonNullable<typeof api>["address"]> =
-      api.address();
-      assert.ok(apiAddress && typeof apiAddress !== "string");
+    assert.ok(api);
+    const apiPort: number = requireListeningPort(api);
     await build({
       configFile: "client/vite.config.ts",
       configLoader: "runner",
@@ -172,20 +178,19 @@ async function startVisualSuite(): Promise<void> {
         port: 41731,
         strictPort: true,
         proxy: { 
-          "/api": `http://127.0.0.1:${String(apiAddress.port)}` 
+          "/api": `http://127.0.0.1:${apiPort}` 
         },
       },
     });
-    const httpServer: PreviewServer["httpServer"] = server.httpServer;
+    const httpServer: Server = server.httpServer;
     assert.ok(httpServer);
-    const address: ReturnType<Server["address"]> = httpServer.address();
-    assert.ok(address && typeof address !== "string");
+    const port: number = requireListeningPort(httpServer);
     browser = await chromium.launch({ headless: true });
     page = await browser.newPage({ viewport: { width: 1600, height: 1000 } });
     page.on("console", (message) : any => logVisualEvent(message.type().toUpperCase(), message.text()));
     page.on("pageerror", (error: Error) : any => logVisualEvent("ERROR", error.stack ?? error.message));
     page.setDefaultTimeout(5000);
-    await page.goto(`http://127.0.0.1:${String(address.port)}/`);
+    await page.goto(`http://127.0.0.1:${port}/`);
     await page.locator(".canvas").first().waitFor({ timeout: 10000 });
 }
 

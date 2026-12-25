@@ -1,9 +1,11 @@
 import { expect, test } from 'vitest';
 import { Model } from '../../../src/model-current/index';
 import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import { CodingIdentifier } from '@untrust/vv/prebuilt';
+import { parseClassDetailsFixtures } from '../class-details-fixtures';
 import type { TestCaseMetadata } from '../../test-case-metadata';
 
-const MOCK_PROJECT_CLASSES: readonly ClassDetailsT[] = [
+const MOCK_PROJECT_CLASSES: readonly ClassDetailsT[] = parseClassDetailsFixtures([
   {
     name: 'Task',
     component: '',
@@ -50,7 +52,7 @@ const MOCK_PROJECT_CLASSES: readonly ClassDetailsT[] = [
     methods: [],
     relations: [],
   },
-];
+]);
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'gets the connected mock-project class chain when starting at an incoming-only class',
@@ -66,12 +68,12 @@ export function registerClassChainCase(): void {
     const model: Model = new Model();
     model.current.initClasses(MOCK_PROJECT_CLASSES);
     const chain: readonly ClassDetailsT[] = model.current.getClassChain('AssigneeContract');
-    const chainNames: readonly string[] = chain.map((details: ClassDetailsT): string => details.name);
-    const expectedChainNames: readonly string[] = [
-      'AssigneeContract',
-      'Task',
-      'TaskContract',
-      'ChildTask',
+    const chainNames: readonly CodingIdentifier[] = chain.map((details: ClassDetailsT): CodingIdentifier => details.name);
+    const expectedChainNames: readonly CodingIdentifier[] = [
+      new CodingIdentifier('AssigneeContract'),
+      new CodingIdentifier('Task'),
+      new CodingIdentifier('TaskContract'),
+      new CodingIdentifier('ChildTask'),
     ];
     expect(chainNames).toEqual(expectedChainNames);
   });

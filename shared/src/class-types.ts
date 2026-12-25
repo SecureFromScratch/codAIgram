@@ -1,8 +1,8 @@
-import { vv_ComponentName, vv_SourcePath } from './file-and-path.js';
+import { vv_ClassDefinitionLocation, vv_ComponentName } from './file-and-path.js';
 import { IsoDateTime } from './iso-date-time.js';
-import { ALLOWDUPS, PUBLIC, PublicDisclosure, UNIQUE, JsonMap, ValidationError, vv, type VVInfer, type VvSafeParseResultT, type VvSchema } from '@untrust/vv/zod';
+import { ALLOWDUPS, PUBLIC, PublicDisclosure, UNIQUE, JsonMap, ValidatedString, ValidationError, vv, type VVInfer, type VvSafeParseResultT, type VvSchema } from '@untrust/vv/zod';
 import { CodingIdentifier, PrintableAscii } from '@untrust/vv/prebuilt';
-import type { Result } from 'neverthrow';
+import { err, ok, type Result } from 'neverthrow';
 
 export interface ClassRelation {
   kind: 'OWNS' | 'REF' | 'UNK';
@@ -23,6 +23,97 @@ export interface FieldType {
   t: CompositeTypeT;
 }
 
+// Typical values: "Widget", "Box<T>", "Factory<T extends Value>", "VvSchema<Output, Input, { readonly objectShape: Shape }>"
+export class GenerifiedCodingIdentifier extends ValidatedString<PublicDisclosure> {
+  public constructor(value: string) { super(value, 1, 100, PUBLIC); }
+
+  protected normalizeOrError(value: string): Result<string, ValidationError> {
+    const normalized: string = value.normalize('NFC').trim();
+    return hasValidGenerifiedIdentifier(normalized)
+      ? ok(normalized)
+      : err(new ValidationError(value, this.validityDescription()));
+  }
+
+  protected validityDescription(): string {
+    return 'Must be a coding identifier with balanced generic type arguments.';
+  }
+}
+
+export const vv_GenerifiedCodingIdentifier = vv.val(GenerifiedCodingIdentifier);
+
+function hasValidGenerifiedIdentifier(value: string): boolean {
+  const end: number = parseGenerifiedTypeName(value, 0);
+  return end === value.length;
+}
+
+function parseGenerifiedTypeName(value: string, start: number): number {
+  let cursor: number = readIdentifier(value, start);
+  if (cursor < 0) return -1;
+  if (value[cursor] !== '<') return cursor;
+  cursor += 1;
+  cursor = skipGenericSpaces(value, cursor);
+  cursor = parseGenericArgument(value, cursor);
+  if (cursor < 0) return -1;
+  cursor = skipGenericSpaces(value, cursor);
+  while (value[cursor] === ',') {
+    cursor = skipGenericSpaces(value, cursor + 1);
+    cursor = parseGenericArgument(value, cursor);
+    if (cursor < 0) return -1;
+    cursor = skipGenericSpaces(value, cursor);
+  }
+  return value[cursor] === '>' ? cursor + 1 : -1;
+}
+
+function parseGenericArgument(value: string, start: number): number {
+  let cursor: number = skipGenericSpaces(value, start);
+  cursor = value[cursor] === '{' ? parseObjectType(value, cursor) : parseGenerifiedTypeName(value, cursor);
+  if (cursor < 0) return -1;
+  const afterType: number = skipGenericSpaces(value, cursor);
+  if (!isKeywordAt(value, afterType, 'extends')) return cursor;
+  return parseGenericArgument(value, afterType + 'extends'.length);
+}
+
+function parseObjectType(value: string, start: number): number {
+  let cursor: number = skipGenericSpaces(value, start + 1);
+  if (value[cursor] === '}') return cursor + 1;
+  while (cursor < value.length) {
+    if (isKeywordAt(value, cursor, 'readonly')) cursor = skipGenericSpaces(value, cursor + 'readonly'.length);
+    cursor = readIdentifier(value, cursor);
+    if (cursor < 0) return -1;
+    if (value[cursor] === '?') cursor += 1;
+    cursor = skipGenericSpaces(value, cursor);
+    if (value[cursor] !== ':') return -1;
+    cursor = parseGenericArgument(value, cursor + 1);
+    if (cursor < 0) return -1;
+    cursor = skipGenericSpaces(value, cursor);
+    if (value[cursor] === '}') return cursor + 1;
+    if (value[cursor] !== ',' && value[cursor] !== ';') return -1;
+    cursor = skipGenericSpaces(value, cursor + 1);
+    if (value[cursor] === '}') return cursor + 1;
+  }
+  return -1;
+}
+
+function isKeywordAt(value: string, start: number, keyword: string): boolean {
+  if (!value.startsWith(keyword, start)) return false;
+  const next: string = value[start + keyword.length] ?? '';
+  return !/^[A-Za-z0-9_]$/u.test(next);
+}
+
+function readIdentifier(value: string, start: number): number {
+  const first: string = value[start] ?? '';
+  if (!/^[A-Za-z_]$/u.test(first)) return -1;
+  let cursor: number = start + 1;
+  while (/^[A-Za-z0-9_]$/u.test(value[cursor] ?? '')) cursor += 1;
+  return cursor;
+}
+
+function skipGenericSpaces(value: string, start: number): number {
+  let cursor: number = start;
+  while (/^\s$/u.test(value[cursor] ?? '')) cursor += 1;
+  return cursor;
+}
+
 // Typical values: "example", "example with spaces"
 export class TypeExpression extends PrintableAscii<PublicDisclosure> {
   public constructor(value: string) { super(value, PUBLIC); }
@@ -36,7 +127,8 @@ export class StringLiteral extends PrintableAscii<PublicDisclosure> {
   protected max(): number { return 30; }
 }
 
-export type CompositeTypeValueT = TypeExpression | StringLiteral[] | JsonMap<CodingIdentifier, CompositeTypeValueT>;
+export type CompositeTypeValueT = TypeExpression | readonly StringLiteral[] | CompositeTypeMap;
+export interface CompositeTypeMap extends Omit<JsonMap<CodingIdentifier, CompositeTypeValueT>, 'set' | 'delete'> {}
 export const vv_CompositeType: VvSchema<CompositeTypeValueT> = vv.lazy(
   (): VvSchema<CompositeTypeValueT> => vv.union([TypeExpression, vv.array(StringLiteral, { min: 0, max: 100 }, ALLOWDUPS), vv.recordMap(CodingIdentifier, vv_CompositeType, { min: 0, max: 100 })]),
 );
@@ -49,11 +141,12 @@ export const vv_PseudoArgForField = vv.object({
 const vv_PseudoArgForReturnType = vv.object({ arg: vv.literal('+RET'), t: vv_CompositeType });
 
 // Typical values: "options", "value"
-const vv_CallArgument = vv.object({ arg: CodingIdentifier, t: vv_CompositeType });
+const vv_CallArgument = vv.object({ arg: vv_GenerifiedCodingIdentifier, t: vv_CompositeType });
 
 const vv_OverloadField = vv.object({
   args: vv.array(vv_PseudoArgForField, { min: 1, max: 1 }, ALLOWDUPS)
 })
+export type ClassFieldOverloadT = VVInfer<typeof vv_OverloadField>;
 
 // Typical values: "", "+RW: string", "options: { name: string }"
 class OverloadSignature extends PrintableAscii<PublicDisclosure> {
@@ -67,13 +160,13 @@ export const vv_MethodArguments = vv.refine(
     vv.union([vv_PseudoArgForReturnType, vv_CallArgument]),
     { min: 0, max: 100 }, ALLOWDUPS),
   (arr): boolean => arr.every((field, index): boolean => field.arg !== '+RET' || index === 0));
-export const vv_OverloadMethod = vv.object({
-  args: vv_MethodArguments,
-});
+export const vv_OverloadMethod = vv.object({ args: vv_MethodArguments });
+export type ClassMethodOverloadT = VVInfer<typeof vv_OverloadMethod>;
 const vv_ModifiedOverloadMethod = vv.object({
   args: vv_MethodArguments,
   modifies: vv.union([vv.val(OverloadSignature), vv.literal('')]).optional(),
 });
+export type ModifiedClassMethodOverloadT = VVInfer<typeof vv_ModifiedOverloadMethod>;
 
 const vv_ClassName = vv.val(CodingIdentifier);
 const vv_RelationName = vv.union([CodingIdentifier, vv.literal('')]);
@@ -119,38 +212,80 @@ export const vv_ModifiedClassMethodCall = vv.object({ // Method call update
 export type ModifiedClassMethodCallT = VVInfer<typeof vv_ModifiedClassMethodCall>;
 export type ClassMethodCallT = VVInfer<typeof vv_ClassMethodCall>;
 
+function hasFieldAndMethodOverloads(overloads: readonly ModifiedClassMemberOverloadT[]): boolean {
+  const hasField: boolean = overloads.some((overload: ModifiedClassMemberOverloadT): boolean => {
+    const first: string | GenerifiedCodingIdentifier | undefined = overload.args[0]?.arg;
+    return first === '+RO' || first === '+RW' || first === '+GET' || first === '+SET' || first === '+PROP';
+  });
+  const hasMethod: boolean = overloads.some((overload: ModifiedClassMemberOverloadT): boolean => {
+    const first: string | GenerifiedCodingIdentifier | undefined = overload.args[0]?.arg;
+    return first !== '+RO' && first !== '+RW' && first !== '+GET' && first !== '+SET' && first !== '+PROP';
+  });
+  return hasField && hasMethod;
+}
+
+const vv_ClassHybridMember = vv.refine(vv.object({
+  name: CodingIdentifier,
+  overloads: vv.array(vv.union([vv_OverloadField, vv_OverloadMethod]), { min: 2, max: 100 }, ALLOWDUPS),
+}), (member): boolean => hasFieldAndMethodOverloads(member.overloads), 'A combined field and method member must contain both overload kinds.');
+const vv_ModifiedClassHybridMember = vv.refine(vv.object({
+  name: CodingIdentifier,
+  overloads: vv.array(vv.union([vv_OverloadField, vv_ModifiedOverloadMethod]), { min: 2, max: 100 }, ALLOWDUPS),
+  modifies: vv.val(CodingIdentifier).optional(),
+}), (member): boolean => hasFieldAndMethodOverloads(member.overloads), 'A combined field and method member must contain both overload kinds.');
+export type ClassHybridMemberT = VVInfer<typeof vv_ClassHybridMember>;
+export type ModifiedClassHybridMemberT = VVInfer<typeof vv_ModifiedClassHybridMember>;
+
 export const vv_ClassCallable = vv.object({ // Callable object output
-  name: vv.enum(['']),
+  name: vv.literal(''),
   overloads: vv.array(vv_OverloadMethod, { min: 1, max: 100 }, ALLOWDUPS),
 });
 export type ClassCallableT = VVInfer<typeof vv_ClassCallable>;
 
+export const vv_TypesUnion = vv.object({ // Union of field-shaped type alternatives
+  name: vv.literal(''),
+  overloads: vv.array(vv_OverloadField, { min: 2, max: 100 }, ALLOWDUPS),
+});
+export type TypesUnionT = VVInfer<typeof vv_TypesUnion>;
+
 export const vv_ModifiedClassMember = vv.union([
   vv_ModifiedClassMemberField,
   vv_ModifiedClassMethodCall,
+  vv_ModifiedClassHybridMember,
+  vv_TypesUnion,
   vv_ClassCallable,
 ]);
 export const vv_ClassMember = vv.union([
   vv_ClassMemberField,
   vv_ClassMethodCall,
+  vv_ClassHybridMember,
+  vv_TypesUnion,
   vv_ClassCallable
 ]);
 export type ModifiedClassMemberT = VVInfer<typeof vv_ModifiedClassMember>;
 export type ClassMemberT = VVInfer<typeof vv_ClassMember>;
+export type ClassMemberOverloadT = ClassFieldOverloadT | ClassMethodOverloadT;
+export type ModifiedClassMemberOverloadT = ClassFieldOverloadT | ClassMethodOverloadT | ModifiedClassMethodOverloadT;
+export type ClassMemberArgumentT = VVInfer<typeof vv_PseudoArgForField> | VVInfer<typeof vv_PseudoArgForReturnType> | VVInfer<typeof vv_CallArgument>;
+export type ClassMemberNameT = CodingIdentifier | '';
+export type ClassStateT = 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
+export type ClassUsageT = 'ex' | 'dto';
 
-type ClassStateT = 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
-interface ClassDetailsMethodsValidationInput {
-  readonly state: ClassStateT | undefined;
-  readonly aliasType: CompositeTypeValueT | undefined;
-  readonly methods: readonly { readonly name: CodingIdentifier | ''; readonly overloads: readonly unknown[] }[];
+type ClassDetailsMethodsValidationInputT = VVInfer<typeof vv_ClassDetailsBase> & {
+  readonly methods: readonly ClassDetailsMethodValidationInput[];
   readonly relations: readonly unknown[];
+};
+
+interface ClassDetailsMethodValidationInput {
+  readonly name: CodingIdentifier | '';
+  readonly overloads: readonly unknown[];
 }
 
-function hasValidClassDetailsAliasType(details: ClassDetailsMethodsValidationInput): boolean {
-  return details.aliasType === undefined || details.state === 'alias' || details.state === 'union';
+function hasValidClassDetailsAliasType(details: ClassDetailsMethodsValidationInputT): boolean {
+  return !details.aliasType || details.state === 'alias' || details.state === 'union';
 }
 
-function hasValidClassDetailsMethods(details: ClassDetailsMethodsValidationInput): boolean {
+function hasValidClassDetailsMethods(details: ClassDetailsMethodsValidationInputT): boolean {
   if (details.state === 'delegate') {
     return details.methods.length === 1
       && details.methods[0]?.name === ''
@@ -161,15 +296,16 @@ function hasValidClassDetailsMethods(details: ClassDetailsMethodsValidationInput
 }
 
 export const vv_ClassDetailsBase = vv.object({
-  name: CodingIdentifier,
+  name: vv_GenerifiedCodingIdentifier,
+  extends: vv_GenerifiedCodingIdentifier.optional(),
   component: vv_ComponentName,
   usage: vv.enum(['ex', 'dto']).optional(),
-  sourceFile: vv_SourcePath.optional(),
+  sourceFile: vv_ClassDefinitionLocation.default('editor'),
   modifiedAt: vv.optional(IsoDateTime),
   state: vv.enum(['partial', 'deleted', 'delegate', 'union', 'alias', 'module']).optional(),
   aliasType: vv_CompositeType.optional(),
 });
-const vv_ClassDetails = vv.refine(vv.refine(vv_ClassDetailsBase.extend({
+export const vv_ClassDetails = vv.refine(vv.refine(vv_ClassDetailsBase.extend({
   methods: vv.array(vv_ClassMember, { min: 0, max: 100 }, UNIQUE, (value: ClassMemberT) => value.name),
   relations: vv.array(vv_ClassRelation, { min: 0, max: 100 }, UNIQUE, (value: ClassRelationT) => value.name),
 }), hasValidClassDetailsAliasType, 'Alias types are only valid for alias or union classes.'), hasValidClassDetailsMethods, 'Invalid class members for this class state.');
@@ -200,8 +336,7 @@ export type CompositeTypeT = TypeNameT | EnumValuesT | NamedTupleT;
 export function parseClassDetails(value: unknown, onInvalidInput: (error: Error) => never): ClassDetailsT {
   const parsed: VvSafeParseResultT<ClassDetailsT> = vv_ClassDetails.safeParse(value);
   if (!parsed.success) {
-    const validationMessage: string = parsed.error.issues.map((issue): string => issue.message).join('; ');
-    return onInvalidInput(new Error(`Invalid class details: ${validationMessage}`));
+    return onInvalidInput(new Error(`Invalid class details: ${JSON.stringify(parsed.error.issues)}`));
   }
   return parsed.data;
 }

@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import type { Page } from 'playwright';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
@@ -7,7 +8,6 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -73,10 +73,10 @@ export function registerWorkspaceChangeDuringFlowCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /alpha-flow/u }).click();
 
-      const projectSelector: ReturnType<PageGetByRoleMethodT> = page.getByRole('combobox', { name: 'Current project' });
+      const projectSelector: Locator = page.getByRole('combobox', { name: 'Current project' });
       await projectSelector.hover();
       await page.getByRole('button', { name: 'Project settings' }).click();
-      const settings: ReturnType<PageGetByRoleMethodT> = page.getByRole('dialog', { name: 'VS Code workspaces' });
+      const settings: Locator = page.getByRole('dialog', { name: 'VS Code workspaces' });
       await settings.getByRole('checkbox', { name: 'beta' }).check();
       await settings.getByRole('checkbox', { name: SOURCE_WORKSPACE }).uncheck();
       await settings.getByRole('button', { name: 'Close VS Code bridge settings' }).click();

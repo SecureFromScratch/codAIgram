@@ -14,7 +14,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 };
 
 type InitializeResultT = Awaited<ReturnType<typeof initializeCodexAppServer>>;
-type WriteT = PassThrough["write"];
+type WriteT = typeof PassThrough.prototype.write;
 
 export function registerCodexInitializeCase(): void {
   test(TEST_CASE_METADATA.title, async () => {

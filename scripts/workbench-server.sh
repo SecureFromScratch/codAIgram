@@ -14,12 +14,4 @@ mkdir -p "$(dirname "$SERVER_LOG_FILE")"
 node "$PROJECT_ROOT/scripts/normalize-server-log.mjs" "$SERVER_LOG_FILE"
 
 npx tsc -b server > >(node "$CONSOLE_LOGGER" "$SERVER_LOG_FILE" compiler INFO) 2> >(node "$CONSOLE_LOGGER" "$SERVER_LOG_FILE" compiler WARN >&2)
-npx tsc -b server --watch --preserveWatchOutput > >(node "$CONSOLE_LOGGER" "$SERVER_LOG_FILE" compiler INFO) 2> >(node "$CONSOLE_LOGGER" "$SERVER_LOG_FILE" compiler WARN >&2) &
-readonly TYPESCRIPT_WATCHER_PID="$!"
-
-cleanup() {
-  kill "$TYPESCRIPT_WATCHER_PID" 2>/dev/null || true
-}
-
-trap cleanup EXIT INT TERM
-node --watch --watch-preserve-output server/dist/index.js > >(node "$CONSOLE_LOGGER" "$SERVER_LOG_FILE" server INFO) 2> >(node "$CONSOLE_LOGGER" "$SERVER_LOG_FILE" server WARN >&2)
+node server/dist/index.js > >(node "$CONSOLE_LOGGER" "$SERVER_LOG_FILE" server INFO) 2> >(node "$CONSOLE_LOGGER" "$SERVER_LOG_FILE" server WARN >&2)

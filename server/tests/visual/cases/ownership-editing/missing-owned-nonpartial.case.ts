@@ -4,16 +4,23 @@ import { test } from "node:test";
 import { page, setVisualClasses, VISUAL_CLASSES } from "../../test-support.js";
 import { resetOwnershipEditor } from "../../support/editor-support.js";
 import type { ClassDetailsT } from "../../../../dist/memory-repository.js";
-import { onlyForTests } from '@codaigram/shared/class-types';
+import type { ClassStateT } from '@codaigram/shared/class-types';
 
 
 function withoutOwnedRelations(item: ClassDetailsT): ClassDetailsT {
-  return onlyForTests.vv_ClassDetails.parse({
+  const className: string = item.name.exposeUnchecked();
+  const state: ClassStateT | undefined = className === 'Class' ? undefined : item.state;
+  return {
     name: item.name,
     component: '',
+    sourceFile: item.sourceFile,
     methods: item.methods,
     relations: item.relations,
-  });
+    ...(state ? { state } : {}),
+    ...(item.usage ? { usage: item.usage } : {}),
+    ...(item.modifiedAt ? { modifiedAt: item.modifiedAt } : {}),
+    ...(item.aliasType !== undefined ? { aliasType: item.aliasType } : {}),
+  };
 }
 
 
@@ -45,7 +52,9 @@ export function registerMissingOwnedNonpartialCase(): void {
       .locator(".joint-type-standard-rectangle text")
         .allTextContents();
     const existingOwnedClassRemainsVisible: boolean = targets.includes("Class");
-    assert.ok(existingOwnedClassRemainsVisible);
+    const renderedClassLabels: string = JSON.stringify(targets);
+    const existingOwnedClassFailureMessage: string = `Rendered class labels: ${renderedClassLabels}`;
+    assert.ok(existingOwnedClassRemainsVisible, existingOwnedClassFailureMessage);
     const missingOwnedTypePlaceholderIsVisible: boolean = targets.includes("?");
     assert.ok(missingOwnedTypePlaceholderIsVisible);
   });

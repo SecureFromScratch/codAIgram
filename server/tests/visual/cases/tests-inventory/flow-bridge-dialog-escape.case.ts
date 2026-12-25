@@ -1,9 +1,9 @@
+import type { Locator } from 'playwright';
 import type { Page } from 'playwright';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
-type PageGetByRoleMethodT = Page['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -38,7 +38,7 @@ export function registerFlowBridgeDialogEscapeCase(): void {
     await assertLoadedPageHasNoScrollbars(page, 'Tests');
     await page.getByRole('button', { name: /escape-closes-pairing/u }).click();
 
-    const settings: ReturnType<PageGetByRoleMethodT> = page.getByRole('dialog', { name: 'VS Code workspaces' });
+    const settings: Locator = page.getByRole('dialog', { name: 'VS Code workspaces' });
     await settings.waitFor({ state: 'visible' });
     await page.keyboard.press('Escape');
     await settings.waitFor({ state: 'hidden' });

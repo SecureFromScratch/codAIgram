@@ -1,10 +1,10 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from "playwright";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 
-type PanelBoundsT = Awaited<ReturnType<Locator["boundingBox"]>>;
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "toggles the bottom chat panel from the top bar",
@@ -35,7 +35,7 @@ export function registerChatPanelToggleCase(): void {
     assert.ok(chatPromptIsVisible);
 
     const panelBounds: Locator = chat;
-    const bounds: PanelBoundsT = await panelBounds.boundingBox();
+    const bounds: OptionalBrowserBoundsT = await panelBounds.boundingBox();
     assert.ok(bounds);
     const viewportHeight: number = await page.evaluate(() => window.innerHeight);
     const chatPanelReachesViewportBottom: boolean = Math.abs(bounds.y + bounds.height - viewportHeight) <= 1;

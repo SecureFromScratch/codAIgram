@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../../server-address.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -42,13 +43,12 @@ function createClassBatchInput(_value: unknown, index: number): ClassBatchInput 
 export function registerClassBatchLimitCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const repository: MemoryClassRepository = new MemoryClassRepository();
-    const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(repository).listen(0, '127.0.0.1');
+    const server: Server = createApp(repository).listen(0, '127.0.0.1');
     try {
       await new Promise<void>((resolve) => server.once('listening', resolve));
-      const address: ReturnType<Server['address']> = server.address();
-      assert.ok(address && typeof address !== 'string');
+      const port: number = requireListeningPort(server);
       const classes: ClassBatchInput[] = Array.from({ length: 500 }, createClassBatchInput);
-      const response: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/updateClasses`, {
+      const response: Response = await loggedFetch(`http://127.0.0.1:${String(port)}/api/mock-project/updateClasses`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

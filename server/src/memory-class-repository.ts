@@ -37,6 +37,7 @@ function relationDetailsFromSnapshot(relation: CurrentRelation) {
 function currentClassDetails(snapshot: CurrentClass): ClassDetailsT {
   return parseClassDetails(JSON.parse(JSON.stringify({
     name: snapshot.name,
+    extends: snapshot.extends,
     component: snapshot.component,
     usage: snapshot.usage,
     sourceFile: snapshot.sourceFile,

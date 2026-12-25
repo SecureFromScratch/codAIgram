@@ -1,10 +1,10 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import assert from "node:assert/strict";
 import type { Locator } from "playwright";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 
-type LocatorBoundsT = Awaited<ReturnType<Locator["boundingBox"]>>;
 
 const LONG_PROJECT_NAME: string = "LongProjectNameThatWouldOtherwiseOverlapTheProjectSettingsButton_0123456789";
 
@@ -57,8 +57,8 @@ export function registerProjectSettingsHoverCase(): void {
     assert.equal(textOverflow, "ellipsis");
     assert.equal(whiteSpace, "nowrap");
 
-    const selectorBounds: LocatorBoundsT = await selector.boundingBox();
-    const settingsBounds: LocatorBoundsT = await settings.boundingBox();
+    const selectorBounds: OptionalBrowserBoundsT = await selector.boundingBox();
+    const settingsBounds: OptionalBrowserBoundsT = await settings.boundingBox();
     assert.ok(selectorBounds);
     assert.ok(settingsBounds);
     const settingsButtonFollowsProjectName: unknown = settingsBounds.x > selectorBounds.x;

@@ -1,3 +1,4 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import type { Page, Locator } from 'playwright';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
@@ -7,13 +8,6 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type TestFlow } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
-type DiagramLocatorMethodT = Locator['locator'];
-type CallMessageLocatorMethodT = Locator['locator'];
-type CallerLineBoundingBoxMethodT = Locator['boundingBox'];
-type CalleeLineBoundingBoxMethodT = Locator['boundingBox'];
-type ArrowBoundingBoxMethodT = Locator['boundingBox'];
-type LabelBoundingBoxMethodT = Locator['boundingBox'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -81,17 +75,17 @@ export function registerFlowMessageLayoutCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /message-layout/u }).click();
 
-      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.message-layout' });
+      const diagram: Locator = page.getByRole('figure', { name: 'Sequence diagram for diagram.message-layout' });
       await diagram.waitFor({ state: 'visible' });
-      const callMessage: ReturnType<DiagramLocatorMethodT> = diagram.locator('.sequence-message[data-kind="call"]');
-      const callerLine: ReturnType<DiagramLocatorMethodT> = diagram.locator('.test-sequence-lifeline[data-participant="Test"]');
-      const calleeLine: ReturnType<DiagramLocatorMethodT> = diagram.locator('.test-sequence-lifeline[data-participant="mock:analysis"]');
-      const arrow: ReturnType<CallMessageLocatorMethodT> = callMessage.locator('.sequence-message-arrow');
-      const label: ReturnType<CallMessageLocatorMethodT> = callMessage.locator('.sequence-message-label');
-      const callerBox: Awaited<ReturnType<CallerLineBoundingBoxMethodT>> = await callerLine.boundingBox();
-      const calleeBox: Awaited<ReturnType<CalleeLineBoundingBoxMethodT>> = await calleeLine.boundingBox();
-      const arrowBox: Awaited<ReturnType<ArrowBoundingBoxMethodT>> = await arrow.boundingBox();
-      const labelBox: Awaited<ReturnType<LabelBoundingBoxMethodT>> = await label.boundingBox();
+      const callMessage: Locator = diagram.locator('.sequence-message[data-kind="call"]');
+      const callerLine: Locator = diagram.locator('.test-sequence-lifeline[data-participant="Test"]');
+      const calleeLine: Locator = diagram.locator('.test-sequence-lifeline[data-participant="mock:analysis"]');
+      const arrow: Locator = callMessage.locator('.sequence-message-arrow');
+      const label: Locator = callMessage.locator('.sequence-message-label');
+      const callerBox: OptionalBrowserBoundsT = await callerLine.boundingBox();
+      const calleeBox: OptionalBrowserBoundsT = await calleeLine.boundingBox();
+      const arrowBox: OptionalBrowserBoundsT = await arrow.boundingBox();
+      const labelBox: OptionalBrowserBoundsT = await label.boundingBox();
       assert.ok(callerBox && calleeBox && arrowBox && labelBox);
       const callArrowStartsAtCallerLifeline: boolean = Math.abs(arrowBox.x - (callerBox.x + callerBox.width / 2)) <= 1;
       assert.ok(callArrowStartsAtCallerLifeline, 'arrow begins at the caller lifeline');

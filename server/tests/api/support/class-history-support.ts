@@ -1,8 +1,9 @@
+import { requireListeningPort } from '../../server-address.js';
 import assert from 'node:assert/strict';
 import type { Server } from 'node:net';
 import { createApp } from '../../../dist/app.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
-import { loggedFetch } from '../../../dist/server_utils.js';
+import { loggedFetch, logAndThrow } from '../../../dist/server_utils.js';
 import type { ClassUpdate, MemberUpdate, OverloadUpdate, RelationUpdate } from '../../../dist/class-revision.js';
 import { onlyForTests } from '@codaigram/shared/class-types';
 import type { ClassDetailsT } from '@codaigram/shared/class-types';
@@ -17,23 +18,28 @@ export interface ClassResponse {
   lastChange: ClassResponseLastChange;
 }
 
+interface ObjectWithClassResponseFields {
+  readonly classes?: unknown;
+  readonly lastChange?: unknown;
+}
+
 export function classDetailsFromJson(value: unknown): ClassDetailsT {
   return onlyForTests.vv_ClassDetails.parse(value);
 }
 
 export function classDetailsArrayFromJson(value: unknown): ClassDetailsT[] {
-  if (!Array.isArray(value)) throw new Error('Expected a class details array.');
+  if (!Array.isArray(value)) logAndThrow(new Error('Expected a class details array.'));
   return value.map(classDetailsFromJson);
 }
 
 export function classDetailsFromResponseJson(value: unknown): ClassDetailsT[] {
-  if (!isObjectRecord(value) || !('classes' in value)) throw new Error('Expected a class response with a classes field.');
+  if (!isObjectRecord(value) || !('classes' in value)) logAndThrow(new Error('Expected a class response with a classes field.'));
   return classDetailsArrayFromJson(value.classes);
 }
 
 export function classResponseFromJson(value: unknown): ClassResponse {
   if (!isObjectRecord(value) || !Array.isArray(value.classes) || !isObjectRecord(value.lastChange) || !Array.isArray(value.lastChange.classes)) {
-    throw new Error('Expected a class response with classes and lastChange arrays.');
+    logAndThrow(new Error('Expected a class response with classes and lastChange arrays.'));
   }
   return {
     classes: classDetailsArrayFromJson(value.classes),
@@ -41,7 +47,7 @@ export function classResponseFromJson(value: unknown): ClassResponse {
   };
 }
 
-function isObjectRecord(value: unknown): value is Record<string, unknown> {
+function isObjectRecord(value: unknown): value is ObjectWithClassResponseFields {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
@@ -88,9 +94,24 @@ export interface ClassDto {
 export interface CurrentClassDto {
   name: string;
   component: string;
-  methods: { name: string; overloads: { arg: string; t: string }[][]; }[];
+  methods: CurrentClassMethodDto[];
   relations: CurrentRelationDto[];
   state?: 'partial' | 'deleted';
+}
+export interface CurrentClassOverloadDto {
+  arg: string;
+  t: string;
+}
+export interface CurrentClassMethodDto {
+  name: string;
+  overloads: CurrentClassOverloadDto[][];
+}
+export interface CurrentClassOverloadWithArgumentsDto {
+  args: CurrentClassOverloadDto[];
+}
+export interface CurrentClassMethodWithArgumentsDto {
+  name: string;
+  overloads: CurrentClassOverloadWithArgumentsDto[];
 }
 export interface Change {
   origin: Origin;
@@ -121,11 +142,10 @@ export const USER: Origin = {
 };
 
 export async function runWithServer(run: (base: string) => Promise<void>): Promise<void> {
-  const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(new MemoryClassRepository()).listen(0, '127.0.0.1');
+  const server: Server = createApp(new MemoryClassRepository()).listen(0, '127.0.0.1');
   await new Promise<void>((resolve) => server.once('listening', resolve));
-  const address: ReturnType<Server['address']> = server.address();
-   assert.ok(address && typeof address !== 'string');
-  try { await run(`http://127.0.0.1:${address.port}/api/mock-project`); }
+  const port: number = requireListeningPort(server);
+  try { await run(`http://127.0.0.1:${port}/api/mock-project`); }
   finally { await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve())); }
 }
 
@@ -212,18 +232,18 @@ function toRelationUpdate(relation: Relation): RelationUpdate {
   return update;
 }
 
-function toCurrentMember(member: Member): CurrentClassDto['methods'][number] {
+function toCurrentMember(member: Member): CurrentClassMethodDto {
   return {
     name: member.name,
     overloads: member.overloads.map(toCurrentOverload),
   };
 }
 
-function toCurrentOverload(overload: Overload): { arg: string; t: string }[] {
+function toCurrentOverload(overload: Overload): CurrentClassOverloadDto[] {
   return overload.args;
 }
 
-function toCurrentRelation(relation: Relation): CurrentClassDto['relations'][number] {
+function toCurrentRelation(relation: Relation): CurrentRelationDto {
   return {
     kind: relation.kind,
     name: relation.name,

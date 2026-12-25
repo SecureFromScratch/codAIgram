@@ -60,8 +60,8 @@ export function registerUploadsMockProjectTestAndClassesCase(): void {
       assert.ok(address && typeof address !== 'string');
       const serverUrl: string = `http://127.0.0.1:${String(address.port)}`;
       const output: string = await executeScanner(serverUrl);
-      assert.match(output, /^TEST GROUP model$/m);
-      assert.match(output, /^TEST CASE model\.initial-diagram$/m);
+      assert.match(output, /^TEST GROUP fixture---model$/m);
+      assert.match(output, /^TEST CASE fixture---model\.fixture---initial-diagram$/m);
       assert.match(output, /^CLASS Task$/m);
       assert.match(output, /^INTERFACE TaskContract$/m);
       assert.equal(output.match(/^CLASS Task$/gm)?.length, 1);
@@ -69,7 +69,7 @@ export function registerUploadsMockProjectTestAndClassesCase(): void {
       const testsResponse: Response = await loggedFetch(`${serverUrl}/api/mock-combined-project/getTests`);
       assert.equal(testsResponse.status, 200);
       const inventory: readonly TestsInventoryItemT[] = await testsResponse.json() as readonly TestsInventoryItemT[];
-      assert.ok(inventory.some((item: TestsInventoryItemT) => item.group === 'model' && item.name === 'initial-diagram'));
+      assert.ok(inventory.some((item: TestsInventoryItemT) => item.group === 'fixture---model' && item.name === 'fixture---initial-diagram'));
 
       const classesResponse: Response = await loggedFetch(`${serverUrl}/api/mock-combined-project/classesDetails`, {
         method: 'POST',

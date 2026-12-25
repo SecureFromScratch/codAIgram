@@ -1,14 +1,15 @@
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
-import { parseClassDetails, parseCodingIdentifier, vv_ClassMember, vv_ClassRelation, type ClassDetailsT, type ClassMemberT, type CompositeTypeValueT } from '@codaigram/shared/class-types';
-import { JsonMap } from '@untrust/vv/zod';
+import { parseClassDetails, parseCodingIdentifier, vv_ClassDetailsBase, vv_ClassMember, vv_ClassRelation, type ClassDetailsT, type ClassMemberArgumentT, type ClassMemberNameT, type ClassMemberT, type ClassRelationT, type ClassStateT, type ClassUsageT, type CompositeTypeValueT } from '@codaigram/shared/class-types';
+import { JsonMap, type VVInfer } from '@untrust/vv/zod';
 import { CodingIdentifier } from '@untrust/vv/prebuilt';
 import { StringLiteral, TypeExpression } from '@codaigram/shared/class-types';
-import { FileName, Filepath } from '@codaigram/shared/file-and-path';
+import { FileName, Filepath, type ComponentNameT } from '@codaigram/shared/file-and-path';
 import { IsoDateTime } from '@codaigram/shared/iso-date-time';
-import type { ScannedClassT } from '@codaigram/shared/model/class';
+import type { ScannedClassDeclarationT, ScannedClassT } from '@codaigram/shared/model/class';
 import type { PromptHistoryEntry, ScannedTestCase as TestCaseT, WorkspaceRelativeFile, TestTypeT, TestScanResult as ScanResultT } from '@codaigram/shared/model/test';
 import { findSourceFiles } from '@codaigram/scan-shared';
 import { formatFailure, initializeLog, log, logAndThrow, loggedFetch } from './scanner_utils.js';
@@ -18,13 +19,29 @@ const CASE_FILE_PATTERN: RegExp = /\.case\.(?:[cm]?[jt]s|[jt]sx)$/u;
 const SOURCE_FILE_PATTERN: RegExp = /\.(?:[cm]?[jt]s|[jt]sx)$/u;
 const IGNORED_DIRECTORY_NAMES: ReadonlySet<string> = new Set<string>(['.git', 'coverage', 'dist', 'dist-tests', 'dist-types', 'node_modules', 'test-dist']);
 
-interface FieldTypeT {
-  arg: string | CodingIdentifier;
-  t: CompositeTypeValueT;
+interface ScanField {
+  arg: string;
+  t: CompositeTypeInputT;
 }
+interface CompositeTypeObjectInput { readonly [key: string]: CompositeTypeInputT; }
+type CompositeTypeInputT = string | readonly string[] | CompositeTypeObjectInput;
+interface ScannedClassMemberInput {
+  readonly name: string;
+  readonly overloads: readonly { readonly args: readonly ScanField[] }[];
+}
+interface ScannedClassRelationInput {
+  readonly kind: 'OWNS' | 'REF' | 'UNK';
+  readonly name: string;
+  readonly member?: string;
+  readonly target: string;
+  // UNTRUST-ALLOW-BOOLEAN: Class relation multiplicity is fixed by the public ClassDetails wire schema as a boolean; replacing it with a domain enum requires coordinated protocol migration across server, client, storage, and persisted inventories.
+  readonly many: boolean;
+}
+type ScanUsageT = ClassUsageT | '';
 
-type RelationT = ClassDetailsT['relations'][number];
-type ScannedClassDetailsT = ScannedClassT;
+interface ScannerConfig {
+  readonly ignoredTypeFields: ReadonlySet<string>;
+}
 
 const findFiles: (workFolders: readonly string[] | string) => readonly string[] = findSourceFiles;
 
@@ -126,7 +143,7 @@ interface TestFlowCall {
   readonly object: string | null | TestFlowNodeT;
   // UNTRUST-ALLOW-BOOLEAN: The generated flow document and existing bridge readers define singleton as a JSON boolean; changing its encoding needs a versioned flow-schema migration.
   readonly singleton: boolean;
-  readonly calltype: 'static' | 'this' | 'object' | 'module' | 'indirect' | 'function';
+  readonly calltype: TestFlowCallTypeT;
   readonly call: string;
   readonly assignedTo?: string;
   readonly line: number;
@@ -153,13 +170,15 @@ interface TestFlowProperty {
   readonly 'return-type': string;
 }
 type TestFlowNodeT = TestFlowCall | TestFlowProperty;
+type TestFlowCallTypeT = 'static' | 'this' | 'object' | 'module' | 'indirect' | 'function';
 
 interface TestFlowParameter {
   readonly name: string;
   readonly type: string;
   // UNTRUST-ALLOW-NULLISH: The generated JSON flow must preserve a literal null argument as null, while nested calls and primitive values share this field.
-  readonly value: string | TestFlowNodeT;
+  readonly value: TestFlowParameterValueT;
 }
+type TestFlowParameterValueT = string | TestFlowNodeT;
 interface TestFlow {
   readonly testname: string;
   // UNTRUST-ALLOW-NULLISH: The flow schema requires testType and uses JSON null to explicitly mark tests whose source metadata did not classify them, preserving a stable field shape for existing consumers.
@@ -360,7 +379,7 @@ function callMetadata(callExpression: ts.CallExpression, checker: ts.TypeChecker
   const receiverIsThis: boolean = receiver?.kind === ts.SyntaxKind.ThisKeyword;
   const indirectNames: ReadonlySet<string> = new Set(['assign', 'deepEqual', 'deepStrictEqual', 'defineProperties', 'defineProperty', 'entries', 'equal', 'freeze', 'getPrototypeOf', 'keys', 'notDeepEqual', 'notDeepStrictEqual', 'notEqual', 'notStrictEqual', 'preventExtensions', 'seal', 'setPrototypeOf', 'strictEqual', 'values']);
   const call: string = callName(expression);
-  let calltype: TestFlowCall['calltype'] = 'function';
+  let calltype: TestFlowCallTypeT = 'function';
   const firstArgument: ts.Expression | undefined = callExpression.arguments.at(0);
 // UNTRUST-ALLOW-NULLISH: Scanner and TypeScript APIs use null or undefined to represent an absent match, optional source metadata, or a receiver-free call; each affected branch checks that absence before proceeding, and replacing it with a value would alter the source or protocol semantics.
   const indirectCall: boolean = indirectNames.has(call) && firstArgument !== undefined && Boolean(checker.getTypeAtLocation(firstArgument).flags & (ts.TypeFlags.Object | ts.TypeFlags.NonPrimitive));
@@ -541,7 +560,7 @@ function buildTestFlowCall(callExpression: ts.CallExpression, checker: ts.TypeCh
 function buildTestFlowParameter(argument: ts.Expression, parameter: TestFlowParameter, checker: ts.TypeChecker, activeFunctions: readonly ActiveTestFunction[], nextActive: readonly ActiveTestFunction[], callRoute: readonly string[]): TestFlowParameter {
   const nestedFunctions: boolean = ts.isArrowFunction(argument) || ts.isFunctionExpression(argument);
   const callContext: readonly ActiveTestFunction[] = nestedFunctions ? nextActive : activeFunctions;
-  const argumentRepresentation: TestFlowParameter['value'] = ts.isCallExpression(argument) || ts.isPropertyAccessExpression(argument)
+  const argumentRepresentation: TestFlowParameterValueT = ts.isCallExpression(argument) || ts.isPropertyAccessExpression(argument)
     ? buildTestFlowExpression(argument, checker, callContext, callRoute)
     : sourceArgumentValue(argument, checker);
   return {
@@ -662,7 +681,38 @@ function scanTests(rootPath: string): ScanResultT {
 }
 
 function declarationName(declaration: ts.ClassDeclaration | ts.InterfaceDeclaration): string | undefined {
-  return declaration.name?.text;
+  const name: ts.Identifier | undefined = declaration.name;
+  if (!name) {
+    // UNTRUST-ALLOW-NULLISH: Anonymous default class and interface declarations have no source identifier, and callers must skip them rather than invent a persisted type name.
+    return undefined;
+  }
+  return nameWithTypeParameters(name.text, declaration.typeParameters);
+}
+
+function typeAliasName(declaration: ts.TypeAliasDeclaration): string {
+  return nameWithTypeParameters(declaration.name.text, declaration.typeParameters);
+}
+
+function nameWithTypeParameters(name: string, parameters: readonly ts.TypeParameterDeclaration[] | undefined): string {
+  if (!parameters || parameters.length === 0) return name;
+  return `${name}<${parameters.map((parameter: ts.TypeParameterDeclaration): string => parameter.name.getText()).join(', ')}>`;
+}
+
+function extendedTypeName(declaration: ts.ClassDeclaration | ts.InterfaceDeclaration): string | undefined {
+  const extendsClause: ts.HeritageClause | undefined = declaration.heritageClauses?.find((clause: ts.HeritageClause): boolean => clause.token === ts.SyntaxKind.ExtendsKeyword);
+  if (!extendsClause) {
+    // UNTRUST-ALLOW-NULLISH: A class or interface with no extends heritage clause has no base type, and the optional field must remain absent in the emitted details.
+    return undefined;
+  }
+  const extendedType: ts.ExpressionWithTypeArguments | undefined = extendsClause.types[0];
+  if (!extendedType) {
+    // UNTRUST-ALLOW-NULLISH: TypeScript permits an empty heritage clause node during incomplete parsing; there is no valid base type to place in class details.
+    return undefined;
+  }
+  const baseName: string = extendedType.expression.getText();
+  if (!extendedType.typeArguments || extendedType.typeArguments.length === 0) return baseName;
+  const argumentsText: string = extendedType.typeArguments.map((typeArgument: ts.TypeNode): string => typeArgument.getText()).join(', ');
+  return `${baseName}<${argumentsText}>`;
 }
 
 function memberName(member: ts.NamedDeclaration): string | undefined {
@@ -678,80 +728,147 @@ function hasModifier(member: ts.Node, kind: ts.SyntaxKind): boolean {
 // UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
 }
 
-function componentForSourceFile(filePath: string): ScannedClassDetailsT['component'] {
+function componentForSourceFile(filePath: string): string {
   let directory: string = path.dirname(filePath);
   while (path.basename(directory) !== 'src' && path.dirname(directory) !== directory) {
-    if (hasModuleIndexFile(directory)) return new FileName(path.basename(directory));
+    if (hasModuleIndexFile(directory)) return path.basename(directory);
     directory = path.dirname(directory);
   }
   return '';
 }
 
 function hasModuleIndexFile(directory: string): boolean {
-  return fs.existsSync(path.join(directory, 'index.ts')) || fs.existsSync(path.join(directory, 'index.tsx'));
+  return ['index.ts', 'index.tsx', 'fixture---index.ts', 'fixture---index.tsx'].some((filename: string): boolean => fs.existsSync(path.join(directory, filename)));
 }
 
 function isPublicMember(member: ts.Node): boolean {
   return !hasModifier(member, ts.SyntaxKind.PrivateKeyword) && !hasModifier(member, ts.SyntaxKind.ProtectedKeyword);
 }
 
-function compositeType(type: ts.TypeNode | undefined): CompositeTypeValueT {
-  if (!type) return new TypeExpression('unknown');
+function compositeType(type: ts.TypeNode | undefined, ignoredTypeFields: ReadonlySet<string>): CompositeTypeInputT {
+  if (!type) return 'unknown';
   if (ts.isTypeLiteralNode(type)) {
-    const fields: JsonMap<CodingIdentifier, CompositeTypeValueT> = new JsonMap<CodingIdentifier, CompositeTypeValueT>();
+    const fields: CompositeTypeObjectInput = {};
     for (const member of type.members) {
       if (!ts.isPropertySignature(member)) continue;
       const name: string | undefined = memberName(member);
-      if (name) fields.set(parseCodingIdentifier(name, logAndThrow), compositeType(member.type));
+      if (name && !ignoredTypeFields.has(name)) Object.defineProperty(fields, name, {
+        value: compositeType(member.type, ignoredTypeFields),
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
     }
     return fields;
   }
   if (ts.isUnionTypeNode(type) && type.types.every((part: ts.TypeNode) : unknown => ts.isLiteralTypeNode(part) && ts.isStringLiteral(part.literal))) {
-    return type.types.map((part: ts.TypeNode) : StringLiteral => new StringLiteral((part as ts.LiteralTypeNode).literal.getText().slice(1, -1)));
+    return type.types.map((part: ts.TypeNode) : string => ((part as ts.LiteralTypeNode).literal as ts.StringLiteral).text);
   }
   const withoutComments: string = ts.createPrinter({ removeComments: true }).printNode(ts.EmitHint.Unspecified, type, type.getSourceFile());
-  return new TypeExpression(withoutComments.replace(/\s+/gu, ' ').trim());
+  return withoutComments.replace(/\s+/gu, ' ').trim();
 }
 
-function appendMember(members: Map<string, FieldTypeT[][]>, name: string, overload: FieldTypeT[]): void {
-  const existing: FieldTypeT[][] = members.get(name) ?? [];
-  const field: FieldTypeT | undefined = overload.at(0);
-  const existingAccessor: FieldTypeT[] | undefined = existing.find((args: FieldTypeT[]) : unknown => args.length === 1 && (args[0]?.arg === '+GET' || args[0]?.arg === '+SET' || args[0]?.arg === '+PROP'));
+interface UnionTypeDetails {
+  readonly options: readonly ts.TypeNode[];
+  // UNTRUST-ALLOW-BOOLEAN: The scanner derives readonly versus mutable union rendering as a stable internal classification from TypeScript syntax and member modifiers; changing this internal property to a three-state enum would add no valid scanner state.
+  readonly isReadonly: boolean;
+}
+
+function unionTypeDetails(type: ts.TypeNode, checker: ts.TypeChecker): UnionTypeDetails | undefined {
+  let current: ts.TypeNode = type;
+  let readonlyWrapper: boolean = false;
+  while (ts.isParenthesizedTypeNode(current)
+    || ts.isTypeReferenceNode(current) && ts.isIdentifier(current.typeName) && current.typeName.text === 'Readonly'
+    || ts.isTypeOperatorNode(current) && current.operator === ts.SyntaxKind.ReadonlyKeyword) {
+    if (ts.isParenthesizedTypeNode(current)) current = current.type;
+    else if (ts.isTypeReferenceNode(current)) {
+      // UNTRUST-ALLOW-NULLISH: Readonly may be malformed or have no type argument while a user edits source; returning no union metadata lets normal alias scanning preserve the declaration without inventing an option type.
+      const readonlyArgument: ts.TypeNode | undefined = current.typeArguments?.[0];
+      // UNTRUST-ALLOW-NULLISH: A malformed Readonly type with no argument cannot provide union options, so fall back to ordinary alias scanning rather than inventing a usable type node.
+      if (!readonlyArgument) return undefined;
+      readonlyWrapper = true;
+      current = readonlyArgument;
+    } else {
+      readonlyWrapper = true;
+      current = current.type;
+    }
+  }
+  // UNTRUST-ALLOW-NULLISH: A non-union alias has no union metadata; undefined tells the caller to take its ordinary alias or delegate path instead of fabricating a union representation.
+  if (!ts.isUnionTypeNode(current)) return undefined;
+  return {
+    options: current.types,
+    isReadonly: readonlyWrapper || current.types.every((option: ts.TypeNode): boolean => unionOptionIsReadonly(option, checker)),
+  };
+}
+
+function unionOptionIsReadonly(option: ts.TypeNode, checker: ts.TypeChecker): boolean {
+  if (ts.isParenthesizedTypeNode(option)) return unionOptionIsReadonly(option.type, checker);
+  if (ts.isTypeOperatorNode(option) && option.operator === ts.SyntaxKind.ReadonlyKeyword) return true;
+  if (ts.isTypeReferenceNode(option) && ts.isIdentifier(option.typeName) && option.typeName.text === 'Readonly') return true;
+  const properties: readonly ts.Symbol[] = checker.getPropertiesOfType(checker.getTypeAtLocation(option));
+  return properties.length > 0 && properties.every(propertyIsReadonly);
+}
+
+function propertyIsReadonly(property: ts.Symbol): boolean {
+  const declarations: readonly ts.Declaration[] = property.declarations ?? [];
+  return declarations.length > 0 && declarations.every(declarationIsReadonly);
+}
+
+function declarationIsReadonly(declaration: ts.Declaration): boolean {
+  return ts.canHaveModifiers(declaration) && Boolean(ts.getCombinedModifierFlags(declaration) & ts.ModifierFlags.Readonly);
+}
+
+function appendMember(members: Map<string, ScanField[][]>, name: string, overload: ScanField[]): void {
+  const existing: ScanField[][] = members.get(name) ?? [];
+  const field: ScanField | undefined = overload.at(0);
+  const existingAccessor: ScanField[] | undefined = existing.find((args: ScanField[]) : unknown => args.length === 1 && (args[0]?.arg === '+GET' || args[0]?.arg === '+SET' || args[0]?.arg === '+PROP'));
   if (existingAccessor && field && (field.arg === '+GET' || field.arg === '+SET')) {
     existing.splice(existing.indexOf(existingAccessor), 1, [{ arg: '+PROP', t: field.t }]);
-  } else if (!existing.some((args: FieldTypeT[]) : unknown => JSON.stringify(args) === JSON.stringify(overload))) {
+  } else if (!existing.some((args: ScanField[]) : unknown => JSON.stringify(args) === JSON.stringify(overload))) {
     existing.push(overload);
   }
   members.set(name, existing);
 }
 
-function scanMember(member: ts.ClassElement | ts.TypeElement, members: Map<string, FieldTypeT[][]>): void {
+function scanMember(member: ts.ClassElement | ts.TypeElement, members: Map<string, ScanField[][]>, ignoredTypeFields: ReadonlySet<string>): void {
   if (!isPublicMember(member)) return;
   if (ts.isPropertyDeclaration(member) || ts.isPropertySignature(member)) {
     const name: string | undefined = memberName(member);
-    if (!name) return;
+    if (!name || ignoredTypeFields.has(name)) return;
     appendMember(members, name, [{
       arg: hasModifier(member, ts.SyntaxKind.ReadonlyKeyword) ? '+RO' : '+RW',
-      t: compositeType(member.type) }]);
+      t: compositeType(member.type, ignoredTypeFields) }]);
     return;
   }
   if (ts.isMethodDeclaration(member) || ts.isMethodSignature(member)) {
     const name: string | undefined = memberName(member);
     if (!name) return;
-    const argumentsList: FieldTypeT[] = [{ arg: '+RET', t: compositeType(member.type) }];
-    member.parameters.forEach((parameter: ts.ParameterDeclaration) => {
+    const argumentsList: ScanField[] = [{
+      arg: '+RET',
+      t: compositeType(member.type, ignoredTypeFields),
+    }];
+    for (const parameter of member.parameters) {
       const argumentName: string | undefined = memberName(parameter);
-      if (argumentName) argumentsList.push({ arg: argumentName, t: compositeType(parameter.type) });
-    });
+      if (argumentName) argumentsList.push({
+        arg: argumentName,
+        t: compositeType(parameter.type, ignoredTypeFields),
+      });
+    }
     appendMember(members, name, argumentsList);
     return;
   }
   if (ts.isCallSignatureDeclaration(member)) {
-    const argumentsList: FieldTypeT[] = [{ arg: '+RET', t: compositeType(member.type) }];
-    member.parameters.forEach((parameter: ts.ParameterDeclaration) => {
+    const argumentsList: ScanField[] = [{
+      arg: '+RET',
+      t: compositeType(member.type, ignoredTypeFields),
+    }];
+    for (const parameter of member.parameters) {
       const argumentName: string | undefined = memberName(parameter);
-      if (argumentName) argumentsList.push({ arg: argumentName, t: compositeType(parameter.type) });
-    });
+      if (argumentName) argumentsList.push({
+        arg: argumentName,
+        t: compositeType(parameter.type, ignoredTypeFields),
+      });
+    }
     appendMember(members, '', argumentsList);
     return;
   }
@@ -761,7 +878,7 @@ function scanMember(member: ts.ClassElement | ts.TypeElement, members: Map<strin
     const setterParameter: ts.ParameterDeclaration | undefined = member.parameters.at(0);
     appendMember(members, name, [{
       arg: ts.isGetAccessorDeclaration(member) ? '+GET' : '+SET',
-      t: ts.isGetAccessorDeclaration(member) ? compositeType(member.type) : compositeType(setterParameter?.type) }]);
+      t: ts.isGetAccessorDeclaration(member) ? compositeType(member.type, ignoredTypeFields) : compositeType(setterParameter?.type, ignoredTypeFields) }]);
   }
 }
 
@@ -771,10 +888,10 @@ function referenceName(typeNode: ts.TypeNode): string | undefined {
   return undefined;
 }
 
-function relationFor(member: ts.PropertyDeclaration | ts.PropertySignature): RelationT | undefined {
+function relationFor(member: ts.PropertyDeclaration | ts.PropertySignature, ignoredTypeFields: ReadonlySet<string>): ScannedClassRelationInput | undefined {
   const name: string | undefined = memberName(member);
   // UNTRUST-ALLOW-NULLISH: Properties without a stable name or explicit type cannot be represented in the current class-details contract, so the scanner intentionally omits them rather than inventing a target.
-  if (!name || !member.type) return undefined;
+  if (!name || ignoredTypeFields.has(name) || !member.type) return undefined;
   if (ts.isArrayTypeNode(member.type)) {
     const target: string | undefined = referenceName(member.type.elementType);
     if (!target) {
@@ -807,91 +924,158 @@ function relationFor(member: ts.PropertyDeclaration | ts.PropertySignature): Rel
 }
 // UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
 
-function relationDetails(member: ts.PropertyDeclaration | ts.PropertySignature, name: string, target: string, many: boolean): RelationT {
-  if (!isPublicMember(member)) return vv_ClassRelation.parse({ kind: 'UNK', name, member: name, target, many });
-  return vv_ClassRelation.parse({ kind: 'UNK', name, target, many });
+function relationDetails(member: ts.PropertyDeclaration | ts.PropertySignature, name: string, target: string, many: boolean): ScannedClassRelationInput {
+  if (!isPublicMember(member)) return { kind: 'UNK', name, member: name, target, many };
+  return { kind: 'UNK', name, target, many };
 }
 
-function scannedClass(declaration: ScannedClassT['declaration'], value: unknown): ScannedClassDetailsT {
-  return { ...parseClassDetails(value, logAndThrow), declaration };
+interface ScannedClassInput {
+  readonly name: string;
+  readonly extends?: string;
+  readonly component: string;
+  readonly state?: ClassStateT;
+  readonly aliasType?: CompositeTypeInputT;
+  readonly methods: readonly ScannedClassMemberInput[];
+  readonly relations: readonly ScannedClassRelationInput[];
+  readonly sourceFile?: string;
+  readonly modifiedAt?: string;
 }
 
-function classMember(name: string, overloads: readonly FieldTypeT[][]): ClassMemberT {
-  return vv_ClassMember.parse({ name, overloads: overloads.map((args: FieldTypeT[]) => ({ args })) });
+function scannedClass(declaration: ScannedClassDeclarationT, value: ScannedClassInput, sourceNode?: ts.Node): ScannedClassT {
+  let details: ClassDetailsT;
+  try {
+    details = parseClassDetails(value, logAndThrow);
+  } catch (error: unknown) {
+    log('ERROR', `Scanned class validation failed for ${declaration} ${value.name}: ${String(error)}`);
+    const sourceLocation: string = sourceNode
+      ? `${sourceNode.getSourceFile().fileName}:${sourceNode.getSourceFile().getLineAndCharacterOfPosition(sourceNode.getStart()).line + 1}`
+      : '<synthetic declaration>';
+    const reason: string = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
+    log('ERROR', `Scanned class validation failed for ${declaration} ${value.name} at ${sourceLocation}. Reason: ${reason}\nCandidate class details: ${JSON.stringify(value)}`);
+    return logAndThrow(error instanceof Error ? error : new Error(String(error)));
+  }
+  return {
+    name: details.name,
+    extends: details.extends,
+    component: details.component,
+    usage: details.usage,
+    sourceFile: details.sourceFile,
+    modifiedAt: details.modifiedAt,
+    state: details.state,
+    aliasType: details.aliasType,
+    methods: details.methods,
+    relations: details.relations,
+    declaration,
+  };
 }
 
-function classDetailsFor(declaration: ts.ClassDeclaration | ts.InterfaceDeclaration): ScannedClassDetailsT | undefined {
+function classMember(name: string, overloads: readonly ScanField[][]): ScannedClassMemberInput {
+  return {
+    name,
+    overloads: overloads.map((args: ScanField[]): { readonly args: readonly ScanField[] } => ({ args })),
+  };
+}
+
+function classDetailsFor(declaration: ts.ClassDeclaration | ts.InterfaceDeclaration, ignoredTypeFields: ReadonlySet<string>): ScannedClassT | undefined {
   const name: string | undefined = declarationName(declaration);
   if (!name) {
     // UNTRUST-ALLOW-NULLISH: Anonymous class expressions and unnamed declarations have no stable document identity for the class-details API, so the scanner intentionally omits them from the persisted inventory.
     return undefined;
   }
-  const relations: RelationT[] = [];
-  const memberOverloads: Map<string, FieldTypeT[][]> = new Map<string, FieldTypeT[][]>();
+  const relations: ScannedClassRelationInput[] = [];
+  const memberOverloads: Map<string, ScanField[][]> = new Map<string, ScanField[][]>();
   for (const member of declaration.members) {
-    scanMember(member, memberOverloads);
+    scanMember(member, memberOverloads, ignoredTypeFields);
 // UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
     if (ts.isPropertyDeclaration(member) || ts.isPropertySignature(member)) {
-      const relation: RelationT | undefined = relationFor(member);
+      const relation: ScannedClassRelationInput | undefined = relationFor(member, ignoredTypeFields);
       if (relation) relations.push(relation);
     }
   }
+  const extendsName: string | undefined = extendedTypeName(declaration);
   return scannedClass(ts.isClassDeclaration(declaration) ? 'CLASS' : 'INTERFACE', {
     name,
+    ...(extendsName ? { extends: extendsName } : {}),
     component: componentForSourceFile(declaration.getSourceFile().fileName),
-    methods: Array.from(memberOverloads.entries(), ([member, overloads]: [string, FieldTypeT[][]]): ClassMemberT => classMember(member, overloads)),
+    methods: Array.from(memberOverloads.entries(), ([member, overloads]: [string, ScanField[][]]): ScannedClassMemberInput => classMember(member, overloads)),
     relations,
-  });
+  }, declaration);
 }
 
-function typeAliasDetailsFor(declaration: ts.TypeAliasDeclaration): ScannedClassDetailsT {
+function typeAliasDetailsFor(declaration: ts.TypeAliasDeclaration, ignoredTypeFields: ReadonlySet<string>, checker: ts.TypeChecker): ScannedClassT {
   if (!ts.isFunctionTypeNode(declaration.type)) {
+    const union: UnionTypeDetails | undefined = unionTypeDetails(declaration.type, checker);
+    if (union) {
+      const overloads: ScanField[][] = union.options.map((option: ts.TypeNode): ScanField[] => [{
+        arg: union.isReadonly ? '+RO' : '+RW',
+        t: compositeType(option, ignoredTypeFields),
+      }]);
+      return scannedClass('TYPE_ALIAS', {
+        name: typeAliasName(declaration),
+        component: componentForSourceFile(declaration.getSourceFile().fileName),
+        state: 'union',
+        methods: [classMember('', overloads)],
+        relations: [],
+      }, declaration);
+    }
     return scannedClass('TYPE_ALIAS', {
-      name: declaration.name.text,
+      name: typeAliasName(declaration),
       component: componentForSourceFile(declaration.getSourceFile().fileName),
-      state: ts.isUnionTypeNode(declaration.type) ? 'union' : 'alias',
-      aliasType: compositeType(declaration.type),
+      state: 'alias',
+      aliasType: compositeType(declaration.type, ignoredTypeFields),
       methods: [],
       relations: [],
+    }, declaration);
+  }
+  const args: ScanField[] = [];
+  for (const parameter of declaration.type.parameters) {
+    const name: string | undefined = memberName(parameter);
+    if (name) args.push({
+      arg: name,
+      t: compositeType(parameter.type, ignoredTypeFields),
     });
   }
-  const args: FieldTypeT[] = declaration.type.parameters.flatMap((parameter: ts.ParameterDeclaration) : { arg: string; t: CompositeTypeValueT; }[] => {
-    const name: string | undefined = memberName(parameter);
-    return name ? [{ arg: name, t: compositeType(parameter.type) }] : [];
-  });
   return scannedClass('TYPE_ALIAS', {
-    name: declaration.name.text,
+    name: typeAliasName(declaration),
     component: componentForSourceFile(declaration.getSourceFile().fileName),
     state: 'delegate',
-    methods: [classMember('', [[{ arg: '+RET', t: compositeType(declaration.type.type) }, ...args]])],
+    methods: [classMember('', [[
+      {
+        arg: '+RET',
+        t: compositeType(declaration.type.type, ignoredTypeFields),
+      },
+      ...args,
+    ]])],
     relations: [],
-  });
+  }, declaration);
 }
 
-function moduleExportMember(exported: ts.Symbol, sourceFile: ts.SourceFile, checker: ts.TypeChecker): ScannedClassDetailsT['methods'][number] {
+function moduleExportMember(exported: ts.Symbol, sourceFile: ts.SourceFile, checker: ts.TypeChecker): ScannedClassMemberInput {
   let symbol: ts.Symbol = exported;
   if ((symbol.flags & ts.SymbolFlags.Alias) !== 0) symbol = checker.getAliasedSymbol(symbol);
   const name: string = exported.getName();
   const exportedType: ts.Type = checker.getTypeOfSymbolAtLocation(symbol, sourceFile);
   const signatures: readonly ts.Signature[] = exportedType.getCallSignatures();
   if (signatures.length > 0) {
-    return classMember(name, signatures.map((signature: ts.Signature): FieldTypeT[] => moduleExportOverload(signature, sourceFile, checker)));
+    return classMember(name, signatures.map((signature: ts.Signature): ScanField[] => moduleExportOverload(signature, sourceFile, checker)));
   }
   // UNTRUST-ALLOW-NULLISH: Some TypeScript symbols have no source declaration, so this optional lookup selects a declared type only when the symbol actually has one.
   const declaration: ts.Declaration | undefined = symbol.declarations?.[0];
   const moduleExportType: ts.Type = declaration && (ts.isClassDeclaration(declaration) || ts.isInterfaceDeclaration(declaration) || ts.isTypeAliasDeclaration(declaration) || ts.isEnumDeclaration(declaration))
     ? checker.getDeclaredTypeOfSymbol(symbol)
     : exportedType;
-  return classMember(name, [[{
+  return classMember(name, [[
+    {
       arg: '+RO',
-      t: new TypeExpression(checker.typeToString(moduleExportType, sourceFile)),
-    }]]);
+      t: checker.typeToString(moduleExportType, sourceFile),
+    },
+  ]]);
 }
 
-function moduleExportOverload(signature: ts.Signature, sourceFile: ts.SourceFile, checker: ts.TypeChecker): FieldTypeT[] {
-  const fields: FieldTypeT[] = [{
+function moduleExportOverload(signature: ts.Signature, sourceFile: ts.SourceFile, checker: ts.TypeChecker): ScanField[] {
+  const fields: ScanField[] = [{
     arg: '+RET',
-    t: new TypeExpression(checker.typeToString(checker.getReturnTypeOfSignature(signature), sourceFile)),
+    t: checker.typeToString(checker.getReturnTypeOfSignature(signature), sourceFile),
   }];
   const parameters: readonly ts.Symbol[] = signature.getParameters();
   for (let parameterIndex: number = 0; parameterIndex < parameters.length; parameterIndex += 1) {
@@ -899,15 +1083,15 @@ function moduleExportOverload(signature: ts.Signature, sourceFile: ts.SourceFile
     const parameterDeclaration: ts.Declaration = parameter.valueDeclaration ?? parameter.declarations?.[0] ?? sourceFile;
     fields.push({
       arg: parameter.getName(),
-      t: new TypeExpression(checker.typeToString(checker.getTypeOfSymbolAtLocation(parameter, parameterDeclaration), parameterDeclaration)),
+      t: checker.typeToString(checker.getTypeOfSymbolAtLocation(parameter, parameterDeclaration), parameterDeclaration),
     });
   }
   return fields;
 }
 
-function moduleDetailsFor(sourceFile: ts.SourceFile, checker: ts.TypeChecker, rootPaths: readonly string[]): ScannedClassDetailsT | undefined {
+function moduleDetailsFor(sourceFile: ts.SourceFile, checker: ts.TypeChecker, rootPaths: readonly string[]): ScannedClassT | undefined {
   // UNTRUST-ALLOW-NULLISH: Source files other than module index files do not define synthetic module records, so undefined signals that this file has no module details.
-  if (path.basename(sourceFile.fileName) !== 'index.ts' && path.basename(sourceFile.fileName) !== 'index.tsx') return undefined;
+  if (!['index.ts', 'index.tsx', 'fixture---index.ts', 'fixture---index.tsx'].includes(path.basename(sourceFile.fileName))) return undefined;
   const name: string = moduleClassName(path.basename(path.dirname(sourceFile.fileName)));
   const moduleSymbol: ts.Symbol | undefined = checker.getSymbolAtLocation(sourceFile);
   const exports: readonly ts.Symbol[] = moduleSymbol ? checker.getExportsOfModule(moduleSymbol) : [];
@@ -916,11 +1100,11 @@ function moduleDetailsFor(sourceFile: ts.SourceFile, checker: ts.TypeChecker, ro
     name,
     component: '',
     state: 'module',
-    methods: exports.map((exported: ts.Symbol): ScannedClassDetailsT['methods'][number] => moduleExportMember(exported, sourceFile, checker)),
+    methods: exports.map((exported: ts.Symbol): ScannedClassMemberInput => moduleExportMember(exported, sourceFile, checker)),
     relations: [],
-    sourceFile: new Filepath(path.relative(root, sourceFile.fileName).split(path.sep).join('/')),
-    modifiedAt: new IsoDateTime(fs.statSync(sourceFile.fileName).mtime.toISOString()),
-  });
+    sourceFile: path.relative(root, sourceFile.fileName).split(path.sep).join('/'),
+    modifiedAt: fs.statSync(sourceFile.fileName).mtime.toISOString(),
+  }, sourceFile);
 }
 
 function moduleClassName(directoryName: string): string {
@@ -931,7 +1115,26 @@ function moduleClassName(directoryName: string): string {
   return /^[0-9]/u.test(identifier) ? `_${identifier}` : identifier;
 }
 
-function scanClasses(rootPaths: readonly string[]): readonly ScannedClassDetailsT[] {
+function readScannerConfig(): ScannerConfig {
+  const configPath: string = fileURLToPath(new URL('../scanner.config.json', import.meta.url));
+  let scannerConfigDocument: unknown;
+  try {
+    scannerConfigDocument = JSON.parse(fs.readFileSync(configPath, 'utf8')) as unknown;
+  } catch (error: unknown) {
+    log('ERROR', `Could not read scanner config ${configPath}: ${String(error)}`);
+    return logAndThrow(new Error(`Could not read scanner config ${configPath}: ${String(error)}`));
+  }
+  if (typeof scannerConfigDocument !== 'object' || scannerConfigDocument === null || Array.isArray(scannerConfigDocument) || !('ignoredTypeFields' in scannerConfigDocument)) {
+    return logAndThrow(new Error(`Scanner config ${configPath} must contain ignoredTypeFields as an array of strings.`));
+  }
+  const ignoredTypeFields: unknown = scannerConfigDocument.ignoredTypeFields;
+  if (!Array.isArray(ignoredTypeFields) || !ignoredTypeFields.every((field: unknown): field is string => typeof field === 'string')) {
+    return logAndThrow(new Error(`Scanner config ${configPath} must contain ignoredTypeFields as an array of strings.`));
+  }
+  return { ignoredTypeFields: new Set<string>(ignoredTypeFields) };
+}
+
+function scanClasses(rootPaths: readonly string[], ignoredTypeFields: ReadonlySet<string>): readonly ScannedClassT[] {
   const discovered: readonly string[] = rootPaths.flatMap(findFiles);
   const knownFiles: ReadonlySet<string> = new Set(discovered);
   const files: readonly string[] = discovered.filter((filePath: string) : unknown => isClassSource(filePath, knownFiles));
@@ -973,40 +1176,48 @@ function scanClasses(rootPaths: readonly string[]): readonly ScannedClassDetails
     const source: ts.SourceFile | undefined = program.getSourceFile(filePath);
     if (source) visit(source);
   }
-  const details: ScannedClassDetailsT[] = [];
+  const details: ScannedClassT[] = [];
   for (const filePath of files) {
     const sourceFile: ts.SourceFile | undefined = program.getSourceFile(filePath);
     if (!sourceFile) continue;
-    const moduleDetails: ScannedClassDetailsT | undefined = moduleDetailsFor(sourceFile, checker, rootPaths);
+    const moduleDetails: ScannedClassT | undefined = moduleDetailsFor(sourceFile, checker, rootPaths);
     if (moduleDetails) details.push(moduleDetails);
     for (const node of sourceFile.statements) {
       if (!ts.isClassDeclaration(node) && !ts.isInterfaceDeclaration(node) && !ts.isTypeAliasDeclaration(node)) continue;
-      const detail: ScannedClassDetailsT | undefined = ts.isTypeAliasDeclaration(node) ? typeAliasDetailsFor(node) : classDetailsFor(node);
+      const detail: ScannedClassT | undefined = ts.isTypeAliasDeclaration(node) ? typeAliasDetailsFor(node, ignoredTypeFields, checker) : classDetailsFor(node, ignoredTypeFields);
       if (detail) {
         const root: string = rootPaths.find((candidate: string) : unknown => !path.relative(candidate, filePath).startsWith('..')) ?? rootPaths[0]!;
-        const usage: 'ex' | undefined = exceptionDeclarations.has(node) || ts.isClassDeclaration(node) && extendsError(checker.getTypeAtLocation(node), new Set<ts.Type>()) ? 'ex' : undefined;
+        const isException: boolean = exceptionDeclarations.has(node) || ts.isClassDeclaration(node) && extendsError(checker.getTypeAtLocation(node), new Set<ts.Type>());
+        const usage: ScanUsageT = isException ? 'ex' : detail.usage || '';
         details.push({
-          ...detail,
-          ...(usage ? { usage } : {}),
+          name: detail.name,
+          extends: detail.extends,
+          component: detail.component,
           sourceFile: new Filepath(path.relative(root, filePath).split(path.sep).join('/')),
           modifiedAt: new IsoDateTime(fs.statSync(filePath).mtime.toISOString()),
+          state: detail.state,
+          aliasType: detail.aliasType,
+          methods: detail.methods,
+          relations: detail.relations,
+          declaration: detail.declaration,
+          ...(usage ? { usage } : {}),
         });
       }
     }
   }
-  const declarationsByName: Map<string, ScannedClassDetailsT[]> = new Map<string, ScannedClassDetailsT[]>();
+  const declarationsByName: Map<string, ScannedClassT[]> = new Map<string, ScannedClassT[]>();
   for (const detail of details) {
     const className: string = detail.name.exposeUnchecked();
-    const declarations: ScannedClassDetailsT[] = declarationsByName.get(className) ?? [];
+    const declarations: ScannedClassT[] = declarationsByName.get(className) ?? [];
     declarations.push(detail);
     declarationsByName.set(className, declarations);
   }
   for (const [name, declarations] of declarationsByName) {
     if (declarations.length > 1) {
       const files: string[] = [...new Set(declarations
-        .map((declaration: ScannedClassDetailsT) : string | undefined => declaration.sourceFile?.exposeUnchecked())
+        .map((declaration: ScannedClassT) : string => declaration.sourceFile instanceof Filepath ? declaration.sourceFile.exposeUnchecked() : '')
 // UNTRUST-ALLOW-NULLISH: Scanner and TypeScript APIs use null or undefined to represent an absent match, optional source metadata, or a receiver-free call; each affected branch checks that absence before proceeding, and replacing it with a value would alter the source or protocol semantics.
-        .filter((sourceFile: string | undefined): sourceFile is string => sourceFile !== undefined))];
+        .filter((sourceFile: string): boolean => sourceFile.length > 0))];
       logAndThrow(new Error(`Class scan found duplicate declaration ${name} in files: ${files.join(', ')}.`));
     }
   }
@@ -1014,7 +1225,7 @@ function scanClasses(rootPaths: readonly string[]): readonly ScannedClassDetails
     logAndThrow(new Error(`Class scan found no class or interface declarations in the scanned source files under: ${rootPaths.join(', ')}. Verify the scan folders and source filters.`));
 // UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
   }
-  return details.sort((left: ScannedClassDetailsT, right: ScannedClassDetailsT) => left.name.exposeUnchecked().localeCompare(right.name.exposeUnchecked()));
+  return details.sort((left: ScannedClassT, right: ScannedClassT) => left.name.exposeUnchecked().localeCompare(right.name.exposeUnchecked()));
 }
 
 function isClassSource(filePath: string, knownFiles: ReadonlySet<string>): boolean {
@@ -1132,18 +1343,17 @@ function sourceFilesFor(rootPaths: readonly string[]): ReadonlySet<string> {
   return sourceFiles;
 }
 
-type UploadClassT = Omit<ScannedClassDetailsT, 'declaration'>;
+type UploadClassT = Omit<ScannedClassT, 'declaration'>;
+type ClassInventoryItemT = Pick<VVInfer<typeof vv_ClassDetailsBase>, 'name' | 'extends' | 'component' | 'sourceFile' | 'state'>;
 interface UploadOverload {
-  args: ClassMemberT['overloads'][number]['args'];
+  args: readonly ClassMemberArgumentT[];
 }
 
 interface UploadMember {
-  name: ClassMemberT['name'];
+  name: ClassMemberNameT;
   overloads: UploadOverload[];
 }
-type UploadClassUpdate = Omit<ClassDetailsT, 'methods'> & {
-  methods: UploadMember[];
-};
+type UploadClassUpdateT = Omit<ClassDetailsT, 'methods'> & { methods: UploadMember[] };
 interface ClassOrigin {
   kind: 'scan';
   name: string;
@@ -1154,9 +1364,10 @@ function uploadMember(member: ClassMemberT): UploadMember {
   return { name: member.name, overloads };
 }
 
-function uploadClass(detail: UploadClassT): UploadClassUpdate {
+function uploadClass(detail: UploadClassT): UploadClassUpdateT {
   return {
     name: detail.name,
+    extends: detail.extends,
     component: detail.component,
     usage: detail.usage,
     sourceFile: detail.sourceFile,
@@ -1172,7 +1383,7 @@ interface ClassUploadFailureDiagnostic {
   projectName: string;
   endpoint: string;
   class: UploadClassT | undefined;
-  uploadedClass?: UploadClassUpdate;
+  uploadedClass?: UploadClassUpdateT;
   requestPayload: unknown;
   responseStatus: number;
   responseBody: string;
@@ -1217,19 +1428,19 @@ function logSlowtraceUploadFailure(projectName: string, endpoint: URL, batch: re
   log('ERROR', `SLOWTRACE class upload failure:\n${diagnostic}`);
 }
 
-async function deletedClassesForRemovedDeclarations(projectName: string, classes: readonly ScannedClassDetailsT[], rootPaths: readonly string[], serverUrl: string): Promise<UploadClassT[]> {
+async function deletedClassesForRemovedDeclarations(projectName: string, classes: readonly ScannedClassT[], rootPaths: readonly string[], serverUrl: string): Promise<UploadClassT[]> {
   const response: Response = await loggedFetch(new URL(`/api/${projectName}/getClasses`, serverUrl));
   if (!response.ok) logAndThrow(new Error(`Class inventory lookup failed with HTTP ${String(response.status)}.`));
-  const inventoryValue: unknown = await response.json();
-  if (typeof inventoryValue !== 'object' || inventoryValue === null || !('classes' in inventoryValue) || !Array.isArray(inventoryValue.classes)) {
+  const inventoryResponse: unknown = await response.json();
+  if (!inventoryResponse || typeof inventoryResponse !== 'object' || !('classes' in inventoryResponse) || !Array.isArray(inventoryResponse.classes)) {
     return logAndThrow(new Error('Class inventory response does not contain a classes array.'));
   }
-  const inventoryClasses: ClassDetailsT[] = inventoryValue.classes.map((item: unknown): ClassDetailsT => classInventoryItem(item));
+  const inventoryClasses: ClassInventoryItemT[] = inventoryResponse.classes.map((item: unknown): ClassInventoryItemT => classInventoryItem(item));
   const currentSourceFiles: ReadonlySet<string> = sourceFilesFor(rootPaths);
 // UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
   const declarationsBySourceFile: Map<string, ReadonlySet<string>> = new Map<string, ReadonlySet<string>>();
   for (const item of classes) {
-    if (!item.sourceFile) continue;
+    if (!(item.sourceFile instanceof Filepath)) continue;
     const sourceFile: string = item.sourceFile.exposeUnchecked();
     const names: Set<string> = new Set<string>(declarationsBySourceFile.get(sourceFile) ?? []);
     names.add(item.name.exposeUnchecked());
@@ -1242,41 +1453,40 @@ async function deletedClassesForRemovedDeclarations(projectName: string, classes
   return deleted;
 }
 
-function classInventoryItem(value: unknown): ClassDetailsT {
-  if (typeof value !== 'object' || value === null || !('name' in value) || !('component' in value)) {
+function classInventoryItem(value: unknown): ClassInventoryItemT {
+  if (!value || typeof value !== 'object' || !('name' in value) || !('component' in value)) {
     return logAndThrow(new Error('Class inventory contains an invalid class entry.'));
   }
-  const input: Record<string, unknown> = value;
-  return parseClassDetails({
-    name: input.name,
-    component: input.component,
-    ...(input.sourceFile === undefined ? {} : { sourceFile: input.sourceFile }),
-    ...(input.state === undefined ? {} : { state: input.state }),
-    methods: [],
-    relations: [],
-  }, logAndThrow);
+  const parsed: VVInfer<typeof vv_ClassDetailsBase> = vv_ClassDetailsBase.parse({
+    name: value.name,
+    ...('extends' in value ? { extends: value.extends } : {}),
+    component: value.component,
+    ...('sourceFile' in value ? { sourceFile: value.sourceFile } : {}),
+    ...('state' in value ? { state: value.state } : {}),
+  });
+  return parsed;
 }
 
-function isRemovedDeclaration(item: ClassDetailsT, currentSourceFiles: ReadonlySet<string>, declarationsBySourceFile: ReadonlyMap<string, ReadonlySet<string>>): boolean {
-  if (!item.sourceFile || item.state === 'deleted') return false;
+function isRemovedDeclaration(item: ClassInventoryItemT, currentSourceFiles: ReadonlySet<string>, declarationsBySourceFile: ReadonlyMap<string, ReadonlySet<string>>): boolean {
+  if (!(item.sourceFile instanceof Filepath) || item.state === 'deleted') return false;
   const sourceFile: string = item.sourceFile.exposeUnchecked();
   const currentDeclarations: ReadonlySet<string> | undefined = declarationsBySourceFile.get(sourceFile);
   return !currentSourceFiles.has(sourceFile) || !currentDeclarations?.has(item.name.exposeUnchecked());
 }
 
-function deletedClassUpdate(item: ClassDetailsT): UploadClassT {
-  return {
-    ...parseClassDetails({
-      name: item.name,
-      component: item.component,
-      methods: [],
-      relations: [],
-      state: 'deleted',
-    }, logAndThrow),
-  };
+function deletedClassUpdate(item: Pick<ClassDetailsT, 'name' | 'extends' | 'component' | 'sourceFile'>): UploadClassT {
+  return parseClassDetails({
+    name: item.name.exposeUnchecked(),
+    ...(item.extends ? { extends: item.extends } : {}),
+    component: item.component === '' ? '' : item.component.exposeUnchecked(),
+    sourceFile: item.sourceFile instanceof Filepath ? item.sourceFile.exposeUnchecked() : item.sourceFile,
+    methods: [],
+    relations: [],
+    state: 'deleted',
+  }, logAndThrow);
 }
 
-async function uploadClasses(projectName: string, classes: readonly ScannedClassDetailsT[], rootPaths: readonly string[], serverUrl: string, slowtrace: SlowtraceModeT): Promise<void> {
+async function uploadClasses(projectName: string, classes: readonly ScannedClassT[], rootPaths: readonly string[], serverUrl: string, slowtrace: SlowtraceModeT): Promise<void> {
   const deleted: UploadClassT[] = await deletedClassesForRemovedDeclarations(projectName, classes, rootPaths, serverUrl);
   const updates: readonly UploadClassT[] = [...classes, ...deleted];
   log('INFO', `Uploading ${updates.length} class declarations (${deleted.length} deleted from removed source files)`);
@@ -1298,31 +1508,36 @@ async function uploadClasses(projectName: string, classes: readonly ScannedClass
   await uploadClassBatch(projectName, endpoint, origin, slowtrace, updates);
 }
 
-function printClassDetails(detail: ScannedClassDetailsT): void {
+function printClassDetails(detail: ScannedClassT): void {
   console.log(`${detail.declaration} ${detail.name.exposeUnchecked()}`);
   if (detail.state) console.log(`  STATE ${detail.state}`);
   for (const member of detail.methods) {
     for (const overload of member.overloads) {
-      const args: FieldTypeT[] = overload.args;
-      const marker: FieldTypeT | undefined = args.at(0);
+      const args: readonly ClassMemberArgumentT[] = overload.args;
+      const marker: ClassMemberArgumentT | '' = args[0] || '';
       const memberName: string = typeof member.name === 'string' ? member.name : member.name.exposeUnchecked();
-      if (marker?.arg === '+RO' || marker?.arg === '+RW') {
+      if (detail.state === 'union' && memberName === '' && marker && (marker.arg === '+RO' || marker.arg === '+RW')) {
+        console.log(`  UNION OPTION ${marker.arg}: ${typeToText(marker.t)}`);
+      } else if (marker && (marker.arg === '+RO' || marker.arg === '+RW')) {
         console.log(`  FIELD ${memberName} ${marker.arg}: ${typeToText(marker.t)}`);
-      } else if (marker?.arg === '+GET' || marker?.arg === '+SET' || marker?.arg === '+PROP') {
+      } else if (marker && (marker.arg === '+GET' || marker.arg === '+SET' || marker.arg === '+PROP')) {
         console.log(`  ACCESSOR ${memberName} ${marker.arg}: ${typeToText(marker.t)}`);
       } else {
 // UNTRUST-ALLOW-NULLISH: Scanner and TypeScript APIs use null or undefined to represent an absent match, optional source metadata, or a receiver-free call; each affected branch checks that absence before proceeding, and replacing it with a value would alter the source or protocol semantics.
-        const hasReturnType: boolean = marker?.arg === '+RET';
-        const parameters: FieldTypeT[] = hasReturnType ? args.slice(1) : args;
+        const hasReturnType: boolean = Boolean(marker && marker.arg === '+RET');
+        const parameters: ClassMemberArgumentT[] = [];
+        for (const [index, argument] of args.entries()) {
+          if (!hasReturnType || index > 0) parameters.push(argument);
+        }
         let label: string = 'CALLABLE';
         if (detail.state === 'delegate') label = 'DELEGATE';
         else if (memberName) label = 'METHOD';
-        const signature: string = `  ${label} ${memberName}(${parameters.map((field: FieldTypeT) : string => `${field.arg instanceof CodingIdentifier ? field.arg.exposeUnchecked() : field.arg}: ${typeToText(field.t)}`).join(', ')})`;
+        const signature: string = `  ${label} ${memberName}(${parameters.map((field: ClassMemberArgumentT) : string => `${field.arg instanceof CodingIdentifier ? field.arg.exposeUnchecked() : field.arg}: ${typeToText(field.t)}`).join(', ')})`;
         console.log(signature);
       }
     }
   }
-  detail.relations.forEach((relation: ScannedClassDetailsT['relations'][number]) => {
+  detail.relations.forEach((relation: ClassRelationT) => {
     const relationName: string = relation.name instanceof CodingIdentifier ? relation.name.exposeUnchecked() : relation.name;
     console.log(`  RELATION ${relation.kind} ${relationName}: ${relation.target.exposeUnchecked()}${relation.many ? '[]' : ''}`);
   });
@@ -1331,7 +1546,8 @@ function printClassDetails(detail: ScannedClassDetailsT): void {
 function typeToText(type: CompositeTypeValueT): string {
   if (type instanceof TypeExpression) return type.exposeUnchecked();
   if (Array.isArray(type)) return type.map((value: StringLiteral) : string => `'${value.exposeUnchecked()}'`).join(' | ');
-  return `{ ${Array.from(type.entries(), ([name, value]: readonly [CodingIdentifier, CompositeTypeValueT]): string => `${name.exposeUnchecked()}: ${typeToText(value)}`).join(', ')} }`;
+  if (type instanceof JsonMap) return `{ ${Array.from(type.entries(), ([name, value]: readonly [CodingIdentifier, CompositeTypeValueT]): string => `${name.exposeUnchecked()}: ${typeToText(value)}`).join(', ')} }`;
+  return '';
 }
 
 async function run(): Promise<void> {
@@ -1360,7 +1576,8 @@ async function run(): Promise<void> {
     if (scanArguments.serverUrl) await uploadTests(scanArguments.projectName, result.cases, scanArguments.serverUrl);
   }
   if (scanArguments.fileTypes.includes(FILE_TYPE_CLASS)) {
-    const classes: readonly ScannedClassDetailsT[] = scanClasses(scanArguments.rootPaths);
+    const scannerConfig: ScannerConfig = readScannerConfig();
+    const classes: readonly ScannedClassT[] = scanClasses(scanArguments.rootPaths, scannerConfig.ignoredTypeFields);
     log('INFO', `Class scan completed: ${classes.length} declarations`);
     classes.forEach(printClassDetails);
     if (scanArguments.serverUrl) await uploadClasses(scanArguments.projectName, classes, scanArguments.rootPaths, scanArguments.serverUrl, scanArguments.slowtrace);

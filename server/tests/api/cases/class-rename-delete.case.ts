@@ -3,9 +3,10 @@ import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { runWithServer } from '../support/class-history-support.js';
 import { classResponseFromJson } from '../support/class-history-support.js';
+import type { ClassResponse } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import { MemoryClassRepository } from '../../../dist/memory-class-repository.js';
-import type { ClassHistory, ClassUpdate } from '../../../dist/class-revision.js';
+import type { ClassHistory, ClassUpdate, MemberUpdate } from '../../../dist/class-revision.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'renames and deletes a class while retaining its history',
@@ -35,7 +36,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     });
     assert.equal(response.status, 200);
   }
-  const methods: ClassUpdate['methods'] = [{
+  const methods: MemberUpdate[] = [{
     name: 'find',
     overloads: [{ args: [{ arg: 'name', t: 'string' }] }]
   }];
@@ -51,7 +52,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     methods,
     relations: []
   }, 'v2');
-  let current = classResponseFromJson(await (await loggedFetch(`${base}/getClasses`)).json());
+  let current: ClassResponse = classResponseFromJson(await (await loggedFetch(`${base}/getClasses`)).json());
   const currentClassNames: string[] = current.classes.map((item) : string => item.name.exposeUnchecked());
   const expectedCurrentClassNames: string[] = ['Renamed'];
   assert.deepEqual(currentClassNames, expectedCurrentClassNames);

@@ -20,9 +20,11 @@ type FlowCallT = {
 };
 
 type FlowNodeT = FlowCallT;
-readonly testType: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | null;
+interface TestFlow {
+  readonly testname: string;
+  readonly testType: 'webapi' | 'internalApi' | 'playwright' | 'vscodeApiMock' | 'vscodeHostIntegration' | null;
   readonly calls: readonly FlowCallT[];
-};
+}
 
 function scan(rootPath: string, logPath: string): void {
   execFileSync(process.execPath, [

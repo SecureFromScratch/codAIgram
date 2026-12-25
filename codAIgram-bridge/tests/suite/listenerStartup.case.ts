@@ -4,6 +4,8 @@ import { EventEmitter } from "node:events";
 import type * as http from "node:http";
 import { startLoopbackListener } from "../../src/listenerStartup";
 
+type HttpServerListenT = typeof http.Server.prototype.listen;
+
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "rejects startup when the HTTP listener cannot bind",
   testType: 'internalApi',
@@ -22,7 +24,7 @@ export function registerListenerStartupCase(): void {
     server.listen = (() => {
       process.nextTick(() => server.emit("error", new Error("EACCES: listener could not bind.")));
       return server;
-    }) as http.Server["listen"];
+    }) as HttpServerListenT;
 
     const expectedStartedLoopbackListener: RegExp = /EACCES/u;
     await assert.rejects(startLoopbackListener(server as http.Server), expectedStartedLoopbackListener);

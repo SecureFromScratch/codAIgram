@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import type { Page } from 'playwright';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
@@ -7,7 +8,6 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -78,7 +78,7 @@ export function registerNoFlowAfterSelectedFlowCase(): void {
       await page.getByRole('tab', { name: 'Tests' }).click();
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /available-flow/u }).click();
-      const availableDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.available-flow' });
+      const availableDiagram: Locator = page.getByRole('figure', { name: 'Sequence diagram for diagram.available-flow' });
       await availableDiagram.waitFor({ state: 'visible' });
       const availableFlowParticipantNames: string[] = await availableDiagram.locator('.test-sequence-participant').allTextContents();
       const expectedAvailableFlowParticipantNames: string[] = ['Test', 'loadResult'];

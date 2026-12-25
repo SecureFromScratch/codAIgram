@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import type { Page } from 'playwright';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
@@ -7,7 +8,6 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -66,7 +66,7 @@ export function registerSelectedFlowCommunicationCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /selected-flow/u }).click();
 
-      const sequenceDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for communication.selected-flow' });
+      const sequenceDiagram: Locator = page.getByRole('figure', { name: 'Sequence diagram for communication.selected-flow' });
       await sequenceDiagram.waitFor({ state: 'visible' });
       const flowRequestWasLogged: boolean = browserConsoleMessages.some((message: string) : unknown => message.includes('Requesting generated test flow from VS Code bridge.'));
       assert.ok(flowRequestWasLogged);

@@ -1,10 +1,10 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import assert from "node:assert/strict";
 import type { Locator } from "playwright";
 import { test } from "node:test";
 import { page } from "../../test-support.js";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 
-type LocatorBoundsT = Awaited<ReturnType<Locator["boundingBox"]>>;
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "shows the current project selector before the chat toggle with all projects and New project",
@@ -29,8 +29,8 @@ export function registerProjectSelectorCase(): void {
       "New project",
     ];
     assert.deepEqual(availableProjectNames, expectedProjectNames);
-    const selectorBounds: LocatorBoundsT = await selector.boundingBox();
-    const toggleBounds: LocatorBoundsT = await toggle.boundingBox();
+    const selectorBounds: OptionalBrowserBoundsT = await selector.boundingBox();
+    const toggleBounds: OptionalBrowserBoundsT = await toggle.boundingBox();
     assert.ok(selectorBounds);
     assert.ok(toggleBounds);
     assert.equal(selectorBounds.y, toggleBounds.y);

@@ -1,6 +1,7 @@
 import * as fs from "node:fs/promises";
 import * as path from "node:path";
 import { runTests } from "@vscode/test-electron";
+import type { TestOptions } from "@vscode/test-electron";
 
 async function runLiveVisualHost(): Promise<void> {
     const coordinationDirectory: string | undefined = process.env.CODAIGRAM_LIVE_HOST_DIRECTORY;
@@ -42,7 +43,7 @@ async function runLiveVisualHost(): Promise<void> {
     const electronRunAsNode: string | undefined = process.env.ELECTRON_RUN_AS_NODE;
     delete process.env.ELECTRON_RUN_AS_NODE;
     try {
-        const testOptions: Parameters<typeof runTests>[0] = {
+        const testOptions: TestOptions = {
           version: "1.146.0",
           extensionDevelopmentPath,
           extensionTestsPath,

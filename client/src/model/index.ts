@@ -8,8 +8,9 @@ export const INITIAL_TEXT: string = `ClassDiagram
   recalcLayout()
 OWNS classes: Class[]`;
 
+export type RelationKindT = 'OWNS' | 'REF' | 'UNK';
 export interface Relation {
-  kind: 'OWNS' | 'REF' | 'UNK';
+  kind: RelationKindT;
   name: string;
   target: string;
   multiplicity: 'one' | 'many';
@@ -17,6 +18,7 @@ export interface Relation {
 export interface Diagram {
   title: string;
   members: string[];
+  extends?: string;
   state?: 'partial' | 'deleted' | 'delegate' | 'union' | 'alias' | 'module';
   memberStatuses?: ('normal' | 'changed' | 'deleted')[];
   unionPanels?: { type: string; aliasExpansion?: string }[];
@@ -124,12 +126,12 @@ function parseClass(text: string): ParseResultT {
         const target: string = named[3] ?? '';
         if (!target) relationError = 'Enter the related class type.';
         targets.push({
-          kind: named[1] as Relation['kind'],
+          kind: named[1] as RelationKindT,
           name: named[2] ?? '',
           target: target || '?',
           multiplicity: named[4] ? 'many' : 'one' });
       } else if (unnamed[1]) targets.push({
-        kind: unnamed[1] as Relation['kind'],
+        kind: unnamed[1] as RelationKindT,
         name: '',
         target: unnamed[2] ?? '',
         multiplicity: unnamed[3] ? 'many' : 'one' });

@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { Model } from '../../../src/model-current/index';
 import type { ClassDetailsT } from '@codaigram/shared/class-types';
 import type { TestCaseMetadata } from '../../test-case-metadata';
+import { parseClassDetailsFixture } from '../class-details-fixtures';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'initializes inventory and notifies subscribers when a class is removed',
@@ -12,12 +13,12 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   },
 };
 
-const CLASS_A: ClassDetailsT = {
+const CLASS_A: ClassDetailsT = parseClassDetailsFixture({
   name: 'A',
   component: '',
   methods: [{ name: 'run', overloads: [{ args: [] }] }],
   relations: [],
-};
+});
 
 export function registerModelInventoryCase(): void {
   test(TEST_CASE_METADATA.title, () => {

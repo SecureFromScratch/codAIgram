@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../../server-address.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import type { Server } from "node:net";
@@ -8,18 +9,46 @@ import type { ClassDetailsT } from "../../../dist/memory-repository.js";
 import { loggedFetch } from "../../../dist/server_utils.js";
 import { classDetailsToUpdate } from "../../firestore/firestore_case_support.js";
 import { classDetailsFromJson, classDetailsFromResponseJson } from '../support/class-history-support.js';
-import { onlyForTests } from '@codaigram/shared/class-types';
 
 
-const BASE_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
-  classDetailsFromJson({ name: 'ClassDiagram', component: '', methods: [
-    { name: 'addClass', overloads: [{ args: [{ arg: 'name', t: 'string' }, { arg: 'publicMethods', t: 'string[]' }] }] },
-    { name: 'addPartialClass', overloads: [{ args: [{ arg: 'name', t: 'string' }] }] },
-    { name: 'connectClasses', overloads: [{ args: [{ arg: 'from', t: 'string' }, { arg: 'to', t: 'string' }, { arg: 'connectionType', t: 'ConnectionType' }, { arg: 'arity', t: 'integer' }] }] },
-    { name: 'recalcLayout', overloads: [{ args: [] }] },
-  ], relations: [{ kind: 'OWNS', name: 'classes', target: 'Class', many: true }] }),
-  classDetailsFromJson({ name: 'Class', component: '', methods: [], relations: [], state: 'partial' }),
-]);
+const BASE_CLASSES: readonly ClassDetailsT[] = [
+  classDetailsFromJson({
+    name: 'ClassDiagram',
+    component: '',
+    methods: [
+      {
+        name: 'addClass',
+        overloads: [{
+          args: [{ arg: 'name', t: 'string' }, { arg: 'publicMethods', t: 'string[]' }]
+        }],
+      },
+      {
+        name: 'addPartialClass',
+        overloads: [{ args: [{ arg: 'name', t: 'string' }] }],
+      },
+      {
+        name: 'connectClasses',
+        overloads: [{
+          args: [{ arg: 'from', t: 'string' }, { arg: 'to', t: 'string' }, { arg: 'connectionType', t: 'ConnectionType' }, { arg: 'arity', t: 'integer' }]
+        }],
+      },
+      { name: 'recalcLayout', overloads: [{ args: [] }] },
+    ],
+    relations: [{
+      kind: 'OWNS',
+      name: 'classes',
+      target: 'Class',
+      many: true
+    }],
+  }),
+  classDetailsFromJson({
+    name: 'Class',
+    component: '',
+    methods: [],
+    relations: [],
+    state: 'partial',
+  }),
+];
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: "returns every class and its complete details",
@@ -37,10 +66,12 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 const CATALOG: ClassDetailsT = classDetailsFromJson({
   name: "Catalog",
   component: '',
-  methods: [{ 
-    name: "find", 
-  overloads: [{ args: [{ arg: "name", t: "string" }] }] 
-  }],
+  methods: [
+    {
+      name: "find",
+      overloads: [{ args: [{ arg: "name", t: "string" }] }],
+    },
+  ],
   relations: [{
     kind: "REF",
     name: "entries",
@@ -60,27 +91,25 @@ export function registerGetClassesCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const repository: MemoryClassRepository = new MemoryClassRepository();
     await repository.updateClassSnapshots("mock-project", [...BASE_CLASSES, CATALOG, FEATURE_ENTRY].map(classDetailsToUpdate), { kind: 'user', name: 'test', version: 'v1' });
-    const server: ReturnType<ReturnType<typeof createApp>["listen"]> = createApp(repository).listen(0, "127.0.0.1");
+    const server: Server = createApp(repository).listen(0, "127.0.0.1");
     try {
       await new Promise<void>((resolve) => server.once("listening", resolve));
-      const address: ReturnType<Server["address"]> = server.address();
-      // UNTRUST-ALLOW-UNLOGGED-THROW: This test precondition fails before the request exists; node:test records the thrown error and stack in the case result, so application logging would misclassify test setup as an app event.
-      if (!address || typeof address === "string") throw new Error("Expected the server to listen on a TCP port.");
-      const response: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses?component=`);
+      const port: number = requireListeningPort(server);
+      const response: Response = await loggedFetch(`http://127.0.0.1:${String(port)}/api/mock-project/getClasses?component=`);
       assert.equal(response.status, 200);
       const actual: readonly ClassDetailsT[] = classDetailsFromResponseJson(await response.json());
       const expected: readonly ClassDetailsT[] = [...BASE_CLASSES, CATALOG].sort((left: ClassDetailsT, right: ClassDetailsT) => left.name.exposeUnchecked().localeCompare(right.name.exposeUnchecked()));
       assert.deepEqual(actual, expected);
-      const allComponentsResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses`);
+      const allComponentsResponse: Response = await loggedFetch(`http://127.0.0.1:${String(port)}/api/mock-project/getClasses`);
       const allComponents: readonly ClassDetailsT[] = classDetailsFromResponseJson(await allComponentsResponse.json());
       const actualComponentClassNames: string[] = allComponents.map((item: ClassDetailsT) : string => item.name.exposeUnchecked());
       const expectedComponentClassNames: string[] = [...expected.map((item: ClassDetailsT) : string => item.name.exposeUnchecked()), 'FeatureEntry'].sort((left: string, right: string) => left.localeCompare(right));
       assert.deepEqual(actualComponentClassNames, expectedComponentClassNames);
-      const wildcardResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses?component=*`);
+      const wildcardResponse: Response = await loggedFetch(`http://127.0.0.1:${String(port)}/api/mock-project/getClasses?component=*`);
       assert.equal(wildcardResponse.status, 200);
       const wildcardResult: readonly ClassDetailsT[] = classDetailsFromResponseJson(await wildcardResponse.json());
       assert.deepEqual(wildcardResult, allComponents);
-      const featureResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getClasses?component=feature`);
+      const featureResponse: Response = await loggedFetch(`http://127.0.0.1:${String(port)}/api/mock-project/getClasses?component=feature`);
       const featureResult: readonly ClassDetailsT[] = classDetailsFromResponseJson(await featureResponse.json());
       const featureClassNames: string[] = featureResult.map((item: ClassDetailsT) : string => item.name.exposeUnchecked());
       assert.deepEqual(featureClassNames, ["FeatureEntry"]);

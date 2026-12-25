@@ -63,7 +63,7 @@ export function registerShowAsJsonCase(): void {
     const modelJson: Locator = tooltip.locator('pre[data-model-json]');
     await modelJson.waitFor();
     const displayedModelJson: string = await modelJson.textContent() ?? '';
-    const displayedClass: ClassDetailsT = JSON.parse(displayedModelJson) as ClassDetailsT;
+    const displayedClass: ClassDetailsT = onlyForTests.vv_ClassDetails.parse(JSON.parse(displayedModelJson));
     assert.deepEqual(displayedClass, CLASS_DETAILS[0]);
 
     const reopenedMenu: Locator = await openClassContextMenu(className);

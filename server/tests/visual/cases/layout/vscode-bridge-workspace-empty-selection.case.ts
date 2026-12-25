@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { closeProjectFoldersPopup, connectAndOpenProjectFolders, MANY_PROJECT_FOLDERS, type ConnectedWorkspacePopup } from '../../semantic-project-folders.js';
-type SetupDialogGetByRoleMethodT = Locator['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -33,7 +32,7 @@ export function registerVscodeBridgeWorkspaceEmptySelectionCase(): void {
       }
 
       await setup.dialog.getByRole('button', { name: 'Close VS Code bridge settings' }).click();
-      const selectionError: ReturnType<SetupDialogGetByRoleMethodT> = setup.dialog.getByRole('alert');
+      const selectionError: Locator = setup.dialog.getByRole('alert');
       await selectionError.waitFor({ state: 'visible' });
       const emptySelectionErrorText: string = await selectionError.innerText();
       const emptySelectionErrorPattern: RegExp = /select at least one workspace folder/i;

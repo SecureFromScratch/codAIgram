@@ -38,7 +38,7 @@ export function registerClassStorageRejectsRemovedShapeCase(): void {
       const expectedClassesAfterInvalidLegacyData: CurrentClass[] = [];
       assert.deepEqual(classesAfterInvalidLegacyData, expectedClassesAfterInvalidLegacyData);
       const detailsAfterInvalidLegacyData: ClassDetailsT[] = await repository.getDetails('mock-project', [legacyName]);
-      const expectedDetailsAfterInvalidLegacyData: ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([]);
+      const expectedDetailsAfterInvalidLegacyData: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([]);
       assert.deepEqual(detailsAfterInvalidLegacyData, expectedDetailsAfterInvalidLegacyData);
       await database.collection(`projects/mock-project/${collection}_snapshots`).doc(snapshotName).set({
         value: {

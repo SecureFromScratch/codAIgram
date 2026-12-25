@@ -1,10 +1,13 @@
-import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import { GenerifiedCodingIdentifier, type ClassDetailsT } from '@codaigram/shared/class-types';
 import type { Locator } from "playwright";
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { page, setVisualClasses, VISUAL_CLASSES } from "../../test-support.js";
 import { onlyForTests } from '@codaigram/shared/class-types';
+import type { Result } from 'neverthrow';
+
+type ParsedCodingIdentifierResultT = Result<GenerifiedCodingIdentifier, Error>;
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -43,12 +46,20 @@ interface ConnectorPoint {
 
 function renameDiagramClass(item: ClassDetailsT): ClassDetailsT {
   if (item.name.exposeUnchecked() !== "ClassDiagram") return item;
-  return onlyForTests.vv_ClassDetails.parse({
-    name: "AClassDiagram",
-    component: '',
+  const renamedName: ParsedCodingIdentifierResultT = GenerifiedCodingIdentifier.tryParse("AClassDiagram");
+  if (!renamedName.isOk()) assert.fail(renamedName.error.message);
+  const renamed: ClassDetailsT = {
+    name: renamedName.value,
+    component: item.component,
+    sourceFile: item.sourceFile,
     methods: item.methods,
     relations: item.relations,
-  });
+    ...(item.usage ? { usage: item.usage } : {}),
+    ...(item.modifiedAt ? { modifiedAt: item.modifiedAt } : {}),
+    ...(item.state ? { state: item.state } : {}),
+    ...(item.aliasType !== undefined ? { aliasType: item.aliasType } : {}),
+  };
+  return renamed;
 }
 
 function readConnectorPointsInBrowser(element: SVGPathElement): ConnectorPoint[] {

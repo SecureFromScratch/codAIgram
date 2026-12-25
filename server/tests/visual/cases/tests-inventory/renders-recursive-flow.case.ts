@@ -7,8 +7,6 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
-type DiagramLocatorMethodT = Locator['locator'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -74,12 +72,12 @@ export function registerRecursiveFlowCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /recursive-flow/u }).click();
 
-      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.recursive-flow' });
+      const diagram: Locator = page.getByRole('figure', { name: 'Sequence diagram for diagram.recursive-flow' });
       await diagram.waitFor({ state: 'visible' });
       const renderedParticipantNames: string[] = await diagram.locator('.test-sequence-participant').allTextContents();
       const expectedParticipantNames: string[] = ['Test', 'load', 'parse'];
       assert.deepEqual(renderedParticipantNames, expectedParticipantNames);
-      const recursiveMessage: ReturnType<DiagramLocatorMethodT> = diagram.locator('.sequence-message[data-kind="recursive"]');
+      const recursiveMessage: Locator = diagram.locator('.sequence-message[data-kind="recursive"]');
       const recursiveCallSourceParticipant: string = await recursiveMessage.getAttribute('data-from') ?? '';
       assert.equal(recursiveCallSourceParticipant, 'parse');
       const recursiveCallTargetParticipant: string = await recursiveMessage.getAttribute('data-to') ?? '';

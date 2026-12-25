@@ -1,6 +1,8 @@
 import { FieldValue, Firestore, Timestamp, type DocumentReference, type DocumentSnapshot } from '@google-cloud/firestore';
 import { createHash } from 'node:crypto';
-import { parseClassDetails, validateExposedCompositeType, vv_ClassMember } from '@codaigram/shared/class-types';
+import { GenerifiedCodingIdentifier, parseClassDetails, vv_ClassMember } from '@codaigram/shared/class-types';
+import { ValidationError } from '@untrust/vv/zod';
+import type { Result } from 'neverthrow';
 import type { ArgsListT, ClassMemberT } from '@codaigram/shared/class-types';
 import { logAndThrow, logFirestoreOperationFailure } from './server_utils.js';
 import { StorageError } from './storage-error.js';
@@ -11,7 +13,7 @@ import type { DatabaseClassChange, DatabaseClassDelta } from './memory-repositor
 import { testRecordHistory, updateTestRecord } from './test-history.js';
 import { classUpdateStatus, InvalidClassRevisionError, rebuildClassHistory, reviseClass } from './class-revision.js';
 import { createNonCryptoGuid } from './non-crypto-guid.js';
-import { parseStoredClassRevision, parseStoredClassRevisionEnvelope, parseStoredClassSnapshot, reduceStoredClassSnapshot } from './class-storage-schema.js';
+import { classDetailsFromStoredSnapshot, parseStoredClassRevision, parseStoredClassRevisionEnvelope, parseStoredClassSnapshot, reduceStoredClassSnapshot } from './class-storage-schema.js';
 import type { StoredClassSnapshotT } from './class-storage-schema.js';
 import type { ClassHistory, ClassOrigin, ClassRevision, ClassUpdate, CurrentClass, CurrentMember, CurrentRelation, RevisionResult } from './class-revision.js';
 
@@ -29,6 +31,11 @@ function classMemberFromCurrent(member: CurrentMember): ClassMemberT {
     name: member.name,
     overloads: member.overloads.map((overload) : ArgsListT => overload.args),
   });
+}
+
+function isValidClassHistoryName(value: string): boolean {
+  const parsed: Result<GenerifiedCodingIdentifier, ValidationError> = GenerifiedCodingIdentifier.tryParse(value);
+  return parsed.isOk() && parsed.value.exposeUnchecked() === value;
 }
 
 function classRelationFromCurrent(relation: CurrentRelation) {
@@ -52,34 +59,6 @@ function classDetailsFromCurrent(value: CurrentClass): ClassDetailsT {
     relations: value.relations.map(classRelationFromCurrent),
     state: value.state,
   })) as unknown, logAndThrow);
-}
-
-function classDetailsFromStored(value: StoredClassSnapshotT): ClassDetailsT {
-  return parseClassDetails({
-    name: value.name.exposeUnchecked(),
-    component: value.component === '' ? '' : value.component.exposeUnchecked(),
-    usage: value.usage,
-    sourceFile: value.sourceFile?.exposeUnchecked(),
-    modifiedAt: value.modifiedAt?.exposeUnchecked(),
-    aliasType: value.aliasType === undefined ? undefined : validateExposedCompositeType(value.aliasType, logAndThrow),
-    methods: value.methods.map((member) => ({
-      name: member.name === '' ? '' : member.name.exposeUnchecked(),
-      overloads: member.overloads.map((overload) => ({
-        args: overload.args.map((field) => ({
-          arg: typeof field.arg === 'string' ? field.arg : field.arg.exposeUnchecked(),
-          t: validateExposedCompositeType(field.t, logAndThrow),
-        })),
-      })),
-    })),
-    relations: value.relations.map((relation) => ({
-      kind: relation.kind,
-      name: relation.name === '' ? '' : relation.name.exposeUnchecked(),
-      target: relation.target.exposeUnchecked(),
-      many: relation.many,
-      ...(relation.member !== undefined ? { member: relation.member.exposeUnchecked() } : {}),
-    })),
-    state: value.state,
-  }, logAndThrow);
 }
 
 function isTestDetails(value: unknown): value is TestDetails {
@@ -175,9 +154,9 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
       const data: FirebaseFirestore.DocumentData | undefined = snapshot.data();
       if (!data) logAndThrow(new Error('Stored class snapshot is invalid.'));
       if (typeof data.renamedTo === 'string') continue;
-      const storedClassSnapshot = parseStoredClassSnapshot(data.value, snapshot.id);
+      const storedClassSnapshot: StoredClassSnapshotT = parseStoredClassSnapshot(data.value, snapshot.id);
       if (storedClassSnapshot.name.exposeUnchecked() !== names.at(index)) logAndThrow(new Error('Stored class snapshot is invalid.'));
-      result.push(classDetailsFromStored(storedClassSnapshot));
+      result.push(classDetailsFromStoredSnapshot(storedClassSnapshot));
     }
     return result;
   }
@@ -264,7 +243,7 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
         if (data && (!Number.isSafeInteger(data.revisionCount) || data.revisionCount < 1)) logAndThrow(new Error('Stored class snapshot is invalid.'));
         let ordinal: number = data ? data.revisionCount as number : 0;
         const historyName: string = data?.historyName ?? sourceSnapshots[index]!.id;
-        if (!/^[A-Za-z_][A-Za-z0-9_]{0,99}$/.test(historyName)) logAndThrow(new Error('Stored class history location is invalid.'));
+        if (!isValidClassHistoryName(historyName)) logAndThrow(new Error('Stored class history location is invalid.'));
         if (result.changes.length === 0 && data) {
           // Preserve refreshed file metadata in the current snapshot without adding a semantic revision.
           const cleanCurrent: FirebaseFirestore.DocumentData = JSON.parse(JSON.stringify(result.current)) as FirebaseFirestore.DocumentData;
@@ -337,7 +316,7 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
     const classes: CurrentClass[] = [];
     for (const document of snapshot.docs) {
       if (typeof document.data().renamedTo === 'string') continue;
-      const storedClassSnapshot = parseStoredClassSnapshot(document.data().value, document.id);
+      const storedClassSnapshot: StoredClassSnapshotT = parseStoredClassSnapshot(document.data().value, document.id);
       const currentClassSnapshot: CurrentClass = reduceStoredClassSnapshot(storedClassSnapshot, document.id);
       if (currentClassSnapshot.name !== document.id) logAndThrow(new Error('Stored class snapshot is invalid.'));
 // UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
@@ -357,10 +336,10 @@ export class FirestoreClassRepository implements ClassRepository, TestInventoryR
         if (data && typeof data.renamedTo === 'string') return { found: false as const };
         if (!data || !Number.isSafeInteger(data.revisionCount) || data.revisionCount < 1) return logAndThrow(new Error('Stored class snapshot is invalid.'));
         const historyName: string = data.historyName ?? name;
-        if (!/^[A-Za-z_][A-Za-z0-9_]{0,99}$/.test(historyName)) return logAndThrow(new Error('Stored class history location is invalid.'));
+        if (!isValidClassHistoryName(historyName)) return logAndThrow(new Error('Stored class history location is invalid.'));
         const revisions: FirebaseFirestore.QuerySnapshot = await transaction.get(this.#collectionForProject(projectName, `${this.#collection}_snapshots`).doc(historyName).collection('revisions').orderBy('ordinal'));
         if (revisions.size !== data.revisionCount) return logAndThrow(new StorageError(ERROR_CODES.CLASS_HISTORY_INCOMPLETE, 'Stored class history is incomplete.'));
-        const storedClassSnapshot = parseStoredClassSnapshot(data.value, current.id);
+        const storedClassSnapshot: StoredClassSnapshotT = parseStoredClassSnapshot(data.value, current.id);
         const currentClassSnapshot: CurrentClass = reduceStoredClassSnapshot(storedClassSnapshot, current.id);
         if (currentClassSnapshot.name !== name) return logAndThrow(new Error('Stored class snapshot is invalid.'));
         const history: ClassRevision[] = [];

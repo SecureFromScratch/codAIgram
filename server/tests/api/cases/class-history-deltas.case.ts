@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { AI, SCAN, USER, classData, classDetailsFromJson, classDetailsFromResponseJson, initial, runWithServer, update } from '../support/class-history-support.js';
-import type { ClassDto, ClassHistory, CurrentClassDto } from '../support/class-history-support.js';
+import type { ClassDto, ClassHistory, CurrentClassDto, CurrentClassMethodWithArgumentsDto, CurrentClassOverloadWithArgumentsDto } from '../support/class-history-support.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
 import { onlyForTests } from '@codaigram/shared/class-types';
 
 
@@ -35,10 +36,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
         name: 'heading',
         modifies: 'title',
         origin: AI,
-        overloads: [{
-          args: [{ arg: '+RW', t: 'string' }],
-          origin: AI,
-        }],
+        overloads: [{ args: [{ arg: '+RW', t: 'string' }], origin: AI }],
       },
       {
         name: 'find',
@@ -72,14 +70,17 @@ async function runServerFixtureBody0(base: string): Promise<void> {
     relations: [],
   };
   await update(base, third, USER);
-  const current = classDetailsFromResponseJson(await (await loggedFetch(`${base}/getClasses`)).json());
+  const current: readonly ClassDetailsT[] = classDetailsFromResponseJson(await (await loggedFetch(`${base}/getClasses`)).json());
   const currentClassData: CurrentClassDto = classData(third);
+  const projectedMethods: CurrentClassMethodWithArgumentsDto[] = currentClassData.methods.map((member): CurrentClassMethodWithArgumentsDto => ({
+    name: member.name,
+    overloads: member.overloads.map((args): CurrentClassOverloadWithArgumentsDto => ({ args })),
+  }));
   const expectedCurrentClassAfterUpdate: unknown = [classDetailsFromJson({
-    ...currentClassData,
-    methods: currentClassData.methods.map((member): { name: string; overloads: { args: CurrentClassDto['methods'][number]['overloads'][number] }[] } => ({
-      name: member.name,
-      overloads: member.overloads.map((args): { args: CurrentClassDto['methods'][number]['overloads'][number] } => ({ args })),
-    })),
+    name: currentClassData.name,
+    component: currentClassData.component,
+    methods: projectedMethods,
+    relations: currentClassData.relations,
   })];
   assert.deepEqual(current, expectedCurrentClassAfterUpdate);
   const response: Response = await loggedFetch(`${base}/getClassesHistory`, {

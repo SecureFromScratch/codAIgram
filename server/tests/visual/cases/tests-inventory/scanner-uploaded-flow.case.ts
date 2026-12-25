@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import assert from 'node:assert/strict';
 import { spawn, type ChildProcessWithoutNullStreams } from 'node:child_process';
 import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -8,10 +9,9 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, visualApiBaseUrl } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
-import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type RunningMockBridge } from '../../support/mock-bridge.js';
+import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type RunningMockBridge, type TestFlow } from '../../support/mock-bridge.js';
 
 type VisualPageT = typeof page;
-type PageRoleLocatorT = ReturnType<VisualPageT['getByRole']>;
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'renders flow metadata uploaded by the scanner through the server API',
@@ -100,7 +100,7 @@ export function registerScannerUploadedFlowCase(): void {
         scannerLogPath,
       ]);
 
-      const generatedFlow: MockTestFlowResponse['flow'] = JSON.parse(readFileSync(flowPath, 'utf8')) as MockTestFlowResponse['flow'];
+      const generatedFlow: TestFlow = JSON.parse(readFileSync(flowPath, 'utf8')) as TestFlow;
       assert.equal(generatedFlow.testname, 'scanner-generated-flow');
       const expectedWorkFolder: string = sourceRoot.replace(/\\/gu, '/');
       const response: MockTestFlowResponse = {
@@ -130,7 +130,7 @@ export function registerScannerUploadedFlowCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: new RegExp(CASE_NAME, 'u') }).click();
 
-      const diagram: PageRoleLocatorT = page.getByRole('figure', { name: `Sequence diagram for model.${CASE_NAME}` });
+      const diagram: Locator = page.getByRole('figure', { name: `Sequence diagram for model.${CASE_NAME}` });
       await diagram.waitFor({ state: 'visible' });
        const renderedParticipantNames: string[] = await diagram.locator('.test-sequence-participant').allTextContents();
        const expectedParticipantNames: string[] = ['Test', 'loadClasses'];

@@ -3,6 +3,7 @@ import { Model } from '../../../src/model-current/index';
 import type { Result } from 'neverthrow';
 import { logAndThrow } from '../../../src/client_utils/index';
 import type { ClassDetailsT } from '@codaigram/shared/class-types';
+import { CodingIdentifier } from '@untrust/vv/prebuilt';
 import type { TestCaseMetadata } from '../../test-case-metadata';
 
 const CLASS_TEXTS: readonly string[] = [
@@ -40,7 +41,11 @@ export function registerModelParseBlocksUpdateCase(): void {
     const child: Result<ClassDetailsT, Error> = model.current.tryGetModel('Child');
     expect(root.isOk()).toBe(true);
     expect(child.isOk()).toBe(true);
-    if (root.isOk()) expect(root.value.relations[0]?.target).toBe('Child');
-    if (child.isOk()) expect(child.value.methods[0]?.name).toBe('name');
+    const rootRelationTarget: CodingIdentifier | 'missing' = root.isOk() ? root.value.relations[0]!.target : 'missing';
+    const childMethodName: CodingIdentifier | '' | 'missing' = child.isOk() ? child.value.methods[0]!.name : 'missing';
+    const expectedRootTarget: CodingIdentifier = new CodingIdentifier('Child');
+    const expectedChildMethodName: CodingIdentifier = new CodingIdentifier('name');
+    expect(rootRelationTarget).toEqual(expectedRootTarget);
+    expect(childMethodName).toEqual(expectedChildMethodName);
   });
 }

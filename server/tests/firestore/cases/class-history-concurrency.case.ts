@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { createLocalFirestore, FirestoreClassRepository } from '../../../dist/firestore-repository.js';
-import type { ClassOrigin, ClassUpdate } from '../../../dist/class-revision.js';
+import type { ClassHistory, ClassOrigin, ClassUpdate } from '../../../dist/class-revision.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import { onlyForTests } from '@codaigram/shared/class-types';
 
@@ -38,7 +38,7 @@ export function registerClassHistoryConcurrencyCase(): void {
       const recordedRevisionOriginNames: Set<string> = new Set(revisions.docs.map((item) : string => item.data().value.origin.name));
       const expectedRevisionOriginNames: Set<string> = new Set(['scanner', 'alice', 'bob']);
       assert.deepEqual(recordedRevisionOriginNames, expectedRevisionOriginNames);
-      const history: Awaited<ReturnType<FirestoreClassRepository['getClassHistory']>> = await repository.getClassHistory("mock-project", ['Notebook']);
+      const history: ClassHistory[] = await repository.getClassHistory("mock-project", ['Notebook']);
       const aliceMethodChangeIsInHistory: boolean | undefined = history[0]?.methods.some((item) : unknown => item.name === 'aliceEdit');
       assert.ok(aliceMethodChangeIsInHistory);
       const bobMethodChangeIsInHistory: boolean | undefined = history[0]?.methods.some((item) : unknown => item.name === 'bobEdit');

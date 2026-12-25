@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../server-address.js';
 import assert from 'node:assert/strict';
 import type { Server } from 'node:net';
 import { test } from 'node:test';
@@ -44,12 +45,11 @@ interface TestInventoryEntry {
 
 export function registerFlowInventoryCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(new MemoryClassRepository()).listen(0, '127.0.0.1');
+    const server: Server = createApp(new MemoryClassRepository()).listen(0, '127.0.0.1');
     try {
       await new Promise<void>((resolve) => server.once('listening', resolve));
-      const address: ReturnType<Server['address']> = server.address();
-      assert.ok(address && typeof address !== 'string');
-      const baseUrl: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
+      const port: number = requireListeningPort(server);
+      const baseUrl: string = `http://127.0.0.1:${String(port)}/api/mock-project`;
       const testInfo: TestUpdate = {
         group: 'model',
         name: 'parse',

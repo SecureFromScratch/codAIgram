@@ -9,6 +9,7 @@ import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import { page, setVisualClasses } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 import { onlyForTests } from '@codaigram/shared/class-types';
+import { Filepath } from '@codaigram/shared/file-and-path';
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -136,7 +137,7 @@ async function checkClassSource(item: ClassDetailsT): Promise<void> {
   const text: string = await tooltip.innerText();
   const tooltipIncludesClassName: boolean = text.includes(className);
   assert.ok(tooltipIncludesClassName);
-  const tooltipIncludesSourceFile: boolean = item.sourceFile ? text.includes(item.sourceFile.exposeUnchecked()) : false;
+  const tooltipIncludesSourceFile: boolean = item.sourceFile instanceof Filepath && text.includes(item.sourceFile.exposeUnchecked());
   assert.ok(tooltipIncludesSourceFile);
   const tooltipIncludesModificationDate: boolean = item.modifiedAt ? text.includes(item.modifiedAt.exposeUnchecked()) : false;
   assert.ok(tooltipIncludesModificationDate);

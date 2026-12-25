@@ -17,8 +17,6 @@ function extractedServerTestCallback019(element: HTMLElement): ScrollContainerMe
 }); }
 
 
-type PageGetByRoleMethodT = Page['getByRole'];
-type DiagramLocatorMethodT = Locator['locator'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -78,7 +76,7 @@ export function registerLargeFlowScrollCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /large-flow/u }).click();
 
-      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.large-flow' });
+      const diagram: Locator = page.getByRole('figure', { name: 'Sequence diagram for diagram.large-flow' });
       await diagram.waitFor({ state: 'visible' });
       const initialDimensions: ScrollContainerMetrics = await diagram.evaluate(extractedServerTestCallback019);
       const participantListNeedsHorizontalScroll: boolean = initialDimensions.scrollWidth > initialDimensions.clientWidth;
@@ -89,7 +87,7 @@ export function registerLargeFlowScrollCase(): void {
         element.scrollLeft = element.scrollWidth;
         element.scrollTop = element.scrollHeight;
       });
-      const lastMessage: ReturnType<DiagramLocatorMethodT> = diagram.locator('.sequence-message').last();
+      const lastMessage: Locator = diagram.locator('.sequence-message').last();
       // UNTRUST-ALLOW-NULLISH: Playwright boundingBox returns null whenever a locator has no visible rendered element. Keep that null in the test data so the following explicit assertion fails with a useful missing-diagram message instead of concealing the condition or dereferencing an invalid box.
       const diagramBox: {
         readonly x: number;

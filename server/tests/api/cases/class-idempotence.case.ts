@@ -5,10 +5,9 @@ import { test } from 'node:test';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import { SCAN, classData, initial, runWithServer, update } from '../support/class-history-support.js';
 import { classDetailsFromJson, classDetailsFromResponseJson } from '../support/class-history-support.js';
-import type { ClassHistory, CurrentClassDto } from '../support/class-history-support.js';
+import type { ClassHistory, CurrentClassDto, CurrentClassMethodWithArgumentsDto, CurrentClassOverloadWithArgumentsDto } from '../support/class-history-support.js';
 import type { ClassDetailsT } from '@codaigram/shared/class-types';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
-import { onlyForTests } from '@codaigram/shared/class-types';
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -34,7 +33,7 @@ async function runServerFixtureBody0(base: string): Promise<void> {
   await update(base, input, SCAN);
   const second: ClassDetailsT[] = classDetailsFromResponseJson(await (await loggedFetch(`${base}/getClasses`)).json());
   assert.deepEqual(second, first);
-  const expectedIdempotentClassData: ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([classDetailsFromCurrentClassDto(classData(input))]);
+  const expectedIdempotentClassData: readonly ClassDetailsT[] = [classDetailsFromCurrentClassDto(classData(input))];
   assert.deepEqual(second, expectedIdempotentClassData);
   const historyResponse: Response = await loggedFetch(`${base}/getClassesHistory`, {
     method: 'POST',
@@ -61,11 +60,14 @@ async function runServerFixtureBody0(base: string): Promise<void> {
 }
 
 function classDetailsFromCurrentClassDto(value: CurrentClassDto): ClassDetailsT {
+  const methods: CurrentClassMethodWithArgumentsDto[] = value.methods.map((member): CurrentClassMethodWithArgumentsDto => ({
+    name: member.name,
+    overloads: member.overloads.map((args): CurrentClassOverloadWithArgumentsDto => ({ args })),
+  }));
   return classDetailsFromJson({
-    ...value,
-    methods: value.methods.map((member): { name: string; overloads: { args: CurrentClassDto['methods'][number]['overloads'][number] }[] } => ({
-      name: member.name,
-      overloads: member.overloads.map((args): { args: CurrentClassDto['methods'][number]['overloads'][number] } => ({ args })),
-    })),
+    name: value.name,
+    component: value.component,
+    methods,
+    relations: value.relations,
   });
 }

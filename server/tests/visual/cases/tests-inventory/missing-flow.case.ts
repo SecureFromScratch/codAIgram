@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import type { Page } from 'playwright';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
@@ -7,7 +8,6 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -51,7 +51,7 @@ export function registerMissingTestFlowCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /missing-flow/u }).click();
 
-      const failure: ReturnType<PageGetByRoleMethodT> = page.getByRole('alert');
+      const failure: Locator = page.getByRole('alert');
       await failure.waitFor({ state: 'visible' });
       const missingFlowErrorText: string = await failure.textContent() ?? '';
       assert.equal(missingFlowErrorText, 'Generated flow file was not found in the selected workspace.');

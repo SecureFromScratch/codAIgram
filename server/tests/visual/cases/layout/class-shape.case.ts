@@ -2,7 +2,7 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from 'playwright';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { page, setVisualClasses } from '../../test-support.js';
+import { page, setVisualClassesFromJson } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'class shape follows its members when the selected class changes',
@@ -17,7 +17,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerClassShapeCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses([
+    await setVisualClassesFromJson([
       { 
         name: 'Alpha',
         component: '', 

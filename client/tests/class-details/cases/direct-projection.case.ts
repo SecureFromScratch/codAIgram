@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { classDetailsToDiagramSet, type ClassDetailsT } from '../../../src/class-projection/index';
 import type { TestCaseMetadata } from '../../test-case-metadata';
 import type { Diagram } from '../../../src/model/index';
+import { onlyForTests } from '@codaigram/shared/class-types';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'projects scanned class details without reparsing them as DSL',
@@ -14,12 +15,12 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
   }
 };
 
-const DETAILS: readonly ClassDetailsT[] = [
+const DETAILS: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: 'StandardSchemaV1',
     component: '',
     methods: [{
-      name: '~standard',
+      name: 'standard',
       overloads: [{ args: [{ arg: '+RO', t: 'unknown' }] }]
     }],
     relations: [],
@@ -35,14 +36,14 @@ const DETAILS: readonly ClassDetailsT[] = [
       many: true
     }],
   }
-];
+]);
 
 export function registerDirectProjectionCase(): void {
   test(TEST_CASE_METADATA.title, () => {
     const diagram: Diagram | undefined = classDetailsToDiagramSet(DETAILS);
     const expectedDiagram: object = {
       title: 'StandardSchemaV1',
-      members: ['  ~standard: unknown'],
+      members: ['  standard: unknown'],
       targets: [],
       classes: [{
         title: 'ValueType',

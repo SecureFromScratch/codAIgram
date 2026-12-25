@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../../server-address.js';
 import type { TestCaseMetadata } from "../../test-case-metadata.js";
 import type { ClassHistory } from "../../../dist/class-revision.js";
 import type { DatabaseClassChange } from "../../../dist/memory-repository.js";
@@ -9,11 +10,9 @@ import { createApp } from '../../../dist/app.js';
 import { loggedFetch } from '../../../dist/server_utils.js';
 import type { ClassOrigin, ClassUpdate } from '../../../dist/class-revision.js';
 import type { Server } from 'node:net';
-import type { ClassResponse } from '../../api/support/class-history-support.js';
+import { classResponseFromJson, type ClassResponse } from '../../api/support/class-history-support.js';
 import { onlyForTests } from '@codaigram/shared/class-types';
 
-
-type ServerAddressT = ReturnType<Server["address"]>;
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'preserves class identity and history through Firestore renames and deletion',
@@ -78,7 +77,12 @@ export function registerClassRenameDeleteCase(): void {
       assert.deepEqual(classRenameHistory, expectedClassRenameHistory);
       assert.equal(history[0]?.methods[0]?.history[0]?.origin.version, 'v1');
       const before: DatabaseClassChange | undefined = await reopened.getLastClassChange("mock-project");
-      const updateUsingHistoricalClassName: Promise<unknown> = reopened.updateClassSnapshots("mock-project", [{ name: 'Original', component: '', methods: [], relations: [] }], { kind: 'user', name: 'tester', version: 'v4' });
+      const updateUsingHistoricalClassName: Promise<unknown> = reopened.updateClassSnapshots("mock-project", [{
+        name: 'Original',
+        component: '',
+        methods: [],
+        relations: []
+      }], { kind: 'user', name: 'tester', version: 'v4' });
       await assert.rejects(updateUsingHistoricalClassName);
       const updateRenamingUnknownClass: Promise<unknown> = reopened.updateClassSnapshots("mock-project", [{
         name: 'Missing',
@@ -103,15 +107,13 @@ export function registerClassRenameDeleteCase(): void {
       assert.equal(finalMethodHistoryStatus, 'deleted');
       const latestClassChangeStatus: unknown = (await reopened.getLastClassChange("mock-project"))?.classes?.[0]?.status;
       assert.equal(latestClassChangeStatus, 'deleted');
-      const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(reopened).listen(0, '127.0.0.1');
+      const server: Server = createApp(reopened).listen(0, '127.0.0.1');
       try {
         await new Promise<void>((resolve) => server.once('listening', resolve));
-        const address: ServerAddressT = server.address();
-        // UNTRUST-ALLOW-UNLOGGED-THROW: This test precondition fails before the request exists; node:test records the thrown error and stack in the case result, so application logging would misclassify test setup as an app event.
-        if (!address || typeof address === 'string') throw new Error("Expected the server to listen on a TCP port.");
-        const response: Response = await loggedFetch(`http://127.0.0.1:${address.port}/api/mock-project/getClasses`);
+        const port: number = requireListeningPort(server);
+        const response: Response = await loggedFetch(`http://127.0.0.1:${port}/api/mock-project/getClasses`);
         assert.equal(response.status, 200);
-        const body: ClassResponse = await response.json() as ClassResponse;
+        const body: ClassResponse = classResponseFromJson(await response.json());
         const returnedClassNamesAndStates: unknown = body.classes.map((item) : (string | undefined)[] => [item.name.exposeUnchecked(), item.state]);
         const expectedReturnedClassNamesAndStates: unknown = [['Final', 'deleted']];
         assert.deepEqual(returnedClassNamesAndStates, expectedReturnedClassNamesAndStates);

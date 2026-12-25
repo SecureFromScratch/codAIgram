@@ -60,7 +60,8 @@ export function registerPartialClassTooltipCase(): void {
     assert.equal(regularTooltip, expectedRegularClassTooltip);
     const expectedPartialClassTooltip: string = `${PARTIAL_CLASS_NAME}\nFile: src/partial-tooltip-class.ts\nModified: 2026-11-21T11:30:00.000Z`;
     assert.equal(partialTooltip, expectedPartialClassTooltip);
-    assert.equal(partialWithoutSourceTooltip, PARTIAL_CLASS_WITHOUT_SOURCE_NAME);
+    const expectedPartialClassWithoutSourceTooltip: string = PARTIAL_CLASS_WITHOUT_SOURCE_NAME;
+    assert.equal(partialWithoutSourceTooltip, expectedPartialClassWithoutSourceTooltip);
     const partialTooltipLineCount: number = partialTooltip.split("\n").length;
     const regularTooltipLineCount: number = regularTooltip.split("\n").length;
     assert.equal(partialTooltipLineCount, regularTooltipLineCount);

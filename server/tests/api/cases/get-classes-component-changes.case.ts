@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../../server-address.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from 'node:assert/strict';
 import type { Server } from 'node:net';
@@ -41,12 +42,11 @@ interface GetClassesResponse {
 export function registerGetClassesComponentChangesCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const repository: MemoryClassRepository = new MemoryClassRepository();
-    const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(repository).listen(0, '127.0.0.1');
+    const server: Server = createApp(repository).listen(0, '127.0.0.1');
     try {
       await new Promise<void>((resolve) => server.once('listening', resolve));
-      const address: ReturnType<Server['address']> = server.address();
-      assert.ok(address && typeof address !== 'string');
-      const base: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
+      const port: number = requireListeningPort(server);
+      const base: string = `http://127.0.0.1:${String(port)}/api/mock-project`;
       const initialUpdateResponse: Response = await loggedFetch(`${base}/updateClasses`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../../server-address.js';
 import assert from 'node:assert/strict';
 import type { Server } from 'node:net';
 import { createApp } from '../../../dist/app.js';
@@ -43,11 +44,10 @@ export const UPDATED_TESTS: TestDetails[] = [
   ];
 
 export async function withServer(run: (base: string) => Promise<void>): Promise<void> {
-    const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(new MemoryClassRepository()).listen(0, '127.0.0.1');
+    const server: Server = createApp(new MemoryClassRepository()).listen(0, '127.0.0.1');
     await new Promise<void>((resolve) => server.once('listening', resolve));
-    const address: ReturnType<Server['address']> = server.address();
-    assert.ok(address && typeof address !== 'string');
-    try { await run(`http://127.0.0.1:${address.port}/api/mock-project`); }
+    const port: number = requireListeningPort(server);
+    try { await run(`http://127.0.0.1:${port}/api/mock-project`); }
     finally { await new Promise<void>((resolve, reject) => server.close((error?: Error) => error ? reject(error) : resolve())); }
 }
 

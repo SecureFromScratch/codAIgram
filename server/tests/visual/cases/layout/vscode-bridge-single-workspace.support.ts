@@ -17,11 +17,21 @@ export const SINGLE_WORKSPACE: MockWorkspace = {
 } as const;
 
 function createClassDetailsForWorkspace(classDetails: ClassDetailsT, workspaceName: string): ClassDetailsT {
-  return onlyForTests.vv_ClassDetails.parse({ ...classDetails, component: new FileName(workspaceName) });
+  return {
+    name: classDetails.name,
+    component: new FileName(workspaceName),
+    sourceFile: classDetails.sourceFile,
+    methods: classDetails.methods,
+    relations: classDetails.relations,
+    ...(classDetails.usage ? { usage: classDetails.usage } : {}),
+    ...(classDetails.modifiedAt ? { modifiedAt: classDetails.modifiedAt } : {}),
+    ...(classDetails.state ? { state: classDetails.state } : {}),
+    ...(classDetails.aliasType !== undefined ? { aliasType: classDetails.aliasType } : {}),
+  };
 }
 
 export async function openSingleWorkspaceBridgeSettings(): Promise<ConnectedWorkspacePopup> {
-  const classesWithScannedWorkspace: ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([]);
+  const classesWithScannedWorkspace: ClassDetailsT[] = [...onlyForTests.vv_ClassDetailsList.parse([])];
   for (const classDetails of VISUAL_CLASSES) {
     classesWithScannedWorkspace.push(createClassDetailsForWorkspace(classDetails, SINGLE_WORKSPACE.name));
   }

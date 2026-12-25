@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import type { Page } from 'playwright';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
@@ -7,7 +8,6 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type TestFlow } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -94,7 +94,7 @@ export function registerFlowObjectLabelsCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /object-labels/u }).click();
 
-      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.object-labels' });
+      const diagram: Locator = page.getByRole('figure', { name: 'Sequence diagram for diagram.object-labels' });
       await diagram.waitFor({ state: 'visible' });
        const renderedParticipantNames: string[] = await diagram.locator('.test-sequence-participant strong').allTextContents();
        const expectedParticipantNames: string[] = ['Test', 'PlatformPath', 'node:fs/promises'];

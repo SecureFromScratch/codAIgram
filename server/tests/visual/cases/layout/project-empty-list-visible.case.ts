@@ -1,3 +1,4 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import assert from "node:assert/strict";
 import type { Locator } from "playwright";
 import { test } from "node:test";
@@ -18,7 +19,6 @@ interface LabelStyle {
   color: string;
 }
 
-type LocatorBoundsT = Awaited<ReturnType<Locator["boundingBox"]>>;
 
 function renderedTextBounds(element: Element): VisualBounds {
   const range: Range = document.createRange();
@@ -65,9 +65,9 @@ export function registerProjectEmptyListVisibleCase(): void {
       await selector.hover();
       await settingsButton.waitFor({ state: "visible" });
 
-      const selectorBounds: LocatorBoundsT = await selector.boundingBox();
+      const selectorBounds: OptionalBrowserBoundsT = await selector.boundingBox();
       const textBounds: VisualBounds = await noProjectLabel.evaluate(renderedTextBounds);
-      const settingsBounds: LocatorBoundsT = await settingsButton.boundingBox();
+      const settingsBounds: OptionalBrowserBoundsT = await settingsButton.boundingBox();
       assert.ok(selectorBounds);
       assert.ok(settingsBounds);
       const labelStyle: LabelStyle = await noProjectLabel.evaluate(computedLabelStyle);

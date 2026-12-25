@@ -3,8 +3,9 @@ import { Model } from '../../../src/model-current/index';
 import type { ClassDetailsT } from '@codaigram/shared/class-types';
 import type { Result } from 'neverthrow';
 import type { TestCaseMetadata } from '../../test-case-metadata';
+import { parseClassDetailsFixture } from '../class-details-fixtures';
 
-const CLASS_A: ClassDetailsT = {
+const CLASS_A: ClassDetailsT = parseClassDetailsFixture({
   name: 'A',
   component: '',
   methods: [{
@@ -12,7 +13,7 @@ const CLASS_A: ClassDetailsT = {
     overloads: [{ args: [{ arg: 'value', t: 'string' }] }],
   }],
   relations: [],
-};
+});
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'decompiles and retrieves a class through the current model API',

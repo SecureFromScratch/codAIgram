@@ -1,3 +1,4 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import type { Locator, Page } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
@@ -9,7 +10,6 @@ import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type RunningMockBridge, type TestFlow } from '../../support/mock-bridge.js';
 
-type PageGetByRoleMethodT = Page['getByRole'];
 
 interface AssertionStyle {
   readonly backgroundColor: string;
@@ -81,7 +81,7 @@ export function registerWorkspaceFoldersAssertionDiagramCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /workspace-folders-project/u }).click();
 
-      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { 
+      const diagram: Locator = page.getByRole('figure', { 
         name: 'Sequence diagram for project-scope.workspace-folders-project' });
       await diagram.waitFor({ state: 'visible' });
       const participantNames: string[] = await diagram.locator('.test-sequence-participant strong').allTextContents();
@@ -107,8 +107,8 @@ export function registerWorkspaceFoldersAssertionDiagramCase(): void {
         'scoped.isOk()',
         'scoped.projectName === "project-one"',
       ]);
-      const diagramBox: Awaited<ReturnType<Locator['boundingBox']>> = await diagram.locator('.test-sequence-grid').boundingBox();
-      const assertionBox: Awaited<ReturnType<Locator['boundingBox']>> = await assertionBoxes.first().boundingBox();
+      const diagramBox: OptionalBrowserBoundsT = await diagram.locator('.test-sequence-grid').boundingBox();
+      const assertionBox: OptionalBrowserBoundsT = await assertionBoxes.first().boundingBox();
       assert.ok(diagramBox && assertionBox);
       const assertionBoxWidthMatchesDiagram: boolean = Math.abs(assertionBox.width - diagramBox.width) <= 2;
       assert.ok(assertionBoxWidthMatchesDiagram);

@@ -12,9 +12,9 @@ interface DiagramInspection {
   readonly box: Bounds;
   readonly headerText: Bounds;
   readonly bodyText: Bounds;
-  readonly headerValue: Node["textContent"];
+  readonly headerValue: string;
   readonly memberPanelText: string;
-  readonly inHeader: readonly Node["textContent"][];
+  readonly inHeader: readonly string[];
   readonly target: Bounds;
 }
 interface DiagramInspectionNames {
@@ -45,23 +45,19 @@ function inspectDiagramInBrowser(names: DiagramInspectionNames): DiagramInspecti
       return [...row.childNodes].map(readDiagramNode).join("");
     }
     const { sourceName, targetName }: DiagramInspectionNames = names;
-    const source: ReturnType<Document["querySelector"]> = document.querySelector(
+    const source: unknown = document.querySelector(
       `[data-class-name="${sourceName}"]`,
     );
-    const target: ReturnType<Document["querySelector"]> = document.querySelector(
+    const target: unknown = document.querySelector(
       `[data-class-name="${targetName}"]`,
     );
-    if (!source || !target)
+    if (!(source instanceof Element) || !(target instanceof Element))
       window.logAndThrow(new Error("Expected both class boxes."));
-    const bodyRectangle: ReturnType<Element["querySelector"]> =
-      source.querySelector<SVGRectElement>('rect[joint-selector="body"]');
-    const headerRectangle: ReturnType<Element["querySelector"]> =
-      source.querySelector<SVGRectElement>('rect[joint-selector="header"]');
-    const headerText: ReturnType<Element["querySelector"]> =
-      source.querySelector<SVGTextElement>('text[joint-selector="headerText"]');
-    const bodyText: ReturnType<Element["querySelector"]> =
-      source.querySelector<SVGTextElement>('text[joint-selector="bodyText"]');
-    if (!bodyRectangle || !headerRectangle || !headerText || !bodyText)
+    const bodyRectangle: unknown = source.querySelector<SVGRectElement>('rect[joint-selector="body"]');
+    const headerRectangle: unknown = source.querySelector<SVGRectElement>('rect[joint-selector="header"]');
+    const headerText: unknown = source.querySelector<SVGTextElement>('text[joint-selector="headerText"]');
+    const bodyText: unknown = source.querySelector<SVGTextElement>('text[joint-selector="bodyText"]');
+    if (!(bodyRectangle instanceof SVGRectElement) || !(headerRectangle instanceof SVGRectElement) || !(headerText instanceof SVGTextElement) || !(bodyText instanceof SVGTextElement))
       window.logAndThrow(new Error("Expected a class body, header and two text areas."));
     function bounds(element: Element): Bounds {
       const rectangle: DOMRect = element.getBoundingClientRect();
@@ -81,23 +77,23 @@ function inspectDiagramInBrowser(names: DiagramInspectionNames): DiagramInspecti
         first.top < second.bottom &&
         first.bottom > second.top;
     }
-    const inHeader: Node["textContent"][] = [
+    const inHeader: string[] = [
       ...document.querySelectorAll("svg text"),
     ]
       .filter((element: Element): boolean => intersects(bounds(element), header))
-      .map((element: Element) : string => element.textContent);
+      .map((element: Element) : string => element.textContent ?? '');
     const memberPanelText: string = [...bodyText.querySelectorAll(":scope > tspan")]
       .map(readDiagramRow)
       .join("");
-    const targetRectangle: ReturnType<Element["querySelector"]> = target.querySelector("rect");
-    if (!targetRectangle)
+    const targetRectangle: unknown = target.querySelector("rect");
+    if (!(targetRectangle instanceof Element))
       window.logAndThrow(new Error("Expected a target class box."));
     return {
       header,
       box: bounds(bodyRectangle),
       headerText: bounds(headerText),
       bodyText: bounds(bodyText),
-      headerValue: headerText.textContent,
+      headerValue: headerText.textContent ?? '',
       memberPanelText,
       inHeader,
       target: bounds(targetRectangle),

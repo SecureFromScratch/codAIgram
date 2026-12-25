@@ -1,3 +1,4 @@
+import type { BrowserBounds, OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import type { TestCaseMetadata } from "../../../test-case-metadata.js";
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -113,12 +114,11 @@ interface GraphScrollPosition {
   readonly top: number;
 }
 
-type ClassBoundsT = NonNullable<Awaited<ReturnType<Locator['boundingBox']>>>;
 
-async function verifyClassVisibility(name: string, visible: boolean, box: Locator, original: ClassBoundsT, scroll: GraphScrollPosition): Promise<void> {
+async function verifyClassVisibility(name: string, visible: boolean, box: Locator, original: BrowserBounds, scroll: GraphScrollPosition): Promise<void> {
   await page.locator(`[data-class-name="${name}"]`).click();
   await page.waitForFunction(({ className, expected }) => Boolean(document.querySelector(`[data-class-name="${className}"] [data-eye-badge]`)) === expected, { className: name, expected: visible });
-  const current: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
+  const current: OptionalBrowserBoundsT = await box.boundingBox();
   assert.ok(current);
   const classScreenPositionIsStable: boolean = Math.abs(current.x - original.x) < 1 && Math.abs(current.y - original.y) < 1;
   const classPositionChangeMessage: string = `${name} moved after visibility toggle`;
@@ -130,7 +130,7 @@ async function verifyClassVisibility(name: string, visible: boolean, box: Locato
 async function verifyClassPosition(name: string): Promise<void> {
   const box: Locator = page.locator(`[data-class-name="${name}"] rect`).first();
   await box.scrollIntoViewIfNeeded();
-  const original: Awaited<ReturnType<Locator['boundingBox']>> = await box.boundingBox();
+  const original: OptionalBrowserBoundsT = await box.boundingBox();
   assert.ok(original);
   const scroll: GraphScrollPosition = await page.locator('.canvas').evaluate((element: HTMLElement) => ({ left: element.scrollLeft, top: element.scrollTop }));
   await verifyClassVisibility(name, true, box, original, scroll);

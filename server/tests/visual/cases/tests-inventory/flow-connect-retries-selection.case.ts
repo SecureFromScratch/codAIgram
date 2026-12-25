@@ -1,3 +1,4 @@
+import type { Locator } from 'playwright';
 import type { Page } from 'playwright';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
@@ -6,7 +7,6 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { mockFlowCall, removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -63,7 +63,7 @@ export function registerFlowConnectRetriesSelectionCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /retries-after-connect/u }).click();
 
-      const settings: ReturnType<PageGetByRoleMethodT> = page.getByRole('dialog', { name: 'VS Code workspaces' });
+      const settings: Locator = page.getByRole('dialog', { name: 'VS Code workspaces' });
       await settings.waitFor({ state: 'visible' });
       await settings.getByRole('textbox', { name: 'VS Code bridge link' }).fill(mockBridge.connectionUrl);
       await settings.getByRole('button', { name: 'Connect' }).click();
@@ -71,7 +71,7 @@ export function registerFlowConnectRetriesSelectionCase(): void {
       await settings.getByRole('button', { name: 'Close VS Code bridge settings' }).click();
       await settings.waitFor({ state: 'hidden' });
 
-      const sequenceDiagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', {
+      const sequenceDiagram: Locator = page.getByRole('figure', {
         name: 'Sequence diagram for pairing.retries-after-connect',
       });
       await sequenceDiagram.waitFor({ state: 'visible' });

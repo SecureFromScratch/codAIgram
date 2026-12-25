@@ -15,13 +15,18 @@ const CLASS_DETAILS: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList
     methods: [
       {
         name: 'toPublicValueWithAnIntentionallyLongMethodName',
-        overloads: [{ args: [{ arg: '+RET', t: 'string' }, { arg: 'value', t: 'ATypeWithAnIntentionallyLongName' }] }],
+        overloads: [{
+          args: [{ arg: '+RET', t: 'string' }, { arg: 'value', t: 'ATypeWithAnIntentionallyLongName' }]
+        }],
       },
       {
         name: 'toPublicRepresentationWithAnotherLongMethodName',
-        overloads: [{ args: [{ arg: '+RET', t: 'string' }, { 
-          arg: 'value', 
-          t: 'AnotherTypeWithAnIntentionallyLongName' }] }],
+        overloads: [{
+          args: [{ arg: '+RET', t: 'string' }, {
+            arg: 'value',
+            t: 'AnotherTypeWithAnIntentionallyLongName'
+          }]
+        }],
       },
     ],
     relations: [],
@@ -32,23 +37,33 @@ const CLASS_DETAILS: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList
     methods: [
       {
         name: 'operation',
-        overloads: [{ args: [{ arg: '+RO', t: 'ATypeWithAnIntentionallyLongName' }] }],
+        overloads: [{
+          args: [{ arg: '+RO', t: 'ATypeWithAnIntentionallyLongName' }]
+        }],
       },
       {
         name: 'startedAt',
-        overloads: [{ args: [{ arg: '+RO', t: 'ASecondTypeWithAnIntentionallyLongName' }] }],
+        overloads: [{
+          args: [{ arg: '+RO', t: 'ASecondTypeWithAnIntentionallyLongName' }]
+        }],
       },
       {
         name: 'resolve',
-        overloads: [{ args: [{ 
-          arg: '+RW', 
-          t: 'PendingBridgeClientResultWithAnIntentionallyLongName' }] }],
+        overloads: [{
+          args: [{
+            arg: '+RW',
+            t: 'PendingBridgeClientResultWithAnIntentionallyLongName'
+          }]
+        }],
       },
       {
         name: 'resolveCallback',
-        overloads: [{ args: [{ 
-          arg: '+RW', 
-          t: '(...args: string[]) => PendingBridgeClientResultWithAnIntentionallyLongName' }] }],
+        overloads: [{
+          args: [{
+            arg: '+RW',
+            t: '(...args: string[]) => PendingBridgeClientResultWithAnIntentionallyLongName'
+          }]
+        }],
       },
     ],
     relations: [],

@@ -76,7 +76,7 @@ interface MockCodeResponse {
 }
 
 interface MockFlowCallOptions {
-  readonly parameters?: TestFlowCall['parameters'];
+  readonly parameters?: readonly TestFlowParameter[];
   readonly recursiveCall?: readonly string[];
   readonly line?: number;
 }
@@ -194,9 +194,13 @@ export async function startMockBridgeWithFolders(
 
 function flattenMockWorkspacePaths(folders: readonly MockWorkspace[]): readonly string[] {
   return folders.flatMap((folder: MockWorkspace): string | readonly string[] => [
-    folder.uri,
+    scannedPathFromWorkspaceUri(folder.uri),
     ...flattenMockWorkspacePaths(folder.subfolders ?? []),
   ]);
+}
+
+function scannedPathFromWorkspaceUri(uri: string): string {
+  return decodeURIComponent(uri.replace(/^file:\/\//u, '').replace(/^\//u, ''));
 }
 
 interface ResolveMockPort {

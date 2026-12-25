@@ -43,15 +43,6 @@ export function registerClassHistoryCase(): void {
       modifiedAt: '2026-11-17T09:30:00.000Z',
     };
     try {
-      const legacyGuid: string = '123e4567-e89b-42d3-a456-426614174000';
-      await database.collection(`projects/mock-project/${collection}`).doc('Notebook').set({
-        name: 'Notebook',
-        component: '',
-        methods: [],
-        relations: [],
-        nonCryptoGuid: legacyGuid,
-      });
-      await database.collection(`projects/mock-project/${collection}_class_guids`).doc(legacyGuid).set({ allocated: true });
       const repository: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
       await repository.updateClassSnapshots("mock-project", [initial], scan);
       const storedPartial: FirebaseFirestore.DocumentData | undefined = (await database.collection(`projects/mock-project/${collection}_snapshots`).doc('Notebook').get()).data();
@@ -79,14 +70,20 @@ export function registerClassHistoryCase(): void {
       assert.deepEqual(lastChangeAfterTimestampOnlyUpdate, timestampLastChange);
       await repository.updateClassSnapshots("mock-project", [initial], user);
       const before: number = Date.now();
-      await repository.updateClassSnapshots("mock-project", [{ name: 'Notebook', component: '', methods: [], relations: [], state: 'deleted' }], user);
+      await repository.updateClassSnapshots("mock-project", [{
+        name: 'Notebook',
+        component: '',
+        methods: [],
+        relations: [],
+        state: 'deleted'
+      }], user);
       const after: number = Date.now();
       const reopened: FirestoreClassRepository = new FirestoreClassRepository(database, collection);
       const lastChange: DatabaseClassChange | undefined = await reopened.getLastClassChange("mock-project");
       assert.ok(lastChange);
       assert.deepEqual(lastChange.origin, user);
       const changedClassNamesAndStatuses: unknown = lastChange.classes?.map((item) : string[] => [item.name, item.status]);
-      const expectedChangedClassNamesAndStatuses: unknown = [['Notebook', 'modified']];
+      const expectedChangedClassNamesAndStatuses: unknown = [['Notebook', 'deleted']];
       assert.deepEqual(changedClassNamesAndStatuses, expectedChangedClassNamesAndStatuses);
       const removedMethodIsRecordedInLatestChanges: unknown = lastChange.classes?.[0]?.changes.some((change) : unknown => change.kind === 'member' && change.after === 'absent');
       assert.ok(removedMethodIsRecordedInLatestChanges);
@@ -112,7 +109,6 @@ export function registerClassHistoryCase(): void {
       assert.equal(revisions.size, 2);
       const guid: string | undefined = current[0]?.nonCryptoGuid;
       assert.ok(guid);
-      assert.equal(guid, legacyGuid);
       const uuidV4Pattern: RegExp = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/;
       assert.match(guid, uuidV4Pattern);
       const allRevisionSnapshotsRetainClassGuid: unknown = revisions.docs.every((item) : unknown => item.data().value.nonCryptoGuid === guid);

@@ -17,4 +17,4 @@ export const ERROR_CODES: ErrorCodes = {
   CLASS_UPDATE_INVALID: 'class-update.invalid',
 } as const;
 
-export type StorageErrorCodeT = ErrorCodes['CLASS_HISTORY_INCOMPLETE' | 'CLASS_REVISION_INVALID'];
+export type StorageErrorCodeT = 'CLASS_HISTORY_INCOMPLETE' | 'CLASS_REVISION_INVALID';

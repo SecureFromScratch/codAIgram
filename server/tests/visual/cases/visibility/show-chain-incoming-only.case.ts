@@ -22,7 +22,7 @@ function extractedServerTestCallback043(): string[] {
 
 
 
-const MOCK_PROJECT_CLASSES: ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
+const MOCK_PROJECT_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: 'Task',
     component: '',

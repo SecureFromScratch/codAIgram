@@ -5,16 +5,16 @@ import { page } from "../../test-support.js";
 import type { OwnershipConnectorVisual } from "../../support/visual-test-types.js";
 
 function extractedServerTestCallback015(): OwnershipConnectorVisual {
-  const header: ReturnType<Document["querySelector"]> = document.querySelector(
+  const header: unknown = document.querySelector(
     '[data-class-name="ClassDiagram"] rect[joint-selector="header"]',
   );
-  const partial: ReturnType<Document["querySelector"]> = document.querySelector(
+  const partial: unknown = document.querySelector(
     '[data-class-name="Class"] rect[joint-selector="body"]',
   );
-  const link: ReturnType<Document["querySelector"]> = document.querySelector(
+  const link: unknown = document.querySelector(
     '.joint-link path[joint-selector="line"]',
   );
-  if (!header || !partial || !link)
+  if (!(header instanceof Element) || !(partial instanceof Element) || !(link instanceof Element))
   window.logAndThrow(new Error("Expected class boxes and ownership link."));
   const markerId: string | undefined = link
         .getAttribute("marker-start")

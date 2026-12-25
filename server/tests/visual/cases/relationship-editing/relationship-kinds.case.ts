@@ -43,6 +43,7 @@ export function registerRelationshipKindsCase(): void {
     const expectedSourceModel: unknown = {
       name: "Source",
       component: '',
+      sourceFile: 'editor',
       methods: [],
       relations: [
         { kind: "OWNS", name: "owned", target: "Owned", many: true },

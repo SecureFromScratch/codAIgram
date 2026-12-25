@@ -1,3 +1,4 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
@@ -9,7 +10,6 @@ interface ArrowLabelBounds {
   readonly labelHeight: number;
 }
 
-type BoundingBoxT = Awaited<ReturnType<Locator['boundingBox']>>;
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'uses only the vertical spacing needed to fit labels between sequence arrows',
@@ -28,8 +28,8 @@ async function inspectMinimumArrowSpacing(diagram: Locator): Promise<void> {
   assert.ok(messages.length > 1, 'the diagram contains consecutive message arrows');
   const bounds: ArrowLabelBounds[] = [];
   for (const message of messages) {
-    const arrowBounds: BoundingBoxT = await message.locator('.sequence-message-arrow').boundingBox();
-    const labelBounds: BoundingBoxT = await message.locator('.sequence-message-label').boundingBox();
+    const arrowBounds: OptionalBrowserBoundsT = await message.locator('.sequence-message-arrow').boundingBox();
+    const labelBounds: OptionalBrowserBoundsT = await message.locator('.sequence-message-label').boundingBox();
     assert.ok(arrowBounds && labelBounds, 'each message has measurable arrow and label bounds');
     bounds.push({ arrowY: arrowBounds.y, labelHeight: labelBounds.height });
   }

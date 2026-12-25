@@ -5,6 +5,7 @@ import { startMock } from '../../bridge-mock/src/server';
 import type { MockConfig } from '../../bridge-mock/src/config';
 import { createMockBridgeSocket } from '../../bridge-mock/src/mockSocket';
 import type { Server } from 'node:http';
+import type { AddressInfo } from 'node:net';
 import type { WorkspaceFolderT } from '../src/vscode-bridge/index';
 import type { TestCaseMetadata } from './test-case-metadata';
 
@@ -54,7 +55,8 @@ async function registerWorkspaceFoldersScannedTest(): Promise<void> {
     trustedOrigins: ['https://codai.example'],
   };
   const server: Server = await startMock(config);
-  const address: ReturnType<Server['address']> = server.address();
+  // UNTRUST-ALLOW-NULLISH: Node reports no address before binding and a string for pipe listeners; this fixture needs the TCP port, so preserve and reject both cases before opening its test client.
+  const address: string | AddressInfo | null = server.address();
   // UNTRUST-ALLOW-UNLOGGED-THROW: This invariant failure is reported directly by the test runner as a setup error, and its explicit message identifies the exact local mock binding failure without needing duplicate logging.
   if (!address || typeof address === 'string') throw new Error('Mock bridge did not bind a TCP port.');
   const client: BridgeClient = createBridgeClient(`ws://127.0.0.1:${address.port}/scanner-association-test`, 'https://codai.example', createMockBridgeSocket);

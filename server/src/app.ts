@@ -5,16 +5,16 @@ import { RequestValidationError } from '@untrust/mandate-core';
 import { ALLOWDUPS, UNIQUE, PUBLIC, PublicDisclosure, JsonMap, ValidatedRegex, ValidatedString, ValidatedNumber, ValidationError, vv, type DisclosurePolicy, type VVInfer } from '@untrust/vv/zod';
 import { CodingIdentifier, PrintableAscii } from '@untrust/vv/prebuilt';
 import { ProjectName } from '@codaigram/shared/project-name';
-import { FileName, RelativePath, SingleFolderName, vv_ComponentName, vv_ScannedFolderPath, vv_SourcePath, type ComponentNameT } from '@codaigram/shared/file-and-path';
+import { FileName, RelativePath, SingleFolderName, vv_ComponentName, vv_ScannedFolderPath, vv_SourcePath, type ComponentNameT, type SourcePathT } from '@codaigram/shared/file-and-path';
 import { IsoDateTime } from '@codaigram/shared/iso-date-time';
 import { ActorName } from '@codaigram/shared/actor-name';
 import { VersionTag } from './class-storage-values.js';
 
-import { parseClassDetails, vv_ClassDetailsBase, vv_ModifiedClassMember, vv_ModifiedClassRelation, TypeExpression, StringLiteral } from '@codaigram/shared/class-types';
-import { type ArgsListT, type ClassDetailsT, type ClassRelation, type CompositeTypeT, type CompositeTypeValueT, type FieldType } from '@codaigram/shared/class-types';
+import { GenerifiedCodingIdentifier, parseClassDetails, vv_ClassDetailsBase, vv_ModifiedClassMember, vv_ModifiedClassRelation, TypeExpression, StringLiteral } from '@codaigram/shared/class-types';
+import { type ClassDetailsT, type ClassRelation, type ClassStateT, type ClassUsageT, type CompositeTypeT, type CompositeTypeValueT, type FieldType, type ModifiedClassMemberOverloadT, type ModifiedClassMemberT, type ModifiedClassRelationT } from '@codaigram/shared/class-types';
 import type { ClassRepository, ScannedFolderRecord, TestDetails, TestIdentifier, TestInventoryRepository, TestRecord } from './memory-repository.js';
-import type { DatabaseClassChange } from './memory-repository.js';
-import type { ClassHistory, ClassOrigin, ClassUpdate, CurrentClass, MemberUpdate, OverloadUpdate, RelationUpdate } from './class-revision.js';
+import type { DatabaseClassChange, DatabaseClassDelta } from './memory-repository.js';
+import type { ClassHistory, ClassOrigin, ClassRenameHistory, ClassUpdate, CurrentClass, CurrentMember, CurrentOverload, CurrentRelation, HistoryMember, HistoryRelation, MemberUpdate, OverloadUpdate, RelationUpdate } from './class-revision.js';
 import { InvalidClassRevisionError } from './class-revision.js';
 import { logAndThrow, logClientConnectionProblem, logServerRequestFinished, logServerRequestStarted, logUnhandledRequestError, logValueShape } from './server_utils.js';
 import type { ServerRequestLogContext } from './server_utils.js';
@@ -35,7 +35,7 @@ class TestGroup extends ValidatedRegex<PublicDisclosure> {
   protected validityDescription() { return 'Must start with a letter and contain only letters, digits, underscores, and dashes.'; }
 }
 const TestName: typeof FileName = FileName;
-const ClassName: typeof CodingIdentifier = CodingIdentifier;
+const ClassName: typeof GenerifiedCodingIdentifier = GenerifiedCodingIdentifier;
 const vv_ComponentFilter = vv.union([vv_ComponentName, vv.enum(['*'])]).default('*');
 class TestPrompt extends ValidatedRegex<PublicDisclosure> {
   public constructor(value: string) { super(value, 0, 10000, PUBLIC); }
@@ -54,11 +54,11 @@ interface RequestLogLocals {
 interface ClassHistoryResponse {
   name: string;
   component: string;
-  methods: ClassHistory['methods'];
-  relations: ClassHistory['relations'];
-  renames: ClassHistory['renames'];
-  state?: ClassHistory['state'];
-  usage?: ClassHistory['usage'];
+  methods: HistoryMember[];
+  relations: HistoryRelation[];
+  renames: ClassRenameHistory[];
+  state?: ClassStateT;
+  usage?: ClassUsageT;
 }
 
 interface GetClassesResponse {
@@ -66,14 +66,8 @@ interface GetClassesResponse {
   lastChange?: DatabaseClassChange;
 }
 
-const vv_TestFlowFile = vv.refine(vv.object({
-  workspaceFolder: SingleFolderName,
-  path: RelativePath,
-}), (value): boolean => value.path.exposeUnchecked().endsWith('.flow.json'), 'Test flow paths must end with .flow.json.');
-const vv_TestSourceFile = vv.object({
-  workspaceFolder: SingleFolderName,
-  path: RelativePath,
-});
+const vv_TestFlowFile = vv.refine(vv.object({ workspaceFolder: SingleFolderName, path: RelativePath }), (value): boolean => value.path.exposeUnchecked().endsWith('.flow.json'), 'Test flow paths must end with .flow.json.');
+const vv_TestSourceFile = vv.object({ workspaceFolder: SingleFolderName, path: RelativePath });
 const vv_ScannedFolderUpdate = vv.object({
   folders: vv.array(vv_ScannedFolderPath, { min: 1, max: 100 }, UNIQUE),
 });
@@ -158,14 +152,19 @@ function classUpdateNameKey(value: VVInfer<typeof vv_ClassUpdate>): string {
 
 function exposeCompositeType(value: CompositeTypeValueT): CompositeTypeT {
   if (value instanceof TypeExpression) return value.exposeUnchecked();
-  if (Array.isArray(value)) return value.map((item: StringLiteral): string => item.exposeUnchecked());
-
-  const result: JsonMap<CodingIdentifier, CompositeTypeT> = new JsonMap<CodingIdentifier, CompositeTypeT>();
-  for (const [key, nested] of value.entries()) result.set(key, exposeCompositeType(nested));
-  return result;
+  if (value instanceof JsonMap) {
+    const result: JsonMap<CodingIdentifier, CompositeTypeT> = new JsonMap<CodingIdentifier, CompositeTypeT>();
+    for (const [key, nested] of value.entries()) {
+      if (!(key instanceof CodingIdentifier)) return logAndThrow(new Error('A composite type key is invalid.'));
+      result.set(key, exposeCompositeType(nested));
+    }
+    return result;
+  }
+  if (Array.isArray(value)) return value.map((item): string => item.exposeUnchecked());
+  return logAndThrow(new Error('A composite type value is invalid.'));
 }
 
-function exposeTestUpdate(item: VVInfer<typeof vv_TestUpdateBatch>[number]): TestDetails {
+function exposeTestUpdate(item: VVInfer<typeof vv_TestUpdate>): TestDetails {
     const result: TestDetails = {
       group: item.group.exposeUnchecked(),
       name: item.name.exposeUnchecked(),
@@ -192,19 +191,19 @@ function exposeTestUpdateBatch(value: VVInfer<typeof vv_TestUpdateBatch>): TestD
   return value.map(exposeTestUpdate);
 }
 
-function exposeOverloadUpdate(overload: VVInfer<typeof vv_ClassUpdate>['methods'][number]['overloads'][number]): OverloadUpdate {
+function exposeOverloadUpdate(overload: ModifiedClassMemberOverloadT): OverloadUpdate {
   const args: FieldType[] = [];
   for (const argument of overload.args) {
     const arg: string = typeof argument.arg === 'string' ? argument.arg : argument.arg.exposeUnchecked();
     args.push({ arg, t: exposeCompositeType(argument.t) });
   }
-  const item: ClassUpdate['methods'][number]['overloads'][number] = { args };
+  const item: OverloadUpdate = { args };
   if ('modifies' in overload && overload.modifies !== undefined) item.modifies = typeof overload.modifies === 'string' ? overload.modifies : overload.modifies.exposeUnchecked();
   return item;
 }
 
-function exposeClassMemberUpdate(member: VVInfer<typeof vv_ClassUpdate>['methods'][number]): MemberUpdate {
-  const result: ClassUpdate['methods'][number] = {
+function exposeClassMemberUpdate(member: ModifiedClassMemberT): MemberUpdate {
+  const result: MemberUpdate = {
     name: typeof member.name === 'string' ? member.name : member.name.exposeUnchecked(),
     overloads: member.overloads.map(exposeOverloadUpdate),
   };
@@ -212,8 +211,8 @@ function exposeClassMemberUpdate(member: VVInfer<typeof vv_ClassUpdate>['methods
   return result;
 }
 
-function exposeClassRelationUpdate(relation: VVInfer<typeof vv_ClassUpdate>['relations'][number]): RelationUpdate {
-  const result: ClassUpdate['relations'][number] = {
+function exposeClassRelationUpdate(relation: ModifiedClassRelationT): RelationUpdate {
+  const result: RelationUpdate = {
     kind: relation.kind,
     name: typeof relation.name === 'string' ? relation.name : relation.name.exposeUnchecked(),
     target: relation.target.exposeUnchecked(),
@@ -231,11 +230,12 @@ function exposeClassUpdate(value: VVInfer<typeof vv_ClassUpdate>): ClassUpdate {
     methods: value.methods.map(exposeClassMemberUpdate),
     relations: value.relations.map(exposeClassRelationUpdate),
   };
+  if (value.extends) result.extends = value.extends.exposeUnchecked();
   if (value.renameOf !== undefined) result.renameOf = value.renameOf.exposeUnchecked();
   if (value.state) result.state = value.state;
   if (value.aliasType !== undefined) result.aliasType = exposeCompositeType(value.aliasType);
   if (value.usage) result.usage = value.usage;
-  if (value.sourceFile !== undefined) result.sourceFile = value.sourceFile.exposeUnchecked();
+  result.sourceFile = value.sourceFile === 'editor' ? 'editor' : value.sourceFile.exposeUnchecked();
   if (value.modifiedAt !== undefined) result.modifiedAt = value.modifiedAt.exposeUnchecked();
   return result;
 }
@@ -253,16 +253,16 @@ class RevisionDistance extends ValidatedNumber<RevisionDistanceDisclosure> {
 }
 const vv_RevisionRequest = vv.object({ howFarBack: vv.number(RevisionDistance) });
 const vv_ClassHistoryRequest = vv.object({
-  classNames: vv.array(CodingIdentifier, { min: 1, max: 100 }, ALLOWDUPS),
+  classNames: vv.array(GenerifiedCodingIdentifier, { min: 1, max: 100 }, ALLOWDUPS),
 });
 
 class DuplicateClassError extends Error {}
 
 type ErrorMiddlewareT = (
   error: unknown,
-  request: unknown,
-  response: Parameters<Parameters<ReturnType<typeof express>['get']>[2]>[1],
-  next: (error: unknown) => void) => void;
+  request: Request,
+  response: Response,
+  next: NextFunction) => void;
 
 type ProjectRequestT = Omit<Request, 'params'> & { readonly params: VVInfer<typeof vv_ProjectName> };
 interface GetClassesQuery {
@@ -283,14 +283,64 @@ type ProjectBodyRequestT<BodyT> = Omit<Request, 'params' | 'body'> & {
  * an inventory endpoint: its class entries must remain the public ClassDetails
  * shape, while the one project-wide latest delta is exposed as `lastChange`.
  */
-function classMemberFromCurrent(member: CurrentClass['methods'][number]): { name: string; overloads: { args: ArgsListT }[] } {
+function compositeTypeInputFromCurrent(value: unknown): unknown {
+  if (value instanceof TypeExpression) return value.exposeUnchecked();
+  if (value instanceof StringLiteral) return value.exposeUnchecked();
+  if (typeof value === 'string') return value;
+  if (Array.isArray(value)) {
+    return value.map((item: unknown): unknown => item instanceof StringLiteral || item instanceof TypeExpression ? item.exposeUnchecked() : item);
+  }
+  if (value instanceof JsonMap) {
+    const result: object = {};
+    for (const [key, nested] of value.entries()) {
+      if (!(key instanceof CodingIdentifier)) return logAndThrow(new Error('A stored composite type key is invalid.'));
+      Object.defineProperty(result, key.exposeUnchecked(), {
+        value: compositeTypeInputFromCurrent(nested),
+        enumerable: true,
+        configurable: true,
+        writable: true,
+      });
+    }
+    return result;
+  }
+  return logAndThrow(new Error('A stored composite type is invalid.'));
+}
+
+interface CompositeTypeArgumentInput {
+  arg: string;
+  t: unknown;
+}
+
+interface CompositeTypeOverloadInput {
+  args: CompositeTypeArgumentInput[];
+}
+
+interface CompositeTypeMemberInput {
+  name: string;
+  overloads: CompositeTypeOverloadInput[];
+}
+
+function compositeTypeArgumentFromCurrent(argument: FieldType): CompositeTypeArgumentInput {
   return {
-    name: member.name,
-    overloads: member.overloads.map((overload): { args: ArgsListT } => ({ args: overload.args })),
+    arg: argument.arg,
+    t: compositeTypeInputFromCurrent(argument.t),
   };
 }
 
-function classRelationFromCurrent(relation: CurrentClass['relations'][number]): ClassRelation {
+function compositeTypeOverloadFromCurrent(overload: CurrentOverload): CompositeTypeOverloadInput {
+  return {
+    args: overload.args.map(compositeTypeArgumentFromCurrent),
+  };
+}
+
+function classMemberFromCurrent(member: CurrentMember): CompositeTypeMemberInput {
+  return {
+    name: member.name,
+    overloads: member.overloads.map(compositeTypeOverloadFromCurrent),
+  };
+}
+
+function classRelationFromCurrent(relation: CurrentRelation): ClassRelation {
   const result: ClassRelation = {
     kind: relation.kind,
     name: relation.name,
@@ -304,11 +354,16 @@ function classRelationFromCurrent(relation: CurrentClass['relations'][number]): 
 function classDetailsFromCurrent(value: CurrentClass): ClassDetailsT {
   const result: ClassDetailsT = parseClassDetails({
     name: value.name,
+    ...(value.extends ? { extends: value.extends } : {}),
     component: value.component,
     methods: value.methods.map(classMemberFromCurrent),
     relations: value.relations.map(classRelationFromCurrent),
     ...(value.state ? { state: value.state } : {}),
-    ...(value.aliasType !== undefined ? { aliasType: value.aliasType } : {}),
+    ...(value.aliasType !== undefined
+      ? {
+        aliasType: compositeTypeInputFromCurrent(value.aliasType),
+      }
+      : {}),
     ...(value.usage ? { usage: value.usage } : {}),
     ...(value.sourceFile ? { sourceFile: value.sourceFile } : {}),
     ...(value.modifiedAt ? { modifiedAt: value.modifiedAt } : {}),
@@ -322,13 +377,17 @@ async function createProjectHandler(repository: ClassRepository & TestInventoryR
   response.status(201).json({ projectName });
 }
 
+interface ClassDetailsRequestBody {
+  readonly classNames: readonly GenerifiedCodingIdentifier[];
+}
+
 interface ClassDetailsRequest extends ProjectRequestT {
-  readonly body: { readonly classNames: CodingIdentifier[]; };
+  readonly body: ClassDetailsRequestBody;
 }
 
 async function getClassDetailsHandler(repository: ClassRepository & TestInventoryRepository, request: ClassDetailsRequest, response: Response): Promise<void> {
   const projectName: string = request.params.projectName.exposeUnchecked();
-  const names: string[] = request.body.classNames.map((className: CodingIdentifier) : string => className.exposeUnchecked());
+  const names: string[] = request.body.classNames.map((className: GenerifiedCodingIdentifier) : string => className.exposeUnchecked());
   const details: ClassDetailsT[] = await repository.getDetails(projectName, names);
   response.json(details);
 }
@@ -354,10 +413,10 @@ async function getClassesHandler(repository: ClassRepository & TestInventoryRepo
 function lastClassChangeForComponent(change: DatabaseClassChange, component: string, classes: readonly ClassDetailsT[]): DatabaseClassChange {
   if (!change.classes) return change;
   const currentClassNames: Set<string> = new Set(classes.map((item: ClassDetailsT) : string => item.name.exposeUnchecked()));
-  const relevantClasses: NonNullable<DatabaseClassChange['classes']> = change.classes.filter((delta: NonNullable<DatabaseClassChange['classes']>[number]): boolean =>
+  const relevantClasses: DatabaseClassDelta[] = change.classes.filter((delta: DatabaseClassDelta): boolean =>
     currentClassNames.has(delta.name)
       || delta.renameOf !== undefined && currentClassNames.has(delta.renameOf)
-      || delta.changes.some((item: NonNullable<DatabaseClassChange['classes']>[number]['changes'][number]): boolean => item.kind === 'component' && (item.before === component || item.after === component)));
+      || delta.changes.some((item): boolean => item.kind === 'component' && (item.before === component || item.after === component)));
   const filteredChange: DatabaseClassChange = {
     origin: change.origin,
     changedAt: change.changedAt,
@@ -391,7 +450,7 @@ async function getScannedFoldersHandler(repository: ClassRepository & TestInvent
 
 async function updateScannedFoldersHandler(repository: ClassRepository & TestInventoryRepository, request: ProjectBodyRequestT<VVInfer<typeof vv_ScannedFolderUpdate>>, response: Response): Promise<void> {
   const projectName: string = request.params.projectName.exposeUnchecked();
-  const folders: string[] = request.body.folders.map((folder: RelativePath) : string => folder.exposeUnchecked());
+  const folders: string[] = request.body.folders.map((folder: SourcePathT) : string => folder.exposeUnchecked());
   await repository.updateScannedFolders(projectName, folders);
   response.json({ updated: folders.length });
 }
@@ -550,7 +609,7 @@ export function createApp(repository: ClassRepository & TestInventoryRepository)
   app.post('/api/:projectName/classesDetails', {
     params: vv_ProjectName,
     body: vv.object({
-      classNames: vv.array(CodingIdentifier, { min: 1, max: 100 }, UNIQUE),
+      classNames: vv.array(GenerifiedCodingIdentifier, { min: 1, max: 100 }, ALLOWDUPS),
     }),
   }, async (request, response) : Promise<void> => {
     await getClassDetailsHandler(repository, request, response);

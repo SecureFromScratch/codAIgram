@@ -1,3 +1,4 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import type { Page, Locator } from 'playwright';
 import type { RunningMockBridge } from '../../support/mock-bridge.js';
 import assert from 'node:assert/strict';
@@ -7,8 +8,6 @@ import { connectToBridgeViaTestHook } from '../../semantic-chat.js';
 import { page, setVisualTests } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge, type MockTestFlowResponse, type TestFlow } from '../../support/mock-bridge.js';
-type PageGetByRoleMethodT = Page['getByRole'];
-type DiagramLocatorMethodT = Locator['locator'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -76,9 +75,9 @@ export function registerFlowReturnMessageCase(): void {
       await assertLoadedPageHasNoScrollbars(page, 'Tests');
       await page.getByRole('button', { name: /return-message/u }).click();
 
-      const diagram: ReturnType<PageGetByRoleMethodT> = page.getByRole('figure', { name: 'Sequence diagram for diagram.return-message' });
+      const diagram: Locator = page.getByRole('figure', { name: 'Sequence diagram for diagram.return-message' });
       await diagram.waitFor({ state: 'visible' });
-      const returnMessage: ReturnType<DiagramLocatorMethodT> = diagram.locator('.sequence-message[data-kind="return"]');
+      const returnMessage: Locator = diagram.locator('.sequence-message[data-kind="return"]');
       await returnMessage.waitFor({ state: 'visible' });
       const returnMessageSourceParticipant: string = await returnMessage.getAttribute('data-from') ?? '';
       assert.equal(returnMessageSourceParticipant, 'Workspace');
@@ -86,8 +85,8 @@ export function registerFlowReturnMessageCase(): void {
       assert.equal(returnMessageTargetParticipant, 'Test');
       const returnMessageTypeLabel: string = await returnMessage.locator('.sequence-message-label').textContent() ?? '';
       assert.equal(returnMessageTypeLabel, RETURN_TYPE);
-      const arrowBox: Awaited<ReturnType<ReturnType<DiagramLocatorMethodT>['boundingBox']>> = await returnMessage.locator('.sequence-message-arrow').boundingBox();
-      const labelBox: Awaited<ReturnType<ReturnType<DiagramLocatorMethodT>['boundingBox']>> = await returnMessage.locator('.sequence-message-label').boundingBox();
+      const arrowBox: OptionalBrowserBoundsT = await returnMessage.locator('.sequence-message-arrow').boundingBox();
+      const labelBox: OptionalBrowserBoundsT = await returnMessage.locator('.sequence-message-label').boundingBox();
       assert.ok(arrowBox && labelBox);
       const returnTypeLabelSitsAboveLine: boolean = labelBox.y + labelBox.height < arrowBox.y;
       assert.ok(returnTypeLabelSitsAboveLine, 'return type text sits above the return line');

@@ -9,7 +9,8 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses, VISUAL_CLASSES } from '../../test-support.js';
 import { removeMockBridgeConfig, startMockBridgeWithFolders, stopMockBridge } from '../../support/mock-bridge.js';
 import type { ActualCodeEdgeBounds, ActualCodeTooltipBounds } from '../../support/visual-test-types.js';
-import { onlyForTests } from '@codaigram/shared/class-types';
+import { Filepath } from '@codaigram/shared/file-and-path';
+import { IsoDateTime } from '@codaigram/shared/iso-date-time';
 
 
 function extractedServerTestCallback029(element: HTMLElement): ActualCodeEdgeBounds {
@@ -75,11 +76,17 @@ const CLASSES: readonly ClassDetailsT[] = VISUAL_CLASSES.map(withClassSourceMeta
 
 function withClassSourceMetadata(item: ClassDetailsT): ClassDetailsT {
   if (item.name.exposeUnchecked() !== CLASS_NAME) return item;
-  return onlyForTests.vv_ClassDetails.parse({
-    ...item,
-    sourceFile: SOURCE_FILE,
-    modifiedAt: '2026/11/26T09:35:00.000Z',
-  });
+  return {
+    name: item.name,
+    component: item.component,
+    sourceFile: new Filepath(SOURCE_FILE),
+    methods: item.methods,
+    relations: item.relations,
+    modifiedAt: new IsoDateTime('2026-11-26T09:35:00.000Z'),
+    ...(item.usage ? { usage: item.usage } : {}),
+    ...(item.state ? { state: item.state } : {}),
+    ...(item.aliasType !== undefined ? { aliasType: item.aliasType } : {}),
+  };
 }
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {

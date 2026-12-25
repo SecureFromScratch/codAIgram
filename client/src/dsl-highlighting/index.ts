@@ -1,5 +1,5 @@
 import type { ArchitecturalModule } from '../architecture/index';
-import { EditorState, RangeSetBuilder, StateField, type Transaction } from '@codemirror/state';
+import { EditorState, Line, RangeSetBuilder, StateField, type Transaction } from '@codemirror/state';
 import { Decoration, EditorView, hoverTooltip, type DecorationSet, type Tooltip } from '@codemirror/view';
 import { parseDiagram } from '../model/index';
 
@@ -24,7 +24,7 @@ function decorations(state: EditorState): DecorationSet {
   let typeContext: boolean = false;
   let genericDepth: number = 0;
   for (let lineNumber: number = 1; lineNumber <= state.doc.lines; lineNumber++) {
-    const line: ReturnType<EditorState['doc']['line']> = state.doc.line(lineNumber);
+    const line: Line = state.doc.line(lineNumber);
     const text: string = line.text;
     if (!text.trim()) { blankBefore = true; continue; }
     const nextClass: boolean = hasHeading && blankBefore && parentheses === 0 && /^[A-Za-z_][A-Za-z0-9_]*\s*$/.test(text) && !/^\s/.test(text);
@@ -76,7 +76,7 @@ function errors(state: EditorState, hiddenNames: readonly string[]): DecorationS
   while (headingLine <= state.doc.lines && !state.doc.line(headingLine).text.trim()) headingLine++;
   const heading: string = headingLine <= state.doc.lines ? state.doc.line(headingLine).text.trim() : '';
   if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(heading)) {
-    const first: ReturnType<EditorState['doc']['line']> = state.doc.line(1);
+    const first: Line = state.doc.line(1);
     if (!first.text.trim()) builder.add(first.from, first.from, MISSING_CLASS);
     else builder.add(first.from, first.to, error('Start with a class name.'));
     return builder.finish();
@@ -86,7 +86,7 @@ function errors(state: EditorState, hiddenNames: readonly string[]): DecorationS
   let relationshipsStarted: boolean = false;
   const names: Set<string> = new Set<string>();
   for (let lineNumber: number = 1; lineNumber <= state.doc.lines; lineNumber++) {
-    const line: ReturnType<EditorState['doc']['line']> = state.doc.line(lineNumber);
+    const line: Line = state.doc.line(lineNumber);
     const text: string = line.text.trim();
     if (!text) { blank = true; continue; }
     if (!hasHeading) {
@@ -121,7 +121,7 @@ function errors(state: EditorState, hiddenNames: readonly string[]): DecorationS
       let depth: number = (text.match(/\(/g) ?? []).length - (text.match(/\)/g) ?? []).length;
       let lastLine: number = lineNumber;
       while (depth > 0 && lastLine < state.doc.lines) {
-        const next: ReturnType<EditorState['doc']['line']> = state.doc.line(lastLine + 1);
+        const next: Line = state.doc.line(lastLine + 1);
         if (next.text.trim() && !/^ {4}/.test(next.text)) break;
         lastLine++;
         parts.push(next.text);
@@ -130,7 +130,7 @@ function errors(state: EditorState, hiddenNames: readonly string[]): DecorationS
       const parsed: ReturnType<typeof parseDiagram> = parseDiagram(`Diagram\n${parts.join('\n')}`);
       if (!parsed.ok) {
         for (let invalidLine: number = lineNumber; invalidLine <= lastLine; invalidLine++) {
-          const invalid: ReturnType<EditorState['doc']['line']> = state.doc.line(invalidLine);
+          const invalid: Line = state.doc.line(invalidLine);
           const invalidText: string = invalid.text.trim();
           if (invalidText) {
             const start: number = invalid.text.indexOf(invalidText);
@@ -160,7 +160,7 @@ export function dslErrorsFor(hiddenNames: (text: string) => readonly string[]): 
 
 // UNTRUST-ALLOW-NULLISH: CodeMirror may have no diagnostic tooltip at a position; the null result is part of its documented tooltip interface and represents that absence.
 function diagnosticTooltip(view: EditorView, position: number): Tooltip | readonly Tooltip[] | Promise<Tooltip | readonly Tooltip[] | null> | null {
-  const line: ReturnType<EditorState['doc']['lineAt']> = view.state.doc.lineAt(position);
+  const line: Line = view.state.doc.lineAt(position);
   const location: { node: Node; offset: number } = view.domAtPos(position);
   // UNTRUST-ALLOW-NULLISH: Browser DOM nodes may be detached and parentElement returns null; convert that boundary to an absent value before checking for a diagnostic.
   const parent: Element | undefined = location.node instanceof Element ? location.node : location.node.parentElement ?? undefined;

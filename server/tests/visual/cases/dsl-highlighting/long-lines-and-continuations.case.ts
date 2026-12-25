@@ -6,9 +6,8 @@ import { page } from "../../test-support.js";
 import type { EditorLineMetrics } from "../../support/visual-test-types.js";
 
 function extractedServerTestCallback008(line: HTMLElement): EditorLineMetrics {
-  const scroller: ReturnType<HTMLElement["closest"]> =
-            line.closest<HTMLElement>(".cm-scroller");
-  if (!scroller) window.logAndThrow(new Error("Expected editor scroller."));
+  const scroller: unknown = line.closest<HTMLElement>(".cm-scroller");
+  if (!(scroller instanceof HTMLElement)) window.logAndThrow(new Error("Expected editor scroller."));
   return {
     width: line.getBoundingClientRect().width,
     height: line.getBoundingClientRect().height,
@@ -33,9 +32,10 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 export function registerLongLinesAndContinuationsCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
     const editor: Locator = page.getByRole("textbox", { name: "Diagram text", });
-    const longName: string = "a".repeat(180);
+    const longName: string = "a".repeat(80);
+    const longArguments: string = Array.from({ length: 50 }, (_value: unknown, index: number): string => `argument${String(index + 1).padStart(2, "0")}: string`).join(", ");
     await editor.fill(
-      `Diagram\n  f(\n    name: string,\n\n      count: integer\n    )\n  ${longName}()\nOWNS classes: Class[]`,
+      `Diagram\n  f(\n    name: string,\n\n      count: integer\n    )\n  ${longName}(${longArguments})\nOWNS classes: Class[]`,
     );
     await page.waitForFunction(
       () =>

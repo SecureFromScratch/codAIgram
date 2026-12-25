@@ -1,10 +1,10 @@
+import type { Locator } from 'playwright';
 import type { Page } from 'playwright';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page } from '../../test-support.js';
 import { assertLoadedPageHasNoScrollbars } from '../../semantic-page.js';
-type PageGetByRoleMethodT = Page['getByRole'];
 
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -23,7 +23,7 @@ export function registerTestFlowSelectionCase(): void {
     await page.getByRole('tab', { name: 'Tests' }).click();
     await assertLoadedPageHasNoScrollbars(page, 'Tests');
 
-    const selectedTest: ReturnType<PageGetByRoleMethodT> = page.getByRole('button', { name: /renders-class/u });
+    const selectedTest: Locator = page.getByRole('button', { name: /renders-class/u });
     await selectedTest.click();
 
     const selectedTestIsPressed: string = await selectedTest.getAttribute('aria-pressed') ?? '';

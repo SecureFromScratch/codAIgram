@@ -8,6 +8,10 @@ import type { BridgeSocket, GetCodeResultT, ScanClassResult, ScanTestsResult } f
 import type { BridgeApi } from "./extension.helpers";
 import type { TestCaseMetadata } from "../testCaseMetadata";
 import { getTypeCodes } from "@codaigram/scan-shared";
+import type { AddressInfo } from "node:net";
+
+// UNTRUST-ALLOW-NULLISH: WebSocketServer.address returns null before listening and a string for IPC; this fixture must confirm a real TCP address before opening a client connection.
+type WebSocketServerAddressT = AddressInfo | string | null;
 
 interface ChatRequest {
   readonly type: "chat/ask";
@@ -50,7 +54,7 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
     const server: WebSocketServer = new WebSocketServer({ port: 0 });
     const promptRequests: PromptRequestSnapshot[] = [];
     await new Promise<void>((resolve) => server.once("listening", () => resolve()));
-    const address: ReturnType<WebSocketServer["address"]> = server.address();
+    const address: WebSocketServerAddressT = server.address();
     // UNTRUST-ALLOW-NULLISH: WebSocketServer.address() is null before listening and may be a string for IPC; this TCP fixture must reject both non-AddressInfo states.
     if (address === null || typeof address === "string") assert.fail("The prompt test server did not receive a TCP address.");
     function handlePromptConnection(socket: WebSocket): void {
@@ -173,7 +177,7 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
       const classesScan: readonly ScanClassResult[] = await client.scanForClasses("mock-project", ["C:\\workspace-main"]);
       const expectedClassesScanResult: unknown = [];
       assert.deepStrictEqual(classesScan, expectedClassesScanResult);
-      const classCode: GetCodeResultT = await client.getCode("mock-project", [path.resolve(__dirname, "../../../../scanner/tests/test-fixtures/mock-testproject")], "src/class-details.ts", "ClassDetails");
+      const classCode: GetCodeResultT = await client.getCode("mock-project", [path.resolve(__dirname, "../../../../scanner/tests/test-fixtures/mock-testproject")], "src/classDetails/fixture---class-details.ts", "ClassDetails");
       const classCodeResultType: unknown = typeof classCode;
       assert.equal(classCodeResultType, "string");
       if (typeof classCode !== "string") assert.fail("ClassDetails lookup should return one source snippet.");
@@ -202,25 +206,25 @@ export function registerBridgeClientPromptCase(_getApi: () => BridgeApi, trusted
       const everySnippetDeclaresSharedType: boolean = matchingCode.every((snippet: string): boolean => /class\s+SharedType/u.test(snippet));
       assert.ok(everySnippetDeclaresSharedType);
       const mockProjectRoot: string = path.resolve(__dirname, "../../../../scanner/tests/test-fixtures/mock-testproject");
-      const unknownProjectRequest = (): Promise<unknown> => client.getCode("missing-project", [mockProjectRoot], "src/class-details.ts", "ClassDetails");
+      const unknownProjectRequest = (): Promise<unknown> => client.getCode("missing-project", [mockProjectRoot], "src/classDetails/fixture---class-details.ts", "ClassDetails");
       const unknownProjectError: RegExp = /unknown_project/u;
       await assert.rejects(unknownProjectRequest, unknownProjectError);
-      const emptyWorkspaceListRequest = (): Promise<unknown> => client.getCode("mock-project", [], "src/class-details.ts", "ClassDetails");
+      const emptyWorkspaceListRequest = (): Promise<unknown> => client.getCode("mock-project", [], "src/classDetails/fixture---class-details.ts", "ClassDetails");
       const emptyWorkspaceListError: RegExp = /workFolders must be a non-empty list/u;
       await assert.rejects(emptyWorkspaceListRequest, emptyWorkspaceListError);
       const emptyFilepathRequest = (): Promise<unknown> => client.getCode("mock-project", [mockProjectRoot], "", "ClassDetails");
       const emptyFilepathError: RegExp = /filepath must not be empty/u;
       await assert.rejects(emptyFilepathRequest, emptyFilepathError);
-      const relativeTraversalRequest = (): Promise<unknown> => client.getCode("mock-project", [mockProjectRoot], "../mock-testproject/src/class-details.ts", "ClassDetails");
+      const relativeTraversalRequest = (): Promise<unknown> => client.getCode("mock-project", [mockProjectRoot], "../mock-testproject/src/classDetails/fixture---class-details.ts", "ClassDetails");
       const relativeTraversalError: RegExp = /relative traversal/u;
       await assert.rejects(relativeTraversalRequest, relativeTraversalError);
-      const emptyProjectNameRequest = (): Promise<unknown> => client.getCode("", [mockProjectRoot], "src/class-details.ts", "ClassDetails");
+      const emptyProjectNameRequest = (): Promise<unknown> => client.getCode("", [mockProjectRoot], "src/classDetails/fixture---class-details.ts", "ClassDetails");
       const emptyProjectNameError: RegExp = /projectName must not be empty/u;
       await assert.rejects(emptyProjectNameRequest, emptyProjectNameError);
-      const missingTypeNameRequest = (): Promise<unknown> => client.getCode("mock-project", [mockProjectRoot], "src/class-details.ts", "NoSuchType");
+      const missingTypeNameRequest = (): Promise<unknown> => client.getCode("mock-project", [mockProjectRoot], "src/classDetails/fixture---class-details.ts", "NoSuchType");
       const missingTypeNameError: RegExp = /type_not_found/u;
       await assert.rejects(missingTypeNameRequest, missingTypeNameError);
-      const workspaceOutsideProjectRequest = (): Promise<unknown> => client.getCode("mock-project", [path.join(mockProjectRoot, "src")], "src/class-details.ts", "ClassDetails");
+      const workspaceOutsideProjectRequest = (): Promise<unknown> => client.getCode("mock-project", [path.join(mockProjectRoot, "src")], "src/classDetails/fixture---class-details.ts", "ClassDetails");
       const workspaceOutsideProjectError: RegExp = /type_not_found/u;
       await assert.rejects(workspaceOutsideProjectRequest, workspaceOutsideProjectError);
       const expectedPromptRequestsResult: unknown = [

@@ -3,7 +3,7 @@ import type { Locator } from 'playwright';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { onlyForTests, TypeExpression, StringLiteral, type ClassDetailsT, type ClassMemberT, type CompositeTypeValueT } from '@codaigram/shared/class-types';
+import { onlyForTests, TypeExpression, StringLiteral, GenerifiedCodingIdentifier, type ClassDetailsT, type ClassMemberArgumentT, type ClassMemberT, type ClassRelationT, type CompositeTypeValueT } from '@codaigram/shared/class-types';
 import { CodingIdentifier } from '@untrust/vv/prebuilt';
 import { JsonMap } from '@untrust/vv/zod';
 import { page, setVisualClasses } from '../../test-support.js';
@@ -45,24 +45,25 @@ function expectedType(typeDescription: CompositeTypeValueT): string {
 }
 
 function expectedMemberLines(member: ClassMemberT): string[] {
-  return member.overloads.map((overload): string => {
-    const args = overload.args;
-    const first = args.at(0);
-    const memberName: string = identifierText(member.name);
-    const firstArgumentName: string = first ? identifierText(first.arg) : '';
-    if (first && ['+RO', '+RW', '+GET', '+SET', '+PROP'].includes(firstArgumentName)) return `  ${memberName}: ${expectedType(first.t)}`;
-    const returnType = first?.arg === '+RET' ? first : undefined;
-    const parameters = returnType ? args.slice(1) : args;
-    const callable: string = `  ${memberName}(${parameters.map((field): string => `${identifierText(field.arg)}: ${expectedType(field.t)}`).join(', ')})`;
-    return returnType ? `${callable} => ${expectedType(returnType.t)}` : callable;
-  });
+  return member.overloads.map((overload): string => expectedOverloadLine(member, overload.args));
+}
+
+function expectedOverloadLine(member: ClassMemberT, args: readonly ClassMemberArgumentT[]): string {
+  const first: ClassMemberArgumentT | undefined = args.at(0);
+  const memberName: string = identifierText(member.name);
+  const firstArgumentName: string = first ? identifierText(first.arg) : '';
+  if (first && ['+RO', '+RW', '+GET', '+SET', '+PROP'].includes(firstArgumentName)) return `  ${memberName}: ${expectedType(first.t)}`;
+  const returnType: ClassMemberArgumentT | false = args.find((field): boolean => field.arg === '+RET') || false;
+  const parameters: readonly ClassMemberArgumentT[] = returnType ? args.slice(1) : args;
+  const callable: string = `  ${memberName}(${parameters.map((field): string => `${identifierText(field.arg)}: ${expectedType(field.t)}`).join(', ')})`;
+  return returnType ? `${callable} => ${expectedType(returnType.t)}` : callable;
 }
 
 function expectedDsl(details: ClassDetailsT): string {
-  return [details.name.exposeUnchecked(), ...details.methods.flatMap(expectedMemberLines), ...details.relations.map((relation: ClassDetailsT['relations'][number]) : string => `${relation.kind} ${identifierText(relation.name)}: ${relation.target.exposeUnchecked()}${relation.many ? '[]' : ''}`)].join('\n');
+  return [details.name.exposeUnchecked(), ...details.methods.flatMap(expectedMemberLines), ...details.relations.map((relation: ClassRelationT) : string => `${relation.kind} ${identifierText(relation.name)}: ${relation.target.exposeUnchecked()}${relation.many ? '[]' : ''}`)].join('\n');
 }
 
-function identifierText(value: CodingIdentifier | string): string { return value instanceof CodingIdentifier ? value.exposeUnchecked() : value; }
+function identifierText(value: CodingIdentifier | GenerifiedCodingIdentifier | string): string { return value instanceof CodingIdentifier || value instanceof GenerifiedCodingIdentifier ? value.exposeUnchecked() : value; }
 
 async function checkClass(details: ClassDetailsT, failures: string[]): Promise<void> {
   await page.reload();

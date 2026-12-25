@@ -26,7 +26,10 @@ const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse
     component: '',
     state: 'delegate',
     methods: [
-      { name: '', overloads: [{ args: [{ arg: '+RET', t: 'Socket' }] }] },
+      {
+        name: '',
+        overloads: [{ args: [{ arg: '+RET', t: 'Socket' }] }]
+      },
     ],
     relations: [],
   },

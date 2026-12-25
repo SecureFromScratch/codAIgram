@@ -1,7 +1,7 @@
 import type { ReactElement } from 'react';
 import type { ArchitecturalModule } from '../architecture/index';
 import type { TestFlow } from '../bridge-protocol/index';
-import { buildSequenceDiagram, type TestSequenceDiagram } from '../test-sequence/index';
+import { buildSequenceDiagram, type TestSequenceDiagram, type TestSequenceMessage } from '../test-sequence/index';
 
 export declare abstract class SequenceDiagramModule extends ArchitecturalModule {}
 
@@ -12,7 +12,7 @@ interface SequenceDiagramProps {
   readonly identity: string;
 }
 
-function sequenceMessageText(message: TestSequenceDiagram['messages'][number]): string {
+function sequenceMessageText(message: TestSequenceMessage): string {
   if (message.kind === 'assertion') return `Assertion: ${message.label}`;
   if (message.kind === 'resume') return `Flow resumes with participants: ${(message.participants ?? []).join(', ')}`;
   if (message.kind === 'return') return `${message.from} returns to ${message.to}: ${message.label}`;

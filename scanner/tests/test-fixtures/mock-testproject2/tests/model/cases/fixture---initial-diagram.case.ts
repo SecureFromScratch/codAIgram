@@ -9,7 +9,7 @@ export const TEST_CASE_METADATA: TestCaseMetadataT = {
     availability: 'available',
     old: 'Create the initial ClassDiagram model with methods and an OWNS one-to-many relation to Class.',
     history: [
-      { when: '2026/11/15 09:35', text: 'in mock-testproject2 - add prompt metadata to one of the tests, change the description of another test, replace a third test with a newlly imagined test.' },
+      { when: '2026-11-15T09:35:00Z', text: 'in mock-testproject2 - add prompt metadata to one of the tests, change the description of another test, replace a third test with a newlly imagined test.' },
     ],
   }
 };

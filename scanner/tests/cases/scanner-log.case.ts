@@ -30,7 +30,7 @@ export function registerScannerLogCase(): void {
       assert.equal(success.status, 0, String(success.stderr));
       const firstRun: string = readFileSync(logPath, 'utf8');
       assert.doesNotMatch(firstRun, /previous run/);
-      assert.match(firstRun, /TEST CASE model\.initial-diagram/);
+      assert.match(firstRun, /TEST CASE fixture---model\.fixture---initial-diagram/);
       assert.match(firstRun, /DESCRIPTION|description/);
       assert.match(firstRun, /prompt/);
       const failure: ReturnType<typeof spawnSync> = spawnSync(process.execPath, [cli, 'invalid project', fixture, '--logfile', logPath], { cwd: directory, encoding: 'utf8' });
@@ -39,7 +39,7 @@ export function registerScannerLogCase(): void {
       const secondRun: string = readFileSync(logPath, 'utf8');
       assert.match(secondRun, /WARN.*Project name/s);
       assert.match(secondRun, /ERROR.*Project name/s);
-      assert.doesNotMatch(secondRun, /TEST CASE model\.initial-diagram/);
+      assert.doesNotMatch(secondRun, /TEST CASE fixture---model\.fixture---initial-diagram/);
       const networkFailure: ReturnType<typeof spawnSync> = spawnSync(process.execPath, [cli, 'fixture', fixture, '--types', 'class', '--server-url', 'http://127.0.0.1:1', '--logfile', logPath], { cwd: directory, encoding: 'utf8' });
       assert.equal(networkFailure.status, 2);
       assert.match(String(networkFailure.stderr), /\*{4,}\r?\nScanner failed:[\s\S]*fetch failed[\s\S]*cause[\s\S]*\*{4,}/i);
@@ -48,7 +48,7 @@ export function registerScannerLogCase(): void {
       assert.match(networkLog, /ERROR \*{4,}\r?\nScanner failed:[\s\S]*\*{4,}/);
       const standardLogRun: ReturnType<typeof spawnSync> = spawnSync(process.execPath, [cli, 'fixture', fixture, '--types', 'test'], { cwd: directory, encoding: 'utf8' });
       assert.equal(standardLogRun.status, 0, String(standardLogRun.stderr));
-      assert.match(readFileSync(path.join(directory, 'scanner.log'), 'utf8'), /TEST CASE model\.initial-diagram/);
+      assert.match(readFileSync(path.join(directory, 'scanner.log'), 'utf8'), /TEST CASE fixture---model\.fixture---initial-diagram/);
     } finally {
       rmSync(directory, { recursive: true, force: true });
     }

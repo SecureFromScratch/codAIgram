@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../../server-address.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from "node:assert/strict";
 import { loggedFetch } from "../../../dist/server_utils.js";
@@ -29,7 +30,7 @@ export function registerPersistAndReadCase(): void {
     const database: FirebaseFirestore.Firestore = createLocalFirestore();
     const collection: string = `codaigram_test_${randomUUID().replaceAll("-", "")}`;
     const added: ClassDetailsT = onlyForTests.vv_ClassDetails.parse({
-      name: "IntegrationAdded",
+      name: "IntegrationAdded<T>",
       component: '',
       methods: [{ 
         name: "save", 
@@ -46,7 +47,7 @@ export function registerPersistAndReadCase(): void {
         name: 'firestore-test',
         version: 'initial-v1',
       });
-      const server: ReturnType<ReturnType<typeof createApp>["listen"]> =
+      const server: Server =
         createApp(repository).listen(
           0,
           "127.0.0.1",
@@ -55,9 +56,8 @@ export function registerPersistAndReadCase(): void {
         await new Promise<void>((resolve) =>
           server.once("listening", resolve),
         );
-        const address: ReturnType<Server["address"]> = server.address();
-         assert.ok(address && typeof address !== "string");
-        const base: string = `http://127.0.0.1:${String(address.port)}/api/mock-project`;
+        const port: number = requireListeningPort(server);
+        const base: string = `http://127.0.0.1:${String(port)}/api/mock-project`;
         const changed: ClassDetailsT = onlyForTests.vv_ClassDetails.parse({
           name: "Class",
           component: '',
@@ -81,8 +81,8 @@ export function registerPersistAndReadCase(): void {
           body: JSON.stringify({ classNames: [added.name, changed.name] }),
         });
          const persistedClassDetails: unknown = await read.json();
-         const expectedPersistedClassDetails: ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([added, changed]);
-         assert.deepEqual(persistedClassDetails, expectedPersistedClassDetails);
+         const parsedPersistedClassDetails: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse(persistedClassDetails);
+         assert.deepEqual(parsedPersistedClassDetails, [added, changed]);
       } finally {
         await new Promise<void>((resolve, reject) =>
           server.close((error?: Error) =>

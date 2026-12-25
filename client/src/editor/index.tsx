@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { EditorState, Transaction } from '@codemirror/state';
+import { EditorState, Line, Transaction } from '@codemirror/state';
 import { history, historyKeymap } from '@codemirror/commands';
 import { EditorView, keymap, lineNumbers } from '@codemirror/view';
 import type { ArchitecturalModule } from '../architecture/index';
@@ -29,7 +29,7 @@ interface EditorProps {
 }
 
 function executeEditorGoToClass(onGoToClass: (className: string) => void, activeView: EditorView): boolean {
-  const line: ReturnType<EditorState['doc']['lineAt']> = activeView.state.doc.lineAt(activeView.state.selection.main.head);
+  const line: Line = activeView.state.doc.lineAt(activeView.state.selection.main.head);
   const className: string = line.text.trim();
   if (/^\s/.test(line.text) || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(className)) return false;
   onGoToClass(className);

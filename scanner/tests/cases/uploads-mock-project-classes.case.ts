@@ -47,7 +47,7 @@ export const TEST_CASE_METADATA = {
 const EXPECTED_DETAILS: readonly ClassDetailsT[] = [
   { name: 'AssigneeContract', component: 'task', methods: [], relations: [], },
   { name: 'ChildTask', component: 'task', methods: [], relations: [], },
-  { name: 'Queue', component: 'task', methods: [], relations: [], },
+  { name: 'Queue<T>', component: 'task', methods: [], relations: [], },
   {
     name: 'ClassDetails',
     component: 'classDetails',
@@ -73,9 +73,9 @@ const EXPECTED_DETAILS: readonly ClassDetailsT[] = [
     component: 'classDetails',
     methods: [
       { name: 'name', overloads: [{ args: [{ arg: '+RW', t: 'string' }] }] },
-      { name: 'overloads', overloads: [{ args: [{ arg: '+RW', t: 'ArgsListT[]' }] }] }
+      { name: 'overloads', overloads: [{ args: [{ arg: '+RW', t: '{ args: ArgsListT; }[]' }] }] }
     ],
-    relations: [{ kind: 'UNK', name: 'overloads', target: 'ArgsListT', many: true }],
+    relations: [],
   },
   {
     name: 'FieldType',
@@ -287,13 +287,16 @@ export function registerUploadsMockProjectClassesCase(): void {
       try {
         const secondScan: ChildProcessWithoutNullStreams = spawn(process.execPath, [path.resolve('scanner/dist/index.js'), 'mock-class-project', secondFixturePath, '--types', 'class', '--server-url', serverUrl, '--logfile', secondLogPath], { stdio: 'pipe' });
         let secondOutput: string = '';
+        let secondError: string = '';
         secondScan.stdout.setEncoding('utf8');
         secondScan.stdout.on('data', (chunk: string) => { secondOutput += chunk; });
+        secondScan.stderr.setEncoding('utf8');
+        secondScan.stderr.on('data', (chunk: string) => { secondError += chunk; });
         const secondExitCode: number | null = await new Promise<number | null>((resolve, reject) => {
           secondScan.once('error', reject);
           secondScan.once('close', resolve);
         });
-        assert.equal(secondExitCode, 0);
+        assert.equal(secondExitCode, 0, secondError);
         assert.match(secondOutput, /^INTERFACE ClassDetails$/m);
         assert.match(secondOutput, /^  FIELD usage \+RW: 'ex' \| 'dto' \| undefined$/m);
         assert.match(secondOutput, /^  FIELD relations \+RW: \{ kind: 'OWNS' \| 'REF'; name: string; many: '1' \| '\*' \| '\+'; \}\[\]$/m);

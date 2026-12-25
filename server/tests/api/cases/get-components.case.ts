@@ -1,3 +1,4 @@
+import { requireListeningPort } from '../../server-address.js';
 import type { TestCaseMetadata } from '../../test-case-metadata.js';
 import assert from 'node:assert/strict';
 import type { Server } from 'node:net';
@@ -50,17 +51,15 @@ export function registerGetComponentsCase(): void {
     const repository: MemoryClassRepository = new MemoryClassRepository();
     await repository.updateClassSnapshots('mock-project', [classDetailsToUpdate(FEATURE), classDetailsToUpdate(CORE)], { kind: 'user', name: 'test', version: 'v1' });
     await repository.updateClassSnapshots('another-project', [classDetailsToUpdate(ARCHIVE), classDetailsToUpdate(LEGACY)], { kind: 'user', name: 'test', version: 'v1' });
-    const server: ReturnType<ReturnType<typeof createApp>['listen']> = createApp(repository).listen(0, '127.0.0.1');
+    const server: Server = createApp(repository).listen(0, '127.0.0.1');
     try {
       await new Promise<void>((resolve) => server.once('listening', resolve));
-      const address: ReturnType<Server['address']> = server.address();
-      // UNTRUST-ALLOW-UNLOGGED-THROW: This test precondition fails before the request exists; node:test records the thrown error and stack in the case result, so application logging would misclassify test setup as an app event.
-      if (!address || typeof address === 'string') throw new Error('Expected the server to listen on a TCP port.');
-      const mockProjectResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/mock-project/getComponents`);
+      const port: number = requireListeningPort(server);
+      const mockProjectResponse: Response = await loggedFetch(`http://127.0.0.1:${String(port)}/api/mock-project/getComponents`);
       assert.equal(mockProjectResponse.status, 200);
       const mockProjectComponents: readonly string[] = await mockProjectResponse.json() as readonly string[];
       assert.deepEqual(mockProjectComponents, ['', 'feature']);
-      const anotherProjectResponse: Response = await loggedFetch(`http://127.0.0.1:${String(address.port)}/api/another-project/getComponents`);
+      const anotherProjectResponse: Response = await loggedFetch(`http://127.0.0.1:${String(port)}/api/another-project/getComponents`);
       assert.equal(anotherProjectResponse.status, 200);
       const anotherProjectComponents: readonly string[] = await anotherProjectResponse.json() as readonly string[];
       assert.deepEqual(anotherProjectComponents, ['', 'archive']);

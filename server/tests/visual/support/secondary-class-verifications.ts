@@ -9,8 +9,8 @@ import {
 } from "./secondary-class-support.js";
 
 function extractedServerTestCallback044(element: HTMLElement): boolean {
-            const panel: ReturnType<Element["closest"]> = element.closest(".graph-pane");
-            if (!panel) window.logAndThrow(new Error("Expected graph pane."));
+            const panel: unknown = element.closest(".graph-pane");
+            if (!(panel instanceof Element)) window.logAndThrow(new Error("Expected graph pane."));
             const tip: DOMRect = element.getBoundingClientRect();
             const panelBounds: DOMRect = panel.getBoundingClientRect();
             return (
@@ -27,10 +27,10 @@ function extractedServerTestCallback044(element: HTMLElement): boolean {
           }
 
 function extractedServerTestCallback045(canvas: Element, input: { readonly name: string; readonly side: GraphEdgeT; }): void {
-            const rectangle: ReturnType<Element["querySelector"]> = canvas.querySelector(
+            const rectangle: unknown = canvas.querySelector(
               `[data-class-name="${input.name}"] rect`,
             );
-            if (!rectangle)
+            if (!(rectangle instanceof Element))
               window.logAndThrow(new Error("Expected secondary class box."));
             const box: DOMRect = rectangle.getBoundingClientRect();
             const panel: DOMRect = canvas.getBoundingClientRect();
@@ -150,9 +150,10 @@ assert.ok(
         | { text: string; rect: any; }
         | undefined = geometry.rows[index];
       if (!row) logAndThrow(new Error("Expected class member row."));
-            const memberTextMatchesOrIsEllipsized: unknown = row.text === expected ||
-          ((row.text ?? "").endsWith("…") &&
-            expected.startsWith((row.text ?? "").slice(0, -1)));
+              const visibleMemberText: string = row.text.replace(/^\u{26A1}/u, '');
+              const memberTextMatchesOrIsEllipsized: unknown = visibleMemberText === expected ||
+          (visibleMemberText.endsWith("…") &&
+            expected.startsWith(visibleMemberText.slice(0, -1)));
              const memberTextMismatchMessage: string = `Expected class member ${JSON.stringify(expected)}, received ${JSON.stringify(row.text)}.`;
 assert.ok(
         memberTextMatchesOrIsEllipsized,

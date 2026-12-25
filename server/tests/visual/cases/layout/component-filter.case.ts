@@ -1,7 +1,7 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import assert from 'node:assert/strict';
 import type { Locator, Response } from 'playwright';
 import { test } from 'node:test';
-import { FileName } from '@codaigram/shared/file-and-path';
 import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
@@ -12,7 +12,7 @@ import { onlyForTests } from '@codaigram/shared/class-types';
 const COMPONENT_FILTER_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
     name: 'AFeatureRoot',
-    component: new FileName('feature-alpha'),
+    component: 'feature-alpha',
     methods: [],
     relations: [{
       kind: 'REF',
@@ -23,19 +23,19 @@ const COMPONENT_FILTER_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_Class
   },
   {
     name: 'BUnrelatedOne',
-    component: new FileName('feature-beta'),
+    component: 'feature-beta',
     methods: [],
     relations: [],
   },
   {
     name: 'CUnrelatedTwo',
-    component: new FileName('feature-beta'),
+    component: 'feature-beta',
     methods: [],
     relations: [],
   },
   {
     name: 'ZFeatureDetail',
-    component: new FileName('feature-alpha'),
+    component: 'feature-alpha',
     methods: [],
     relations: [],
   },
@@ -48,7 +48,10 @@ const COMPONENT_FILTER_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_Class
 ]);
 
 interface ComponentFilteredResponse {
-  readonly classes: readonly { readonly name: string }[];
+  readonly classes: readonly ComponentFilteredClassDto[];
+}
+interface ComponentFilteredClassDto {
+  readonly name: string;
 }
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
@@ -76,7 +79,7 @@ export function registerComponentFilterCase(): void {
 
     const allClassBoxes: Locator = page.locator('.canvas [data-class-name]');
     await page.locator('.canvas [data-class-name="ZFeatureDetail"]').waitFor({ state: 'visible' });
-    const initialDetailBounds: Awaited<ReturnType<Locator['boundingBox']>> = await page.locator('.canvas [data-class-name="ZFeatureDetail"]').boundingBox();
+    const initialDetailBounds: OptionalBrowserBoundsT = await page.locator('.canvas [data-class-name="ZFeatureDetail"]').boundingBox();
     assert.ok(initialDetailBounds);
 
     const filteredRequest: Promise<Response> = page.waitForResponse((response: Response) => {
@@ -86,7 +89,7 @@ export function registerComponentFilterCase(): void {
     await componentSelector.selectOption('feature-alpha');
     const filteredResponse: Response = await filteredRequest;
     const filteredResponseJson: ComponentFilteredResponse = await filteredResponse.json() as ComponentFilteredResponse;
-    const filteredResponseClassNames: string[] = filteredResponseJson.classes.map((item: ComponentFilteredResponse['classes'][number]): string => item.name);
+    const filteredResponseClassNames: string[] = filteredResponseJson.classes.map((item: ComponentFilteredClassDto): string => item.name);
     assert.deepEqual(filteredResponseClassNames, ['AFeatureRoot', 'ZFeatureDetail']);
     await page.locator('.canvas [data-class-name="BUnrelatedOne"]').waitFor({ state: 'detached' });
     await page.locator('.canvas [data-class-name="CUnrelatedTwo"]').waitFor({ state: 'detached' });
@@ -95,7 +98,7 @@ export function registerComponentFilterCase(): void {
 
     const filteredClassNames: string[] = await allClassBoxes.evaluateAll((elements: Element[]): string[] => elements.map((element: Element): string => element.getAttribute('data-class-name') ?? ''));
     assert.deepEqual(filteredClassNames.sort(), ['AFeatureRoot', 'ZFeatureDetail']);
-    const filteredDetailBounds: Awaited<ReturnType<Locator['boundingBox']>> = await page.locator('.canvas [data-class-name="ZFeatureDetail"]').boundingBox();
+    const filteredDetailBounds: OptionalBrowserBoundsT = await page.locator('.canvas [data-class-name="ZFeatureDetail"]').boundingBox();
     assert.ok(filteredDetailBounds);
     assert.notEqual(filteredDetailBounds.y, initialDetailBounds.y, 'filtering must rebuild and re-layout the remaining graph');
 

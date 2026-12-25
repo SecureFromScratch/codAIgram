@@ -1,11 +1,9 @@
 import assert from 'node:assert/strict';
 import type { Response } from 'playwright';
 import { test } from 'node:test';
-import type { ClassDetailsT } from '../../../../dist/memory-repository.js';
-import type { ClassRelation } from '@codaigram/shared/class-types';
 import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import { page, setVisualClasses } from '../../test-support.js';
-import { onlyForTests } from '@codaigram/shared/class-types';
+import { onlyForTests, type ClassDetailsT } from '@codaigram/shared/class-types';
 
 
 const LINKED_PARTIAL_NAMES: readonly string[] = [
@@ -22,8 +20,15 @@ interface ClassBoxBounds {
   readonly top: number;
   readonly bottom: number;
 }
+interface ConnectedRelationInput {
+  readonly kind: 'REF';
+  readonly name: string;
+  readonly target: string;
+  // UNTRUST-ALLOW-BOOLEAN: This test fixture mirrors the stable ClassDetails relation wire field; using a domain enum here would misrepresent the server/client contract under test.
+  readonly many: boolean;
+}
 
-function createConnectedRelation(name: string, index: number): ClassRelation {
+function createConnectedRelation(name: string, index: number): ConnectedRelationInput {
   return {
     kind: 'REF',
     name: `linked${String(index)}`,
@@ -32,21 +37,21 @@ function createConnectedRelation(name: string, index: number): ClassRelation {
   };
 }
 
-function createLinkedPartialClass(name: string): ClassDetailsT {
-  return onlyForTests.vv_ClassDetails.parse({
+function createLinkedPartialClass(name: string) {
+  return {
     name,
     component: '',
     methods: [],
     relations: [],
     state: 'partial',
-  });
+  };
 }
 
-function createStandaloneBehaviorClass(_value: unknown, index: number): ClassDetailsT {
+function createStandaloneBehaviorClass(_value: unknown, index: number) {
   return behaviorClass(`StandaloneBehavior${String(index + 1)}`);
 }
 
-const CONNECTED_RELATIONS: readonly ClassRelation[] = LINKED_PARTIAL_NAMES.map(createConnectedRelation);
+const CONNECTED_RELATIONS: readonly ConnectedRelationInput[] = LINKED_PARTIAL_NAMES.map(createConnectedRelation);
 
 export const GRAPH_LAYOUT_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
   {
@@ -69,7 +74,7 @@ export const GRAPH_LAYOUT_CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_Cl
       overloads: [{ args: [{ arg: '+RW', t: '() => void' }] }] }],
     relations: [] },
   plainDataClass('ConnectedDataRecord'),
-  ...Array.from({ length: 4 }, (_, index: number) : ClassDetailsT => plainDataClass(`PlainData${String(index + 1)}`)),
+  ...Array.from({ length: 4 }, (_, index: number): unknown => plainDataClass(`PlainData${String(index + 1)}`)),
   { 
     name: 'StateChoice', 
     component: '', 
@@ -112,7 +117,7 @@ export function registerGraphLayoutPriorityCase(): void {
     await classesRequest;
     await page.locator('.canvas [data-class-name="UnconnectedPartialTwo"]').waitFor({ state: 'visible' });
 
-    const graphTop: number = await page.locator('.canvas').evaluate((element: Element) => element.getBoundingClientRect().top);
+    const graphTop: number = await page.locator('.canvas').evaluate((element: Element): number => element.getBoundingClientRect().top);
     const boxBounds: ClassBoxBounds[] = await classBoxBounds();
     const connectedNames: readonly string[] = ['Coordinator', 'ConnectedDataRecord', ...LINKED_PARTIAL_NAMES];
     const behaviorNames: readonly string[] = ['Coordinator', ...Array.from({ length: 8 }, (_, index: number) : string => `StandaloneBehavior${String(index + 1)}`), 'CallableProperty'];
@@ -158,22 +163,27 @@ export function registerGraphLayoutPriorityCase(): void {
   });
 }
 
-function behaviorClass(name: string): ClassDetailsT {
-  return onlyForTests.vv_ClassDetails.parse({ 
-    name, 
-    component: '', 
-    methods: [{ name: 'execute', overloads: [{ args: [] }] }], 
-    relations: [] });
+function behaviorClass(name: string): unknown {
+  return {
+    name,
+    component: '',
+    sourceFile: 'editor',
+    methods: [{ name: 'execute', overloads: [{ args: [] }] }],
+    relations: [],
+  };
 }
 
-function plainDataClass(name: string): ClassDetailsT {
-  return onlyForTests.vv_ClassDetails.parse({ 
-    name, 
-    component: '', 
+function plainDataClass(name: string): unknown {
+  return {
+    name,
+    component: '',
+    sourceFile: 'editor',
     methods: [{
       name: 'identifier',
-      overloads: [{ args: [{ arg: '+RW', t: 'string' }] }] }],
-    relations: [] });
+      overloads: [{ args: [{ arg: '+RW', t: 'string' }] }],
+    }],
+    relations: [],
+  };
 }
 
 async function classBoxBounds(): Promise<ClassBoxBounds[]> {

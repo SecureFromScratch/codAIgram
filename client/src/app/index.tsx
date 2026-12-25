@@ -11,7 +11,7 @@ import { ClassWorkspaceModel } from '../class-model/index';
 import { Model } from '../model-current/index';
 import { bridgeConnectionFailureMessage, clearPersistedVscodeBridgeSession, connectToVscodeBridge, loadPersistedVscodeBridgeSession, savePersistedVscodeBridgeSession, type PersistedVscodeBridgeSession, type VscodeBridgeConnection, type WorkspaceFolderT } from '../vscode-bridge/index';
 import { buildChatPromptOptions } from '../chat-workspace/index';
-import type { GetCodeResultT } from '../bridge-protocol/index';
+import type { BridgeClient, GetCodeResultT } from '../bridge-protocol/index';
 import type { TestFlow } from '../bridge-protocol/index';
 import { SemanticsWorkspace } from '../semantics-workspace/index';
 import type { ModeT, ChatPanelStateT, ProjectSettingsDialogStatusT, BridgeConnectionStatusT } from '../ui-state/index';
@@ -156,7 +156,7 @@ export function App() {
   const [workspaceTimestamp, setWorkspaceTimestamp]: [number, React.Dispatch<React.SetStateAction<number>>] = useState<number>(0);
   const [bridgeError, setBridgeError]: [string, React.Dispatch<React.SetStateAction<string>>] = useState<string>('');
   // UNTRUST-ALLOW-NULLISH: The bridge client is absent before connecting and after disconnect; identity checks guard all client cleanup and state updates.
-  const bridgeClient: React.RefObject<VscodeBridgeConnection['client'] | null> = useRef<VscodeBridgeConnection['client'] | null>(null);
+  const bridgeClient: React.RefObject<BridgeClient | null> = useRef<BridgeClient | null>(null);
   // UNTRUST-ALLOW-NULLISH: The disconnect subscription starts absent before connection and is cleared when the bridge client closes or the app unmounts, so null is its deliberate initial state.
   const bridgeDisconnectSubscription: React.RefObject<(() => void) | null> = useRef<(() => void) | null>(null);
   // UNTRUST-ALLOW-NULLISH: A pending flow is absent until a test is selected or while it is being loaded; bridge connect handlers check before sending it.
@@ -343,7 +343,7 @@ export function App() {
       return;
     }
     // UNTRUST-ALLOW-NULLISH: Bridge requests are unavailable before connection and after disconnect; the guard below reports that state without calling a stale client.
-    const client: VscodeBridgeConnection['client'] | null = bridgeClient.current;
+    const client: BridgeClient | null = bridgeClient.current;
     if (!client || bridgeConnectionStatus !== 'connected') {
 // UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
       console.warn('No VS Code bridge request sent for selected test.', { identity, reason: 'bridge-not-connected' });
@@ -504,7 +504,7 @@ export function App() {
   }
   async function sendChatPrompt(prompt: string): Promise<string> {
     // UNTRUST-ALLOW-NULLISH: The bridge client is intentionally absent while disconnected; the following guard converts that transient UI state into a stable user-facing error.
-    const client: VscodeBridgeConnection['client'] | null = bridgeClient.current;
+    const client: BridgeClient | null = bridgeClient.current;
     if (!client || bridgeConnectionStatus !== 'connected') logAndThrow(new Error('Connect to the VS Code bridge before sending a prompt.'));
 // UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
     // UNTRUST-ALLOW-UNLOGGED-THROW: Rejections from the bridge are caught and logged by ChatPanel.sendPrompt, which presents the same failure to the user.
@@ -520,7 +520,7 @@ export function App() {
   }
   async function getActualCodeForClass(className: string, sourceFile: string): Promise<string> {
     // UNTRUST-ALLOW-NULLISH: Raw source retrieval is delegated to the existing VS Code Bridge API and is unavailable until the user has paired a live bridge client.
-    const client: VscodeBridgeConnection['client'] | null = bridgeClient.current;
+    const client: BridgeClient | null = bridgeClient.current;
     if (!client || bridgeConnectionStatus !== 'connected') logAndThrow(new Error('Connect to the VS Code bridge to retrieve source code.'));
 // UNTRUST-ALLOW-NULLISH: This undefined state means the current parse or lookup produced no result, so callers can distinguish missing syntax or metadata from a valid empty value.
     const options: ReturnType<typeof buildChatPromptOptions> = buildChatPromptOptions(bridgeWorkspaces, selectedWorkspaceUris, selectedAgentUris, projectName);

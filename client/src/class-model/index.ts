@@ -1,5 +1,5 @@
 import type { ArchitecturalModule } from '../architecture/index';
-import { parseClassDetails, type ClassDetailsT } from '@codaigram/shared/class-types';
+import type { ClassDetailsT } from '@codaigram/shared/class-types';
 import { err, ok, type Result } from 'neverthrow';
 import { parseClassDescription } from '../class-parser/index';
 import { ModelChangeListeners, type ModelChange } from '../model-events/index';
@@ -20,11 +20,6 @@ function sameValue(left: unknown, right: unknown): boolean {
 
 function attributesOf(details: ClassDetailsT): ReadonlyMap<keyof ClassDetailsT, unknown> {
   return new Map(Object.entries(details) as [keyof ClassDetailsT, unknown][]);
-}
-
-function throwInvalidClassDetails(error: Error): never {
-  // UNTRUST-ALLOW-UNLOGGED-THROW: This pure model API returns validation errors to its caller; logging belongs at the application boundary where the error is handled.
-  throw error;
 }
 
 export class ClassWorkspaceModel {
@@ -70,7 +65,7 @@ export class ClassWorkspaceModel {
   initClasses(classes: readonly ClassDetailsT[]): void {
     if (this.#initializationState === 'uninitialized' && this.#classes.size === 0 && classes.length > 0) {
       classes.forEach((candidate: ClassDetailsT) => {
-        const details: ClassDetailsT = parseClassDetails(candidate, throwInvalidClassDetails);
+        const details: ClassDetailsT = candidate;
         this.#classes.set(details.name.exposeUnchecked(), details);
       });
       this.#initializationState = 'initialized';
@@ -94,7 +89,7 @@ export class ClassWorkspaceModel {
 
   updateClasses(classes: readonly ClassDetailsT[]): void {
     classes.forEach((candidate: ClassDetailsT) => {
-      const next: ClassDetailsT = parseClassDetails(candidate, throwInvalidClassDetails);
+      const next: ClassDetailsT = candidate;
       const classId: string = next.name.exposeUnchecked();
       const previous: ClassDetailsT | undefined = this.#classes.get(classId);
       if (!previous) {
@@ -137,7 +132,17 @@ export class ClassWorkspaceModel {
   markDeleted(className: string): void {
     const details: ClassDetailsT | undefined = this.#classes.get(className);
     if (!details || details.state === 'deleted') return;
-    const deleted: ClassDetailsT = parseClassDetails({ ...details, state: 'deleted' }, throwInvalidClassDetails);
+    const deleted: ClassDetailsT = {
+      name: details.name,
+      component: details.component,
+      sourceFile: details.sourceFile,
+      methods: details.methods,
+      relations: details.relations,
+      state: 'deleted',
+      ...(details.usage ? { usage: details.usage } : {}),
+      ...(details.modifiedAt ? { modifiedAt: details.modifiedAt } : {}),
+      ...(details.aliasType !== undefined ? { aliasType: details.aliasType } : {}),
+    };
     this.updateClasses([deleted]);
   }
 

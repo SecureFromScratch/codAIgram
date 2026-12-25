@@ -17,15 +17,27 @@ const CLASS_DETAILS: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList
     methods: [
       {
         name: 'classDetailsToText',
-        overloads: [{ args: [{ arg: '+RET', t: 'string' }, { arg: 'details', t: 'ClassDetails' }] }],
+        overloads: [
+          {
+            args: [{ arg: '+RET', t: 'string' }, { arg: 'details', t: 'ClassDetails' }]
+          },
+        ],
       },
         {
           name: 'classDetailsToDiagram',
-          overloads: [{ args: [{ arg: '+RET', t: 'Diagram' }, { arg: 'details', t: 'ClassDetails' }] }],
+          overloads: [
+            {
+              args: [{ arg: '+RET', t: 'Diagram' }, { arg: 'details', t: 'ClassDetails' }]
+            },
+          ],
         },
         {
           name: 'classDetailsToDiagramSet',
-          overloads: [{ args: [{ arg: '+RET', t: 'Diagram' }, { arg: 'details', t: 'ClassDetails[]' }] }],
+          overloads: [
+            {
+              args: [{ arg: '+RET', t: 'Diagram' }, { arg: 'details', t: 'ClassDetails[]' }]
+            },
+          ],
         },
         {
           name: 'module',
@@ -44,11 +56,19 @@ const CLASS_DETAILS: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList
     methods: [
       {
         name: 'current',
-        overloads: [{ args: [{ arg: '+RO', t: 'ReadonlyMap<string, ClassDetails>' }] }],
+        overloads: [
+          {
+            args: [{ arg: '+RO', t: 'ReadonlyMap<string, ClassDetails>' }]
+          },
+        ],
       },
       {
         name: 'changes',
-        overloads: [{ args: [{ arg: '+RO', t: 'ReadonlyMap<string, ClassChange[]>' }] }],
+        overloads: [
+          {
+            args: [{ arg: '+RO', t: 'ReadonlyMap<string, ClassChange[]>' }]
+          },
+        ],
       },
       {
         name: 'getClassNames',
@@ -56,11 +76,19 @@ const CLASS_DETAILS: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList
       },
       {
         name: 'getClassChain',
-        overloads: [{ args: [{ arg: '+RET', t: 'ClassDetails[]' }, { arg: 'rootName', t: 'string' }] }],
+        overloads: [
+          {
+            args: [{ arg: '+RET', t: 'ClassDetails[]' }, { arg: 'rootName', t: 'string' }]
+          },
+        ],
       },
       {
         name: 'tryGetModel',
-        overloads: [{ args: [{ arg: '+RET', t: 'Result<ClassDetails, Error>' }, { arg: 'className', t: 'string' }] }],
+        overloads: [
+          {
+            args: [{ arg: '+RET', t: 'Result<ClassDetails, Error>' }, { arg: 'className', t: 'string' }]
+          },
+        ],
       },
     ],
     relations: [],
@@ -71,11 +99,19 @@ const CLASS_DETAILS: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList
     methods: [
       {
         name: 'scheduleClick',
-        overloads: [{ args: [{ arg: '+RET', t: 'number' }, { arg: 'callback', t: '() => void' }] }],
+        overloads: [
+          {
+            args: [{ arg: '+RET', t: 'number' }, { arg: 'callback', t: '() => void' }]
+          },
+        ],
       },
       {
         name: 'scheduleTimeout',
-        overloads: [{ args: [{ arg: '+RET', t: 'number' }, { arg: 'callback', t: '() => void' }] }],
+        overloads: [
+          {
+            args: [{ arg: '+RET', t: 'number' }, { arg: 'callback', t: '() => void' }]
+          },
+        ],
       },
       {
         name: 'timer',

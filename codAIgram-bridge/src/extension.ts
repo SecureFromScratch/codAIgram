@@ -26,8 +26,10 @@ import type { TestFlow } from "@codaigram/bridge-protocol";
 
 type HttpIncomingMessageT = typeof http.IncomingMessage;
 type HttpServerResponseT = typeof http.ServerResponse;
+// UNTRUST-ALLOW-NULLISH: Node's address API returns null before binding and a string for IPC; callers must distinguish those cases from TCP AddressInfo to validate the local listener correctly.
+type HttpServerAddressT = AddressInfo | string | null;
 type WebSocketRawDataT = Buffer | ArrayBuffer | Buffer[];
-type CodexCancelResultT = Awaited<ReturnType<CodexRuntime["cancel"]>>;
+type CodexCancelResultT = Result<void, CodexRuntimeErrorT>;
 type TokenStateT = "available" | "reserved" | "consumed";
 interface ActiveTokenState {
     value: string;
@@ -444,7 +446,7 @@ function handleHttpUpgrade(activeToken: ActiveTokenState, httpServer: http.Serve
       remoteAddress: request.socket.remoteAddress ?? "<missing>",
       remotePort: request.socket.remotePort ?? "<missing>"
     });
-    const listeningAddress: ReturnType<http.Server["address"]> = httpServer.address();
+    const listeningAddress: HttpServerAddressT = httpServer.address();
     if (!listeningAddress || typeof listeningAddress === "string") {
         rejectUnauthorizedUpgrade(request, socket, "listener-address-unavailable", "unknown");
         return;
@@ -1105,7 +1107,7 @@ export async function deactivate(): Promise<void> {
 
 async function showConnectionUrlCmd(token: string): Promise<void> {
     if (server.isErr()) return;
-    const address: ReturnType<http.Server["address"]> = server.value.address();
+    const address: HttpServerAddressT = server.value.address();
     if (!address || typeof address === "string") {
         return;
     }
@@ -1159,7 +1161,7 @@ function handleHttpRequest(request: http.IncomingMessage, response: http.ServerR
 
 async function copyConnectionUrlCmd(token: string): Promise<string | undefined> {
     if (server.isErr()) return;
-    const address: ReturnType<http.Server["address"]> = server.value.address();
+    const address: HttpServerAddressT = server.value.address();
     if (!address || typeof address === "string") return;
     const connectionUrl: string = `ws://localhost:${address.port}/${token}`;
     await vscode.env.clipboard.writeText(connectionUrl);

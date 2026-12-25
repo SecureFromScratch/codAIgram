@@ -48,8 +48,17 @@ export async function startLiveVscodeHost(): Promise<RunningLiveVscodeHost> {
   } catch (error: unknown) {
     console.error("Could not start the isolated VS Code host.", error);
     hostProcess.kill();
-    await rm(coordinationDirectory, { recursive: true, force: true });
-    // UNTRUST-ALLOW-UNLOGGED-THROW: The original startup error was logged before cleanup; rethrow it after deleting temporary files so the caller retains its cause and stack.
+    try {
+      await waitForHostExit(hostProcess);
+    } catch (cleanupError: unknown) {
+      console.error("Could not stop the failed isolated VS Code host cleanly.", cleanupError);
+    }
+    try {
+      await rm(coordinationDirectory, { recursive: true, force: true });
+    } catch (cleanupError: unknown) {
+      console.error("Could not remove the failed isolated VS Code host directory.", cleanupError);
+    }
+    // UNTRUST-ALLOW-UNLOGGED-THROW: The original startup error was logged before cleanup; rethrow it even when cleanup fails so the caller can recognize the original environment-specific failure.
     throw error;
   }
 }
@@ -93,9 +102,9 @@ async function waitForHostExit(hostProcess: ChildProcessWithoutNullStreams): Pro
       hostProcess.kill();
       rejectExit(new Error('Timed out waiting for the isolated VS Code host to exit.'));
     }, 30_000);
-    hostProcess.once('exit', function onHostExit(code: ChildProcessWithoutNullStreams['exitCode']): void {
+    hostProcess.once('exit', function onHostExit(code: unknown): void {
       clearTimeout(timeout);
-      resolveExit(code ?? -1);
+      resolveExit(typeof code === 'number' ? code : -1);
     });
     hostProcess.once('error', function onHostError(error: Error): void {
       clearTimeout(timeout);

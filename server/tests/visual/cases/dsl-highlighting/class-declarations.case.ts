@@ -8,8 +8,8 @@ function readHighlightedClassDeclarations(lines: readonly Element[]): Highlighte
     return /^[A-Za-z_][A-Za-z0-9_]*$/.test(line.textContent ?? "");
   }
   function highlightedClassDeclaration(line: Element): HighlightedClassDeclaration {
-    const span: ReturnType<HTMLElement["querySelector"]> = line.querySelector<HTMLElement>(".dsl-class-name");
-    if (!span) window.logAndThrow(new Error("Expected a highlighted class name."));
+    const span: unknown = line.querySelector<HTMLElement>(".dsl-class-name");
+    if (!(span instanceof HTMLElement)) window.logAndThrow(new Error("Expected a highlighted class name."));
     const style: CSSStyleDeclaration = getComputedStyle(span);
     return {
       name: line.textContent ?? "",

@@ -2,7 +2,7 @@ import type { TestCaseMetadata } from '../../../test-case-metadata.js';
 import type { Locator } from 'playwright';
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { page, setVisualClasses } from '../../test-support.js';
+import { page, setVisualClassesFromJson } from '../../test-support.js';
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'omits readonly modifiers from displayed field and argument types',
@@ -17,7 +17,7 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerReadonlyTypesCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    await setVisualClasses([{
+    await setVisualClassesFromJson([{
       name: 'Example',
       component: '',
       methods: [
@@ -31,7 +31,9 @@ export function registerReadonlyTypesCase(): void {
         },
           {
             name: 'run',
-            overloads: [{ args: [{ arg: 'widget', t: 'Readonly<Widget>' }, { arg: 'names', t: 'readonly string[]' }] }]
+            overloads: [{
+              args: [{ arg: 'widget', t: 'Readonly<Widget>' }, { arg: 'names', t: 'readonly string[]' }]
+            }]
         },
         ],
       relations: [],

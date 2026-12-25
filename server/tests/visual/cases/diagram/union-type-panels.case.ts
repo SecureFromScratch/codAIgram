@@ -28,13 +28,19 @@ const CLASSES: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse
   {
     name: 'Widget',
     component: '',
-    methods: [{ name: 'name', overloads: [{ args: [{ arg: '+RO', t: 'string' }] }] }],
+    methods: [{
+      name: 'name',
+      overloads: [{ args: [{ arg: '+RO', t: 'string' }] }]
+    }],
     relations: [],
   },
   {
     name: 'FieldType',
     component: '',
-    methods: [{ name: 'arg', overloads: [{ args: [{ arg: '+RO', t: 'string' }] }] }],
+    methods: [{
+      name: 'arg',
+      overloads: [{ args: [{ arg: '+RO', t: 'string' }] }]
+    }],
     relations: [],
   },
 ]);

@@ -1,3 +1,4 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
@@ -8,10 +9,9 @@ import * as connectorSupport from './connector-port-distribution.support.js';
 import { onlyForTests } from '@codaigram/shared/class-types';
 
 
-type BrowserBoundingBoxT = Awaited<ReturnType<Locator['boundingBox']>>;
-type BoundingBox = Exclude<BrowserBoundingBoxT, null>;
+type BoundingBoxT = NonNullable<OptionalBrowserBoundsT>;
 
-function doesConnectorCrossPaddedBox(element: Element, box: BoundingBox): boolean {
+function doesConnectorCrossPaddedBox(element: Element, box: BoundingBoxT): boolean {
   const path: SVGPathElement = element as SVGPathElement;
   // UNTRUST-ALLOW-NULLISH: SVG getScreenCTM returns null when a path is detached; without a transform its location cannot be compared to the classbox boundary.
   const matrix: DOMMatrix | null = path.getScreenCTM();
@@ -35,11 +35,11 @@ export const TEST_CASE_METADATA: TestCaseMetadata = {
 
 export function registerConnectorTallInterveningBoxCase(): void {
   test(TEST_CASE_METADATA.title, async () => {
-    const classes: ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
+    const classes: readonly ClassDetailsT[] = onlyForTests.vv_ClassDetailsList.parse([
       { 
         name: 'BridgeClient', 
         component: '', 
-        methods: Array.from({ length: 16 }, (_, index) => ({ name: `method${index}`, overloads: [{ args: [] }] })),
+        methods: Array.from({ length: 16 }, (_: unknown, index: number): unknown => ({ name: `method${index}`, overloads: [{ args: [] }] })),
         relations: [
         { 
           kind: 'REF', 
@@ -55,7 +55,7 @@ export function registerConnectorTallInterveningBoxCase(): void {
       { 
         name: 'BridgeSocket', 
         component: '', 
-        methods: Array.from({ length: 5 }, (_, index) => ({ name: `socketMethod${index}`, overloads: [{ args: [] }] })),
+        methods: Array.from({ length: 5 }, (_: unknown, index: number): unknown => ({ name: `socketMethod${index}`, overloads: [{ args: [] }] })),
         relations: [] },
       { 
         name: 'BridgeSocketFactory', 
@@ -69,7 +69,7 @@ export function registerConnectorTallInterveningBoxCase(): void {
     const connector: Locator = page.locator('.joint-link[data-source-class="BridgeClient"][data-target-class="BridgeSocketFactory"] path[joint-selector="line"]');
     await blocker.waitFor();
     await connector.waitFor();
-    const bounds: BrowserBoundingBoxT = await blocker.boundingBox();
+    const bounds: OptionalBrowserBoundsT = await blocker.boundingBox();
     assert.ok(bounds);
     const crosses: boolean = await connector.evaluate(doesConnectorCrossPaddedBox, bounds);
     assert.equal(crosses, false, 'The factory connector must stay outside the 10px padded BridgeSocket boundary.');

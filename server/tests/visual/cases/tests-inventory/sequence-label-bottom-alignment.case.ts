@@ -1,3 +1,4 @@
+import type { OptionalBrowserBoundsT } from '../../support/browser-bounds.js';
 import assert from 'node:assert/strict';
 import type { Locator } from 'playwright';
 import { test } from 'node:test';
@@ -10,7 +11,6 @@ interface MessageBounds {
   readonly kind: string;
 }
 
-type BoundingBoxT = Awaited<ReturnType<Locator['boundingBox']>>;
 
 export const TEST_CASE_METADATA: TestCaseMetadata = {
   title: 'bottom-aligns sequence message text just above its arrow',
@@ -27,8 +27,8 @@ async function inspectLabelBottomAlignment(diagram: Locator): Promise<void> {
   const messages: Locator[] = await diagram.locator('.sequence-message').all();
   assert.ok(messages.length > 0, 'the diagram contains message arrows');
   for (const message of messages) {
-    const arrowBounds: BoundingBoxT = await message.locator('.sequence-message-arrow').boundingBox();
-    const labelBounds: BoundingBoxT = await message.locator('.sequence-message-label').boundingBox();
+    const arrowBounds: OptionalBrowserBoundsT = await message.locator('.sequence-message-arrow').boundingBox();
+    const labelBounds: OptionalBrowserBoundsT = await message.locator('.sequence-message-label').boundingBox();
     assert.ok(arrowBounds && labelBounds, 'each message has measurable arrow and label bounds');
     const gap: number = arrowBounds.y - (labelBounds.y + labelBounds.height);
     const labelIsAlmostTouchingArrow: boolean = gap >= 0 && gap <= MAXIMUM_LABEL_ARROW_GAP;
